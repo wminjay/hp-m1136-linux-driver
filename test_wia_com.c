@@ -197,6 +197,8 @@ static void *references(void *arg) {
 }
 int main(void) {
     unsigned groups=0;const struct wa_guid unknown={0x12345678,1,2,{3}};void *out=(void *)99;
+    const struct wa_guid vendor_class={0x73611158,0x2eb8,0x42cc,{0x9f,0x6d,0x32,0xe2,0x7f,0x15,0xf5,0xc9}};
+    assert(DllGetClassObject(&vendor_class,&wc_iid_factory,&out)==WC_CLASS_UNAVAILABLE && !out && !mem.live);
     assert(DllGetClassObject(&unknown,&wc_iid_factory,&out)==WC_CLASS_UNAVAILABLE && !out && !mem.live);
     assert(DllGetClassObject(&wc_clsid,&unknown,&out)==WC_NOINTERFACE && !out && !mem.live);
     assert(DllGetClassObject(&wc_clsid,&wc_iid_factory,NULL)==WA_INVALIDARG);

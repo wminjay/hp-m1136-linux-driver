@@ -1,11 +1,12 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "wia_com.h"
+#include "wia_identity.h"
 #include <stdatomic.h>
 const struct wa_guid wc_iid_unknown={0,0,0,{0xc0,0,0,0,0,0,0,0x46}};
 const struct wa_guid wc_iid_factory={1,0,0,{0xc0,0,0,0,0,0,0,0x46}};
 const struct wa_guid wc_iid_sti={0x0c9bb460,0x51ac,0x11d0,{0x90,0xea,0,0xaa,0,0x60,0xf8,0x6c}};
 const struct wa_guid wc_iid_wia={0xd8cdee14,0x3c6c,0x11d2,{0x9a,0x35,0,0xc0,0x4f,0xa3,0x61,0x45}};
-const struct wa_guid wc_clsid={0x73611158,0x2eb8,0x42cc,{0x9f,0x6d,0x32,0xe2,0x7f,0x15,0xf5,0xc9}};
+const struct wa_guid wc_clsid=WC_CLASS_INITIALIZER;
 struct record {atomic_int_least32_t references;struct wc_backend backend;void *allocation;struct record *next;};
 struct factory {struct wc_factory iface;struct record record;};
 struct driver {struct wc_unknown inner;struct wc_sti sti;struct wc_wia wia;struct record record;struct wc_unknown *controller;void *provider;struct wa_state properties;};

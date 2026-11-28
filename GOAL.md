@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**最新 WIA 安装接线：** [独立扫描器安装候选](analysis/reimplementation/wia-installation/REPORT.md)新增USB扫描接口的桌面INF、双架构生产WIA模块打包与独立COM类标识。签名/CAT、WDK InfVerif、Windows安装/卸载和回滚尚未验收；TWAIN、打印、EWS与其余完整驱动门槛继续开放。
+
 **最新导出增量：** [INFO只读查询、参数验证与导出暂存](analysis/reimplementation/twain-export-staging/REPORT.md)分开队首信息与实际取页，修正无效MEMORY头和state6清理顺序；独立Source区分预取与已导出计数。完整原导出/SDK/异常、Windows原生、非敏感实扫及整个驱动仍未完成。
 
 **最新 pending 增量：** [原状态/Count 分支与 RESET 保留所有权](analysis/reimplementation/twain-pending-compat/REPORT.md)接入两个 TWAIN 前端，修正异常 END 的退休、RESET 后保留图像与模块寿命。完整导出/SDK/活跃异常、Windows原生、非敏感实扫及整个驱动仍未完成。

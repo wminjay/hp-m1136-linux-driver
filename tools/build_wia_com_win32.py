@@ -16,6 +16,9 @@ IMPORTS={'wiaservc':('wiasGetItemType@8','wiasReadPropGuid@20','wiasReadPropLong
 CLIENT_IMPORTS=('LoadLibraryW@4','GetProcAddress@8','FreeLibrary@4','GetStdHandle@4','WriteFile@20','ExitProcess@4')
 
 
+SOURCES += ('wia_identity.h',)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('output','clang','dlltool','linker'):parser.add_argument('--'+name,type=Path,required=True)

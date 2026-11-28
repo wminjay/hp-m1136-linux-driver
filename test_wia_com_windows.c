@@ -2,6 +2,7 @@
 #include "wia_com_win32.h"
 #include "wia_formats.h"
 #include "wia_capabilities.h"
+#include "wia_identity.h"
 __declspec(dllimport) void *WA_CALL LoadLibraryW(const uint16_t *);
 __declspec(dllimport) void *WA_CALL GetProcAddress(void *,const char *);
 __declspec(dllimport) int WA_CALL FreeLibrary(void *);
@@ -10,7 +11,7 @@ __declspec(dllimport) int WA_CALL WriteFile(void *,const void *,uint32_t,uint32_
 __declspec(dllimport) void WA_CALL ExitProcess(uint32_t);
 typedef int32_t (WA_CALL *get_class)(const struct wa_guid *,const struct wa_guid *,void **);
 typedef int32_t (WA_CALL *can_unload)(void);
-static const struct wa_guid clsid={0x73611158,0x2eb8,0x42cc,{0x9f,0x6d,0x32,0xe2,0x7f,0x15,0xf5,0xc9}};
+static const struct wa_guid clsid=WC_CLASS_INITIALIZER;
 static const struct wa_guid unknown={0,0,0,{0xc0,0,0,0,0,0,0,0x46}};
 static const struct wa_guid factory_iid={1,0,0,{0xc0,0,0,0,0,0,0,0x46}};
 static const struct wa_guid sti_iid={0x0c9bb460,0x51ac,0x11d0,{0x90,0xea,0,0xaa,0,0x60,0xf8,0x6c}};

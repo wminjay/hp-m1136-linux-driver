@@ -1,0 +1,75 @@
+; SPDX-License-Identifier: GPL-2.0-or-later
+; Independent WIA2 evaluation package. Catalog/signing/installation pending.
+; Desktop INF for Windows 10 x86/x64. This is not a Universal/DCH package.
+[Version]
+Signature="$WINDOWS NT$"
+Class=Image
+ClassGUID={6BDD1FC6-810F-11D0-BEC7-08002BE2092F}
+Provider=%Provider%
+DriverVer=11/28/2026,0.2.0.0
+CatalogFile=m1136wia.cat
+PnpLockdown=1
+
+[Manufacturer]
+%Provider%=Models,NTx86.10.0,NTamd64.10.0
+
+[Models.NTx86.10.0]
+%Device%=Scan.Install,USB\VID_03F0&PID_042A&MI_02
+
+[Models.NTamd64.10.0]
+%Device%=Scan.Install,USB\VID_03F0&PID_042A&MI_02
+
+[Scan.Install.NT]
+Include=sti.inf
+Needs=STI.USBSection
+SubClass=StillImage
+DeviceType=1
+DeviceSubType=1
+Capabilities=0x30
+DeviceData=Scan.DeviceData
+Events=Scan.Events
+AddReg=Scan.Registration
+CopyFiles=Scan.Files
+PortSelect=NO
+
+[Scan.Install.NT.Services]
+Include=sti.inf
+Needs=STI.USBSection.Services
+
+[Scan.DeviceData]
+Server=Local
+ADF=No
+ScrollFeederOnly=No
+Resolutions="75, 100, 150, 200, 300, 600, 1200"
+
+[Scan.Events]
+; No push-button event or external application is registered.
+
+[Scan.Registration]
+HKR,,HardwareConfig,0x00010001,4
+HKR,,CreateFileName,,"AUTO"
+HKR,,USDClass,,"{E58A949C-F7CB-4450-8420-B3FBF851060A}"
+HKR,,CLSID,,"{E58A949C-F7CB-4450-8420-B3FBF851060A}"
+HKCR,CLSID\{E58A949C-F7CB-4450-8420-B3FBF851060A},,,%Device%
+HKCR,CLSID\{E58A949C-F7CB-4450-8420-B3FBF851060A}\InProcServer32,,,%11%\m1136_wia2_com_partial.dll
+HKCR,CLSID\{E58A949C-F7CB-4450-8420-B3FBF851060A}\InProcServer32,ThreadingModel,,"Both"
+
+[DestinationDirs]
+Scan.Files=11
+
+[SourceDisksNames]
+1=%Media%,,,
+
+[SourceDisksFiles.x86]
+m1136_wia2_com_partial.dll=1,x86
+
+[SourceDisksFiles.amd64]
+m1136_wia2_com_partial.dll=1,x64
+
+[Scan.Files]
+m1136_wia2_com_partial.dll
+
+[Strings]
+Provider="M1136 Independent Driver Research"
+Device="M1136 Independent WIA2 Evaluation Scanner"
+Media="Independent WIA2 evaluation files"

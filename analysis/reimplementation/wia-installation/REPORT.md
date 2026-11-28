@@ -1,0 +1,36 @@
+# 独立 WIA 扫描器安装候选
+
+本轮新增扫描器的实际安装接线与可重建候选包。**完整驱动仍未完成，新增Windows安装/卸载次数为0。** 当前包未生成CAT、未签名、未通过WDK InfVerif，不能称为可部署发行物。
+
+## 可运行功能与接线变化
+
+新增`driver_reimplementation/native/m1136wia.inf`，针对`USB\VID_03F0&PID_042A&MI_02`的Windows 10 x86/x64桌面安装模型，使用系统`sti.inf`的USB设备与服务节。分别从x86/x64目录复制对应生产WIA模块到原生系统目录，注册类工厂及设备USDClass/CreateFileName；平板DeviceData与生产初始化代码使用的名称、格式一致。不复制微软USBSCAN文件，不安装额外内核服务、启动程序或原厂界面扩展。此安装接线依据[微软WIA INF文档](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/inf-files-for-wia-devices)和[架构来源目录文档](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/inf-sourcedisksfiles-section)，硬件标识也与本地原INF及当前USB后端一致。
+
+生产WIA类工厂改用本项目生成的独立CLSID `{E58A949C-F7CB-4450-8420-B3FBF851060A}`。标准WIA/STI接口IID未变，原厂CLSID不再被本模块接受；这是明确的安装身份适配差异，不宣称二进制类身份相同。新增共享`wia_identity.h`，同步生产核心、Windows ABI客户端、INF与构建源码清单，避免注册覆盖原厂COM类。安装到同一MI_02设备仍会替换该设备当前驱动绑定，不能据独立CLSID宣称两个驱动可同时拥有该接口。
+
+Windows x64 WIA服务加载x64 minidriver，系统负责与32位应用互通；候选不向SysWOW64额外注册32位服务。依据[微软64位WIA组件](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/64-bit-wia-driver-components)及[32/64位互通说明](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/32-bit-and-64-bit-wia-interoperability)。当前INF采用传统HKCR桌面注册，未宣称Universal/DCH隔离合规或Windows 11认证。
+
+新增打包器`tools/package_wia_scanner.py`，在输出目录创建前核对源码/构建哈希、精确硬件与目标架构、INF引用、原生DLL机器类型/导出和独立类标识；拒绝混用两架构或旧源码产物。该检查针对本项目固定INF，不是完整INF解析器或微软InfVerif。构建/打包不会注册组件、修改主机驱动或运行PE。后续签名、安装、确切oem编号备份与卸载/恢复步骤见[WINDOWS-SCANNER.md](../../../driver_reimplementation/WINDOWS-SCANNER.md)。DllRegisterServer不承担本包的PnP注册。
+
+## 验证结果
+
+- 本机COM优化及ASan/UBSan两项通过，新增原厂CLSID拒绝断言，保留标准接口、合成服务路由、分配/释放和并发引用检查。6项安装检查另覆盖错误设备接口、跨家族PID/通配符、错误类标识、错误架构目录、缺失内核服务引用和额外安装节。
+- 从仅含61项源码/说明/许可证的ZIP解压到隔离目录，重新运行上述8个方法通过，并重建两架构模块/客户端共4份PE，全部逐字节一致。用重建产物再打包，候选ZIP也完全一致；交换两个架构构建目录被拒绝且没有创建候选输出目录。
+- 当前PE静态检查通过：DLL各5个原名/序号导出，独立CLSID在实际模块中；机器类型、ASLR/NX、DLL重定位、x64异常表、无TLS/延迟导入及实际系统导入已核对。没有Windows原生COM/WIA服务加载或执行。
+- Pi普通uid1000/ARMv6/4字节指针运行当前55项源码。125条编译/运行命令、3个ELF、96个合成采集场景、25个项目操作场景及46份独立BMP/RAW解码全部通过，含33条COM方法路由、180次属性请求和4000次并发引用循环。SSH返回0、stderr为空，用时259.33秒，远程目录`/home/jamie/m1136-driver-builds/wia-item-actions-20261128-191355-979c32`。无root、真实USB、服务修改、真实删除或扫描。见`pi-verified.json`与原始SSH收据。
+- 旧870项源码中，5项有保存前版本的必要修改（GOAL、生产类身份、两客户端/fixture、WIA构建器）；其余865项不变。上一轮2744份封存证据重新逐项核验未变，旧源码/产物包未修改。本轮没有重跑不受影响的TWAIN/打印回归。
+
+## 当前交付
+
+| 文件 | 字节 | SHA256 |
+|---|---:|---|
+| `package-01/m1136-wia-scanner-unsigned.zip` | 79481 | `3fb5aa6492008d2d6e850b5891d358f9dd98e75770c5e5865982a7b97b3709f3` |
+| `delivery-01/m1136-wia-scanner-source.zip` | 120254 | `b476e17eac938249458359932ffec3442c51027bc7713dd226df880f7d578736` |
+| x86 WIA DLL | 65536 | `46f0cd09b77a45fddacacf262f52b2931e2c2ea9017e16688005ac1467aaccc2` |
+| x64 WIA DLL | 75776 | `2b9c325eb93fa86252617ec3975895bbeda42e343d68dc47762dbb04ac7e8819` |
+
+`audit-result.json`保留实际导入和当前构建核验；`delivery-result.json`记录归档/源码重建；`before/`保留修订基线。包不含原厂商业文件、微软系统二进制、真实图像、测试账号或凭据。候选包不是整个驱动，源码包的隔离回归范围是所列8个本机方法，不宣称含Pi全部采集fixture的重跑入口。
+
+## 完整目标仍开放
+
+WDK InfVerif、CAT/签名、真实Windows驱动排名/安装、WIA设备发现/系统UI/原生服务/真实端口，以及卸载后的COM/文件清理和旧驱动恢复仍未验证。当前取消/并发的完整原厂语义、SDK全部算法、TWAIN完整UI、打印其他模式、EWS/内核、真实非敏感实扫、整包许可/安装/回滚/长期恢复继续按GOAL.md推进。未对暂停的原Windows测试机做任何修改，也未因用户尚未确认非敏感原稿而执行扫描START。
