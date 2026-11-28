@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**最新P01差异定位：** [原GC64寄存器保护与编码分支](../reimplementation/print-jbig-row-context/REPORT.md)在WinPE完成26项/52次RBX改写，测试调用侧已保存RBX。19份原生流摘要与原指令重建一致，其中10项正确、9项解码失败或像素不同；7份其他原生流仍无解码依据。三组同图仅清首像素的无TP配对通过；三行首个上下文、无TP初次哨兵转换与七组分配填充敏感性已定位。当前正确候选26幅解码通过，生产接口未扩域或复制故障输出；旧15项差异保留。完整GC故障兼容/七个不稳定原流、SD/DDI/参数/原渲染、spooler/完整Windows和全驱动仍开放。
+
 **最新P01原厂原生差异：** [原GC x64的22场景WinPE对照](../reimplementation/print-jbig-native-reference/REPORT.md)已实际通过标准Windows加载器执行四JBIG接口，22项均完成End/卸载；7项字节和回调一致，15项不同。当前受限接口接受的无典型预测、32像素宽度也有差异，不能把缺口缩为三行/窄TX或笼统归因模拟器。生产实现未变，22候选独立解码通过；15个原不同流未导出/独立解码，r1/r2退出255根因未定位。完整GC/SD/DDI、原渲染/参数、spooler/完整Windows及全驱动继续开放。
 
 **最新P01原模块边界增量：** [受限JBIG_Start/StartEx/Write/End与原序号/条带回调](../reimplementation/print-jbig-abi/REPORT.md)已接共享C编码核心，75场景（67原指令观察+8拒绝）、457回调在本机两版、Pi32位两版和WinPE x64通过；362整作业回归通过。原MX16/TX0不自动移动，与公开即时AT策略分开。三行、非DWORD及窄宽度非零TX尚未覆盖，原部分优化观察疑点保留；不是完整GC替代或24项SD/DDI接线。完整原渲染/参数、spooler/完整Windows、设备/纸面及P01/P02/全驱动门槛继续开放。

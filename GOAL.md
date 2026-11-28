@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**最新GC差异定位：** [原厂RBX改写、初次算术分支与条带边界](analysis/reimplementation/print-jbig-row-context/REPORT.md)已取得WinPE26场景、52次RBX改写及19份完整流摘要对应。调用保护已修复；9个摘要对应原流解码失败或像素不同，另7个原生流无解码依据。无TP宽64/128/256仅清除首像素的三个配对项实际通过；七个小宽/窄TX原指令样本随合成分配初值改变输出。当前正确候选26幅均解码还原，生产代码未改；不把原厂故障定位说成驱动已修完。SD/DDI/DEVMODE/原渲染及完整驱动继续开放。
+
 **最新原厂原生对照：** [GC x64在WinPE的22场景调查](analysis/reimplementation/print-jbig-native-reference/REPORT.md)已完成标准加载器直接调用：7项字节/回调一致，15项仍不同，22项均返回End并卸载。差异包含当前受限接口接受的无典型预测和32像素宽度，不能只归为已拒绝的三行/窄TX；生产实现未改、缺口未关闭。22个候选经公开解码还原，15个不同原流尚未独立解码；r1/r2退出255根因仍开放。Git已本地管理，未设置远端。整个驱动未完成。
 
 **最新打印流式边界：** [受限GC四JBIG导出与条带回调](analysis/reimplementation/print-jbig-abi/REPORT.md)已实现，75场景在本机优化/ASan+UBSan、Pi32位O0/O2及WinPE x64实际通过，原362整作业场景回归通过。MX16不等于自动移动；原窄宽度非零TX、三行/部分优化观察仍有差异，受限接口明确拒绝相应范围。完整GC、SD/DDI/DEVMODE/原厂渲染及spooler/完整Windows和真实设备范围继续开放，整个驱动未完成。

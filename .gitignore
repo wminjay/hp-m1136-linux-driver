@@ -38,6 +38,7 @@
 !/tools/*.h
 !/tools/*.java
 !/tools/*.sh
+!/tools/*.s
 !/tools/*.md
 
 !/analysis/
