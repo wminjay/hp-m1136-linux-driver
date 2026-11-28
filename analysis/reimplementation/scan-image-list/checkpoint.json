@@ -1,0 +1,93 @@
+{
+  "result": "PASS-image-list-component-and-flatbed-preview-ownership-NOT-full-driver",
+  "previous_goal_turn_classification": "progress",
+  "current_goal_turn_classification": "progress",
+  "current_sources": 749,
+  "changed_sources": {
+    "GOAL.md": {
+      "before": "54a0f273c28324136413dede3d3d27c9b8067338377ddf30a0d0a2dabe747e4b",
+      "after": "e0a1f7f59bd5928890388d9eb7da074bb3c1d5c096ca979c3a40ba04734da8c3"
+    },
+    "analysis/full-driver/REIMPLEMENTATION-MATRIX.md": {
+      "before": "089f80f38de2a33b32dea165600494c77ee293b7e3796aa9f3f9cb098adc0d3c",
+      "after": "f2ba6df64228468b90c59ca482346decef8e1afb4d2a55186c3b7f8c51aed599"
+    },
+    "driver_reimplementation/README.md": {
+      "before": "d46e281e97c6432b4ba751f43b12191868a5150f5127d6d028de3fe04b6bfa02",
+      "after": "ce236e3a70c8db24cec8714c6400f6e568f60523ebff3bd78dc20d3beda260cf"
+    },
+    "driver_reimplementation/native/twain_settings_win32.c": {
+      "before": "301e628ef049e20eb069b4f96e679b0906b135ea4507945531ade8e8a945d582",
+      "after": "af5b48fd3246dd22fc3d23f14f548096f07eb961f7a0dc07183f3cb598790136"
+    },
+    "test_capture_win32.c": {
+      "before": "3b9906ec069d5af14bce2fec067225035c12350692e4889d436a0a389a6bd648",
+      "after": "26621378819b23e7156ca11276307855a8a5b86d2a71586b25ebbad0d03937c1"
+    },
+    "test_capture_win32.py": {
+      "before": "870059aaa5ef65ad256362e6e4d0ebbda49d9284ccf86eeb49d45bf61ccc53ce",
+      "after": "ddfb3844d017114e628522194e63c8b9b6bf0ef31e26c6073d1d5607c5cce5ae"
+    },
+    "tools/build_capture_win32.py": {
+      "before": "670441f5c8acf3e6c3b448c3f95b8b7b2b8304d0cb6b321b73b8bd855f88d2e3",
+      "after": "2421f268a513338497f656dc5e8f1bde286e71752006daa0df52a9cfab3fbd2b"
+    }
+  },
+  "new_sources": [
+    "driver_reimplementation/native/scan_image_list.c",
+    "driver_reimplementation/native/scan_image_list.h",
+    "test_scan_image_list.c",
+    "test_scan_image_list.py",
+    "analysis/reimplementation/scan-image-list/cases.json",
+    "analysis/reimplementation/scan-image-list/original-vectors.bin"
+  ],
+  "previous_evidence_preserved": 2348,
+  "original_list_steps": 3070,
+  "host_methods": 14,
+  "bound_cases_per_build": 2447,
+  "UI_cases": 974,
+  "new_list_UI_cases": 4,
+  "source_archive": {
+    "path": "analysis/reimplementation/scan-image-list/delivery/m1136-scan-image-list-source.zip",
+    "bytes": 7529816,
+    "sha256": "5baf66b2bb3a88af48d7dc8533f0931928297c4b0535a8cd588e1c8bc2c77da9",
+    "entries": 296,
+    "isolated_methods": 126,
+    "byte_identical_PE_rebuilds": 18
+  },
+  "PE": {
+    "path": "PE-20261128-095230-0906fc/result.json",
+    "calls": 12320
+  },
+  "Windows_cross_builds": 16,
+  "Windows_PE_files": 18,
+  "changed_PE_files": 2,
+  "unchanged_PE_files": 16,
+  "Pi": {
+    "path": "pi-20261128-095207-f0ff89/result.json",
+    "directory": "/home/jamie/m1136-driver-builds/image-list-pi-20261128-095207-f0ff89",
+    "commands": 1013,
+    "ELFs": 9,
+    "UI_cases": 974,
+    "new_list_UI_cases": 4,
+    "reference_cases": 824,
+    "image_list_steps_per_optimization": 3070,
+    "ssh_wait": 0,
+    "seconds": 618.9965775829914
+  },
+  "scanned_list_active_entries_and_current_contract_implemented": true,
+  "current_flatbed_preview_ownership_connected": true,
+  "New_Scan_flush_prefix_verified": true,
+  "disposal_failure_quarantined_without_retries": true,
+  "successful_disposal_does_not_reload_retired_pointer": true,
+  "initial_qualification_superseded": true,
+  "full_original_multi_image_reception_UI_edits_and_transfer_connected": false,
+  "full_original_allocator_object_lifecycle_and_SDK_ABI_verified": false,
+  "native_GDI_pixels_verified": false,
+  "Windows_execution": false,
+  "USB_opened": false,
+  "scanner_START": false,
+  "VM_mutations": false,
+  "driver_complete": false,
+  "evidence_files": 4639
+}

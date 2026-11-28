@@ -1,0 +1,32 @@
+{
+  "status": "OPEN-whole-driver-and-complete-multi-image-consumers",
+  "scanned_image_vector_component_implemented": true,
+  "current_flatbed_preview_ownership_connected": true,
+  "remaining": [
+    {
+      "task": "Connect complete multi-image reception, selection and transfer",
+      "detail": "The reusable list covers active entries, count/current semantics, null tokens, head pop and ordered reset. The current flatbed window has one retained image slot because original New Scan first flushes prior images. Shared feeder/batch reception, original image navigation, per-image editing/settings, pending transfer queue integration and all Accept/delete/reselect branches remain open; no ADF hardware capability is added to M1136. A separate144-case original Pending GET observation confirms state4/5 and preserved EOJ behavior to implement next; native pending code is unchanged in this stage."
+    },
+    {
+      "task": "Original object allocation, destruction and failure ABI",
+      "detail": "Original references reserve64 slots and execute insertion fast path/range erase. Original dynamic vector growth, CScannedImageData constructors/destructors, bitmap ownership and allocator exception unwinding are not verified. Independent capacity exhaustion returns LOWMEMORY, invalid nonempty lookups map the observed C++ throw boundary to BADVALUE, and failed disposal quarantines ownership; these are explicit adapter policies, not full original ABI."
+    },
+    {
+      "task": "Finish original crop, preview and interface behavior",
+      "detail": "Original SetupSelectedImagePreview still ignores CropImage failure before normalization, whereas the current producer terminates on that failure. Full SDK formats/allocator/palette ownership, degenerate viewport behavior, exact original layout/localization/focus/modal errors and remaining capabilities remain open. Only the New Scan flush prefix was traced, not every invalid-input or threading branch of that handler."
+    },
+    {
+      "task": "Finish device limits and raw acquisition adaptation",
+      "detail": "More negative physical endpoints after signed /10 still cannot enter the unsigned acquisition adapter. Full dynamic GET maximum, feeder, overflow/resource policies and actual device behavior remain unverified."
+    },
+    {
+      "task": "Native Windows and real scanning acceptance",
+      "detail": "Current PE CPU/ABI checks and Pi synthetic flows do not execute native Windows/DSM/GDI. Paused-VM and filesystem boundaries remain respected. Confirmation of non-sensitive test paper on the scanner bed remains unanswered; no real scanner START or image acquisition in this phase."
+    },
+    {
+      "task": "Complete every remaining GOAL.md requirement",
+      "detail": "Full WIA/SDK/kernel/remaining printing modes, install/uninstall/rollback, cancellation, recovery, packaging and the complete driver objective remain open. Local Git source control is available and is not evidence of driver completion."
+    }
+  ],
+  "driver_complete": false
+}

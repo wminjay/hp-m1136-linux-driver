@@ -1,0 +1,25 @@
+{
+  "previous_stage": "selected-image-region",
+  "previous_sources": 743,
+  "previous_evidence_files": 2348,
+  "previous_goal_turn_classification": "progress",
+  "planned_changes": [
+    "driver_reimplementation/native/twain_settings_win32.c",
+    "tools/build_capture_win32.py",
+    "test_capture_win32.py",
+    "test_capture_win32.c",
+    "GOAL.md",
+    "driver_reimplementation/README.md",
+    "analysis/full-driver/REIMPLEMENTATION-MATRIX.md"
+  ],
+  "new_sources": [
+    "driver_reimplementation/native/scan_image_list.c",
+    "driver_reimplementation/native/scan_image_list.h",
+    "test_scan_image_list.c",
+    "test_scan_image_list.py",
+    "analysis/reimplementation/scan-image-list/cases.json",
+    "analysis/reimplementation/scan-image-list/original-vectors.bin"
+  ],
+  "scope": "Original scanned-image vector add/get/first/pop/reset software contract and current flatbed preview ownership consumer. Preserve New Scan flush, full multi-image/front-end/SDK and entire driver scope.",
+  "driver_complete": false
+}

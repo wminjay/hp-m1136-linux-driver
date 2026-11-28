@@ -1,0 +1,24 @@
+{
+  "result": "PASS-original-scanned-image-list-add-lookup-first-pop-flush",
+  "cases": 3070,
+  "vectors": {
+    "bytes": 163248,
+    "sha256": "60e0bec841fc62ca6fc049133d798d5a7a77487730455035ae01bbb1c6f2f7c2"
+  },
+  "DS_sha256": "da1d5d74d3bde07df85f4fe6792520712b8414766aed06e982914663d4671253",
+  "original_insert_fast_path_and_range_erase_calls": {
+    "0x1001dfd0": 157,
+    "0x10020ab0": 995
+  },
+  "actual_container_active_entries_count_current_pop_and_flush": true,
+  "manual_selected_index_assignment_is_fixture": true,
+  "throw_boundary_mapped_to_BADVALUE_not_original_return": true,
+  "capacity_reserved_by_fixture": true,
+  "locks_logging_bitmap_Free_destructor_CRT_free_and_memmove_s_are_fixtures": true,
+  "original_New_Scan_entry_flush_prefix_executed": true,
+  "full_original_allocator_multi_image_UI_or_ABI_verified": false,
+  "Windows_execution": false,
+  "USB_opened": false,
+  "driver_complete": false,
+  "seconds": 0.6984545000013895
+}
