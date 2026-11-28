@@ -64,5 +64,21 @@
   "USB_opened": false,
   "scanner_START": false,
   "VM_mutations": false,
-  "driver_complete": false
+  "driver_complete": false,
+  "sealed": true,
+  "current_sources": 753,
+  "changed_sources": [
+    "GOAL.md",
+    "driver_reimplementation/native/scanner_acquire.c",
+    "driver_reimplementation/native/scanner_acquire.h",
+    "driver_reimplementation/native/scanner_capture_win32.c",
+    "test_capture_win32.c",
+    "test_capture_win32.py"
+  ],
+  "new_sources": [
+    "test_scanner_stream.c",
+    "test_scanner_stream.py"
+  ],
+  "previous_evidence_files_preserved": 5473,
+  "all_owned_jobs_terminal": true
 }
