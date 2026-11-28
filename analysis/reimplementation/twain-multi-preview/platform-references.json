@@ -1,0 +1,18 @@
+{
+  "checked_date": "2026-11-28",
+  "sources": [
+    {
+      "title": "INITCOMMONCONTROLSEX: ICC_UPDOWN_CLASS 0x10",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/commctrl/ns-commctrl-initcommoncontrolsex"
+    },
+    {
+      "title": "InitCommonControlsEx registration and cumulative classes",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/commctrl/nf-commctrl-initcommoncontrolsex"
+    },
+    {
+      "title": "Horizontal up-down, automatic position and range messages",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/controls/up-down-controls"
+    }
+  ],
+  "Windows_execution": false
+}

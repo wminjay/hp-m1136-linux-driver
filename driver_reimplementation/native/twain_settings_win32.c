@@ -13,6 +13,15 @@
 #include "twain_size_edit.h"
 #include "twain_number.h"
 #include "scan_image_list.h"
+#include "scan_image_edits.h"
+struct preview_image {
+    struct tw_page page;
+    struct te_list edits;
+    struct tw_rect_mils extent,region,selected_roi;
+    struct ts_rect size_region;
+    unsigned size_pending;
+    unsigned char pixels[];
+};
 static struct {
     void *module,*window,*parent,*pane,*heap;
     struct tw_source *source;
@@ -37,9 +46,12 @@ static struct {
     double size_ratio;
     unsigned size_pending,size_invalid,size_updating,size_deferred,size_physical_edit,size_tracker_hold;
     uint16_t size_tracker_orientation;
-    struct te_list edits;
+    struct te_list edits,defaults;
     struct sil_list images;
-    void *image_slots[1]; /* New Scan flushes the flatbed's previous result. */
+    void *image_slots[8]; /* One joined, bounded batch; New Scan flushes it. */
+    struct preview_image *current,*unpublished;
+    uint32_t image_bytes,changed_kinds;
+    int32_t selected_index,last_selected;
 } view;
 static const uint16_t resolutions[]={75,100,150,200,300,600,1200,2400,4800,9600,19200};
 static const uint16_t pixels[]={2,1,0,3};
@@ -52,6 +64,21 @@ static void status(const char *text) {label(1012,text);}
 static uint16_t queue(uint16_t);
 static uint16_t render(struct tw_source *);
 static uint16_t size_commit(struct tz_input *);
+static void navigation(void) {
+    if(!view.alive)return;
+    const int ids[]={1067,1068,1069,1071};
+    for(unsigned i=0;i<4;i++) {void *control=GetDlgItem(view.window,ids[i]);if(control)(void)ShowWindow(control,view.images.count>1);}
+    (void)SendDlgItemMessageW(view.window,1067,0x465,0,view.images.count?view.images.count-1:0);
+    (void)SendDlgItemMessageW(view.window,1067,0x467,0,view.images.current<0?0:view.images.current);
+    (void)SetDlgItemInt(view.window,1068,view.images.current<0?0:(uint32_t)view.images.current+1,0);
+    (void)SetDlgItemInt(view.window,1069,view.images.count,0);
+}
+static void save_image(void) {
+    if(!view.current)return;
+    te_copy(&view.current->edits,&view.edits);view.current->region=view.region;
+    view.current->selected_roi=view.source->selected_roi;
+    view.current->size_region=view.size_region;view.current->size_pending=view.size_pending;
+}
 static void size_ratio_refresh(void) {
     intptr_t scale=SendDlgItemMessageW(view.window,1020,0x147,0,0);
     if(scale>=0 && scale<7)(void)tz_scaled_ratio((uint32_t)(view.size_region.right-view.size_region.left),(uint32_t)(view.size_region.bottom-view.size_region.top),percentages[scale],view.pending_orientation,&view.size_ratio);
@@ -116,7 +143,7 @@ static uint16_t dimensions_value(struct tw_rect_mils *out) {
 static uint16_t dimensions_read(int refresh) {
     struct tw_rect_mils roi=view.region;unsigned preserve=view.size_pending && !view.size_physical_edit;
     uint16_t cc=preserve?0:dimensions_value(&roi);if(cc)return cc;if(view.pending_orientation>7)return TWC_CC_BADVALUE;
-    cc=tw_source_set_scan_edits(view.source,&view.edits);if(cc)return cc;
+    cc=tw_source_set_scan_edits(view.source,&view.defaults);if(cc)return cc;
     if(!preserve) {cc=tw_source_set_scan_region(view.source,&roi);if(cc)return cc;}
     unsigned changed=view.region.left!=roi.left || view.region.top!=roi.top || view.region.right!=roi.right || view.region.bottom!=roi.bottom || view.orientation!=view.pending_orientation;
     if(changed) {view.ratio_reset=1;view.size_tracker_hold=0;}
@@ -126,6 +153,7 @@ static uint16_t dimensions_read(int refresh) {
     if(changed)size_ratio_refresh();
     dimensions_display();
     if(view.orientation!=view.pending_orientation) {view.orientation=view.pending_orientation;view.ratio_reset=1;if(refresh && view.original_pixels)return render(view.source);}
+    save_image();
     if(!refresh)return 0;
     visual();if(view.image_ready)(void)InvalidateRect(view.pane,NULL,1);return 0;
 }
@@ -170,7 +198,7 @@ static uint16_t size_commit(struct tz_input *input) {
     if(numeric_tracker) {view.tracker=next_tracker;view.size_tracker_bounds=view.bounds;view.size_tracker_orientation=view.orientation;view.size_tracker_hold=1;}
     dimensions_write();visual();
     if(view.image_ready)(void)InvalidateRect(view.pane,NULL,0);
-    status(fits?"Selection ready":"Selection includes an area outside the scanner bed.");return 0;
+    save_image();status(fits?"Selection ready":"Selection includes an area outside the scanner bed.");return 0;
 }
 static void size_read(uint16_t axis) {
     static uint16_t text[65536];struct tz_input input;zero(&input,sizeof(input));
@@ -204,18 +232,26 @@ static uint16_t clear_display(void) {
     return 0;
 }
 static int release_image(void *context,void *image) {
-    (void)context;if(image!=view.original_pixels) {view.uncertain=1;return 1;}
-    return !release(&view.original_pixels);
+    (void)context;
+    if(!HeapFree(view.heap,0,image)) {view.uncertain=1;return 1;}
+    return 0;
 }
 static uint16_t clear_images(void) {
     uint16_t cc=clear_display();if(cc)return cc;
+    view.original_pixels=NULL;view.current=NULL;
     if(view.images.count) {
         if(sil_reset(&view.images,release_image,NULL))return TWC_ASYNC_UNCERTAIN;
-    } else if(!release(&view.original_pixels))return TWC_ASYNC_UNCERTAIN;
+    }
+    if(view.unpublished) {
+        if(!HeapFree(view.heap,0,view.unpublished)) {view.uncertain=1;return TWC_ASYNC_UNCERTAIN;}
+        view.unpublished=NULL;
+    }
+    view.image_bytes=0;view.last_selected=-1;navigation();
     zero(&view.original,sizeof(view.original));zero(&view.palette,sizeof(view.palette));view.has_palette=0;view.physical_width=view.physical_height=0;return 0;
 }
 static int editable(unsigned c) {return c==TWC_SETTINGS_REGION || c==TWC_SETTINGS_EDIT;}
-static int idle_edit(void) {return view.controls_ready && !view.uncertain && view.source->state==5 && !view.source->acquiring && !view.source->async_pending && !view.source->held && (!view.queued || editable(view.queued));}
+static int idle_view(void) {return view.controls_ready && !view.uncertain && view.source->state==5 && !view.source->acquiring && !view.source->async_pending && !view.source->held;}
+static int idle_edit(void) {return idle_view() && (!view.queued || editable(view.queued));}
 static uint16_t retire(void) {
     if(view.module && !FreeLibrary(view.module)) {view.uncertain=1;return TWC_ASYNC_UNCERTAIN;}
     if(view.source && tw_source_clear_selected(view.source))return TWC_ASYNC_UNCERTAIN;
@@ -244,8 +280,14 @@ static void item(struct template *t,uint32_t style,int x,int y,int width,int hei
     if(t->count&1) {word(t,0);}
     dword(t,style);dword(t,0);word(t,(uint16_t)x);word(t,(uint16_t)y);word(t,(uint16_t)width);word(t,(uint16_t)height);word(t,id);word(t,65535);word(t,atom);string(t,title);word(t,0);
 }
+static void navigator_item(struct template *t) {
+    if(t->count&1)word(t,0);
+    dword(t,0x40010040);dword(t,0);word(t,48);word(t,3);word(t,40);word(t,13);word(t,1067);
+    string(t,"msctls_updown32");word(t,0);word(t,0);
+}
 static void make_template(struct template *t) {
-    t->count=0;dword(t,0x80c800c8);dword(t,0);word(t,54);word(t,0);word(t,0);word(t,457);word(t,427);word(t,0);word(t,0);string(t,"Independent M1136 Scan");word(t,8);string(t,"MS Shell Dlg");
+    t->count=0;dword(t,0x80c800c8);dword(t,0);word(t,58);word(t,0);word(t,0);word(t,457);word(t,427);word(t,0);word(t,0);string(t,"Independent M1136 Scan");word(t,8);string(t,"MS Shell Dlg");
+    navigator_item(t);item(t,0x40020000,98,4,30,10,1068,130,"0");item(t,0x40020000,130,4,18,10,1071,130,"of");item(t,0x40020000,152,4,40,10,1069,130,"0");
     item(t,0x5000010d,48,19,162,286,1019,130,"");
     item(t,0x50010000,237,404,61,14,1018,128,"New Scan");item(t,0x50010000,322,404,50,14,1003,128,"Accept");item(t,0x50010000,396,404,50,14,2,128,"Cancel");
     item(t,0x50020000,51,390,178,24,1012,130,"Ready");
@@ -278,7 +320,7 @@ static void make_template(struct template *t) {
 static void channels(uint16_t pixel,int reset) {
     unsigned ready=view.controls_ready;view.controls_ready=0;
     for(unsigned i=0;i<4;i++) {
-        if(reset) {(void)te_clear(&view.edits,7+i);(void)SetDlgItemInt(view.window,1140+(int)i,0,1);}
+        if(reset) {(void)sie_set(&view.defaults,&view.edits,7+i,0);(void)SetDlgItemInt(view.window,1140+(int)i,0,1);}
         void *control=GetDlgItem(view.window,1140+(int)i);if(control)(void)EnableWindow(control,pixel>=2);
     }
     view.controls_ready=ready;
@@ -286,6 +328,7 @@ static void channels(uint16_t pixel,int reset) {
 static void controls(void) {
     struct tw_source *s=view.source;
     if(tw_source_copy_scan_edits(s,&view.edits))view.init_error=1;
+    te_copy(&view.defaults,&view.edits);
     for(unsigned i=0;i<4;i++)(void)SendDlgItemMessageW(view.window,1101+(int)i,0xf1,pixels[i]==s->profile.pixel_type,0);
     for(unsigned i=0;i<11;i++) {
         uint16_t value[8];unsigned number=resolutions[i],digits=0;do {value[digits++]=(uint16_t)('0'+number%10);number/=10;}while(number);
@@ -340,15 +383,25 @@ static uint16_t selection(struct tw_source *s) {
         if(!good || value< -1000 || value>1000)return TWC_CC_BADVALUE;
         if(!cc && te_get(&edits,7+i,0)!=value)cc=te_set(&edits,7+i,value,0);
     }
-    if(!cc) {cc=tw_source_set_scan_edits(s,&edits);}
+    struct te_list defaults;te_copy(&defaults,&view.defaults);
+    const struct te_list *old=view.current?&view.current->edits:&view.defaults;
+    for(unsigned kind=0;!cc && kind<TE_KINDS;kind++) {
+        int32_t fallback=kind==6?100:0,value=te_get(&edits,kind,fallback);
+        if((view.changed_kinds&(1u<<kind)) || value==te_get(old,kind,fallback))continue;
+        if((kind>=2 && kind<=4) || kind>=7)cc=sie_set(&defaults,NULL,kind,value);
+        else if(kind==6)cc=te_set(&defaults,kind,value,fallback);
+        /* Toggle/rotation/mirror actions change defaults independently. */
+    }
+    if(!cc) {cc=tw_source_set_scan_edits(s,&defaults);}
     if(cc)return cc;
+    te_copy(&view.defaults,&defaults);view.changed_kinds=0;
     te_copy(&view.edits,&edits);
     s->profile.pixel_type=pixels[found];s->profile.x_dpi=s->profile.y_dpi=resolutions[dpi];s->bit_depth=pixels[found]==0?1:pixels[found]==2?24:8;
     s->palette_selector=palette==0?1002:palette==1?1004:0;channels(pixels[found],pixels[found]<2);return 0;
 }
 static uint16_t render(struct tw_source *s) {
     void *selected=NULL;uint16_t selected_cc=sil_get(&view.images,UINT32_MAX,&selected);
-    if(selected_cc || selected!=view.original_pixels)return TWC_ASYNC_UNCERTAIN;
+    if(selected_cc || selected!=view.current || !view.current || view.original_pixels!=view.current->page.data)return TWC_ASYNC_UNCERTAIN;
     uint16_t cc=clear_display();if(cc)return cc;
     struct ts_rect area;if(!GetClientRect(view.pane,&area) || area.right-area.left<=2 || area.bottom-area.top<=2)return TWC_CC_BADVALUE;
     uint32_t cw=(uint32_t)(area.right-area.left-2),ch=(uint32_t)(area.bottom-area.top-2);
@@ -362,7 +415,7 @@ static uint16_t render(struct tw_source *s) {
     if(cc)return clear_display()?TWC_ASYNC_UNCERTAIN:cc;
     if(!release(&view.workspace))return TWC_ASYNC_UNCERTAIN;
     const struct tw_page fitted={view.scaled,NULL,cache.bytes,cache.width,cache.height,cache.stride,view.original.x_dpi,view.original.y_dpi,view.original.pixel_type};
-    const struct spe_options options={s->profile.pixel_type,s->xfer_mech,s->brightness,s->contrast,&s->edits};struct spe_full_layout edit_plan;
+    const struct spe_options options={s->profile.pixel_type,s->xfer_mech,(int16_t)te_get(&view.edits,2,0),te_get(&view.edits,4,0),&view.edits};struct spe_full_layout edit_plan;
     cc=spe_master_plan(&fitted,&options,view.original.height,&edit_plan);if(cc)return clear_display()?TWC_ASYNC_UNCERTAIN:cc;
     view.edited=HeapAlloc(view.heap,0,edit_plan.edit.capacity);if(!view.edited)return clear_display()?TWC_ASYNC_UNCERTAIN:TWC_CC_LOWMEMORY;
     if(edit_plan.edit.workspace) {
@@ -385,23 +438,57 @@ static uint16_t render(struct tw_source *s) {
     if(cc)return clear_display()?TWC_ASYNC_UNCERTAIN:cc;
     view.image_ready=1;visual();(void)InvalidateRect(view.pane,NULL,1);return 0;
 }
+static uint16_t load_image(struct tw_source *s) {
+    void *item=NULL;uint16_t cc=sil_get(&view.images,UINT32_MAX,&item);
+    if(cc || !item)return TWC_CC_BADVALUE;
+    struct preview_image *image=item;
+    view.current=image;view.original=image->page;view.original_pixels=image->pixels;
+    te_copy(&view.edits,&image->edits);
+    cc=te_orientation(&view.edits,&view.orientation);if(cc)return cc;
+    view.pending_orientation=view.orientation;
+    view.region=image->region;view.size_region=image->size_region;view.size_pending=image->size_pending;
+    view.size_invalid=view.size_deferred=view.size_tracker_hold=view.size_physical_edit=0;
+    view.physical_width=image->extent.right;view.physical_height=image->extent.bottom;
+    s->selected_present=s->pending_preview=1;s->selected_extent=image->extent;s->selected_roi=image->selected_roi;
+    unsigned ready=view.controls_ready;view.controls_ready=0;
+    (void)SetDlgItemInt(view.window,1025,(uint32_t)te_get(&view.edits,2,0),1);
+    (void)SetDlgItemInt(view.window,1026,(uint32_t)te_get(&view.edits,4,0),1);
+    (void)SetDlgItemInt(view.window,1144,(uint32_t)te_get(&view.edits,3,0),1);
+    for(unsigned i=0;i<4;i++)(void)SetDlgItemInt(view.window,1140+(int)i,(uint32_t)te_get(&view.edits,7+i,0),1);
+    (void)SendDlgItemMessageW(view.window,1130,0xf1,te_get(&view.edits,0,0)==1,0);
+    for(unsigned i=0;i<7;i++)if(percentages[i]==te_get(&view.edits,6,100))
+        (void)SendDlgItemMessageW(view.window,1020,0x14e,i,0);
+    view.controls_ready=ready;view.ratio_reset=1;
+    dimensions_write();size_ratio_refresh();navigation();
+    return render(s);
+}
 static uint16_t prepare(struct tw_source *s) {
-    if(view.images.count || view.original_pixels)return TWC_ASYNC_UNCERTAIN;
-    view.size_tracker_hold=0;
+    if(view.images.count || view.original_pixels || view.unpublished)return TWC_ASYNC_UNCERTAIN;
     view.heap=GetProcessHeap();if(!view.heap)return TWC_CC_LOWMEMORY;
-    view.original_pixels=HeapAlloc(view.heap,0,s->page.bytes);if(!view.original_pixels)return TWC_CC_LOWMEMORY;
-    copy(view.original_pixels,s->page.data,s->page.bytes);copy(&view.original,&s->page,sizeof(view.original));view.original.data=view.original_pixels;view.original.lease=NULL;
-    if(sil_add(&view.images,view.original_pixels))return clear_images()?TWC_ASYNC_UNCERTAIN:TWC_CC_OPERATIONERROR;
-    view.physical_width=view.physical_height=0;
-    if(s->preview_region_valid) {
-        uint16_t cc=tw_source_select_preview(s,&s->preview_region);if(cc)return clear_images()?TWC_ASYNC_UNCERTAIN:cc;
-        view.physical_width=s->selected_extent.right;view.physical_height=s->selected_extent.bottom;
-        view.region=s->selected_roi;view.size_pending=view.size_invalid=view.size_deferred=0;
-        view.size_region=(struct ts_rect){0,0,(int32_t)view.region.right,(int32_t)view.region.bottom};
-        dimensions_write();size_ratio_refresh();
-    } else (void)ts_extent(view.original.width,view.original.height,view.original.x_dpi,&view.physical_width,&view.physical_height);
-    view.ratio_reset=1;
-    uint16_t cc=render(s);return cc && cc!=TWC_ASYNC_UNCERTAIN?(clear_images()?TWC_ASYNC_UNCERTAIN:cc):cc;
+    uint16_t cc=0;
+    if(s->pending_count>=8)return TWC_CC_LOWMEMORY;
+    for(uint32_t i=0;i<=s->pending_count;i++) {
+        const struct tw_page *page=i?&s->pending_pages[i-1].page:&s->page;
+        if(page->bytes>TWC_MAX_PAGE-view.image_bytes) {cc=TWC_CC_LOWMEMORY;break;}
+        struct preview_image *image=HeapAlloc(view.heap,0,sizeof(*image)+page->bytes);
+        if(!image) {cc=TWC_CC_LOWMEMORY;break;}
+        view.unpublished=image;zero(image,sizeof(*image));
+        copy(image->pixels,page->data,page->bytes);image->page=*page;
+        image->page.data=image->pixels;image->page.lease=NULL;
+        cc=tw_bound_preview_region(page,&image->extent);
+        if(cc && !s->pending_count && s->preview_region_valid) {image->extent=s->preview_region;cc=0;}
+        if(!cc && (image->extent.left || image->extent.top || !image->extent.right || image->extent.right>15000 || !image->extent.bottom || image->extent.bottom>15000))cc=TWC_CC_BADVALUE;
+        if(cc)break;
+        /* CScannedImageData constructs an empty CImageEdits. Selection reads
+         * that page's records; it does not clone the job defaults. */
+        te_reset(&image->edits);
+        image->region=image->selected_roi=image->extent;
+        image->size_region=(struct ts_rect){0,0,(int32_t)image->extent.right,(int32_t)image->extent.bottom};
+        cc=sil_add(&view.images,image);if(cc)break;
+        view.image_bytes+=page->bytes;view.unpublished=NULL;
+    }
+    if(!cc) {view.last_selected=view.images.current;cc=load_image(s);}
+    return cc && cc!=TWC_ASYNC_UNCERTAIN?(clear_images()?TWC_ASYNC_UNCERTAIN:cc):cc;
 }
 static uint16_t complete(void *context,struct tw_source *s,uint16_t job,uint16_t cc) {
     (void)context;if(s!=view.source || !view.alive || view.uncertain || !gui())return TWC_ASYNC_UNCERTAIN;
@@ -420,6 +507,16 @@ static uint16_t command(void *context,struct tw_source *s,uint16_t action) {
         return tw_source_settings_cancel(s);
     }
     if(s->state!=5 || s->acquiring || s->async_pending || s->held)return TWC_CC_SEQERROR;
+    if(action==TWC_SETTINGS_SELECT) {
+        s->callback_busy=1;stop_drag(0,0);
+        uint16_t cc=selection(s);if(!cc)cc=dimensions_read(0);
+        if(!cc && view.size_deferred) {struct tz_input input=view.size_input;view.size_deferred=0;cc=size_commit(&input);}
+        if(!cc && view.size_invalid)cc=TWC_CC_BADVALUE;
+        uint16_t changed=0;
+        if(!cc)cc=sie_scroll(&view.images,&view.last_selected,8,view.selected_index,&changed);
+        if(!cc && changed)cc=load_image(s);
+        navigation();status(cc?"Unable to select this image.":"Preview ready");s->callback_busy=0;return cc;
+    }
     if(action==TWC_SETTINGS_REGION || action==TWC_SETTINGS_EDIT) {
         s->callback_busy=1;uint16_t cc=0;
         if(action==TWC_SETTINGS_EDIT)cc=selection(s);
@@ -428,6 +525,7 @@ static uint16_t command(void *context,struct tw_source *s,uint16_t action) {
         if(!cc && view.size_deferred) {
             struct tz_input input=view.size_input;view.size_deferred=0;if(input.orientation==view.pending_orientation)input.ratio=view.size_ratio;cc=size_commit(&input);s->callback_busy=0;return cc;
         }
+        if(!cc)save_image();
         status(cc==TWC_CC_BADVALUE?"Enter valid image settings and a flatbed selection.":cc?"Unable to update preview.":action==TWC_SETTINGS_EDIT?"Image settings ready":"Selection ready");s->callback_busy=0;return cc;
     }
     s->callback_busy=1;stop_drag(0,0);stop_timer();
@@ -453,24 +551,35 @@ static intptr_t procedure(void *window,uint32_t message,uintptr_t w,intptr_t l) 
         view.window=window;view.alive=1;view.pane=GetDlgItem(window,1019);if(!view.pane)view.init_error=1;
         else if(SetWindowSubclass(view.pane,tw_settings_win32_pane_procedure,0x1136,(uintptr_t)&view))view.subclassed=1;
         else view.init_error=1;
-        controls();view.controls_ready=1;return 1;
+        controls();view.controls_ready=1;navigation();return 1;
     }
     if(window!=view.window || !view.alive)return 0;
     if(message==0x82) {view.alive=0;return 0;}
     if(message==0x113 && w==view.timer && !view.auto_fired) {stop_timer();(void)queue(TWC_SETTINGS_PREVIEW);return 1;}
     if(message==0x10) {(void)queue(TWC_SETTINGS_CANCEL);return 1;}
+    if(message==0x114 && (void *)l==GetDlgItem(view.window,1067) && (idle_edit() || (view.queued==TWC_SETTINGS_SELECT && idle_view()))) {
+        if((uint16_t)w==8 && ((int32_t)(uint16_t)(w>>16)!=view.last_selected || view.queued==TWC_SETTINGS_SELECT)) {
+            view.selected_index=(int32_t)(uint16_t)(w>>16);(void)queue(TWC_SETTINGS_SELECT);
+        }
+        return 1;
+    }
     if(message==0x111 && !(uint16_t)(w>>16)) {
         uint16_t id=(uint16_t)w;
         if(id==1018 || id==1003 || id==2) {stop_drag(0,0);(void)queue(id==1018?TWC_SETTINGS_PREVIEW:id==1003?TWC_SETTINGS_ACCEPT:TWC_SETTINGS_CANCEL);return 1;}
         if(id>=1101 && id<=1104 && idle_edit()) {stop_drag(0,0);channels(pixels[id-1101],pixels[id-1101]<2);(void)queue(TWC_SETTINGS_EDIT);return 1;}
         if(id>=1120 && id<=1122 && idle_edit()) {
             stop_drag(0,0);uint16_t next;
-            uint16_t cc=id==1122?te_mirror(&view.edits):te_rotate(&view.edits,id==1121?9000:-9000);
+            struct te_list defaults;te_copy(&defaults,&view.defaults);
+            uint16_t cc=id==1122?te_mirror(&defaults):te_rotate(&defaults,id==1121?9000:-9000);
+            if(!cc)cc=id==1122?te_mirror(&view.edits):te_rotate(&view.edits,id==1121?9000:-9000);
             if(!cc)cc=te_orientation(&view.edits,&next);
-            if(!cc) {view.pending_orientation=next;(void)queue(TWC_SETTINGS_REGION);}return 1;
+            if(!cc) {te_copy(&view.defaults,&defaults);view.pending_orientation=next;(void)queue(TWC_SETTINGS_REGION);}return 1;
         }
         if(id==1123 && idle_edit()) {stop_drag(0,0);view.keep_ratio=SendDlgItemMessageW(view.window,1123,0xf0,0,0)==1;if(view.keep_ratio)size_ratio_refresh();view.ratio_reset=1;visual();return 1;}
-        if(id==1130 && idle_edit()) {stop_drag(0,0);if(!te_set(&view.edits,0,SendDlgItemMessageW(view.window,1130,0xf0,0,0)==1,0))(void)queue(TWC_SETTINGS_EDIT);return 1;}
+        if(id==1130 && idle_edit()) {stop_drag(0,0);struct te_list defaults;te_copy(&defaults,&view.defaults);
+            uint16_t cc=te_set(&defaults,0,te_get(&defaults,0,0)?0:1,0);
+            if(!cc)cc=te_set(&view.edits,0,SendDlgItemMessageW(view.window,1130,0xf0,0,0)==1,0);
+            if(!cc) {te_copy(&view.defaults,&defaults);(void)queue(TWC_SETTINGS_EDIT);}return 1;}
         if(id==1114 && idle_edit()) {
             stop_drag(0,0);view.size_pending=view.size_invalid=view.size_deferred=view.size_tracker_hold=0;view.region=(struct tw_rect_mils){0,0,view.image_ready && view.physical_width?view.physical_width:8500,view.image_ready && view.physical_height?view.physical_height:11690};view.ratio_reset=1;visual();dimensions_write();size_ratio_refresh();(void)queue(TWC_SETTINGS_REGION);return 1;
         }
@@ -478,7 +587,7 @@ static intptr_t procedure(void *window,uint32_t message,uintptr_t w,intptr_t l) 
     }
     if(message==0x111 && idle_edit() && (uint16_t)(w>>16)==0x300 && ((uint16_t)w==1025 || (uint16_t)w==1026 || ((uint16_t)w>=1140 && (uint16_t)w<=1144))) {
         uint16_t id=(uint16_t)w;uint32_t kind=id==1025?2:id==1026?4:id==1144?3:7+id-1140;int good=0;int32_t value=(int32_t)GetDlgItemInt(view.window,id,&good,1);
-        if(good && value>=-1000 && value<=1000)(void)te_set(&view.edits,kind,value,0);
+        if(good && value>=-1000 && value<=1000 && !sie_set(&view.defaults,&view.edits,kind,value))view.changed_kinds|=1u<<kind;
         stop_drag(0,0);(void)queue(TWC_SETTINGS_EDIT);return 1;
     }
     if(message==0x111 && idle_edit() && (uint16_t)(w>>16)==1 && ((uint16_t)w==1014 || (uint16_t)w==1016 || (uint16_t)w==1020)) {stop_drag(0,0);(void)queue(TWC_SETTINGS_EDIT);return 1;}
@@ -572,7 +681,10 @@ static uint16_t open(void *context,struct tw_source *s,void *parent) {
     }
     if(!view.module) {view.uncertain=1;return TWC_ASYNC_UNCERTAIN;}
     view.thread=GetCurrentThreadId();view.source=s;view.parent=parent;view.session=s->session_generation;view.generation=s->settings_generation;
-    if(sil_initialize(&view.images,view.image_slots,1)) {view.uncertain=1;return TWC_ASYNC_UNCERTAIN;}
+    if(sil_initialize(&view.images,view.image_slots,8)) {view.uncertain=1;return TWC_ASYNC_UNCERTAIN;}
+    view.last_selected=-1;
+    const struct tw_common_controls navigation_controls={sizeof(navigation_controls),0x10};
+    if(!InitCommonControlsEx(&navigation_controls))return retire()?TWC_ASYNC_UNCERTAIN:TWC_CC_OPERATIONERROR;
     struct template t;make_template(&t);void *window=CreateDialogIndirectParamW(view.module,t.buffer.words,parent,tw_settings_win32_procedure,(intptr_t)&view);
     if(!window) {if(view.window) {view.uncertain=1;return TWC_ASYNC_UNCERTAIN;}uint16_t cc=retire();return cc?cc:TWC_CC_LOWMEMORY;}
     if(window!=view.window || !view.alive) {view.uncertain=1;return TWC_ASYNC_UNCERTAIN;}

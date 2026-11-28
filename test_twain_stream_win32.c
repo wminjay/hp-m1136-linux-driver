@@ -309,6 +309,9 @@ uint16_t capture_win32_acquire_stream(struct tw_source *owner, const struct capt
             memset(large, (int)i + 1, TWC_MAX_PAGE / 2);
             page = (struct tw_page){large, NULL, TWC_MAX_PAGE / 2, 16384, 2048, 16384, 150, 150, 1};
         }
+        if(owner->settings_job==TWC_SETTINGS_PREVIEW) {
+            owner->preview_region=(struct tw_rect_mils){0,0,20+i,13+i};owner->preview_region_valid=1;
+        }
         cc = sink->page(sink->context, &page, n.pixel == 3 ? palette : NULL, i, i, 0);
         if (cc)
             break;
@@ -502,6 +505,33 @@ static void cleanup(void) {
 }
 int main(int argc, char **argv) {
     assert(argc == 2);
+    if(!strncmp(argv[1],"preview-",8)) {
+        int cancel=!strcmp(argv[1],"preview-cancel"),error=!strcmp(argv[1],"preview-error");
+        ns(!strcmp(argv[1],"preview-rgb")?2:1,2,3);n.provider_error=(unsigned)error;
+        n.source.settings_job=TWC_SETTINGS_PREVIEW;n.source.async_generation++;
+        if(!cancel)ng(3);
+        const struct tw_async_backend *backend=tw_bound_async_backend();
+        assert(!backend->start(backend->context,&n.source,(void *)(uintptr_t)50));
+        if(cancel)na(1,0);else na(0,1);
+        const struct tw_source *snapshot=NULL;
+        uint16_t cc=backend->collect(backend->context,cancel?1:2,&snapshot);
+        assert(cc==(cancel?TWC_ACQUIRE_CANCEL:error?TWC_CC_NODS:0) && snapshot && !n.module_frees);
+        if(cancel || error)assert(!snapshot->page.data && !snapshot->pending_count && !n.heap_live);
+        else {
+            assert(snapshot->pending_count==2 && n.heap_live==3);
+            for(unsigned i=0;i<3;i++) {
+                struct tw_page page=i?snapshot->pending_pages[i-1].page:snapshot->page;
+                struct tw_rect_mils region;
+                assert(!tw_bound_preview_region(&page,&region) && region.right==20+i && region.bottom==13+i);
+                assert(page.bytes==2*page.stride && !memcmp(page.data,n.expected[i],page.bytes));
+                assert(!tw_bound_release(NULL,&page));
+            }
+            memset(n.slots,0,sizeof(n.slots));
+        }
+        assert(!backend->finish(backend->context) && !n.heap_live && !n.module);
+        n.source.settings_job=0;cleanup();
+        printf("%s native bound stream ownership passed\n",argv[1]);return 0;
+    }
     if (!strcmp(argv[1], "matrix")) {
         unsigned flows = 0;
         for (unsigned pixel = 0; pixel < 4; pixel++)

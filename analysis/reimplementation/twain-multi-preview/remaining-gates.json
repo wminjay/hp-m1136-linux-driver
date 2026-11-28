@@ -1,0 +1,60 @@
+{
+  "status": "OPEN-bounded-multi-preview-wired-shared-vector-ADF-and-whole-driver",
+  "scanned_image_vector_component_implemented": true,
+  "current_flatbed_preview_ownership_connected": true,
+  "remaining": [
+    {
+      "task": "Connect complete multi-image reception, selection and transfer",
+      "detail": "Bound Win32 Preview now receives a joined bounded batch, copies each master/ROI/edit record into independent UI ownership, navigates and restores each page, and preserves separate ordered job defaults. Flatbed Accept rescans; the original shared vector, preview pending/export bridge, full shared ADF edited transfer and complete UI remain open. No ADF hardware is advertised."
+    },
+    {
+      "task": "Unify original preview vector, pending/export and shared ADF edited transfer",
+      "detail": "The UI owns independent copies after the finite native Preview batch retires. Original preview-time Count/EOJ/RESET/END behavior, shared vector ownership and direct transfer of each edited ADF image are not yet fully connected; current finite/native queues and flatbed rescan do not prove this contract."
+    },
+    {
+      "task": "Finish the complete per-image UI and control contract",
+      "detail": "Original fresh empty records and selected getter/control path now have actual instruction observations. Full format/DPI prompts, deletion and all image actions, invalid/coalesced input branches, original layout/localization, menus, keyboard/focus, modal errors and native Windows behavior remain open."
+    },
+    {
+      "task": "Finish raw receiver errors, resource limits and SDK compatibility",
+      "detail": "The36 normal original loop references use memory transport, receiver callback and WinSock byte-swap fixtures. The independent receiver has borrowed-view/cancel/error semantics distinct from the original SDK callbacks, whose return values were ignored in these references. Strict malformed-event rejection, configured empty-page behavior, formats beyond Gray6/BRG10, original buffer allocation/callback ABI and dynamic limits remain open. The injected4GiB counter tests do not represent transferring4GiB to a device."
+    },
+    {
+      "task": "Match the complete original pending export contract",
+      "detail": "Actual original DS_Entry216 fixtures confirm GET flag1 bypasses helper state checks and ENDXFER at states3/4/5/8 with caller Count1 can succeed into state6. The current core retains its ordinary public state checks. Original RESET helper retains active pointer in the resident fixture, whereas the independent source continues retiring all known leases immediately. These are remaining compatibility differences; the42 native comparisons cover the explicitly selected ordinary finite subset."
+    },
+    {
+      "task": "Original object allocation, destruction and failure ABI",
+      "detail": "Original references reserve64 slots and execute insertion fast path/range erase. Original dynamic vector growth, CScannedImageData constructors/destructors, bitmap ownership and allocator exception unwinding are not verified. Independent capacity exhaustion returns LOWMEMORY, invalid nonempty lookups map the observed C++ throw boundary to BADVALUE, and failed disposal quarantines ownership; these are explicit adapter policies, not full original ABI."
+    },
+    {
+      "task": "Finish original crop, preview and interface behavior",
+      "detail": "Original SetupSelectedImagePreview still ignores CropImage failure before normalization, whereas the current producer terminates on that failure. Full SDK formats/allocator/palette ownership, degenerate viewport behavior, exact original layout/localization/focus/modal errors and remaining capabilities remain open. Only the New Scan flush prefix was traced, not every invalid-input or threading branch of that handler."
+    },
+    {
+      "task": "Finish device limits and raw acquisition adaptation",
+      "detail": "More negative physical endpoints after signed /10 still cannot enter the unsigned acquisition adapter. Full dynamic GET maximum, feeder, overflow/resource policies and actual device behavior remain unverified."
+    },
+    {
+      "task": "Native Windows and real scanning acceptance",
+      "detail": "Current PE CPU/ABI checks and Pi synthetic flows do not execute native Windows/DSM/GDI. Paused-VM and filesystem boundaries remain respected. Confirmation of non-sensitive test paper on the scanner bed remains unanswered; no real scanner START or image acquisition in this phase."
+    },
+    {
+      "task": "Complete every remaining GOAL.md requirement",
+      "detail": "Full WIA/SDK/kernel/remaining printing modes, install/uninstall/rollback, cancellation, recovery, packaging and the complete driver objective remain open. Local Git source control is available and is not evidence of driver completion."
+    }
+  ],
+  "driver_complete": false,
+  "finite_pending_transfer_queue_implemented": true,
+  "raw_stream_page_delivery_implemented": true,
+  "completed_page_channel_implemented": true,
+  "live_Source_transfer_core_implemented": true,
+  "physical_stream_provider_connected": true,
+  "Win32_stream_source_registered": true,
+  "per_page_production_transforms_connected": true,
+  "per_image_scalar_routing_component_implemented": true,
+  "original_navigation_selection_component_implemented": true,
+  "multi_image_UI_connected": true,
+  "bounded_multi_preview_UI_connected": true,
+  "per_page_pixel_edits_ROI_owned": true
+}

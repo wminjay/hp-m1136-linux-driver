@@ -254,7 +254,10 @@ static void acquire_stream(void) {
     }
 }
 #endif
-int main(int argc, char **argv) {
+#ifndef PROVIDER_TEST_ENTRY
+#define PROVIDER_TEST_ENTRY main
+#endif
+int PROVIDER_TEST_ENTRY(int argc, char **argv) {
     if (argc == 3 && !strcmp(argv[1], "bound"))
         return retained_fixture_main(argc - 1, argv + 1);
     assert(argc == 5);

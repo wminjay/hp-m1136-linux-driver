@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**S05/S06有界多图预览：** [批次接收、独立每页像素/编辑/ROI及横向切页](../reimplementation/twain-multi-preview/REPORT.md)已接绑定窗口，保留新图空编辑与独立作业默认，修正连续编辑顺序和最新排队切页目标。本机、Pi和源码重建通过；这不关闭完整S05/S06。原预览向量/pending/export桥接、共享ADF已编辑传输、完整界面/SDK、Windows原生、非敏感实扫及全驱动门槛仍开放。
+
 **S05/S06每图记录与切页组件：** [原标量逐页/默认路由、OnHScroll与独立实现](../reimplementation/scan-image-edits/REPORT.md)已取得1512组原读写、144组选择及连续两页编辑证据，并通过本机、Pi O0/O2及私有PE组件检查。尚未接入绑定设置窗口；完整多图接收、像素/ROI/控件恢复、逐页编辑传输及完整驱动验收继续开放。既有NoUI/Accept活跃多页接线见[采集阶段报告](../reimplementation/scan-live-provider/REPORT.md)。
 
 **最新S05/S06图像列表与预览所有权：** [原列表3070步与当前平板保存/释放/重置接线](../reimplementation/scan-image-list/REPORT.md)保留原追加时current加一、弹头时索引递减及New Scan清空；实际释放失败停止后续操作，不重复释放未知所有者。共享多图窗口/传输/每图编辑、完整原分配器/SDK ABI、Windows/实扫、WIA/内核/打印剩余模式、安装恢复及全驱动继续开放。

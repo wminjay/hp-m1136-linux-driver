@@ -106,13 +106,14 @@ struct tw_event_backend {
     int (*progress_event)(void *,const void *);
 };
 struct tw_source;
-enum { TWC_SETTINGS_PREVIEW=1,TWC_SETTINGS_ACCEPT=2,TWC_SETTINGS_CANCEL=3,TWC_SETTINGS_REGION=4,TWC_SETTINGS_EDIT=5 };
+enum { TWC_SETTINGS_PREVIEW=1,TWC_SETTINGS_ACCEPT=2,TWC_SETTINGS_CANCEL=3,TWC_SETTINGS_REGION=4,TWC_SETTINGS_EDIT=5,TWC_SETTINGS_SELECT=6 };
 /* Private modeless settings adapter. Callbacks run under the application's
  * normal DS entry/module lifetime. open/complete reject public reentry. Native
  * procedures queue commands; they must never call DSM or destroy themselves.
  * command invokes serialized adapter actions and guards any OS dispatch.
- * complete borrows the held result only for the callback; preview must copy
- * any retained pixels/palette before returning. It must not release the page.
+ * complete borrows the held result and any finite pending pages only for the
+ * callback; preview copies retained pixels/palettes before returning. It must
+ * not release these pages or change their queue/ownership metadata.
  */
 struct tw_settings_backend {
     void *context;

@@ -361,8 +361,7 @@ uint16_t capture_win32_acquire(void *context,struct tw_page *page) {return acqui
 uint16_t capture_win32_acquire_stream(struct tw_source *owner,const struct capture_stream *sink) {
     if(!owner || !sink || !sink->page || !sink->max_pages || sink->max_pages>65535 || !sink->max_frames || sink->max_wire_bytes<32)
         return TWC_CC_BADVALUE;
-    if(owner->state!=4 || !owner->acquiring || owner->held || owner->page.data || owner->page.lease || owner->uncertain ||
-       owner->settings_job==TWC_SETTINGS_PREVIEW)return TWC_CC_SEQERROR;
+    if(owner->state!=4 || !owner->acquiring || owner->held || owner->page.data || owner->page.lease || owner->uncertain)return TWC_CC_SEQERROR;
     uint16_t cc=acquire(owner,&owner->page,sink);
     zero(&owner->page,sizeof(owner->page));zero(&owner->palette,sizeof(owner->palette));
     return capture.quarantined?TWC_ASYNC_UNCERTAIN:cc;

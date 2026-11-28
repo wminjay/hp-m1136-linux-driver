@@ -1,0 +1,610 @@
+{
+  "result": "PASS-bounded-multi-preview-reception-navigation-and-owned-edits-NOT-full-driver",
+  "previous_goal_turn_classification": "progress",
+  "current_goal_turn_classification": "progress",
+  "baseline_sources": 783,
+  "current_sources": 799,
+  "previous_evidence_preserved": 1075,
+  "changed_sources": [
+    "GOAL.md",
+    "analysis/full-driver/REIMPLEMENTATION-MATRIX.md",
+    "driver_reimplementation/native/scanner_capture_win32.c",
+    "driver_reimplementation/native/scanner_capture_win32.h",
+    "driver_reimplementation/native/twain_core.c",
+    "driver_reimplementation/native/twain_core.h",
+    "driver_reimplementation/native/twain_settings_win32.c",
+    "driver_reimplementation/native/twain_settings_win32.h",
+    "driver_reimplementation/native/twain_stream_win32.c",
+    "driver_reimplementation/native/twain_stream_win32.h",
+    "test_capture_win32.c",
+    "test_capture_win32.py",
+    "test_scan_live_provider.c",
+    "test_twain_stream_win32.c",
+    "test_twain_stream_win32.py",
+    "tools/build_capture_win32.py"
+  ],
+  "new_sources": [
+    "analysis/reimplementation/twain-multi-preview/BUILD.md",
+    "analysis/reimplementation/twain-multi-preview/REPORT.md",
+    "analysis/reimplementation/twain-multi-preview/build_windows.py",
+    "analysis/reimplementation/twain-multi-preview/check_pe.py",
+    "analysis/reimplementation/twain-multi-preview/check_pi.py",
+    "analysis/reimplementation/twain-multi-preview/checkpoint.py",
+    "analysis/reimplementation/twain-multi-preview/delivery.py",
+    "analysis/reimplementation/twain-multi-preview/native-tsan-observation.json",
+    "analysis/reimplementation/twain-multi-preview/original-preview-edits.json",
+    "analysis/reimplementation/twain-multi-preview/original_preview_edits.py",
+    "analysis/reimplementation/twain-multi-preview/pe_fixture.c",
+    "analysis/reimplementation/twain-multi-preview/platform-references.json",
+    "analysis/reimplementation/twain-multi-preview/remaining-gates.json",
+    "analysis/reimplementation/twain-multi-preview/write_report.py",
+    "test_twain_multi_preview.c",
+    "test_twain_multi_preview.py"
+  ],
+  "original_constructors": 3,
+  "original_selected_controls": 32,
+  "current_bound_methods": 18,
+  "other_core_methods": 12,
+  "unique_host_methods": 30,
+  "Native_ThreadSanitizer_cases": 29,
+  "multi_UI_cases_per_optimization": 26,
+  "bound_cases_per_build": 2450,
+  "existing_UI_cases": 974,
+  "Windows_builds": 16,
+  "Windows_PE_files": 18,
+  "NoUI_Accept_PE_calls": 936,
+  "NoUI_Accept_PE_flows": 64,
+  "Pi_commands": 397,
+  "Pi_ELFs": 5,
+  "Pi_ssh_wait": 0,
+  "Pi_result": "analysis/reimplementation/twain-multi-preview/pi-20261128-151500-080f37/result.json",
+  "PE_result": "analysis/reimplementation/twain-multi-preview/PE-20261128-151837-6055de/result.json",
+  "source_package": {
+    "result": "PASS-source-only-eighteen-current-PE-rebuilds-and-145-isolated-tests",
+    "path": "analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/delivery/m1136-multi-preview-source.zip",
+    "run_directory": "analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463",
+    "archive": {
+      "bytes": 7759569,
+      "sha256": "d158340151b79e23e2418b2106981a8a2a21a9ce3aa1b93989ca0fc1ba6f1fb4"
+    },
+    "files": 337,
+    "builds": [
+      {
+        "kind": "unbound",
+        "arch": "x86",
+        "argv": [
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-only-rebuild/tools/build_twain_win32.py",
+          "--output",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-rebuild-builds/unbound-x86",
+          "--arch",
+          "x86",
+          "--clang",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/clang",
+          "--dlltool",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/llvm-dlltool",
+          "--linker",
+          "/opt/homebrew/Cellar/lld/23.1.6/bin/lld-link",
+          "--linker-library-path",
+          "/opt/homebrew/Cellar/lld/23.1.6/lib:/opt/homebrew/Cellar/llvm/23.1.6/lib:/opt/homebrew/Cellar/z3/5.4.1/lib:/opt/homebrew/Cellar/xz/5.8.4/lib:/opt/homebrew/Cellar/lz4/1.11.1/lib",
+          "--client"
+        ],
+        "wait": 0,
+        "source_pins_match": true,
+        "PE_byte_identical": true,
+        "artifacts": {
+          "test-twain-x86.exe": {
+            "bytes": 5632,
+            "sha256": "09f7df436837cd6d3724095aebae762a51ae9debd3b3edb968ceeca5944b8bf3"
+          },
+          "m1136_twain_partial.ds": {
+            "bytes": 49152,
+            "sha256": "eb609b6d13efc2bbc05558e429213d28360095fdca648c031fd1dd1cbd5d5c58"
+          }
+        }
+      },
+      {
+        "kind": "unbound",
+        "arch": "x64",
+        "argv": [
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-only-rebuild/tools/build_twain_win32.py",
+          "--output",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-rebuild-builds/unbound-x64",
+          "--arch",
+          "x64",
+          "--clang",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/clang",
+          "--dlltool",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/llvm-dlltool",
+          "--linker",
+          "/opt/homebrew/Cellar/lld/23.1.6/bin/lld-link",
+          "--linker-library-path",
+          "/opt/homebrew/Cellar/lld/23.1.6/lib:/opt/homebrew/Cellar/llvm/23.1.6/lib:/opt/homebrew/Cellar/z3/5.4.1/lib:/opt/homebrew/Cellar/xz/5.8.4/lib:/opt/homebrew/Cellar/lz4/1.11.1/lib",
+          "--client"
+        ],
+        "wait": 0,
+        "source_pins_match": true,
+        "PE_byte_identical": true,
+        "artifacts": {
+          "m1136_twain_partial.ds": {
+            "bytes": 59904,
+            "sha256": "fc36900ca2b29c89f6ecfd6c0b0ae304fe6e86697ade8e1f80a6948a59748788"
+          },
+          "test-twain-x64.exe": {
+            "bytes": 6144,
+            "sha256": "fb2ad7201b71d01ecda7f9d6386a25abd644549af56eb3c2069d7d32a4464795"
+          }
+        }
+      },
+      {
+        "kind": "capture",
+        "arch": "x86",
+        "argv": [
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-only-rebuild/tools/build_capture_win32.py",
+          "--output",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-rebuild-builds/capture-x86",
+          "--arch",
+          "x86",
+          "--clang",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/clang",
+          "--dlltool",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/llvm-dlltool",
+          "--linker",
+          "/opt/homebrew/Cellar/lld/23.1.6/bin/lld-link",
+          "--linker-library-path",
+          "/opt/homebrew/Cellar/lld/23.1.6/lib:/opt/homebrew/Cellar/llvm/23.1.6/lib:/opt/homebrew/Cellar/z3/5.4.1/lib:/opt/homebrew/Cellar/xz/5.8.4/lib:/opt/homebrew/Cellar/lz4/1.11.1/lib"
+        ],
+        "wait": 0,
+        "source_pins_match": true,
+        "PE_byte_identical": true,
+        "artifacts": {
+          "m1136_twain_capture_partial.ds": {
+            "bytes": 213504,
+            "sha256": "df133a01a7c6a48b24b978652a3ba0c340d8f30fd48fc927397df4403b293164"
+          }
+        }
+      },
+      {
+        "kind": "capture",
+        "arch": "x64",
+        "argv": [
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-only-rebuild/tools/build_capture_win32.py",
+          "--output",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-rebuild-builds/capture-x64",
+          "--arch",
+          "x64",
+          "--clang",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/clang",
+          "--dlltool",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/llvm-dlltool",
+          "--linker",
+          "/opt/homebrew/Cellar/lld/23.1.6/bin/lld-link",
+          "--linker-library-path",
+          "/opt/homebrew/Cellar/lld/23.1.6/lib:/opt/homebrew/Cellar/llvm/23.1.6/lib:/opt/homebrew/Cellar/z3/5.4.1/lib:/opt/homebrew/Cellar/xz/5.8.4/lib:/opt/homebrew/Cellar/lz4/1.11.1/lib"
+        ],
+        "wait": 0,
+        "source_pins_match": true,
+        "PE_byte_identical": true,
+        "artifacts": {
+          "m1136_twain_capture_partial.ds": {
+            "bytes": 256512,
+            "sha256": "cffc32bd57eb92923bb6712e0122095fd76141fa7a0e2b4983d50fede7c1955c"
+          }
+        }
+      },
+      {
+        "kind": "numeric",
+        "arch": "x86",
+        "argv": [
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-only-rebuild/tools/build_twain_resample_win32.py",
+          "--arch",
+          "x86",
+          "--output",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-rebuild-builds/numeric-x86",
+          "--clang",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/clang",
+          "--linker",
+          "/opt/homebrew/Cellar/lld/23.1.6/bin/lld-link",
+          "--linker-library-path",
+          "/opt/homebrew/Cellar/lld/23.1.6/lib:/opt/homebrew/Cellar/llvm/23.1.6/lib:/opt/homebrew/Cellar/z3/5.4.1/lib:/opt/homebrew/Cellar/xz/5.8.4/lib:/opt/homebrew/Cellar/lz4/1.11.1/lib"
+        ],
+        "wait": 0,
+        "source_pins_match": true,
+        "PE_byte_identical": true,
+        "artifacts": {
+          "m1136_resample_partial.dll": {
+            "bytes": 12800,
+            "sha256": "68d8d83af9d4a6157f0265d75a9cf549a88bb1e44dba32033148ef70e0a68191"
+          }
+        }
+      },
+      {
+        "kind": "numeric",
+        "arch": "x64",
+        "argv": [
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-only-rebuild/tools/build_twain_resample_win32.py",
+          "--arch",
+          "x64",
+          "--output",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-rebuild-builds/numeric-x64",
+          "--clang",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/clang",
+          "--linker",
+          "/opt/homebrew/Cellar/lld/23.1.6/bin/lld-link",
+          "--linker-library-path",
+          "/opt/homebrew/Cellar/lld/23.1.6/lib:/opt/homebrew/Cellar/llvm/23.1.6/lib:/opt/homebrew/Cellar/z3/5.4.1/lib:/opt/homebrew/Cellar/xz/5.8.4/lib:/opt/homebrew/Cellar/lz4/1.11.1/lib"
+        ],
+        "wait": 0,
+        "source_pins_match": true,
+        "PE_byte_identical": true,
+        "artifacts": {
+          "m1136_resample_partial.dll": {
+            "bytes": 18944,
+            "sha256": "f14446fd92890f05cedcfa8f752f8d21b4cfa0546b4ec3251149f1ca70d4d90c"
+          }
+        }
+      },
+      {
+        "kind": "contrast",
+        "arch": "x86",
+        "argv": [
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-only-rebuild/tools/build_scan_contrast_win32.py",
+          "--arch",
+          "x86",
+          "--output",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-rebuild-builds/contrast-x86",
+          "--clang",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/clang",
+          "--linker",
+          "/opt/homebrew/Cellar/lld/23.1.6/bin/lld-link",
+          "--linker-library-path",
+          "/opt/homebrew/Cellar/lld/23.1.6/lib:/opt/homebrew/Cellar/llvm/23.1.6/lib:/opt/homebrew/Cellar/z3/5.4.1/lib:/opt/homebrew/Cellar/xz/5.8.4/lib:/opt/homebrew/Cellar/lz4/1.11.1/lib"
+        ],
+        "wait": 0,
+        "source_pins_match": true,
+        "PE_byte_identical": true,
+        "artifacts": {
+          "m1136_contrast_partial.dll": {
+            "bytes": 5120,
+            "sha256": "7c6d447ef20fa723bfce0aca918732b7a7d74c603276dbd3a892d54e8a14ff94"
+          }
+        }
+      },
+      {
+        "kind": "contrast",
+        "arch": "x64",
+        "argv": [
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-only-rebuild/tools/build_scan_contrast_win32.py",
+          "--arch",
+          "x64",
+          "--output",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-rebuild-builds/contrast-x64",
+          "--clang",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/clang",
+          "--linker",
+          "/opt/homebrew/Cellar/lld/23.1.6/bin/lld-link",
+          "--linker-library-path",
+          "/opt/homebrew/Cellar/lld/23.1.6/lib:/opt/homebrew/Cellar/llvm/23.1.6/lib:/opt/homebrew/Cellar/z3/5.4.1/lib:/opt/homebrew/Cellar/xz/5.8.4/lib:/opt/homebrew/Cellar/lz4/1.11.1/lib"
+        ],
+        "wait": 0,
+        "source_pins_match": true,
+        "PE_byte_identical": true,
+        "artifacts": {
+          "m1136_contrast_partial.dll": {
+            "bytes": 5632,
+            "sha256": "27e4778bc5840578980b51c2adc91accba0d79090511745ee9e95bebc47b3e3d"
+          }
+        }
+      },
+      {
+        "kind": "indexed",
+        "arch": "x86",
+        "argv": [
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-only-rebuild/tools/build_indexed_win32.py",
+          "--output",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-rebuild-builds/indexed-x86",
+          "--arch",
+          "x86",
+          "--clang",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/clang",
+          "--linker",
+          "/opt/homebrew/Cellar/lld/23.1.6/bin/lld-link",
+          "--linker-library-path",
+          "/opt/homebrew/Cellar/lld/23.1.6/lib:/opt/homebrew/Cellar/llvm/23.1.6/lib:/opt/homebrew/Cellar/z3/5.4.1/lib:/opt/homebrew/Cellar/xz/5.8.4/lib:/opt/homebrew/Cellar/lz4/1.11.1/lib"
+        ],
+        "wait": 0,
+        "source_pins_match": true,
+        "PE_byte_identical": true,
+        "artifacts": {
+          "m1136_indexed_partial.dll": {
+            "bytes": 6144,
+            "sha256": "375e235f6dd5572d78fd68ba693264d63bfba5595a5a6de01186822794ddf845"
+          }
+        }
+      },
+      {
+        "kind": "indexed",
+        "arch": "x64",
+        "argv": [
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-only-rebuild/tools/build_indexed_win32.py",
+          "--output",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-rebuild-builds/indexed-x64",
+          "--arch",
+          "x64",
+          "--clang",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/clang",
+          "--linker",
+          "/opt/homebrew/Cellar/lld/23.1.6/bin/lld-link",
+          "--linker-library-path",
+          "/opt/homebrew/Cellar/lld/23.1.6/lib:/opt/homebrew/Cellar/llvm/23.1.6/lib:/opt/homebrew/Cellar/z3/5.4.1/lib:/opt/homebrew/Cellar/xz/5.8.4/lib:/opt/homebrew/Cellar/lz4/1.11.1/lib"
+        ],
+        "wait": 0,
+        "source_pins_match": true,
+        "PE_byte_identical": true,
+        "artifacts": {
+          "m1136_indexed_partial.dll": {
+            "bytes": 6656,
+            "sha256": "5f740946f5d58721766e5705e1ddcec0b97ed8ac4d70bbb4a3510df21e1c1d45"
+          }
+        }
+      },
+      {
+        "kind": "adaptive",
+        "arch": "x86",
+        "argv": [
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-only-rebuild/tools/build_adaptive_win32.py",
+          "--output",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-rebuild-builds/adaptive-x86",
+          "--arch",
+          "x86",
+          "--clang",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/clang",
+          "--linker",
+          "/opt/homebrew/Cellar/lld/23.1.6/bin/lld-link",
+          "--linker-library-path",
+          "/opt/homebrew/Cellar/lld/23.1.6/lib:/opt/homebrew/Cellar/llvm/23.1.6/lib:/opt/homebrew/Cellar/z3/5.4.1/lib:/opt/homebrew/Cellar/xz/5.8.4/lib:/opt/homebrew/Cellar/lz4/1.11.1/lib"
+        ],
+        "wait": 0,
+        "source_pins_match": true,
+        "PE_byte_identical": true,
+        "artifacts": {
+          "m1136_adaptive_partial.dll": {
+            "bytes": 6144,
+            "sha256": "a3fd71c923c29c2e123b24476211f2be153fde1e689d16b5cf977400e5beeebe"
+          }
+        }
+      },
+      {
+        "kind": "adaptive",
+        "arch": "x64",
+        "argv": [
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-only-rebuild/tools/build_adaptive_win32.py",
+          "--output",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-rebuild-builds/adaptive-x64",
+          "--arch",
+          "x64",
+          "--clang",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/clang",
+          "--linker",
+          "/opt/homebrew/Cellar/lld/23.1.6/bin/lld-link",
+          "--linker-library-path",
+          "/opt/homebrew/Cellar/lld/23.1.6/lib:/opt/homebrew/Cellar/llvm/23.1.6/lib:/opt/homebrew/Cellar/z3/5.4.1/lib:/opt/homebrew/Cellar/xz/5.8.4/lib:/opt/homebrew/Cellar/lz4/1.11.1/lib"
+        ],
+        "wait": 0,
+        "source_pins_match": true,
+        "PE_byte_identical": true,
+        "artifacts": {
+          "m1136_adaptive_partial.dll": {
+            "bytes": 8704,
+            "sha256": "7c3884235233754e207d376398f5b151a994776e9fe76ae8019f551f4e9914e2"
+          }
+        }
+      },
+      {
+        "kind": "frame",
+        "arch": "x86",
+        "argv": [
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-only-rebuild/tools/build_indexed_frame_win32.py",
+          "--output",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-rebuild-builds/frame-x86",
+          "--arch",
+          "x86",
+          "--clang",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/clang",
+          "--linker",
+          "/opt/homebrew/Cellar/lld/23.1.6/bin/lld-link",
+          "--linker-library-path",
+          "/opt/homebrew/Cellar/lld/23.1.6/lib:/opt/homebrew/Cellar/llvm/23.1.6/lib:/opt/homebrew/Cellar/z3/5.4.1/lib:/opt/homebrew/Cellar/xz/5.8.4/lib:/opt/homebrew/Cellar/lz4/1.11.1/lib"
+        ],
+        "wait": 0,
+        "source_pins_match": true,
+        "PE_byte_identical": true,
+        "artifacts": {
+          "m1136_indexed_frame_partial.dll": {
+            "bytes": 23552,
+            "sha256": "35d58a9995430e931db0b5e9c197324ba0c86cdf8e875ee9d6052e0b5d3c243c"
+          }
+        }
+      },
+      {
+        "kind": "frame",
+        "arch": "x64",
+        "argv": [
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-only-rebuild/tools/build_indexed_frame_win32.py",
+          "--output",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-rebuild-builds/frame-x64",
+          "--arch",
+          "x64",
+          "--clang",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/clang",
+          "--linker",
+          "/opt/homebrew/Cellar/lld/23.1.6/bin/lld-link",
+          "--linker-library-path",
+          "/opt/homebrew/Cellar/lld/23.1.6/lib:/opt/homebrew/Cellar/llvm/23.1.6/lib:/opt/homebrew/Cellar/z3/5.4.1/lib:/opt/homebrew/Cellar/xz/5.8.4/lib:/opt/homebrew/Cellar/lz4/1.11.1/lib"
+        ],
+        "wait": 0,
+        "source_pins_match": true,
+        "PE_byte_identical": true,
+        "artifacts": {
+          "m1136_indexed_frame_partial.dll": {
+            "bytes": 33792,
+            "sha256": "612b5f17c86ab143e7280606faeefdb092953359143fb3274b1484e8ee0e7764"
+          }
+        }
+      },
+      {
+        "kind": "preview",
+        "arch": "x86",
+        "argv": [
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-only-rebuild/tools/build_preview_win32.py",
+          "--arch",
+          "x86",
+          "--output",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-rebuild-builds/preview-x86",
+          "--clang",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/clang",
+          "--linker",
+          "/opt/homebrew/Cellar/lld/23.1.6/bin/lld-link",
+          "--linker-library-path",
+          "/opt/homebrew/Cellar/lld/23.1.6/lib:/opt/homebrew/Cellar/llvm/23.1.6/lib:/opt/homebrew/Cellar/z3/5.4.1/lib:/opt/homebrew/Cellar/xz/5.8.4/lib:/opt/homebrew/Cellar/lz4/1.11.1/lib"
+        ],
+        "wait": 0,
+        "source_pins_match": true,
+        "PE_byte_identical": true,
+        "artifacts": {
+          "m1136_preview_partial.dll": {
+            "bytes": 29184,
+            "sha256": "349c4bdaafa5b30252bbf08ceb68adeb41491c6ffacd01e7112885f1bc9ba26a"
+          }
+        }
+      },
+      {
+        "kind": "preview",
+        "arch": "x64",
+        "argv": [
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-only-rebuild/tools/build_preview_win32.py",
+          "--arch",
+          "x64",
+          "--output",
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/twain-multi-preview/source-20261128-151837-5d0463/source-rebuild-builds/preview-x64",
+          "--clang",
+          "/opt/homebrew/Cellar/llvm/20.1.2/bin/clang",
+          "--linker",
+          "/opt/homebrew/Cellar/lld/23.1.6/bin/lld-link",
+          "--linker-library-path",
+          "/opt/homebrew/Cellar/lld/23.1.6/lib:/opt/homebrew/Cellar/llvm/23.1.6/lib:/opt/homebrew/Cellar/z3/5.4.1/lib:/opt/homebrew/Cellar/xz/5.8.4/lib:/opt/homebrew/Cellar/lz4/1.11.1/lib"
+        ],
+        "wait": 0,
+        "source_pins_match": true,
+        "PE_byte_identical": true,
+        "artifacts": {
+          "m1136_preview_partial.dll": {
+            "bytes": 41984,
+            "sha256": "1ec07e2707e0f1f2d764ab813e74e63d5b84ce3c1939909749d48864aca8dba9"
+          }
+        }
+      }
+    ],
+    "isolated_test_argv": [
+      "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+      "-s",
+      "-E",
+      "-B",
+      "-m",
+      "unittest",
+      "-v",
+      "test_twain_multi_preview",
+      "test_scan_image_edits",
+      "test_twain_stream_win32",
+      "test_scan_live_provider",
+      "test_twain_live",
+      "test_scanner_stream",
+      "test_scanner_acquire",
+      "test_scanner_acquire_reference",
+      "test_twain_pending",
+      "test_scan_image_list",
+      "test_twain_selected",
+      "test_scan_crop",
+      "test_twain_roi",
+      "test_twain_size_ratio_window",
+      "test_twain_size_ui",
+      "test_twain_number",
+      "test_twain_size_edit",
+      "test_twain_dimensions",
+      "test_scan_output_scale",
+      "test_scan_preview_sharpen",
+      "test_scan_edit_pipeline",
+      "test_scan_preview_pipeline",
+      "test_scan_sharpen",
+      "test_scan_sharpen_indexed",
+      "test_scan_saturation",
+      "test_scan_edit_color",
+      "test_scan_edit_order",
+      "test_scan_color_edit",
+      "test_scan_preview_edit",
+      "test_scan_orientation",
+      "test_twain_selection",
+      "test_twain_settings_ui",
+      "test_scan_preview",
+      "test_twain_progress",
+      "test_twain_async",
+      "test_twain_events",
+      "test_twain_memory",
+      "test_twain_indexed",
+      "test_scan_indexed_frame",
+      "test_scan_adaptive",
+      "test_scan_indexed",
+      "test_twain_palette_init",
+      "test_twain_palette8",
+      "test_twain_palette",
+      "test_scan_contrast",
+      "test_twain_color",
+      "test_twain_resample",
+      "test_twain_cap_negotiation",
+      "test_twain_cap_units",
+      "test_twain_brightness",
+      "test_twain_bw",
+      "test_capture_win32",
+      "test_twain_core",
+      "test_twain_scan_settings",
+      "test_twain_native",
+      "test_twain_file",
+      "test_twain_units",
+      "test_twain_settings_reference",
+      "test_twain_dib_reference",
+      "test_twain_bmp_reference"
+    ],
+    "isolated_tests": 145,
+    "Windows_executions": 0,
+    "physical_scans": 0,
+    "driver_complete": false
+  },
+  "bounded_multi_preview_UI_connected": true,
+  "new_image_records_start_empty": true,
+  "per_page_pixel_edits_ROI_owned": true,
+  "edit_event_order_preserved": true,
+  "latest_queued_navigation_target_preserved": true,
+  "flatbed_Accept_rescans": true,
+  "shared_ADF_edited_transfer_complete": false,
+  "Windows_execution": false,
+  "USB_opened": false,
+  "scanner_START": false,
+  "driver_complete": false,
+  "all_owned_jobs_terminal": true,
+  "sealed": false
+}

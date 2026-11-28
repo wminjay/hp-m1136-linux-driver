@@ -19,10 +19,12 @@ struct critical {
 struct image {
     struct image *next;
     struct tw_page page;
+    struct tw_rect_mils preview_region;
+    uint16_t preview_valid;
     unsigned char pixels[];
 };
 static struct {
-    struct tw_source snapshot;
+    struct tw_source snapshot, preview_result;
     struct tp_channel channel;
     struct tp_slot slots[8];
     struct critical queue_lock, image_lock;
@@ -32,7 +34,7 @@ static struct {
     void *heap, *module, *thread, *cancel, *changed, *space, *parent;
     uint32_t bytes, started;
     uint16_t condition;
-    unsigned active, uncertain, queue_live, image_live, done, bad, cancel_sent, wake_attempted;
+    unsigned active, uncertain, queue_live, image_live, done, bad, cancel_sent, wake_attempted, preview;
 } stream;
 static unsigned selected;
 static void zero(void *p, size_t n) {
@@ -122,6 +124,9 @@ static uint16_t publish(void *ctx, const struct tw_page *page, const struct tw_p
     (void)sheet_page;
     if (!page->data || page->lease || !page->bytes || page->bytes > TWC_MAX_PAGE)
         return TWC_CC_BADVALUE;
+    if (stream.preview && stream.preview_result.page.data &&
+        stream.preview_result.pending_count == stream.preview_result.pending_capacity)
+        return TWC_CC_LOWMEMORY;
     for (;;) {
         if (is_bad())
             return TWC_ASYNC_UNCERTAIN;
@@ -132,6 +137,10 @@ static uint16_t publish(void *ctx, const struct tw_page *page, const struct tw_p
             stream.bytes += page->bytes;
             LeaveCriticalSection(&stream.image_lock);
             break;
+        }
+        if (stream.preview) {
+            LeaveCriticalSection(&stream.image_lock);
+            return TWC_CC_LOWMEMORY; /* Joined batches cannot drain while producing. */
         }
         int reset = ResetEvent(stream.space);
         LeaveCriticalSection(&stream.image_lock);
@@ -154,11 +163,31 @@ static uint16_t publish(void *ctx, const struct tw_page *page, const struct tw_p
     copy(image->pixels, page->data, page->bytes);
     image->page.data = image->pixels;
     image->page.lease = image;
+    image->preview_valid = stream.preview && stream.snapshot.preview_region_valid;
+    image->preview_region = stream.snapshot.preview_region;
     EnterCriticalSection(&stream.image_lock);
     image->next = stream.images;
     stream.images = image;
     LeaveCriticalSection(&stream.image_lock);
     uint16_t cc;
+    if (stream.preview) {
+        struct tw_source *result=&stream.preview_result;
+        if (!image->preview_valid)
+            cc = TWC_CC_BADVALUE;
+        else if (!result->page.data) {
+            copy(&result->page,&image->page,sizeof(image->page));
+            cc = tw_source_attach_palette(result,&result->page,palette);
+            if (cc) {
+                zero(&result->page,sizeof(result->page));
+                zero(&result->palette,sizeof(result->palette));
+            }
+        } else {
+            cc = tw_source_enqueue_page(result,&image->page,palette);
+        }
+        if (cc && release_image(NULL,&image->page))
+            return TWC_ASYNC_UNCERTAIN;
+        return cc;
+    }
     for (;;) {
         EnterCriticalSection(&stream.queue_lock);
         cc = stream.bad ? TWC_ASYNC_UNCERTAIN : tp_publish(&stream.channel, &image->page, palette);
@@ -198,6 +227,8 @@ static uint16_t publish(void *ctx, const struct tw_page *page, const struct tw_p
 static void event(void *ctx, uint32_t op, uint32_t state) {
     (void)ctx;
     (void)state;
+    if (stream.preview)
+        return;
     if (op != 9 && op != 24 && op != 12)
         return;
     EnterCriticalSection(&stream.queue_lock);
@@ -205,15 +236,37 @@ static void event(void *ctx, uint32_t op, uint32_t state) {
         stream.bad = 1;
     LeaveCriticalSection(&stream.queue_lock);
 }
+static uint16_t discard_preview(void) {
+    struct tw_source *s=&stream.preview_result;
+    if (s->page.data || s->page.lease) {
+        if (release_image(NULL,&s->page))return TWC_ASYNC_UNCERTAIN;
+        zero(&s->page,sizeof(s->page));zero(&s->palette,sizeof(s->palette));
+    }
+    while (s->pending_count) {
+        struct tw_page_slot *slot=&s->pending_pages[0];
+        uint32_t bytes=slot->page.bytes;
+        if (release_image(NULL,&slot->page))return TWC_ASYNC_UNCERTAIN;
+        for(uint32_t i=1;i<s->pending_count;i++)
+            copy(&s->pending_pages[i-1],&s->pending_pages[i],sizeof(*slot));
+        s->pending_count--;s->pending_bytes-=bytes;
+        zero(&s->pending_pages[s->pending_count],sizeof(*slot));
+    }
+    return 0;
+}
 static uint32_t SW_CALL execute(void *ctx) {
     (void)ctx;
     const struct capture_stream sink = {NULL, publish, event, 65535, 10000, TWC_MAX_PAGE};
     stream.condition = capture_win32_acquire_stream(&stream.snapshot, &sink);
+    if (stream.preview) {
+        copy(stream.preview_result.palette8,stream.snapshot.palette8,sizeof(stream.snapshot.palette8));
+        stream.preview_result.preview_region=stream.snapshot.preview_region;
+        stream.preview_result.preview_region_valid=stream.snapshot.preview_region_valid;
+    }
     EnterCriticalSection(&stream.queue_lock);
     stream.done = 1;
     /* A known failed producer cannot supply later pages. This does not invent
      * protocol EndJob: ended remains false unless op12 actually arrived. */
-    if (stream.condition && stream.condition != TWC_ASYNC_UNCERTAIN && !stream.channel.ended &&
+    if (!stream.preview && stream.condition && stream.condition != TWC_ASYNC_UNCERTAIN && !stream.channel.ended &&
         tp_state(&stream.channel, 0, 0))
         stream.bad = 1;
     if (!SetEvent(stream.changed))
@@ -225,6 +278,9 @@ static uint32_t SW_CALL execute(void *ctx) {
                           (intptr_t)stream.snapshot.async_generation))
             stream.condition = TWC_CC_OPERATIONERROR;
     }
+    if (stream.preview && stream.condition && stream.condition!=TWC_ASYNC_UNCERTAIN &&
+        !is_bad() && discard_preview())
+        stream.condition=TWC_ASYNC_UNCERTAIN;
     return 0;
 }
 static uint16_t close_resources(void) {
@@ -265,6 +321,7 @@ static uint16_t rollback(void) {
     if (close_resources())
         return TWC_ASYNC_UNCERTAIN;
     zero(&stream.snapshot, sizeof(stream.snapshot));
+    zero(&stream.preview_result,sizeof(stream.preview_result));
     return unload() ? TWC_ASYNC_UNCERTAIN : TWC_CC_LOWMEMORY;
 }
 static uint16_t start_stream(const struct tw_source *source, void *parent) {
@@ -287,6 +344,8 @@ static uint16_t start_stream(const struct tw_source *source, void *parent) {
     stream.snapshot.async_pending = 0;
     stream.snapshot.acquire_control.context = NULL;
     stream.snapshot.acquire_control.cancelled = cancelled;
+    stream.preview = source->settings_job == TWC_SETTINGS_PREVIEW;
+    if (stream.preview)copy(&stream.preview_result,&stream.snapshot,sizeof(stream.snapshot));
     stream.condition = 0;
     stream.cancel_sent = stream.done = stream.bad = stream.wake_attempted = 0;
     stream.cache_sequence = 0;
@@ -363,7 +422,7 @@ static uint16_t collect_stream(int mode, const struct tw_source **snapshot) {
         stream.uncertain = 1;
         return TWC_ASYNC_UNCERTAIN;
     }
-    *snapshot = &stream.snapshot;
+    *snapshot = stream.preview ? &stream.preview_result : &stream.snapshot;
     return stream.condition;
 }
 static uint16_t receive(void *ctx, int mode, uint32_t room, uint32_t after, struct tw_stream_update *out) {
@@ -446,11 +505,12 @@ static uint16_t finish_stream(void) {
     if (close_resources())
         return TWC_ASYNC_UNCERTAIN;
     zero(&stream.snapshot, sizeof(stream.snapshot));
+    zero(&stream.preview_result,sizeof(stream.preview_result));
     return unload();
 }
 static uint16_t start(void *ctx, const struct tw_source *source, void *parent) {
     (void)ctx;
-    selected = source->stream_active != 0;
+    selected = source->stream_active != 0 || source->settings_job == TWC_SETTINGS_PREVIEW;
     const struct tw_async_backend *legacy = tw_async_win32_backend();
     return selected ? start_stream(source, parent) : legacy->start(legacy->context, source, parent);
 }
@@ -470,6 +530,19 @@ static uint16_t finish(void *ctx) {
 uint16_t tw_bound_request_cancel(void *ctx) { return selected ? cancel_stream() : tw_async_win32_request_cancel(ctx); }
 int tw_bound_release(void *ctx, const struct tw_page *page) {
     return selected ? release_image(ctx, page) : capture_win32_release(ctx, page);
+}
+uint16_t tw_bound_preview_region(const struct tw_page *page,struct tw_rect_mils *out) {
+    if (!page || !out)return TWC_CC_BADVALUE;
+    if (!selected || !stream.preview || stream.active || stream.uncertain ||
+        !stream.image_live || !stream.queue_live || is_bad())return TWC_CC_SEQERROR;
+    uint16_t cc=TWC_CC_BADVALUE;
+    EnterCriticalSection(&stream.image_lock);
+    for (const struct image *p=stream.images;p;p=p->next)
+        if (page->lease==p && page->data==p->page.data && page->bytes==p->page.bytes && p->preview_valid) {
+            *out=p->preview_region;cc=0;break;
+        }
+    LeaveCriticalSection(&stream.image_lock);
+    return cc;
 }
 const struct tw_async_backend *tw_bound_async_backend(void) {
     static const struct tw_async_backend backend = {NULL, start, collect, finish};

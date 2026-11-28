@@ -1,0 +1,22 @@
+{
+  "observation": "functions.write_stdin session48276 returned exit0 and PASS native stream/Preview ThreadSanitizer cases 29",
+  "cases": 29,
+  "exit_code": 0,
+  "instrumentation": "ThreadSanitizer",
+  "source_pins": {
+    "driver_reimplementation/native/twain_core.c": "836433e7b91eb73bfc10bed761c24d3e1f54788d9fcf1f55974acb7e0a898042",
+    "driver_reimplementation/native/twain_scan_settings.c": "7c3aa61739169140f0afd6d80261ceb8d303c96fe91fd17e78f1183538db8b19",
+    "driver_reimplementation/native/twain_dib.c": "eb2626bbd616bcf0eb085acb7d2c8c1d5ec3fa22d723829ca7b0b169e344c1d3",
+    "driver_reimplementation/native/twain_file.c": "ea6d2ba7ed1179194ba0ffb27ece9081731ade0481e27ad12592a0ffa35c3a8a",
+    "driver_reimplementation/native/twain_async_win32.c": "27273e91f2baf60962382f28783afabeba2a38efe05691c9e911ea84c9b9b698",
+    "driver_reimplementation/native/twain_stream_win32.c": "bba1175251650fe3ff4bdbf732efdba197003dae0c54f86ab066770afc780131",
+    "driver_reimplementation/native/twain_publication.c": "fe20d901f05dc3e2aea8b3afd2581d71255c95006f7e1204522c814aed8bbdaa",
+    "test_twain_stream_win32.c": "b6111a3226106a7b3f078c64c73da867dfd772521a9ade8f555a46f107360f40",
+    "test_twain_async.c": "715aeaf56a3bd9d84842c3a96693fa3c6d194ac0dcf63dd5ab851fe60e6f8b42"
+  },
+  "binary": {
+    "bytes": 194808,
+    "sha256": "f5b761c08f4c610c5b9db0734927c35b0c71cedd1c78f4cac3f57b94bedf9fc1"
+  },
+  "scope": "actual native owner/channel/preview batch with pthread Win32 API fixtures; no settings UI, Windows OS or USB"
+}

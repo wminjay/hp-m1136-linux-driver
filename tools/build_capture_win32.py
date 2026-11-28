@@ -29,6 +29,7 @@ SOURCES += ('twain_dimensions.h','twain_dimensions.c')
 SOURCES += ('twain_size_edit.h','twain_size_edit.c','twain_number.h','twain_number.c','twain_number_powers.h')
 SOURCES += ('scan_crop.h','scan_crop.c')
 SOURCES += ('scan_image_list.h','scan_image_list.c')
+SOURCES += ('scan_image_edits.h','scan_image_edits.c')
 SOURCES += ('twain_resample.h', 'twain_resample.c', 'twain_color.h', 'twain_color.c', 'scan_contrast.h', 'scan_contrast.c', 'twain_palette.h', 'twain_palette_win32.h', 'twain_palette_win32.c', 'twain_palette_gdi32.def')
 
 
@@ -85,6 +86,7 @@ def main():
     stems += ('twain_size_edit','twain_number')
     stems += ('scan_crop',)
     stems += ('scan_image_list',)
+    stems += ('scan_image_edits',)
     stems += ('twain_resample', 'twain_color', 'scan_contrast', 'twain_palette_win32')
     for stem in stems:
         command('compile-'+stem, flags+[stem+'.c', '-o', stem+'.obj'])

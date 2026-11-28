@@ -127,7 +127,7 @@ static uint16_t process_event(struct tw_source *s,struct tw_event *e) {
     struct prefix {void *window;uint32_t message;};
     if(!e || !e->event)return fail(s,TWC_CC_BADVALUE);
     uint32_t id=((const struct prefix *)e->event)->message;
-    if(id>=0x108b && id<=0x108f && s->settings_backend.command) {
+    if(id>=0x108b && id<=0x1090 && s->settings_backend.command) {
         struct command {void *window;uint32_t message;uintptr_t session;intptr_t generation;};const struct command *c=e->event;
         if(s->settings_active && c->session==s->session_generation && (uintptr_t)c->generation==s->settings_generation) {
             uint16_t cc=s->settings_backend.command(s->settings_backend.context,s,(uint16_t)(id-0x108a));

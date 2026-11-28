@@ -18,7 +18,7 @@ int capture_win32_release(void *,const struct tw_page *);
  * indexes and op9/10/11/14/13/24/12, including implicit NewPage.
  * Callbacks return normally and cannot reenter capture or Source APIs.
  * Explicit finite budgets are not hardware capability discovery. Preview
- * continues through the retained single-page entry. owner is a private,
+ * snapshots use the same per-page crop branch as the retained entry. owner is a private,
  * acquiring state4 snapshot with no held/result page. No image escapes in
  * owner->page; a result of ASYNC_UNCERTAIN retains capture/module ownership.
  * Transport cancellation/release is settled before reporting known errors.

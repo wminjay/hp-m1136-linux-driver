@@ -45,6 +45,7 @@ static struct {
     uint16_t ui_size_fields[2][512];unsigned ui_size_focus,ui_size_select,ui_size_limits,ui_size_unicode,ui_size_long,ui_size_dump;
     unsigned ui_dimension_dump,ui_large_image,ui_crop_pane;
     void *ui_master;unsigned ui_master_releases,ui_master_fail,ui_master_attempts;
+    unsigned ui_nav_current,ui_nav_total,ui_nav_position,ui_nav_visible;
     unsigned ui_invert,ui_channels_enabled[4];int32_t ui_rgb[4];
     unsigned orientation_active,orientation_allocs,orientation_alloc_fail,orientation_free_fail;
     unsigned gray_palette_active;
@@ -334,7 +335,7 @@ void *GlobalFree(void *h) {
 }
 int PostMessageW(void *h,uint32_t message,uintptr_t w,intptr_t l) {
     if(h==opaque(141)) {assert(f.window_owned && f.window_alive && message==0x40a && (w==0x6aa || w==0x6ad));f.window_posts++;return 1;}
-    if(f.ui_mode && message>=0x108b && message<=0x108f) {assert(h==opaque(50) && w && l && !f.in_worker);f.ui_posts++;if(strstr(f.ui_mode,"post-fail"))return 0;f.ui_action=message;f.ui_session=w;f.ui_generation=l;return 1;}
+    if(f.ui_mode && message>=0x108b && message<=0x1090) {assert(h==opaque(50) && w && l && !f.in_worker);f.ui_posts++;if(strstr(f.ui_mode,"post-fail"))return 0;f.ui_action=message;f.ui_session=w;f.ui_generation=l;return 1;}
     assert(h==opaque(50) && message==0x108a && w && l && f.in_worker);f.posts++;f.ready_session=w;f.ready_generation=l;return 1;
 }
 int IsWindow(void *h) {return f.scenario!=INVALID_WINDOW && h==opaque(50);}
@@ -356,15 +357,15 @@ int GetModuleHandleExW(uint32_t flags,const uint16_t *address,void **out) {
     assert(!f.module_owned);f.module_owned=1;f.module_gets++;f.module_entry=(uintptr_t)address;*out=opaque(130);return 1;
 }
 int FreeLibrary(void *module) {
-    if(module==opaque(140)) {assert(f.window_owned && !f.window_alive && !f.worker_active && !f.module_owned && (!f.live || (f.settings_owned && f.live==2)) && !f.in_worker);f.window_owned=0;f.window_frees++;return 1;}
-    if(module==opaque(130)) {assert(f.module_owned && !f.in_worker && !f.worker_active && !f.cancel_owned && (!f.live || (f.settings_owned && f.live==2)));f.module_owned=0;f.module_frees++;return 1;}
+    if(module==opaque(140)) {assert(f.window_owned && !f.window_alive && !f.worker_active && !f.module_owned && (!f.live || (f.settings_owned && f.live==f.ui_nav_total+1)) && !f.in_worker);f.window_owned=0;f.window_frees++;return 1;}
+    if(module==opaque(130)) {assert(f.module_owned && !f.in_worker && !f.worker_active && !f.cancel_owned && (!f.live || (f.settings_owned && f.live==f.ui_nav_total+1)));f.module_owned=0;f.module_frees++;return 1;}
     if(module==opaque(150)) {assert(f.settings_owned && !f.settings_alive && !f.live && !f.worker_active && !f.in_worker);f.settings_owned=0;f.settings_frees++;return 1;}
     assert(module==opaque(110));f.dsm_frees++;return 1;
 }
-int InitCommonControlsEx(const struct tw_common_controls *c) {assert(c->size==8 && c->classes==0x20 && f.window_owned && !f.in_worker);return 1;}
+int InitCommonControlsEx(const struct tw_common_controls *c) {assert(c->size==8 && !f.in_worker && ((c->classes==0x20 && f.window_owned) || (c->classes==0x10 && f.settings_owned)));return 1;}
 void *CreateDialogIndirectParamW(void *module,const void *template,void *parent,tw_dialog_procedure proc,intptr_t init) {
     if(module==opaque(150)) {
-        const uint16_t *words=template;assert(parent==opaque(50) && proc==tw_settings_win32_procedure && init && words[4]==54 && f.settings_owned && !f.settings_alive);f.settings_creates++;
+        const uint16_t *words=template;assert(parent==opaque(50) && proc==tw_settings_win32_procedure && init && words[4]==58 && f.settings_owned && !f.settings_alive);f.settings_creates++;
         if(strstr(f.ui_mode,"create-fail"))return NULL;
         f.settings_dialog=proc;f.settings_alive=1;assert(proc(opaque(151),0x110,0,init)==1);
         const struct tw_identity origin={.id=42};assert(DS_Entry(&origin,1,3,TWC_CLOSEDS,NULL)==TWC_FAILURE);f.ui_reentries++;
@@ -383,8 +384,9 @@ int DestroyWindow(void *window) {
         if(!strstr(f.ui_mode,"ncdestroy-missing") || strstr(f.ui_mode,"child-ncdestroy-missing"))assert(!f.settings_dialog(window,0x82,0,0));
         f.settings_alive=0;return 1;
     }
-    assert(window==opaque(141) && f.window_owned && f.window_alive && !f.worker_active && !f.module_owned && (!f.live || (f.settings_owned && f.live==2)) && !f.in_worker);f.window_destroys++;assert(!f.dialog(window,0x82,0,0));f.window_alive=0;return 1;}
+    assert(window==opaque(141) && f.window_owned && f.window_alive && !f.worker_active && !f.module_owned && (!f.live || (f.settings_owned && f.live==f.ui_nav_total+1)) && !f.in_worker);f.window_destroys++;assert(!f.dialog(window,0x82,0,0));f.window_alive=0;return 1;}
 int ShowWindow(void *window,int show) {
+    if(window==opaque(190) || window==opaque(191) || window==opaque(192) || window==opaque(193)) {assert(f.settings_alive && !f.in_worker && (show==0 || show==1));unsigned bit=1u<<(unsigned)((uintptr_t)window-(uintptr_t)opaque(190));if(show)f.ui_nav_visible|=bit;else f.ui_nav_visible&=~bit;return 0;}
     if(window==opaque(151)) {assert(f.settings_alive && !f.in_worker && (show==0 || show==1));f.settings_show=(unsigned)show;return 0;}
     assert(window==opaque(141) && f.window_alive && (show==0 || show==1) && !f.in_worker);f.window_show=(unsigned)show;return 0;}
 int IsWindowVisible(void *window) {assert(window && !f.in_worker);return 1;}
@@ -393,6 +395,7 @@ int IsDialogMessageW(void *window,struct tw_win32_message *message) {assert((win
 intptr_t SendDlgItemMessageW(void *window,int id,uint32_t message,uintptr_t w,intptr_t l) {
     if(window==opaque(151)) {
         assert(f.settings_alive && !f.in_worker);
+        if(id==1067) {assert(!w && (message==0x465 || message==0x467) && l>=0 && l<8);if(message==0x467)f.ui_nav_position=(unsigned)l;return 0;}
         if(id==1007 || id==1008) {
             if(message==0xc5) {assert(w==65535 && !l);f.ui_size_limits++;return 0;}
             assert(message==0xb1 && !w && l==-1);f.ui_size_select=(unsigned)id;return 0;
@@ -421,7 +424,7 @@ int SetDlgItemTextW(void *window,int id,const uint16_t *value) {
 int PeekMessageW(struct tw_win32_message *message,void *window,uint32_t min,uint32_t max,uint32_t remove) {assert(message && window==opaque(141) && !min && !max && remove==1 && !f.in_worker);return 0;}
 int TranslateMessage(const struct tw_win32_message *message) {(void)message;abort();}
 intptr_t DispatchMessageW(const struct tw_win32_message *message) {(void)message;abort();}
-void *GetDlgItem(void *window,int id) {assert(window==opaque(151) && (id==1019 || id==1007 || id==1008 || (id>=1140 && id<=1144)) && f.settings_alive);return opaque(id==1019?152:id==1007?180:id==1008?181:160+(uintptr_t)(id-1140));}
+void *GetDlgItem(void *window,int id) {assert(window==opaque(151) && (id==1019 || id==1007 || id==1008 || id==1067 || id==1068 || id==1069 || id==1071 || (id>=1140 && id<=1144)) && f.settings_alive);return opaque(id==1019?152:id==1007?180:id==1008?181:id==1067?190:id==1068?191:id==1069?192:id==1071?193:160+(uintptr_t)(id-1140));}
 int GetClientRect(void *window,struct ts_rect *area) {assert(window==opaque(152) && area);if(f.ui_bad_viewport)return 0;*area=(struct ts_rect){0,0,f.ui_thin?4:f.ui_crop_pane?340:34,f.ui_thin?40:f.ui_crop_pane?260:26};return 1;}
 int EnableWindow(void *window,int enabled) {assert(f.settings_alive);for(unsigned i=0;i<4;i++)if(window==opaque(160+i)) {f.ui_channels_enabled[i]=(unsigned)!!enabled;return 1;}assert(window==opaque(151));f.settings_enabled=(unsigned)!!enabled;return 1;}
 uintptr_t SetTimer(void *window,uintptr_t id,uint32_t ms,ts_timer_procedure proc) {assert(window==opaque(151) && id==0x72be && ms==400 && !proc);f.ui_timer=1;return id;}
@@ -429,7 +432,7 @@ int KillTimer(void *window,uintptr_t id) {assert(window==opaque(151) && id==0x72
 int16_t GetKeyState(int key) {assert(key==0xa2 || key==0xa3);return strstr(f.ui_mode,"ctrl")?(int16_t)-32768:0;}
 int InvalidateRect(void *window,const struct ts_rect *area,int erase) {assert(window==opaque(152) && f.settings_alive && !area && (erase==0 || erase==1));return 1;}
 uint32_t GetDlgItemInt(void *window,int id,int *good,int sign) {assert(window==opaque(151) && good && sign==1 && (id==1025 || id==1026 || (id>=1140 && id<=1144)));*good=!strstr(f.ui_mode,"invalid-settings");return (uint32_t)(id==1025?f.ui_brightness:id==1026?f.ui_contrast:id==1144?f.ui_sharpen:f.ui_rgb[id-1140]);}
-int SetDlgItemInt(void *window,int id,uint32_t value,int sign) {assert(window==opaque(151) && sign==1 && (id==1025 || id==1026 || (id>=1140 && id<=1144)));if(id==1025)f.ui_brightness=(int32_t)value;else if(id==1026)f.ui_contrast=(int32_t)value;else if(id==1144)f.ui_sharpen=(int32_t)value;else f.ui_rgb[id-1140]=(int32_t)value;return 1;}
+int SetDlgItemInt(void *window,int id,uint32_t value,int sign) {if(id==1068 || id==1069) {assert(window==opaque(151) && !sign && value<=8);if(id==1068)f.ui_nav_current=value;else f.ui_nav_total=value;return 1;}assert(window==opaque(151) && sign==1 && (id==1025 || id==1026 || (id>=1140 && id<=1144)));if(id==1025)f.ui_brightness=(int32_t)value;else if(id==1026)f.ui_contrast=(int32_t)value;else if(id==1144)f.ui_sharpen=(int32_t)value;else f.ui_rgb[id-1140]=(int32_t)value;return 1;}
 int FillRect(void *dc,const struct ts_rect *area,void *brush) {assert(dc==opaque(153) && area && (brush==opaque(154) || brush==opaque(158)));return 1;}
 void *GetStockObject(int index) {assert(index==2 || index==4);return opaque(index==2?154:158);}
 uint32_t GetDlgItemTextW(void *window,int id,uint16_t *text,int capacity) {
@@ -631,7 +634,7 @@ static void run_indexed(void) {
 static void ui_event(uint32_t message,uintptr_t session,intptr_t generation) {
     struct tw_win32_message m={0};m.window=opaque(50);m.message=message;m.w=session;m.l=generation;struct tw_event event={&m,0x6767};assert(call(1,TWC_EVENT,TWC_PROCESSEVENT,&event)==TWC_NOTDSEVENT && event.message==0x6767);
 }
-static void ui_dispatch(void) {unsigned message=f.ui_action;f.ui_action=0;assert(message>=0x108b && message<=0x108f);ui_event(message,f.ui_session,f.ui_generation);}
+static void ui_dispatch(void) {unsigned message=f.ui_action;f.ui_action=0;assert(message>=0x108b && message<=0x1090);ui_event(message,f.ui_session,f.ui_generation);}
 static void ui_button(unsigned id) {if(id==1123)f.ui_keep_ratio=!f.ui_keep_ratio;if(id>=1101 && id<=1104)f.ui_pixel=id-1101;assert(f.settings_dialog(opaque(151),0x111,id,(intptr_t)opaque(159))==1);}
 static void ui_draw(void) {assert(!f.worker_active && !f.module_owned);struct ts_draw_item item={.type=5,.id=1019,.window=opaque(152),.dc=opaque(153),.area={0,0,f.ui_thin?4:f.ui_crop_pane?340:34,f.ui_thin?40:f.ui_crop_pane?260:26}};assert(f.settings_dialog(opaque(151),0x2b,1019,(intptr_t)&item)==1);}
 static void ui_text(unsigned field,const char *value) {unsigned i=0;assert(field<4);do {assert(i<39);f.ui_dimensions[field][i]=(unsigned char)value[i];}while(value[i++]);}
@@ -726,7 +729,9 @@ static void ui_orientation(const char *name,unsigned pixel) {
         if(strstr(name,"viewport-fail"))f.ui_bad_viewport=1;
         ui_orientation_set(1);ui_dispatch();ui_draw();assert(f.ui_drawn==drawn && f.ui_focus_rect==focus && f.starts==1 && !f.worker_active);
         if(strstr(name,"cleanup-fail")) {assert(f.live==2 && twain_capture_set_orientation(0)==11);return;}
-        assert(f.live==1);f.ui_bad_viewport=0;ui_orientation_preview();assert(f.live==2 && ui_le32(f.ui_dib+4)==21 && ui_le32(f.ui_dib+8)==32);return;
+        /* A new original image owns empty edits even when job defaults keep
+         * the previous rotation. Re-scanning restores an unedited preview. */
+        assert(f.live==1);f.ui_bad_viewport=0;ui_orientation_preview();assert(f.live==2 && ui_le32(f.ui_dib+4)==32 && ui_le32(f.ui_dib+8)==21);return;
     }
     if(strstr(name,"sequence")) {
         unsigned char original[65536];unsigned bytes=f.ui_dib_bytes;memcpy(original,f.ui_dib,bytes);
@@ -743,7 +748,7 @@ static void ui_orientation(const char *name,unsigned pixel) {
         ui_button(1121);ui_mouse(0x201,1,31,21);assert(!f.capture_gets && f.ui_action==0x108e);ui_dispatch();ui_draw();assert(ui_le32(f.ui_dib+4)==21);return;
     }
     if(strstr(name,"preview-again")) {
-        ui_button(1121);assert(f.ui_action==0x108e);ui_orientation_preview();assert(f.starts==2 && ui_le32(f.ui_dib+4)==21 && ui_le32(f.ui_dib+8)==32);ui_orientation_final(pixel,1,selected);return;
+        ui_button(1121);assert(f.ui_action==0x108e);ui_orientation_preview();assert(f.starts==2 && ui_le32(f.ui_dib+4)==32 && ui_le32(f.ui_dib+8)==21);ui_orientation_final(pixel,1,selected);return;
     }
     assert(!"unhandled orientation UI scenario");
 }
@@ -992,7 +997,9 @@ static void run_ui(const char *name) {
         unsigned flag=0;char shape[12],format[12];int end=0;
         assert(sscanf(name,"ui-crop-%11[^-]-%u-%11s%n",shape,&flag,format,&end)==3 && !name[end] && flag<8);
         f.ui_large_image=!strcmp(shape,"wide")?2:3;assert(!strcmp(shape,"wide") || !strcmp(shape,"tall"));f.ui_crop_pane=1;
-        ui_orientation_set(flag);if(f.ui_action)ui_dispatch();ui_orientation_preview();
+        /* Pixel references describe edits to the newly selected cropped
+         * master. Its original constructor resets edits on each New Scan. */
+        ui_orientation_preview();ui_orientation_set(flag);if(f.ui_action)ui_dispatch();ui_draw();
         unsigned physical_w=f.ui_large_image==2?8500u:33u,physical_h=f.ui_large_image==2?60u:11691u;
         ui_assert_roi(0,0,physical_w,physical_h);
         /* Full image must retain EndPage mils, not recompute the pixel/DPI

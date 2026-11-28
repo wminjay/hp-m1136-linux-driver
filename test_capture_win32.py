@@ -22,6 +22,7 @@ STEMS += ('twain_dimensions',)
 STEMS += ('twain_size_edit','twain_number')
 STEMS += ('scan_crop',)
 STEMS += ('scan_image_list',)
+STEMS += ('scan_image_edits',)
 CASES = ('normal', 'short-set', 'missing-row', 'pending', 'multiple', 'bad-window', 'default-rgb', 'configured', 'region-gray', 'oversize', 'native-rgb', 'native-gray', 'file-rgb', 'file-gray', 'memory-bw', 'native-bw', 'file-bw', 'bright-gray-memory', 'dark-gray-memory', 'dark-gray-native', 'bright-rgb-file', 'dark-bw-memory', 'bright-bw-native', 'dark-rgb-memory', 'reset-axis', 'unit-regular', 'unit-office', 'unit-path-fail', 'unit-path-long', 'unit-explicit')
 CASES+=('stream-new-page','stream-coalesced','stream-two-pages')
 

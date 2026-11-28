@@ -7,6 +7,7 @@ CASES = ('matrix', 'backpressure', 'byte-budget', 'cache-error', 'heap-fail', 'p
          'event-fail-3', 'critical-fail-1', 'critical-fail-2')
 CASES += ('signal-changed', 'signal-space', 'signal-cancel', 'reset-changed',
           'close-thread', 'close-cancel', 'close-changed', 'close-space')
+CASES += ('preview-gray','preview-rgb','preview-cancel','preview-error')
 class NativeStream(unittest.TestCase):
     def check(self, flags):
         with tempfile.TemporaryDirectory(prefix='m1136-native-stream-') as td:
