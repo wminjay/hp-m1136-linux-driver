@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**最新P01/P02原生增量：** [C三种JBIG与PJL/ZJS完整作业核心](../reimplementation/print-native-job/REPORT.md)已从Python路径移植为可链接、无分配/无I/O的生产C实现，支持1…32页、正int32每页设备份数、典型行与即时AT16、64KiB分块。362场景在本机优化/ASan+UBSan、Pi32位O0/O2、WinPE x64实际一致；306幅图像经已披露边界修正的公开JBIG编码/解码核对。x86仅交叉构建，尚未接Windows渲染DDI/参数入口；原厂半色调/自适应策略、真实spooler、完整Windows/设备与纸面范围未关闭，P01/P02与全驱动保持开放。
+
 **最新S06/L/G官方DSM增量：** [真实DSM 2.5.1接入与保存身份路由](../reimplementation/windows-real-dsm/REPORT.md)在WinPE x64经过官方发现、打开、回调、消息/传输及关闭，36个流程/60页和3个取消通过。生产通知按DF_DSM2选TWAINDSM，旧式路径保留；USB为有限内存对端。真实DSM已取得这一版本/范围的原生样本，全部DSM/第三方应用、x86原生、USB实扫、完整Windows/安装回滚及整个S06/驱动继续开放。
 
 **最新S05/S06/L/G原生增量：** [生产TWAIN协议/异步/流/通知与取消](../reimplementation/windows-native-pipeline/REPORT.md)在WinPE x64完成36个传输流程/60页及3个采集中取消流程。40个生产编译单元保持未变，USB为有限内存对端，DSM为同目录通知替身；默认隐藏流与私有配置的旧worker回退分别验证。真实DSM应用、USB/非敏感实扫、x86原生、完整Windows和所有参数/故障、安装签名回滚与完整驱动仍未验收，不能将本增量当作关闭整个条目。
