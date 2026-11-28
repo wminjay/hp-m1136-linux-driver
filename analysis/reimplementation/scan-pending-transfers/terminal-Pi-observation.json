@@ -1,0 +1,29 @@
+{
+  "UTC": "2026-11-28T10:47:50Z",
+  "jobs": [
+    {
+      "job": "pending-transfers-pi-20261128-102108-681010",
+      "own_live_processes": [],
+      "commands": 60,
+      "commands_sha256": "1389c2c13c2df5d735bd7f6661f430bd45d8d1b65649b9a45bf8c155e8c19e9a",
+      "last_command": "preview-corpus--O2",
+      "last_wait": 0
+    },
+    {
+      "job": "pending-transfers-current-pi-20261128-102717-4498c3",
+      "own_live_processes": [],
+      "commands": 31,
+      "commands_sha256": "dc0946ae5619a07a03ebc05071c2b5b7574c563aece84562dfe99189477eb924",
+      "last_command": "compile-bound",
+      "last_wait": -15
+    },
+    {
+      "job": "pending-final-pi-final-20261128-103100-7c0eba",
+      "own_live_processes": [],
+      "commands": 134,
+      "commands_sha256": "3fe4025176aa5f5ba33ef4fad39b53d97045ab565d4e22e54b0e970e2c7772a9",
+      "last_command": "core-O2-",
+      "last_wait": 0
+    }
+  ]
+}

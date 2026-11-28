@@ -5,7 +5,7 @@
   "remaining": [
     {
       "task": "Connect complete multi-image reception, selection and transfer",
-      "detail": "Finite completed batches now transfer with independent page/palette ownership, pending counts, partial transfer, remaining-page ENDXFER and ordered retirement. Current physical capture still produces one flatbed page. In-progress receiver publication/HandleNewPage flag1007e000, full multi-image navigation/per-image edits and original Native/FILE failure-time dequeue behavior remain open; no ADF is advertised."
+      "detail": "Finite completed batches now transfer with independent page/palette ownership, pending counts, partial transfer, remaining-page ENDXFER and ordered retirement. Current physical capture still produces one flatbed page. Actual original scan loop36 memory-transport references cover multiple pages/sheets and opcode24 but are not yet integrated. In-progress receiver publication/HandleNewPage flag1007e000, full multi-image navigation/per-image edits and original Native/FILE failure-time dequeue behavior remain open; no ADF is advertised."
     },
     {
       "task": "Match the complete original pending export contract",

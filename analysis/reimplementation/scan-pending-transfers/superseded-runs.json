@@ -1,0 +1,22 @@
+{
+  "first": {
+    "folder": "pi-20261128-102108-681010",
+    "ssh_wait": 1,
+    "reason": "Compiler timeout after900 seconds, orphan compiler retired with pidfd SIGTERM",
+    "accepted_as_current": false
+  },
+  "second": {
+    "folder": "pi-20261128-102717-4498c3",
+    "ssh_wait": 1,
+    "reason": "Superseded revision compiler intentionally stopped with pidfd SIGTERM",
+    "accepted_as_current": false
+  },
+  "final": {
+    "folder": "pi-final-20261128-103100-7c0eba",
+    "ssh_wait": 0,
+    "accepted_as_current": true
+  },
+  "no_owned_job_processes_remain": true,
+  "USB_opened": false,
+  "driver_complete": false
+}

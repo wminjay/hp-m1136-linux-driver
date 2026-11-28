@@ -1,10 +1,11 @@
 {
-  "result": "PROGRESS-current-finite-pending-queue-Pi-running",
-  "previous_goal_turn_classification": "no-progress-status-only",
+  "result": "PASS-current-finite-pending-queue-components",
+  "previous_goal_turn_classification": "progress",
   "current_goal_turn_classification": "progress",
   "original_consumers": 288,
   "original_GET": 144,
   "original_export_dispatch": 216,
+  "original_scan_loop_references_for_next_integration": 36,
   "native_original_comparisons_per_optimization": 42,
   "pending_transfer_flows_per_optimization": 96,
   "additional_pending_cases_per_optimization": 12,
@@ -15,7 +16,46 @@
   "Windows_changed_PE_files": 4,
   "current_PE_wrapper_calls": 1266,
   "current_PE_result": "PE-20261128-103140-e8717d/result.json",
-  "current_Pi": [],
+  "current_Pi": [
+    {
+      "path": "pi-final-20261128-103100-7c0eba/result.json",
+      "commands": 134,
+      "ELFs": 6,
+      "ssh_wait": 0,
+      "seconds": 807.8915066659974,
+      "settings_cases": 30,
+      "async_cases": 39
+    }
+  ],
+  "Pi_terminal_observation": {
+    "UTC": "2026-11-28T10:47:50Z",
+    "jobs": [
+      {
+        "job": "pending-transfers-pi-20261128-102108-681010",
+        "own_live_processes": [],
+        "commands": 60,
+        "commands_sha256": "1389c2c13c2df5d735bd7f6661f430bd45d8d1b65649b9a45bf8c155e8c19e9a",
+        "last_command": "preview-corpus--O2",
+        "last_wait": 0
+      },
+      {
+        "job": "pending-transfers-current-pi-20261128-102717-4498c3",
+        "own_live_processes": [],
+        "commands": 31,
+        "commands_sha256": "dc0946ae5619a07a03ebc05071c2b5b7574c563aece84562dfe99189477eb924",
+        "last_command": "compile-bound",
+        "last_wait": -15
+      },
+      {
+        "job": "pending-final-pi-final-20261128-103100-7c0eba",
+        "own_live_processes": [],
+        "commands": 134,
+        "commands_sha256": "3fe4025176aa5f5ba33ef4fad39b53d97045ab565d4e22e54b0e970e2c7772a9",
+        "last_command": "core-O2-",
+        "last_wait": 0
+      }
+    ]
+  },
   "Pi_last_authoritative_progress": [
     {
       "job": "pending-transfers-pi-20261128-102108-681010",
@@ -66,10 +106,35 @@
   "queued_pixel_output_alias_rejected": true,
   "release_failure_quarantined_without_retry": true,
   "live_receiver_and_original_exception_state_contract_complete": false,
-  "current_source_archive_rebuilt": false,
+  "current_source_archive_rebuilt": true,
+  "source_archive": {
+    "path": "analysis/reimplementation/scan-pending-transfers/delivery/m1136-pending-transfers-source.zip",
+    "bytes": 7541256,
+    "sha256": "5e67b6fed59d53007ed8c2b5ad55cb929c83696f00794de1eb26a9f4d666896c",
+    "entries": 299,
+    "isolated_methods": 128,
+    "byte_identical_PE_rebuilds": 18
+  },
   "Windows_execution": false,
   "USB_opened": false,
   "scanner_START": false,
   "VM_mutations": false,
-  "driver_complete": false
+  "driver_complete": false,
+  "sealed": true,
+  "current_sources": 751,
+  "changed_sources": [
+    "GOAL.md",
+    "driver_reimplementation/native/twain_core.c",
+    "driver_reimplementation/native/twain_core.h",
+    "test_twain_core.c",
+    "test_twain_native.c",
+    "test_twain_settings_ui.c",
+    "test_twain_settings_ui.py"
+  ],
+  "new_sources": [
+    "test_twain_pending.c",
+    "test_twain_pending.py"
+  ],
+  "previous_evidence_files_preserved": 4639,
+  "all_owned_jobs_terminal": true
 }
