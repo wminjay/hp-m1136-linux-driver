@@ -74,6 +74,9 @@ enum { TWC_FILE_UNCERTAIN=65534 };
 struct tw_page { const unsigned char *data; void *lease; uint32_t bytes,width,height,stride,x_dpi,y_dpi; uint16_t pixel_type; };
 /* Private BGR+reserved palette; not the packed TW_PALETTE8 public structure. */
 struct tw_palette {uint32_t count;unsigned char colors[256][4];};
+/* Private pending-page storage. The source owns accepted page leases and an
+ * inline palette copy; the provider lends the slots until all pages retire. */
+struct tw_page_slot {struct tw_page page;struct tw_palette palette;};
 /* Private system reservation snapshot. Only the first reserved/2 and last
  * reserved-reserved/2 slots carry BGR+reserved colors. reserved is 0..256. */
 struct tw_palette_system {uint32_t reserved;unsigned char colors[256][4];};
@@ -122,7 +125,8 @@ struct tw_settings_backend {
  * requests cooperative cancel and waits, mode2 waits for completion. A known
  * live worker returns PENDING without abandoning it. UNCERTAIN forbids retry.
  * A settled result borrows an immutable worker Source snapshot until finish
- * or the next start; only page/palette/caches are published. finish runs after
+ * or the next start; page/palette/pending-page metadata and caches publish.
+ * finish runs after
  * page/worker settlement and retires the backend's remaining lifetime guard;
  * it is idempotent with no job and must retain unknown ownership on failure.
  * No application-thread reentry
@@ -248,6 +252,9 @@ struct tw_source {
      * separately from the cropped pixel dimensions, which can round apart. */
     struct tw_rect_mils selected_roi,selected_extent,preview_region;
     uint16_t selected_present,preview_region_valid;
+    struct tw_page_slot *pending_pages;
+    uint32_t pending_capacity,pending_count,pending_bytes;
+    uint16_t pending_unknown,pending_preview;
 };
 
 /* Fresh storage only; caller serializes calls. Callbacks must return normally
@@ -267,6 +274,18 @@ uint16_t tw_source_entry(struct tw_source *,const struct tw_identity *,uint32_t,
  * declared valid buffer capacity. Cancellation returns partial counts and
  * releases the page, or quarantines a failed release without retry. */
 int tw_source_enable_memory_control(struct tw_source *,const struct tw_memory_control *);
+/* Fresh state3, once. Optional caller-owned storage for extra pages after the
+ * acquire callback's ordinary first output. capacity1..65534; no allocation.
+ * Storage must be outside Source and remain exclusively available through
+ * asynchronous finish/close. Worker snapshots borrow this same storage; live
+ * metadata is published only after collect settles the worker.
+ * enqueue is acquire-only, after the first page and its palette are valid.
+ * Success transfers one distinct lease; rejection leaves it with the caller.
+ * Pages match the acquisition profile and share a total64MiB pixel budget.
+ * The provider must finish publishing before returning. This finite-result
+ * API does not represent an in-progress receiver or advertise an ADF. */
+int tw_source_enable_page_queue(struct tw_source *,struct tw_page_slot *,uint32_t);
+uint16_t tw_source_enqueue_page(struct tw_source *,const struct tw_page *,const struct tw_palette *);
 /* Fresh state3, once. Production frontends register this adapter. Original
  * MSG_PROCESSEVENT is routed before DG/DAT/state and condition reset: 0x108a
  * notifies DSM and returns NOTDSEVENT, preserving TWMessage; consumed dialog

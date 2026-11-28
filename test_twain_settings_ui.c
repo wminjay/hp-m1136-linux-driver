@@ -102,6 +102,13 @@ int main(int argc,char **argv) {
     if(final) {assert(f.source.state==6 && f.ready==1 && !f.source.async_pending);struct tw_pending pending;assert(!call(1,TWC_PENDING,TWC_RESET,&pending));assert(!f.source.held && f.source.state==5);}
     else {assert(f.source.state==5 && !f.ready && !f.source.held && !f.source.async_pending && !f.source.settings_job);if(is("cancel-pending"))assert(f.close==1);if(!is("error") && !is("cancelled") && !is("bad-page") && !is("cancel-pending"))assert(!memcmp(f.retained,f.pixels,8));}
     event(0x108a,session,f.source.async_generation);assert(f.ready==(unsigned)final);
+    if(is("preview-final")) {
+        assert(f.source.pending_unknown==1 && f.source.state==5);
+        event(0x108c,session,generation);assert(f.active && f.job==TWC_SETTINGS_ACCEPT && f.source.pending_unknown==1);
+        event(0x108a,session,f.source.async_generation);assert(f.ready==1 && f.source.state==6 && f.source.held);
+        struct tw_pending p={123,0xdecafbad};assert(!call(1,TWC_PENDING,TWC_GET,&p) && p.count==65535 && p.eoj==0xdecafbad);
+        assert(!call(1,TWC_PENDING,TWC_RESET,&p) && !p.count && p.eoj==0xdecafbad && !f.source.pending_unknown && f.releases==2);
+    }
 cleanup:
     if(is("close-uncertain")) {assert(call(1,TWC_UI,TWC_DISABLEDS,&ui)==1 && f.source.uncertain && f.source.state==5);goto done;}
     assert(!call(1,TWC_UI,TWC_DISABLEDS,&ui) && f.source.state==4 && !f.source.settings_active && !f.source.held);assert(!call(1,TWC_IDENTITY,TWC_CLOSEDS,NULL) && f.source.state==3);

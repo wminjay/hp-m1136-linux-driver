@@ -94,7 +94,7 @@ int main(void) {
         } while(rc!=6);
         assert(offset==f.bytes && rows==10000 && s.done && f.released==0);
         struct tw_image_memory again={0};again.memory=(struct tw_memory){9,16384,buffer+16};assert(call(&s,2,0x103,1,&again)==1 && status(&s)==11);
-        struct tw_pending p={9,9};assert(call(&s,1,5,TWC_ENDXFER,&p)==0 && !p.count && !p.eoj && s.state==5 && f.released==1);
+        struct tw_pending p={9,9};assert(call(&s,1,5,TWC_ENDXFER,&p)==0 && !p.count && p.eoj==9 && s.state==6 && f.released==1);
         assert(call(&s,1,9,TWC_DISABLEDS,&ui)==0 && s.state==4);finish(&f,&s);cases++;
     }
     initialize(&f,&s,1);enable(&s);unsigned char buffer[16384];

@@ -103,7 +103,7 @@ int main(void) {
     for(unsigned i=0;i<8;i++)assert(result.before[i]==0xa5 && result.after[i]==0xa5);
     handle=result.handle;assert(s.state==7 && s.done && s.held && f.live==1 && !f.released);check_dib(handle,2);
     void *other=(void *)456;assert(call(&s,2,TWC_IMAGE_NATIVE,TWC_GET,&other)==1 && condition(&s)==11 && other==(void *)456 && f.live==1);groups++;
-    struct tw_pending pending={0};assert(call(&s,1,5,TWC_ENDXFER,&pending)==0 && s.state==5 && !s.held && f.released==1 && f.live==1);
+    struct tw_pending pending={0};assert(call(&s,1,5,TWC_ENDXFER,&pending)==0 && s.state==6 && !s.held && f.released==1 && f.live==1);
     assert(call(&s,1,3,TWC_CLOSEDS,NULL)==0);check_dib(handle,2);free_handle(NULL,handle);assert(f.allocated==f.freed);groups++;
     open_source(&s,1);ready(&s);assert(call(&s,2,TWC_IMAGE_NATIVE,TWC_GET,&handle)==6);check_dib(handle,1);
     free_handle(NULL,handle);assert(!f.released && s.held);assert(call(&s,1,5,TWC_RESET,&pending)==0 && f.released==1 && !f.live);

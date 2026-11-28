@@ -1,0 +1,75 @@
+{
+  "result": "PROGRESS-current-finite-pending-queue-Pi-running",
+  "previous_goal_turn_classification": "no-progress-status-only",
+  "current_goal_turn_classification": "progress",
+  "original_consumers": 288,
+  "original_GET": 144,
+  "original_export_dispatch": 216,
+  "native_original_comparisons_per_optimization": 42,
+  "pending_transfer_flows_per_optimization": 96,
+  "additional_pending_cases_per_optimization": 12,
+  "current_host_methods": 24,
+  "prior_pre_preview_flag_host_methods": 84,
+  "Windows_PE_files": 18,
+  "Windows_cross_builds": 16,
+  "Windows_changed_PE_files": 4,
+  "current_PE_wrapper_calls": 1266,
+  "current_PE_result": "PE-20261128-103140-e8717d/result.json",
+  "current_Pi": [],
+  "Pi_last_authoritative_progress": [
+    {
+      "job": "pending-transfers-pi-20261128-102108-681010",
+      "commands": 60,
+      "last_label": "preview-corpus--O2",
+      "own_processes": [
+        {
+          "pid": 23878,
+          "name": "gcc"
+        }
+      ]
+    },
+    {
+      "job": "pending-transfers-current-pi-20261128-102717-4498c3",
+      "commands": 30,
+      "last_label": "pending-reference--O2",
+      "own_processes": [
+        {
+          "pid": 24210,
+          "name": "gcc"
+        },
+        {
+          "pid": 24414,
+          "name": "as"
+        }
+      ]
+    },
+    {
+      "job": "pending-final-pi-final-20261128-103100-7c0eba",
+      "commands": 15,
+      "last_label": "pending-O0-reference",
+      "own_processes": [
+        {
+          "pid": 24337,
+          "name": "gcc"
+        },
+        {
+          "pid": 24397,
+          "name": "cc1"
+        }
+      ]
+    }
+  ],
+  "finite_provider_owned_storage_and_per_page_palette_implemented": true,
+  "ENDXFER_preserves_remaining_finite_pages": true,
+  "EOJ_preserved": true,
+  "Preview_to_Accept_unknown_count_preserved": true,
+  "queued_pixel_output_alias_rejected": true,
+  "release_failure_quarantined_without_retry": true,
+  "live_receiver_and_original_exception_state_contract_complete": false,
+  "current_source_archive_rebuilt": false,
+  "Windows_execution": false,
+  "USB_opened": false,
+  "scanner_START": false,
+  "VM_mutations": false,
+  "driver_complete": false
+}

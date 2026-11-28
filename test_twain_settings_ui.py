@@ -4,6 +4,7 @@ import shutil,subprocess,tempfile,unittest
 ROOT=Path(__file__).resolve().parent
 CASES=('preview','restore-axis','final','final-error','final-cancel','open-fail','open-uncertain','stale-command','idle-cancel','cancel-reentry','invalid-final','start-fail','start-uncertain','busy-command','busy-cancel','cancel-pending','collect-uncertain','wrong-generation','dirty','release-fail','finish-fail','view-fail','view-uncertain','error','cancelled','bad-page','close-uncertain')
 CASES+=('raw-bw','raw-indexed')
+CASES+=('preview-final',)
 class SettingsLifecycle(unittest.TestCase):
  def fixture(self,flags):
   with tempfile.TemporaryDirectory(prefix='m1136-settings-') as d:

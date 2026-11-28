@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**2026-11-28 有限多页待传队列：** [逐页传输、EOJ保留及批次所有权](analysis/reimplementation/scan-pending-transfers/REPORT.md)已接入核心，Preview到Accept保留未知页数。当前普通有限状态原版对照、本机与双架构结果见报告；Pi最终验证与完整发行状态以报告为准。活跃接收、多图界面/每图编辑、原异常状态、Windows/实扫及整个驱动继续开放。
+
 **2026-11-28 扫描图像列表与预览所有权：** [原追加/查询/弹出/清空及New Scan重置](analysis/reimplementation/scan-image-list/REPORT.md)已取得3070步原指令对照，独立列表核心已接当前平板预览的保存、读取和释放。原New Scan先清空旧列表，未把连续平板预览改成累积多页；共享多图UI/传输/每图编辑、原分配器/ABI、Windows/实扫与整个驱动继续开放。当前验证及源码包见报告。
 
 **2026-11-28 选中图像区域生命周期：** [原首次归一化、选中区域查询与独立默认选区](analysis/reimplementation/selected-image-region/REPORT.md)已接入当前源对象、工作线程和预览窗口。保留EndPage的物理mils，不再从裁剪后像素反推；关闭预览恢复独立全局默认选区。144份原首次/重复选择和672份原Layout参考、当前验证及源码包见报告。完整多图/原界面、全部SDK异常与ABI、Windows原生、实扫、WIA/内核/打印剩余模式和安装恢复继续开放，整个驱动未完成。
