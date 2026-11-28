@@ -1,0 +1,17 @@
+{
+  "api_documentation": "https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-initializecriticalsectionandspincount",
+  "sdk_layout_source": "https://github.com/microsoft/win32metadata/blob/main/generation/WinSDK/RecompiledIdlHeaders/um/winnt.h#L23308-L23321",
+  "observed_date": "2026-11-28",
+  "initialization_failure_handled": true,
+  "minimum_documented_client": "Windows XP",
+  "native_critical_section_bytes": {
+    "x86": 24,
+    "x64": 40
+  },
+  "allocated_opaque_bytes": {
+    "x86": 24,
+    "x64": 48
+  },
+  "native_fields_never_read_or_copied": true,
+  "Windows_execution": false
+}
