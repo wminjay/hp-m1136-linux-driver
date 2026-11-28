@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**最新原厂原生对照：** [GC x64在WinPE的22场景调查](analysis/reimplementation/print-jbig-native-reference/REPORT.md)已完成标准加载器直接调用：7项字节/回调一致，15项仍不同，22项均返回End并卸载。差异包含当前受限接口接受的无典型预测和32像素宽度，不能只归为已拒绝的三行/窄TX；生产实现未改、缺口未关闭。22个候选经公开解码还原，15个不同原流尚未独立解码；r1/r2退出255根因仍开放。Git已本地管理，未设置远端。整个驱动未完成。
+
 **最新打印流式边界：** [受限GC四JBIG导出与条带回调](analysis/reimplementation/print-jbig-abi/REPORT.md)已实现，75场景在本机优化/ASan+UBSan、Pi32位O0/O2及WinPE x64实际通过，原362整作业场景回归通过。MX16不等于自动移动；原窄宽度非零TX、三行/部分优化观察仍有差异，受限接口明确拒绝相应范围。完整GC、SD/DDI/DEVMODE/原厂渲染及spooler/完整Windows和真实设备范围继续开放，整个驱动未完成。
 
 **最新原生打印增量：** [C 三种JBIG与完整单色作业核心](analysis/reimplementation/print-native-job/REPORT.md)已实现，支持有界多页、设备份数和64KiB分块；362场景在本机优化/ASan+UBSan、Pi32位O0/O2及WinPE x64实际通过，306幅公开参考编码/解码核对。x86仅交叉构建；Windows渲染DDI、原厂半色调/自适应策略、spooler/完整安装与更多设备/纸面验收继续开放，整个驱动未完成。

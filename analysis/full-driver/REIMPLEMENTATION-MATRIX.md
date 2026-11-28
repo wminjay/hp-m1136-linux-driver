@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**最新P01原厂原生差异：** [原GC x64的22场景WinPE对照](../reimplementation/print-jbig-native-reference/REPORT.md)已实际通过标准Windows加载器执行四JBIG接口，22项均完成End/卸载；7项字节和回调一致，15项不同。当前受限接口接受的无典型预测、32像素宽度也有差异，不能把缺口缩为三行/窄TX或笼统归因模拟器。生产实现未变，22候选独立解码通过；15个原不同流未导出/独立解码，r1/r2退出255根因未定位。完整GC/SD/DDI、原渲染/参数、spooler/完整Windows及全驱动继续开放。
+
 **最新P01原模块边界增量：** [受限JBIG_Start/StartEx/Write/End与原序号/条带回调](../reimplementation/print-jbig-abi/REPORT.md)已接共享C编码核心，75场景（67原指令观察+8拒绝）、457回调在本机两版、Pi32位两版和WinPE x64通过；362整作业回归通过。原MX16/TX0不自动移动，与公开即时AT策略分开。三行、非DWORD及窄宽度非零TX尚未覆盖，原部分优化观察疑点保留；不是完整GC替代或24项SD/DDI接线。完整原渲染/参数、spooler/完整Windows、设备/纸面及P01/P02/全驱动门槛继续开放。
 
 **最新P01/P02原生增量：** [C三种JBIG与PJL/ZJS完整作业核心](../reimplementation/print-native-job/REPORT.md)已从Python路径移植为可链接、无分配/无I/O的生产C实现，支持1…32页、正int32每页设备份数、典型行与即时AT16、64KiB分块。362场景在本机优化/ASan+UBSan、Pi32位O0/O2、WinPE x64实际一致；306幅图像经已披露边界修正的公开JBIG编码/解码核对。x86仅交叉构建，尚未接Windows渲染DDI/参数入口；原厂半色调/自适应策略、真实spooler、完整Windows/设备与纸面范围未关闭，P01/P02与全驱动保持开放。
