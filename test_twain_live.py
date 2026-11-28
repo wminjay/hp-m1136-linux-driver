@@ -4,7 +4,7 @@ import shutil, subprocess, tempfile, unittest
 ROOT = Path(__file__).resolve().parent
 CASES = ('release-fail', 'discard-fail', 'duplicate', 'snapshot', 'invalid-page',
          'guard-fail', 'timeout', 'reset', 'end-before-transfer', 'disable', 'close')
-CASES += tuple('metadata-' + str(i) for i in (1, 2, 3, 4, 5, 6, 7, 10))
+CASES += tuple('metadata-' + str(i) for i in (1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14))
 LIFECYCLES = ('empty', 'memory-cancel', 'partial-reset', 'worker-error', 'ui-cancel', 'late-end', 'join-race', 'repeat')
 
 class Live(unittest.TestCase):

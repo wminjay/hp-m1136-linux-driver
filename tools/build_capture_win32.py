@@ -13,6 +13,7 @@ SOURCES = ('scanner_acquire.h', 'scanner_acquire.c', 'scanner_capture_win32.h', 
 SOURCES += ('scan_indexed_frame.h','scan_indexed_frame.c','scan_adaptive.h','scan_adaptive.c','scan_indexed.h','scan_indexed.c')
 SOURCES += ('twain_events_win32.h','twain_events_win32.c')
 SOURCES += ('twain_async_win32.h','twain_async_win32.c')
+SOURCES += ('twain_stream_win32.h','twain_stream_win32.c','twain_publication.h','twain_publication.c')
 SOURCES += ('twain_progress_win32.h','twain_progress_win32_api.h','twain_progress_win32.c')
 SOURCES += ('twain_settings_win32.h','twain_settings_win32_api.h','twain_settings_win32.c','twain_preview.h','twain_preview.c','scan_shrink.h','scan_shrink.c')
 SOURCES += ('twain_selection.h','twain_selection.c')
@@ -70,6 +71,7 @@ def main():
     stems += ('scan_indexed_frame','scan_adaptive','scan_indexed')
     stems += ('twain_events_win32',)
     stems += ('twain_async_win32',)
+    stems += ('twain_stream_win32','twain_publication')
     stems += ('twain_progress_win32',)
     stems += ('twain_settings_win32','twain_preview','scan_shrink')
     stems += ('twain_selection',)
@@ -90,6 +92,7 @@ def main():
     for name in ('scanner_kernel32.def', 'twain_kernel32.def', 'twain_file_kernel32.def'):
         kernel.update(line.strip() for line in (work/name).read_text().splitlines() if '@' in line)
     kernel.add('GetTickCount@0')
+    kernel.update(('InitializeCriticalSectionAndSpinCount@8','EnterCriticalSection@4','LeaveCriticalSection@4','DeleteCriticalSection@4'))
     kernel.add('GetStringTypeW@16')
     if not x86:
         kernel = {name.split('@')[0] for name in kernel}

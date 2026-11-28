@@ -10,6 +10,28 @@
  */
 uint16_t capture_win32_acquire(void *,struct tw_page *);
 int capture_win32_release(void *,const struct tw_page *);
+/* Worker-only complete-page producer. Each page/palette is a borrowed,
+ * already converted/edited view, valid only during page(); lease is NULL.
+ * The sink must copy retained pixels/palette into its own ownership before
+ * returning. Return0 accepts, ACQUIRE_CANCEL cancels cooperatively, another
+ * TWAIN condition fails cooperatively. Metadata preserves raw page/sheet
+ * indexes and op9/10/11/14/13/24/12, including implicit NewPage.
+ * Callbacks return normally and cannot reenter capture or Source APIs.
+ * Explicit finite budgets are not hardware capability discovery. Preview
+ * continues through the retained single-page entry. owner is a private,
+ * acquiring state4 snapshot with no held/result page. No image escapes in
+ * owner->page; a result of ASYNC_UNCERTAIN retains capture/module ownership.
+ * Transport cancellation/release is settled before reporting known errors.
+ * The caller keeps the module, sink and private snapshot alive through the
+ * worker and any independently retained sink pages. */
+struct capture_stream {
+    void *context;
+    uint16_t (*page)(void *,const struct tw_page *,const struct tw_palette *,uint32_t index,uint32_t sheet,uint32_t sheet_page);
+    void (*event)(void *,uint32_t operation,uint32_t state);
+    uint32_t max_pages,max_frames;
+    uint64_t max_wire_bytes;
+};
+uint16_t capture_win32_acquire_stream(struct tw_source *owner,const struct capture_stream *);
 /* Read only after the owning worker has terminated. All owned capture
  * buffers/device/page must be settled; GetProcessHeap itself is borrowed. */
 int capture_win32_idle(void);

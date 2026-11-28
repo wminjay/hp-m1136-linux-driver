@@ -23,7 +23,7 @@ static int drop_page(struct tw_source *);
 static uint16_t settings_complete(struct tw_source *,uint16_t);
 static uint16_t collect_stream(struct tw_source *,int);
 static void reset_stream(struct tw_source *s,int active) {
-    s->stream_active=(uint16_t)active;s->stream_revision=s->stream_sequence=s->stream_waiting=0;
+    s->stream_active=(uint16_t)active;s->stream_revision=s->stream_sequence=s->stream_waiting=s->stream_cache_sequence=0;
     s->stream_more=s->stream_ended=s->stream_ui_completed=0;zero(&s->stream_update,sizeof(s->stream_update));
 }
 void tw_source_initialize(struct tw_source *s,const struct tw_backend *b,struct tw_profile profile) {
@@ -481,6 +481,12 @@ static uint16_t stream_receive(struct tw_source *s,int mode) {
        (!u->has_page && (u->image.page.data || u->image.page.lease || u->image_sequence)) ||
        u->waiting>65535-(s->stream_sequence+u->has_page) ||
        (!u->has_page && ((u->blocked_bytes!=0)!=(u->waiting!=0))))return stream_uncertain(s);
+    if(u->cache_valid>1 || (!u->cache_valid && u->cache_sequence) ||
+       (u->cache_valid && (!u->cache_sequence || u->cache_sequence>65535 || u->cache_sequence<s->stream_cache_sequence)))return stream_uncertain(s);
+    if(u->cache_valid)for(unsigned i=0;i<4;i++)if((u->palette8[i].count && u->palette8[i].count!=256) || u->palette8[i].type)return stream_uncertain(s);
+    if(u->cache_valid && u->cache_sequence>s->stream_cache_sequence) {
+        copy(s->palette8,u->palette8,sizeof(s->palette8));s->stream_cache_sequence=u->cache_sequence;
+    }
     s->stream_revision=u->revision;s->stream_more=u->more_pages;s->stream_ended=u->ended;s->stream_waiting=u->waiting;
     if(!u->has_page)return 0;
     struct tw_page *p=&u->image.page;

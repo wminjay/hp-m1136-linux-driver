@@ -171,6 +171,10 @@ static uint16_t receipt(void *ctx,int mode,uint32_t room,uint32_t after,struct t
         if(kind==8)out->image.page.x_dpi++;
         if(kind==9)out->image.page.lease=f->source.page.lease;
         if(kind==10) {out->revision=f->source.stream_revision;out->more_pages=!f->source.stream_more;}
+        if(kind==11)out->cache_valid=2;
+        if(kind==12)out->cache_valid=1;
+        if(kind==13) {out->cache_valid=1;out->cache_sequence=1;out->palette8[0].count=1;}
+        if(kind==14) {out->cache_valid=1;out->cache_sequence=65536;}
     }
     return cc;
 }

@@ -33,6 +33,8 @@ static struct {
     unsigned dsm_ready,dsm_close,worker_active,worker_done,in_worker,worker_closes,cancel_owned,cancel_signalled;
     uintptr_t ready_session;intptr_t ready_generation;uint32_t (*worker_entry)(void *);void *worker_context;
     unsigned module_gets,module_frees,module_owned;uintptr_t module_entry;
+    unsigned streaming,stream_events,changed_owned,space_owned,changed_signalled,space_signalled,critical_gets,critical_frees;
+    void *critical[2];unsigned critical_depth[2];
     unsigned window_owned,window_alive,window_gets,window_frees,window_creates,window_destroys,window_posts,window_show;
     tw_dialog_procedure dialog;unsigned reenter_window,reentered_window;
     const char *ui_mode;tw_dialog_procedure settings_dialog;
@@ -102,7 +104,18 @@ static void append(unsigned op,const unsigned char *data,unsigned size) {
     assert(f.queued+32+size<=sizeof(f.queue));unsigned char *p=f.queue+f.queued;memset(p,0,32);
     put(p,0x41535001);put(p+4,op);put(p+20,size);if(size)memcpy(p+32,data,size);f.queued+=32+size;
 }
+#ifndef CAPTURE_WRITE_HOOK
+#define CAPTURE_WRITE_HOOK() 0
+#endif
+#ifndef CAPTURE_ALLOC_HOOK
+#define CAPTURE_ALLOC_HOOK(size) 0
+#endif
+#ifndef CAPTURE_FREE_HOOK
+#define CAPTURE_FREE_HOOK(p) 0
+#endif
 static void completed_write(void) {
+    if(CAPTURE_WRITE_HOOK())return;
+    if(f.streaming && !f.await_settings && f.size==32 && get(f.buffer+4)==3) {f.stream_cancel_commands++;append(3,NULL,0);return;}
     assert(f.offset==f.queued);f.offset=f.queued=0;
     if(f.await_settings) {
         assert(f.size==100 && get(f.buffer+12)==f.selected_dpi && get(f.buffer+60)==(f.selected_pixel==1?6u:10u));
@@ -161,18 +174,20 @@ static void completed_write(void) {
 }
 void *GetProcessHeap(void) {return opaque(10);}
 void *HeapAlloc(void *heap,uint32_t flags,size_t size) {
+    if(CAPTURE_ALLOC_HOOK(size))return NULL;
     if(f.ui_rotation_alloc_fail && !f.in_worker) {f.ui_rotation_alloc_fail=0;return NULL;}
-    if(f.orientation_active && f.in_worker && !flags && ++f.orientation_allocs==4 && f.orientation_alloc_fail)return NULL;
+    if(f.orientation_active && f.in_worker && !flags && ++f.orientation_allocs==(f.streaming?6u:4u) && f.orientation_alloc_fail)return NULL;
     if(f.ui_mode && strstr(f.ui_mode,"view-alloc") && !f.in_worker && !f.ui_alloc_fail++)return NULL;
     assert(heap==opaque(10) && (flags==0 || flags==8));if(f.high_failure==2 && !f.heap_calls++)return NULL;void *p=flags?calloc(1,size):malloc(size);assert(p);
     if(f.ui_mode && strstr(f.ui_mode,"ui-list-") && !f.in_worker && !f.ui_master)f.ui_master=p;
-    if(f.orientation_active && f.in_worker && !flags && f.orientation_allocs==4)f.orientation_temporary=p;
+    if(f.orientation_active && f.in_worker && !flags && f.orientation_allocs==(f.streaming?6u:4u))f.orientation_temporary=p;
     for(unsigned i=0;i<32;i++)if(!f.allocations[i]) {f.allocations[i]=p;f.live++;return p;}
     abort();
 }
 int HeapFree(void *heap,uint32_t flags,void *p) {
+    if(CAPTURE_FREE_HOOK(p))return 0;
     assert(heap==opaque(10) && !flags);
-    if(f.orientation_active && f.in_worker && f.orientation_free_fail && f.orientation_allocs==4) {assert(p==f.orientation_temporary && f.starts==1 && f.releases==1 && f.closes==2);return 0;}
+    if(f.orientation_active && f.in_worker && f.orientation_free_fail && f.orientation_allocs==(f.streaming?6u:4u) && p==f.orientation_temporary) {assert(f.starts==1 && (f.streaming?(!f.releases && !f.closes):(f.releases==1 && f.closes==2)));return 0;}
     if(f.ui_free_fail)return 0;
     if(p==f.ui_master && f.ui_master_fail) {f.ui_master_attempts++;return 0;}
     if(f.ui_mode && strstr(f.ui_mode,"free-paint") && !f.in_worker && f.settings_alive) {
@@ -185,6 +200,19 @@ int HeapFree(void *heap,uint32_t flags,void *p) {
 uint32_t GetLastError(void) {return f.error;}
 uint32_t GetCurrentThreadId(void) {return f.in_worker?77:f.ui_wrong_thread?99:41;}
 uint32_t GetTickCount(void) {f.clock+=f.scenario==PENDING_FOREVER?1000:1;return f.clock;}
+int InitializeCriticalSectionAndSpinCount(void *p,uint32_t spin) {
+    assert(p && !spin && !f.in_worker && f.module_owned);
+    if(!f.critical[0] && !f.critical[1]) {f.stream_events=0;f.streaming=1;}
+    for(unsigned i=0;i<2;i++)if(!f.critical[i]) {f.critical[i]=p;f.critical_depth[i]=0;f.critical_gets++;return 1;}
+    abort();
+}
+void EnterCriticalSection(void *p) {for(unsigned i=0;i<2;i++)if(f.critical[i]==p) {f.critical_depth[i]++;return;}abort();}
+void LeaveCriticalSection(void *p) {for(unsigned i=0;i<2;i++)if(f.critical[i]==p) {assert(f.critical_depth[i]);f.critical_depth[i]--;return;}abort();}
+void DeleteCriticalSection(void *p) {
+    assert(!f.worker_active && !f.in_worker);
+    for(unsigned i=0;i<2;i++)if(f.critical[i]==p) {assert(!f.critical_depth[i]);f.critical[i]=NULL;f.critical_frees++;if(!f.critical[0] && !f.critical[1])f.streaming=0;return;}
+    abort();
+}
 void *CreateFileW(const uint16_t *path,uint32_t access,uint32_t share,void *security,uint32_t disposition,uint32_t flags,void *template) {
     if(flags==0x80) {
         assert(path[0]=='C' && access==0xc0000000 && !share && !security && disposition==2 && !template && !f.file_open);
@@ -194,6 +222,10 @@ void *CreateFileW(const uint16_t *path,uint32_t access,uint32_t share,void *secu
 }
 void *CreateEventW(void *security,int manual,int initial,const uint16_t *name) {
     assert(!security && manual && !initial && !name);
+    if(!f.in_worker && f.streaming && f.stream_events<2) {
+        if(!f.stream_events++) {assert(!f.changed_owned);f.changed_owned=1;f.changed_signalled=0;return opaque(122);}
+        assert(!f.space_owned);f.space_owned=1;f.space_signalled=0;return opaque(123);
+    }
     if(!f.in_worker) {assert(f.module_owned && !f.cancel_owned);f.cancel_owned=1;f.cancel_signalled=0;return opaque(120);}
     return opaque(30);
 }
@@ -201,12 +233,22 @@ void *CreateThread(void *security,size_t stack,uint32_t (*entry)(void *),void *c
     assert(!security && stack==0x100000 && entry && (uintptr_t)entry==f.module_entry && f.module_owned && !flags && id && !f.worker_active && f.cancel_owned && !f.in_worker);
     f.worker_active=1;f.worker_done=0;f.worker_entry=entry;f.worker_context=context;*id=77;return opaque(121);
 }
-int SetEvent(void *event) {assert(event==opaque(120) && f.cancel_owned && !f.in_worker);f.cancel_signalled=1;return 1;}
+int SetEvent(void *event) {
+    if(event==opaque(122)) {assert(f.changed_owned);f.changed_signalled=1;return 1;}
+    if(event==opaque(123)) {assert(f.space_owned);f.space_signalled=1;return 1;}
+    assert(event==opaque(120) && f.cancel_owned && !f.in_worker);f.cancel_signalled=1;return 1;
+}
 static void run_worker(void) {
     assert(f.worker_active && !f.worker_done && !f.in_worker);f.in_worker=1;assert(!f.worker_entry(f.worker_context));f.in_worker=0;f.worker_done=1;
 }
-int ResetEvent(void *event) {assert(event==opaque(30));return 1;}
+int ResetEvent(void *event) {
+    if(event==opaque(122)) {assert(f.changed_owned);f.changed_signalled=0;return 1;}
+    if(event==opaque(123)) {assert(f.space_owned);f.space_signalled=0;return 1;}
+    assert(event==opaque(30));return 1;
+}
 int CloseHandle(void *handle) {
+    if(handle==opaque(122)) {assert(f.changed_owned && !f.worker_active && !f.in_worker);f.changed_owned=0;return 1;}
+    if(handle==opaque(123)) {assert(f.space_owned && !f.worker_active && !f.in_worker);f.space_owned=0;return 1;}
     if(handle==opaque(121)) {assert(f.worker_active && f.worker_done && !f.in_worker);f.worker_active=0;f.worker_closes++;return 1;}
     if(handle==opaque(120)) {assert(f.cancel_owned && !f.worker_active && !f.in_worker);f.cancel_owned=0;f.worker_closes++;return 1;}
     if(handle==opaque(60)) {assert(f.file_open);f.file_open=0;f.file_closes++;return 1;}
@@ -232,6 +274,8 @@ int DeviceIoControl(void *h,uint32_t c,void *in,uint32_t n,void *out,uint32_t m,
     (void)h;(void)c;(void)in;(void)n;(void)out;(void)m;(void)count;(void)o;abort();
 }
 uint32_t WaitForSingleObject(void *event,uint32_t ms) {
+    if(event==opaque(122)) {assert(ms==5000 && !f.in_worker && f.changed_owned);if(!f.changed_signalled && f.worker_active && !f.worker_done)run_worker();return f.changed_signalled?0:258;}
+    if(event==opaque(123)) {assert(ms==100 && f.in_worker && f.space_owned);return f.space_signalled?0:258;}
     if(event==opaque(120)) {assert(!ms && f.cancel_owned && f.in_worker);return f.cancel_signalled?0:258;}
     if(event==opaque(121)) {assert(f.worker_active && !f.in_worker && (!ms || ms==5000));if(ms && !f.worker_done)run_worker();return f.worker_done?0:258;}
     assert(event==opaque(30) && ms==100 && f.in_worker);return f.scenario==PENDING_FOREVER?258:0;
@@ -482,7 +526,7 @@ static void high_transfer(unsigned repeat,struct tw_ui *ui) {
     assert(info.width==(int32_t)width && info.height==(int32_t)height && info.pixel_type==(int16_t)pixel);
     assert(info.x_dpi.whole==(int16_t)f.high_dpi && info.y_dpi.whole==(int16_t)f.high_dpi && !info.x_dpi.fraction && !info.y_dpi.fraction);
     assert(info.samples==(pixel==2?3:1) && info.bits_per_pixel==(pixel==0?1:pixel==1?8:24));
-    assert(f.starts==repeat+1 && f.releases==repeat+1 && f.live==3);
+    assert(f.starts==repeat+1 && f.releases==repeat+1 && f.live==(f.streaming?1u:3u));
     void *dib=NULL;
     if(f.high_xfer==2) {
         unsigned char out[16384];memset(out,0xa5,sizeof(out));struct tw_image_memory m={0};
@@ -543,7 +587,7 @@ static void run_indexed(void) {
             }
             assert(!call(1,TWC_IDENTITY,TWC_CLOSEDS,NULL));return;
         }
-        assert(!enabled && f.live==3 && f.starts==repeat+1 && f.releases==repeat+1 && f.posts==repeat+1 && f.closes==2*(repeat+1));
+        assert(!enabled && f.live==(f.streaming?1u:3u) && f.starts==repeat+1 && f.releases==repeat+1 && f.posts==repeat+1 && f.closes==2*(repeat+1));
         assert(f.palette_gets==(repeat+1)*(v->selector==1004?2u:1u) && f.palette_releases==f.palette_gets);
         assert(twain_capture_set_contrast(0)==11 && twain_capture_set_palette_selector(0)==11);
         struct tw_palette8 visible;assert(!call(2,TWC_PALETTE8,TWC_GET,&visible) && visible.count==256 && !visible.type && indexed_hash(&visible,sizeof(visible))==v->cache);
@@ -638,7 +682,7 @@ static void ui_selection(const char *name) {
     if(strstr(name,"reset")) {ui_mouse(0x201,1,-1,-1);assert(!f.capture && f.capture_gets==1);ui_dispatch();ui_assert_roi(0,0,20,13);ui_button(1114);ui_dispatch();ui_assert_roi(0,0,20,13);return;}
     if(strstr(name,"scan")) {
         f.selected_dpi=300;f.left=f.top=0;f.right=f.bottom=1;ui_button(1003);assert(f.ui_action==0x108c);ui_dispatch();assert(f.worker_active && !f.live);
-        run_worker();ui_event(0x108a,f.ready_session,f.ready_generation);assert(f.dsm_ready==1 && f.starts==2 && f.live==3 && f.module_owned);
+        run_worker();ui_event(0x108a,f.ready_session,f.ready_generation);assert(f.dsm_ready==1 && f.starts==2 && f.live==(f.streaming?1u:3u) && f.module_owned);
         struct tw_image_info info;assert(!call(2,TWC_IMAGE_INFO,TWC_GET,&info) && info.x_dpi.whole==300);unsigned char output[16384];struct tw_image_memory x={0};x.memory=(struct tw_memory){9,sizeof(output),output};assert(call(2,TWC_IMAGE_MEMORY,TWC_GET,&x)==TWC_XFERDONE);struct tw_pending p;assert(!call(1,TWC_PENDING,TWC_ENDXFER,&p) && !p.count && !f.live && !f.module_owned);return;
     }
     assert(strstr(name,"resize"));
@@ -651,7 +695,7 @@ static void ui_orientation_preview(void) {
 }
 static void ui_orientation_final(unsigned pixel,unsigned flag,struct tw_rect_mils roi) {
     ui_assert_roi(roi.left,roi.top,roi.right,roi.bottom);f.selected_dpi=300;f.left=roi.left/10;f.top=roi.top/10;f.right=roi.right/10;f.bottom=roi.bottom/10;
-    ui_button(1003);ui_dispatch();assert(f.worker_active && !f.live);run_worker();ui_event(0x108a,f.ready_session,f.ready_generation);assert(f.dsm_ready==1 && f.live==3 && !f.worker_active);
+    ui_button(1003);ui_dispatch();assert(f.worker_active && !f.live);run_worker();ui_event(0x108a,f.ready_session,f.ready_generation);assert(f.dsm_ready==1 && f.live==(f.streaming?1u:3u) && !f.worker_active);
     unsigned w=flag&1?2:3,h=flag&1?3:2;struct tw_image_info info;assert(!call(2,TWC_IMAGE_INFO,TWC_GET,&info) && info.width==(int32_t)w && info.height==(int32_t)h && info.pixel_type==(int16_t)pixel && info.x_dpi.whole==300);
     struct tw_palette8 palette;if(pixel==3)assert(!call(2,TWC_PALETTE8,TWC_GET,&palette));
     unsigned char out[16384];memset(out,0xa5,sizeof(out));struct tw_image_memory x={0};x.memory=(struct tw_memory){9,sizeof(out),out};assert(call(2,TWC_IMAGE_MEMORY,TWC_GET,&x)==6 && x.rows==h && x.columns==w);
@@ -739,7 +783,7 @@ static void ui_live(const char *name,unsigned pixel) {
     if(strstr(name,"invalid")) {ui_live_change(1001,-683);ui_dispatch();ui_draw();assert(current(0x1101)==0 && f.ui_dib_bytes==bytes && !memcmp(f.ui_dib,baseline,bytes));ui_live_change(0,0);ui_dispatch();return;}
     if(strstr(name,"coalesced")) {ui_live_change(-37,683);ui_button(1121);ui_live_change(0,0);assert(f.ui_action==0x108f && f.ui_posts==posts+1);ui_dispatch();ui_draw();assert(ui_le32(f.ui_dib+4)==21 && ui_le32(f.ui_dib+8)==32 && f.starts==1);return;}
     if(strstr(name,"final")) {
-        f.selected_dpi=300;f.top=0;f.left=0;f.bottom=1;f.right=2;ui_button(1003);assert(f.ui_action==0x108c);ui_dispatch();assert(f.worker_active && !f.live);run_worker();ui_event(0x108a,f.ready_session,f.ready_generation);assert(f.starts==2 && f.dsm_ready==1 && f.live==3);
+        f.selected_dpi=300;f.top=0;f.left=0;f.bottom=1;f.right=2;ui_button(1003);assert(f.ui_action==0x108c);ui_dispatch();assert(f.worker_active && !f.live);run_worker();ui_event(0x108a,f.ready_session,f.ready_generation);assert(f.starts==2 && f.dsm_ready==1 && f.live==(f.streaming?1u:3u));
         struct tw_image_info info;assert(!call(2,TWC_IMAGE_INFO,TWC_GET,&info) && info.pixel_type==(int16_t)pixel && info.width==3 && info.height==2 && info.x_dpi.whole==300);
         unsigned char out[16384];struct tw_image_memory x={0};x.memory=(struct tw_memory){9,sizeof(out),out};assert(call(2,TWC_IMAGE_MEMORY,TWC_GET,&x)==6 && x.rows==2);
         for(unsigned y=0;y<2;y++)for(unsigned j=0;j<3;j++) {
@@ -993,7 +1037,7 @@ static void run_ui(const char *name) {
     assert(f.worker_active && !f.settings_enabled && f.window_show && !f.starts);
     if(strstr(name,"cancel-acquiring")) {ui_button(2);ui_dispatch();assert(!f.worker_active && !f.module_owned && !f.starts && !f.opens && !f.live && f.dsm_close==1);goto close_ui;}
     ui_button(1018);assert(!f.ui_action && f.ui_posts==1);
-    run_worker();assert(f.posts==1 && f.starts==1 && f.module_owned && f.live==3);ui_event(0x108a,f.ready_session,f.ready_generation);
+    run_worker();assert(f.posts==1 && f.starts==1 && f.module_owned && f.live==(f.streaming?1u:3u));ui_event(0x108a,f.ready_session,f.ready_generation);
     assert(!f.worker_active && !f.module_owned && !f.dsm_ready && f.settings_enabled && !f.window_show);
     if(strstr(name,"view-alloc")) {assert(!f.live);ui_draw();assert(!f.ui_drawn);goto close_ui;}
     assert(f.live==2);unsigned prior_draws=f.ui_drawn;ui_draw();ui_draw();assert(f.ui_drawn==prior_draws+2 && f.ui_dib_bytes && f.settings_owned);
@@ -1016,7 +1060,7 @@ static void run_ui(const char *name) {
     }
     if(strstr(name,"final")) {
         f.selected_dpi=300;f.top=0;f.left=0;f.bottom=1;f.right=2;ui_button(1003);assert(f.ui_action==0x108c);ui_dispatch();assert(f.worker_active && f.live==0);
-        run_worker();ui_event(0x108a,f.ready_session,f.ready_generation);assert(f.dsm_ready==1 && f.live==3 && !f.settings_show && !f.worker_active && f.module_owned);
+        run_worker();ui_event(0x108a,f.ready_session,f.ready_generation);assert(f.dsm_ready==1 && f.live==(f.streaming?1u:3u) && !f.settings_show && !f.worker_active && f.module_owned);
         unsigned factor=strstr(name,"ui-scale-")?6:1;
         struct tw_image_info info;assert(!call(2,TWC_IMAGE_INFO,TWC_GET,&info) && info.width==(int32_t)(3*factor) && info.height==(int32_t)(2*factor) && info.pixel_type==(int16_t)pixel && info.x_dpi.whole==300);
         unsigned char output[16384];struct tw_image_memory m={0};m.memory=(struct tw_memory){9,sizeof(output),output};assert(call(2,TWC_IMAGE_MEMORY,TWC_GET,&m)==TWC_XFERDONE && m.rows==2*factor);
@@ -1080,13 +1124,13 @@ static void run_orientation(const char *name,int dump) {
     struct tw_ui ui={0,1,opaque(50)};uint16_t rc=call(1,TWC_UI,TWC_ENABLEDS,&ui);
     if(preflight) {assert(rc==1 && !f.starts && !f.opens && !f.live && !f.worker_active);assert(!call(1,TWC_IDENTITY,TWC_CLOSEDS,NULL) && !f.window_owned);return;}
     assert(!rc && f.worker_active && f.module_owned && !f.starts);assert(twain_capture_set_orientation(0)==11);run_worker();ui_event(0x108a,f.ready_session,f.ready_generation);
-    assert(f.orientation_allocs==(flag?4u:3u)); /* page buffers only; USB owners use zero-init flags */
-    if(free_fail) {assert(!f.worker_active && f.module_owned && f.live==4 && f.window_owned && call(1,TWC_UI,TWC_DISABLEDS,&ui)==1 && call(1,TWC_IDENTITY,TWC_CLOSEDS,NULL)==1);return;}
+    assert(f.orientation_allocs==(f.streaming?((alloc || free_fail)?6u:flag?7u:6u):(flag?4u:3u))); /* Raw/work buffers and compact stream lease; USB owners use zero-init flags. */
+    if(free_fail) {assert(!f.worker_active && f.module_owned && f.live==(f.streaming?6u:4u) && f.window_owned && call(1,TWC_UI,TWC_DISABLEDS,&ui)==1 && call(1,TWC_IDENTITY,TWC_CLOSEDS,NULL)==1);return;}
     if(alloc) {assert(!f.worker_active && !f.live && f.starts==1 && f.releases==1);assert(!call(1,TWC_UI,TWC_DISABLEDS,&ui) && !call(1,TWC_IDENTITY,TWC_CLOSEDS,NULL) && !f.module_owned && !f.window_owned);return;}
     unsigned factor=high?16:1,w=(flag&1?2u:3u)*factor,h=(flag&1?3u:2u)*factor;
     if(scalecase) {factor=high?2:1;w=((flag&1?2u:3u)*factor*percent+50)/100;h=((flag&1?3u:2u)*factor*percent+50)/100;}
     struct tw_image_info info;
-    assert(!call(2,TWC_IMAGE_INFO,TWC_GET,&info) && info.width==(int32_t)w && info.height==(int32_t)h && info.pixel_type==(int16_t)pixel && info.x_dpi.whole==(int16_t)dpi && f.live==3 && f.starts==1 && f.releases==1);
+    assert(!call(2,TWC_IMAGE_INFO,TWC_GET,&info) && info.width==(int32_t)w && info.height==(int32_t)h && info.pixel_type==(int16_t)pixel && info.x_dpi.whole==(int16_t)dpi && f.live==(f.streaming?1u:3u) && f.starts==1 && f.releases==1);
     unsigned char palette[768];for(unsigned i=0;i<256;i++)palette[3*i]=palette[3*i+1]=palette[3*i+2]=(unsigned char)i;
     if(pixel==3) {struct tw_palette8 p;assert(!call(2,TWC_PALETTE8,TWC_GET,&p));for(unsigned i=0;i<256;i++) {palette[3*i]=p.colors[i].red;palette[3*i+1]=p.colors[i].green;palette[3*i+2]=p.colors[i].blue;}}
     unsigned char memory[16384];memset(memory,0xa5,sizeof(memory));const unsigned char *payload,*image,*colors=NULL;unsigned bytes,stride,bits,bgr,bottom;void *dib=NULL;
@@ -1127,21 +1171,19 @@ static void run_crop_hidden(const char *name) {
     assert(!call(1,TWC_UI,TWC_DISABLEDS,&ui) && !call(1,TWC_IDENTITY,TWC_CLOSEDS,NULL) && !f.window_owned && f.starts==1);
 }
 static void run_stream_boundary(const char *name) {
-    f.scenario=NORMAL;f.stream_new_page=1;f.stream_coalesced=strcmp(name,"stream-new-page")!=0;f.stream_extra_page=!strcmp(name,"stream-limit");
+    f.scenario=NORMAL;f.stream_new_page=1;f.stream_coalesced=strcmp(name,"stream-new-page")!=0;f.stream_extra_page=!strcmp(name,"stream-two-pages");
     assert(!call(1,TWC_IDENTITY,TWC_OPENDS,&identity));set(0x103,4,2);set(0x101,4,1);
     f.selected_dpi=150;f.selected_pixel=1;f.bottom=1169;f.right=850;
     struct tw_ui ui={0,0,opaque(50)};assert(!call(1,TWC_UI,TWC_ENABLEDS,&ui));run_worker();
-    if(f.stream_extra_page) {
-        struct tw_status status={0};assert(!call(1,TWC_STATUS,TWC_GET,&status) && status.condition==TWC_CC_OPERATIONERROR);
-        assert(f.stream_cancel_commands==1 && f.releases==1 && f.starts==1 && f.closes==2 && !f.live && f.module_owned);
-        struct tw_pending p={42,0xdecafbad};assert(!call(1,TWC_PENDING,TWC_GET,&p) && !p.count && p.eoj==0xdecafbad);
-        assert(!call(1,TWC_IDENTITY,TWC_CLOSEDS,NULL) && !f.module_owned && !f.window_owned);return;
-    }
     struct {void *window;uint32_t message;uintptr_t w;intptr_t l;} message={opaque(50),0x108a,f.ready_session,f.ready_generation};struct tw_event event={&message,0x5a5a};
     assert(call(1,TWC_EVENT,TWC_PROCESSEVENT,&event)==TWC_NOTDSEVENT && f.dsm_ready==1);
-    unsigned char output[16384];memset(output,0xa5,sizeof(output));struct tw_image_memory x={0};x.memory=(struct tw_memory){9,sizeof(output),output};
-    assert(call(2,TWC_IMAGE_MEMORY,TWC_GET,&x)==TWC_XFERDONE && x.rows==2 && x.columns==3 && !memcmp(output,"abc",3) && !memcmp(output+4,"def",3) && output[3]==0xa5 && output[7]==0xa5);
-    struct tw_pending p={42,0xdecafbad};assert(!call(1,TWC_PENDING,TWC_ENDXFER,&p) && !p.count && p.eoj==0xdecafbad && !f.live && !f.module_owned && !f.stream_cancel_commands);
+    for(unsigned i=0;i<1+f.stream_extra_page;i++) {
+        unsigned char output[16384];memset(output,0xa5,sizeof(output));struct tw_image_memory x={0};x.memory=(struct tw_memory){9,sizeof(output),output};
+        assert(call(2,TWC_IMAGE_MEMORY,TWC_GET,&x)==TWC_XFERDONE && x.rows==2 && x.columns==3 && !memcmp(output,"abc",3) && !memcmp(output+4,"def",3) && output[3]==0xa5 && output[7]==0xa5);
+        struct tw_pending p={42,0xdecafbad};assert(!call(1,TWC_PENDING,TWC_ENDXFER,&p) && p.count==f.stream_extra_page-i && p.eoj==0xdecafbad && !f.stream_cancel_commands);
+        assert(f.module_owned==(i<f.stream_extra_page));
+    }
+    assert(!f.live && !f.module_owned && f.critical_gets==f.critical_frees && !f.changed_owned && !f.space_owned);
     assert(!call(1,TWC_UI,TWC_DISABLEDS,&ui) && !call(1,TWC_IDENTITY,TWC_CLOSEDS,NULL) && !f.window_owned);
 }
 int main(int argc,char **argv) {
@@ -1290,7 +1332,7 @@ int main(int argc,char **argv) {
             }
             break;
         }
-        assert(enabled==0 && f.posts==repeat+1 && f.live==3 && f.opens==repeat+1 && f.closes==2*(repeat+1));
+        assert(enabled==0 && f.posts==repeat+1 && f.live==(f.streaming?1u:3u) && f.opens==repeat+1 && f.closes==2*(repeat+1));
         assert(twain_capture_set_contrast(0)==11);
         struct {void *window;uint32_t message;uintptr_t w;intptr_t l;} message={opaque(50),0x108a,f.ready_session,f.ready_generation};struct tw_event event={&message,0x5a5a};
         assert(call(1,2,TWC_PROCESSEVENT,&event)==5 && event.message==0x5a5a && f.dsm_ready==repeat+1 && f.dsm_loads==f.dsm_calls && f.dsm_gets==f.dsm_calls && f.dsm_frees==f.dsm_calls);

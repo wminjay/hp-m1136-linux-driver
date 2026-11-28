@@ -1,0 +1,1564 @@
+{
+  "result": "PASS-retained-BEFORE-capture-source-oracle",
+  "rows": [
+    {
+      "parameters": [
+        0,
+        0,
+        0
+      ],
+      "offset": 0,
+      "bytes": 172,
+      "sha256": "0ee0dfc3f18af39b63af14990eef8e93821d8349f1e9f1f46cb2ebbbb47ca00c"
+    },
+    {
+      "parameters": [
+        0,
+        0,
+        1
+      ],
+      "offset": 172,
+      "bytes": 256,
+      "sha256": "40ccb63499fac3fc8c2b468001c29757b8d171ffd40943e59af1ff21373654b7"
+    },
+    {
+      "parameters": [
+        0,
+        0,
+        2
+      ],
+      "offset": 428,
+      "bytes": 188,
+      "sha256": "f0075f1a6a530c9179f4ec098d92c2ac174e86ce71d362764bf115df0eecbb69"
+    },
+    {
+      "parameters": [
+        0,
+        0,
+        3
+      ],
+      "offset": 616,
+      "bytes": 208,
+      "sha256": "4ae5d0a67b420125b1f96c2938bd5ceaef17a02c2586e50f88003f12cd616f48"
+    },
+    {
+      "parameters": [
+        0,
+        1,
+        0
+      ],
+      "offset": 824,
+      "bytes": 172,
+      "sha256": "0ee0dfc3f18af39b63af14990eef8e93821d8349f1e9f1f46cb2ebbbb47ca00c"
+    },
+    {
+      "parameters": [
+        0,
+        1,
+        1
+      ],
+      "offset": 996,
+      "bytes": 256,
+      "sha256": "40ccb63499fac3fc8c2b468001c29757b8d171ffd40943e59af1ff21373654b7"
+    },
+    {
+      "parameters": [
+        0,
+        1,
+        2
+      ],
+      "offset": 1252,
+      "bytes": 188,
+      "sha256": "f0075f1a6a530c9179f4ec098d92c2ac174e86ce71d362764bf115df0eecbb69"
+    },
+    {
+      "parameters": [
+        0,
+        1,
+        3
+      ],
+      "offset": 1440,
+      "bytes": 208,
+      "sha256": "4ae5d0a67b420125b1f96c2938bd5ceaef17a02c2586e50f88003f12cd616f48"
+    },
+    {
+      "parameters": [
+        0,
+        2,
+        0
+      ],
+      "offset": 1648,
+      "bytes": 172,
+      "sha256": "0ee0dfc3f18af39b63af14990eef8e93821d8349f1e9f1f46cb2ebbbb47ca00c"
+    },
+    {
+      "parameters": [
+        0,
+        2,
+        1
+      ],
+      "offset": 1820,
+      "bytes": 256,
+      "sha256": "40ccb63499fac3fc8c2b468001c29757b8d171ffd40943e59af1ff21373654b7"
+    },
+    {
+      "parameters": [
+        0,
+        2,
+        2
+      ],
+      "offset": 2076,
+      "bytes": 188,
+      "sha256": "f0075f1a6a530c9179f4ec098d92c2ac174e86ce71d362764bf115df0eecbb69"
+    },
+    {
+      "parameters": [
+        0,
+        2,
+        3
+      ],
+      "offset": 2264,
+      "bytes": 208,
+      "sha256": "4ae5d0a67b420125b1f96c2938bd5ceaef17a02c2586e50f88003f12cd616f48"
+    },
+    {
+      "parameters": [
+        1,
+        0,
+        0
+      ],
+      "offset": 2472,
+      "bytes": 174,
+      "sha256": "05aa8c11335c5b0bebe9c78557e15f2ddf795d3dae55fbbff0c1a514697e3a8b"
+    },
+    {
+      "parameters": [
+        1,
+        0,
+        1
+      ],
+      "offset": 2646,
+      "bytes": 3360,
+      "sha256": "12abbb3194dd6f645133da738906b059cc1d1589bee094fc23aa723f5cc847bb"
+    },
+    {
+      "parameters": [
+        1,
+        0,
+        2
+      ],
+      "offset": 6006,
+      "bytes": 3220,
+      "sha256": "4bd5af457d95e808d7d2ff28e9474288ae715336d3466d45d29e67a229bc0479"
+    },
+    {
+      "parameters": [
+        1,
+        0,
+        3
+      ],
+      "offset": 9226,
+      "bytes": 3246,
+      "sha256": "e38d447e19205e2d0308c387bad555dcc9ecf7c3ba98a36f52286ce3128f8e89"
+    },
+    {
+      "parameters": [
+        1,
+        1,
+        0
+      ],
+      "offset": 12472,
+      "bytes": 174,
+      "sha256": "05aa8c11335c5b0bebe9c78557e15f2ddf795d3dae55fbbff0c1a514697e3a8b"
+    },
+    {
+      "parameters": [
+        1,
+        1,
+        1
+      ],
+      "offset": 12646,
+      "bytes": 3360,
+      "sha256": "12abbb3194dd6f645133da738906b059cc1d1589bee094fc23aa723f5cc847bb"
+    },
+    {
+      "parameters": [
+        1,
+        1,
+        2
+      ],
+      "offset": 16006,
+      "bytes": 3220,
+      "sha256": "4bd5af457d95e808d7d2ff28e9474288ae715336d3466d45d29e67a229bc0479"
+    },
+    {
+      "parameters": [
+        1,
+        1,
+        3
+      ],
+      "offset": 19226,
+      "bytes": 3246,
+      "sha256": "e38d447e19205e2d0308c387bad555dcc9ecf7c3ba98a36f52286ce3128f8e89"
+    },
+    {
+      "parameters": [
+        1,
+        2,
+        0
+      ],
+      "offset": 22472,
+      "bytes": 174,
+      "sha256": "05aa8c11335c5b0bebe9c78557e15f2ddf795d3dae55fbbff0c1a514697e3a8b"
+    },
+    {
+      "parameters": [
+        1,
+        2,
+        1
+      ],
+      "offset": 22646,
+      "bytes": 3360,
+      "sha256": "84d01f3e2b36760763f6483802bb918fbc075a366f7d7e23ab3371f525e017b9"
+    },
+    {
+      "parameters": [
+        1,
+        2,
+        2
+      ],
+      "offset": 26006,
+      "bytes": 3220,
+      "sha256": "664179b15d6aace393c68de9d3cf6fb55823208b2ad62904b494f13fa910c78c"
+    },
+    {
+      "parameters": [
+        1,
+        2,
+        3
+      ],
+      "offset": 29226,
+      "bytes": 3246,
+      "sha256": "684770ee4546c84318cd7439b474967b48cb81e08b9076135a1e97d923a2e6af"
+    },
+    {
+      "parameters": [
+        2,
+        0,
+        0
+      ],
+      "offset": 32472,
+      "bytes": 250,
+      "sha256": "ecf6892dc2ae02a0a0de3398f4edb4a901cf6f261b67c3b6e073f84d12e0d6b4"
+    },
+    {
+      "parameters": [
+        2,
+        0,
+        1
+      ],
+      "offset": 32722,
+      "bytes": 592,
+      "sha256": "6bd051fc523a65bb1806c40a8d508e832d31bb1fbf702f165e85b8f9ec8cfb81"
+    },
+    {
+      "parameters": [
+        2,
+        0,
+        2
+      ],
+      "offset": 33314,
+      "bytes": 172,
+      "sha256": "ce9d9dec5a4c98eee7c69a91c2d5012683af457f9d55d2c01728d4a34fc857f1"
+    },
+    {
+      "parameters": [
+        2,
+        0,
+        3
+      ],
+      "offset": 33486,
+      "bytes": 250,
+      "sha256": "0d45c16dff2037610afcc1dc1d3bfa0ea1ed23c89654f8cf26f65d3b04b477bd"
+    },
+    {
+      "parameters": [
+        2,
+        1,
+        0
+      ],
+      "offset": 33736,
+      "bytes": 250,
+      "sha256": "ecf6892dc2ae02a0a0de3398f4edb4a901cf6f261b67c3b6e073f84d12e0d6b4"
+    },
+    {
+      "parameters": [
+        2,
+        1,
+        1
+      ],
+      "offset": 33986,
+      "bytes": 592,
+      "sha256": "6bd051fc523a65bb1806c40a8d508e832d31bb1fbf702f165e85b8f9ec8cfb81"
+    },
+    {
+      "parameters": [
+        2,
+        1,
+        2
+      ],
+      "offset": 34578,
+      "bytes": 172,
+      "sha256": "ce9d9dec5a4c98eee7c69a91c2d5012683af457f9d55d2c01728d4a34fc857f1"
+    },
+    {
+      "parameters": [
+        2,
+        1,
+        3
+      ],
+      "offset": 34750,
+      "bytes": 250,
+      "sha256": "0d45c16dff2037610afcc1dc1d3bfa0ea1ed23c89654f8cf26f65d3b04b477bd"
+    },
+    {
+      "parameters": [
+        2,
+        2,
+        0
+      ],
+      "offset": 35000,
+      "bytes": 250,
+      "sha256": "ecf6892dc2ae02a0a0de3398f4edb4a901cf6f261b67c3b6e073f84d12e0d6b4"
+    },
+    {
+      "parameters": [
+        2,
+        2,
+        1
+      ],
+      "offset": 35250,
+      "bytes": 592,
+      "sha256": "6bd051fc523a65bb1806c40a8d508e832d31bb1fbf702f165e85b8f9ec8cfb81"
+    },
+    {
+      "parameters": [
+        2,
+        2,
+        2
+      ],
+      "offset": 35842,
+      "bytes": 172,
+      "sha256": "ce9d9dec5a4c98eee7c69a91c2d5012683af457f9d55d2c01728d4a34fc857f1"
+    },
+    {
+      "parameters": [
+        2,
+        2,
+        3
+      ],
+      "offset": 36014,
+      "bytes": 250,
+      "sha256": "0d45c16dff2037610afcc1dc1d3bfa0ea1ed23c89654f8cf26f65d3b04b477bd"
+    },
+    {
+      "parameters": [
+        3,
+        0,
+        0
+      ],
+      "offset": 36264,
+      "bytes": 3246,
+      "sha256": "8ff8ef122921a357ac96280b4124d0023e79cd37ea3101e0d6fc3d903d9d85bb"
+    },
+    {
+      "parameters": [
+        3,
+        0,
+        1
+      ],
+      "offset": 39510,
+      "bytes": 3360,
+      "sha256": "732c7ceeea92d1c53485d6592bccd8f8d035ecb6972b30b7c1ff21e0e9c67293"
+    },
+    {
+      "parameters": [
+        3,
+        0,
+        2
+      ],
+      "offset": 42870,
+      "bytes": 3220,
+      "sha256": "ce32ccbb1b395bcf38988b5e3e2b9291e146c33aff279940ec84fe5aebf95860"
+    },
+    {
+      "parameters": [
+        3,
+        0,
+        3
+      ],
+      "offset": 46090,
+      "bytes": 326,
+      "sha256": "d8c9243413aead6d8bbf62351b440826b4720887d5e53ced483d14a2b11b23de"
+    },
+    {
+      "parameters": [
+        3,
+        1,
+        0
+      ],
+      "offset": 46416,
+      "bytes": 3246,
+      "sha256": "8ff8ef122921a357ac96280b4124d0023e79cd37ea3101e0d6fc3d903d9d85bb"
+    },
+    {
+      "parameters": [
+        3,
+        1,
+        1
+      ],
+      "offset": 49662,
+      "bytes": 3360,
+      "sha256": "732c7ceeea92d1c53485d6592bccd8f8d035ecb6972b30b7c1ff21e0e9c67293"
+    },
+    {
+      "parameters": [
+        3,
+        1,
+        2
+      ],
+      "offset": 53022,
+      "bytes": 3220,
+      "sha256": "ce32ccbb1b395bcf38988b5e3e2b9291e146c33aff279940ec84fe5aebf95860"
+    },
+    {
+      "parameters": [
+        3,
+        1,
+        3
+      ],
+      "offset": 56242,
+      "bytes": 326,
+      "sha256": "d8c9243413aead6d8bbf62351b440826b4720887d5e53ced483d14a2b11b23de"
+    },
+    {
+      "parameters": [
+        3,
+        2,
+        0
+      ],
+      "offset": 56568,
+      "bytes": 3246,
+      "sha256": "8ff8ef122921a357ac96280b4124d0023e79cd37ea3101e0d6fc3d903d9d85bb"
+    },
+    {
+      "parameters": [
+        3,
+        2,
+        1
+      ],
+      "offset": 59814,
+      "bytes": 3360,
+      "sha256": "732c7ceeea92d1c53485d6592bccd8f8d035ecb6972b30b7c1ff21e0e9c67293"
+    },
+    {
+      "parameters": [
+        3,
+        2,
+        2
+      ],
+      "offset": 63174,
+      "bytes": 3220,
+      "sha256": "ce32ccbb1b395bcf38988b5e3e2b9291e146c33aff279940ec84fe5aebf95860"
+    },
+    {
+      "parameters": [
+        3,
+        2,
+        3
+      ],
+      "offset": 66394,
+      "bytes": 326,
+      "sha256": "d8c9243413aead6d8bbf62351b440826b4720887d5e53ced483d14a2b11b23de"
+    }
+  ],
+  "data": {
+    "bytes": 66720,
+    "sha256": "16ee632b74d151b3d7e8caf89526873654c0253d549db87e40c34aeca2f6b5e6"
+  },
+  "source_pins": {
+    "driver_reimplementation/native/image_filter.h": "d9d7fadf56e5c4450e33b99da67fff4c133e123c5d751085f11e54aee1a0274c",
+    "driver_reimplementation/native/image_filter_api.h": "f14b3050b5b52682ff07eaa1db1cbe83e5a64d4d55381425f720fbd2a7345c94",
+    "driver_reimplementation/native/image_filter_com.h": "9f43a7ece7a3cede87f12f0fec26faf88ad1b1e3d57ee1f4ae4fbe99bd48fed7",
+    "driver_reimplementation/native/image_filter_com_win32.h": "e059db42fbaa7dc7076044e1617547a72b24121bcdcfa6bcacfd6b9247d4d2d4",
+    "driver_reimplementation/native/image_filter_raw.h": "efff2fd5ee04bf0b947303c441669235e1da8c4b5721619e4c1eed350ac7895a",
+    "driver_reimplementation/native/image_filter_win32.h": "e9ae10022c3f455c803bba32f3b8c493ebac0293c92f48db8986ea56ccf7a512",
+    "driver_reimplementation/native/language_monitor_base.h": "97fd77a282e744574e739b9be8721a90720845ba064a3c6a0aa065f335309237",
+    "driver_reimplementation/native/language_monitor_cache.h": "2b35f31acf35f81d005b23a00788b3e16c3e7582a5a67343ba44a946c9ffe114",
+    "driver_reimplementation/native/language_monitor_cache_tables.h": "762297063c4cfef250bf5305b6aac15110cad80e2d16ed86200f13a821bd6a8e",
+    "driver_reimplementation/native/language_monitor_end.h": "9fcf78d8aee72bff53ccc5d561362eb3b3f65b4d4f1e14e585a0977b940cf80c",
+    "driver_reimplementation/native/language_monitor_factory.h": "225b0a054aa30e9fcc0211fdcab61a28b086210a4d1fce556a8c360a9edb96e1",
+    "driver_reimplementation/native/language_monitor_ipc.h": "edb9bbfcbe9259774e41bb1b0ff6363c66985c9cf40f80d2c77311f82b2970f7",
+    "driver_reimplementation/native/language_monitor_launch.h": "d82c3f1bf9ab7d2359fc34fb27c57040dfe470f0e7ae9ff3d8144bfcf765bbd3",
+    "driver_reimplementation/native/language_monitor_reply.h": "6aaaa35630fcea10e775f5da695918c08a9690d005d3f7da64faa8469bf8eafe",
+    "driver_reimplementation/native/language_monitor_shared.h": "a28fa7aefb89ae3f6baa0636f07d89be7dc26bf3a64d6210f2d4a12268772d36",
+    "driver_reimplementation/native/language_monitor_stream.h": "da79461cb39e4b7bde6fd4589dd997a257d33948e7eac73c07f55d0772d09c0a",
+    "driver_reimplementation/native/language_monitor_stream_win32.h": "5e0acb67a12b335f9d37cbf670bd2017190a5db303bd31e5430c7a7ceebe1bdb",
+    "driver_reimplementation/native/language_monitor_system.h": "74e2c0c8b1d7f847b779bd9c609db80aec8b4a7d5896644b7f8d59979411d991",
+    "driver_reimplementation/native/language_monitor_win32.h": "353ad5b4346872437ee8f37d8a6391474b2902126b13fb2a9518210b44c45672",
+    "driver_reimplementation/native/language_monitor_workers.h": "b57b3efb7c51663c7d7e39370cfb99988ace40b4ee00908c03e51b1fb678a810",
+    "driver_reimplementation/native/loader_core.h": "d2d22639d380b56dbd3a26ae3d84a953995e19cec69ce32eb3be1a35de110932",
+    "driver_reimplementation/native/print_math.h": "8fb5f60bdccce876adaa4bf634266c1b5e7b8f69e8a9fbe0a53a005b87eae6c0",
+    "driver_reimplementation/native/scan_adaptive.c": "eaad2d2d19ef76ea0a72ba90372077d56c013b08a2090a3dad8f81529382b094",
+    "driver_reimplementation/native/scan_adaptive.h": "1ffe1c9008a007a468f2a4554cfea1346cd2b4355dca089f8aedcb9dbdcf9f20",
+    "driver_reimplementation/native/scan_color_edit.c": "a73f643527aa8126b3ac5395533f192c99dcbaefee3593b6f8b62ab5b0acb672",
+    "driver_reimplementation/native/scan_color_edit.h": "d7cf1d998f90555008df7f8e87eab22d20028f7253f0f65f941819cc6d8cf2c9",
+    "driver_reimplementation/native/scan_contrast.c": "f64eda779e5742e0f63304f194125be1fdcc6475f89eac14e74b4e4c37bb6e6c",
+    "driver_reimplementation/native/scan_contrast.h": "31ed5967bd0e71ae840d0adf2904b0df27fd608c16bfb066f84e99f38d411952",
+    "driver_reimplementation/native/scan_crop.c": "22ea7e4e693e8524ad47f7868f943075de98fc0f9415e7fc486007c4a5ccbd78",
+    "driver_reimplementation/native/scan_crop.h": "4ca7acf6608e3adeb25b09043cdd61c40a9328086bec2982d4ff2b48d6ba0365",
+    "driver_reimplementation/native/scan_edit_color.c": "d10203aeacf6edf51217c1d48a44a13f1736c626dbadb091f7a01d2052fd0407",
+    "driver_reimplementation/native/scan_edit_color.h": "da01a1e60547c6fd4975b5bb7f9848192a7950d6554b3705c2326a83b2a3be8b",
+    "driver_reimplementation/native/scan_edit_order.h": "29d0abb1ea05a6adc271fc9dda3d1ea3b8c9dcdd8fd9fd77d5bffec989501a0e",
+    "driver_reimplementation/native/scan_edit_pipeline.c": "9fedb2f71d8da91a40a9dc996eb0eaf5dc9ee4104f4d447df70c6f53f7b4700e",
+    "driver_reimplementation/native/scan_edit_pipeline.h": "958ff33f403a01c7f782115a30429c18cc88175aeaba6bf4b1871cddf9d29c3c",
+    "driver_reimplementation/native/scan_image_list.c": "8e631022c56c62476aefbc086d80d84a751beea43e93e15b74f872f68d97748f",
+    "driver_reimplementation/native/scan_image_list.h": "a9db40e7457f20a1802eef71b72c1a43f851aee18f0ee2fa9e14b6fa8111a91e",
+    "driver_reimplementation/native/scan_indexed.c": "c3b7295388072d0c142400c446c40dfd49788c0dfa8a2c74e71adf8935e9daf3",
+    "driver_reimplementation/native/scan_indexed.h": "3bdff793657bd152261a21662e4e2fc17f8d9f3b79346b31f556ee3ed29059f9",
+    "driver_reimplementation/native/scan_indexed_frame.c": "8378bf54f22c85b87c6759b7bbaff8394db63b725a1b9fee3982cff7bf2c0e3b",
+    "driver_reimplementation/native/scan_indexed_frame.h": "78976da1e54e2edc64ef027615bfef2791496dca809a84f9c41b8104a509aff9",
+    "driver_reimplementation/native/scan_orientation.c": "f037c9abd0eb7832aa40071d6c4449b3fd9cbe32453a7b07eb453eafead78899",
+    "driver_reimplementation/native/scan_orientation.h": "5e11273752e9e7b0aaeb98ce085d4a02e0775dd82e20006faf8c4cdba6c9de3b",
+    "driver_reimplementation/native/scan_output_scale.h": "5f1e229d556e08a37137c63a5b35c7d1023089aa8fccb93f639751019890b4c2",
+    "driver_reimplementation/native/scan_preview_edit.c": "be453ab034927668ad056abd5682bf049a8340ca5d9604248cd019b0fbd4e405",
+    "driver_reimplementation/native/scan_preview_edit.h": "a0b08b5138938b63466568db7a3860d0b84bde29224b7f0c486aca677ca64d30",
+    "driver_reimplementation/native/scan_preview_sharpen.c": "1583a9088207b3235f3ed297873ecedd9979c9b0b661e22f8511e51b704fc794",
+    "driver_reimplementation/native/scan_preview_sharpen.h": "2f194901ff098fc92a4e9680603ecd0237e54bda414723ffd8dbb73506d284e1",
+    "driver_reimplementation/native/scan_saturation.c": "441d5d49f23e509d1d194be90dda1f142dc33ec8e20e39bdddd1c3777fdf64c6",
+    "driver_reimplementation/native/scan_saturation.h": "96832d460d6eb8e89a8c9df872066e6d6a244de067ada49a925a0dff39cf22fa",
+    "driver_reimplementation/native/scan_sharpen.c": "cbadcd48e419d99604f5f83fb1bc99b8b1bc542801057430e02232722e0e9b56",
+    "driver_reimplementation/native/scan_sharpen.h": "de825bb7631fba785e134308b72866bfdb077d002174f65a11f40ac5fade0629",
+    "driver_reimplementation/native/scan_sharpen_indexed.c": "b1c8d7b0f0c68ce796be075be73b8449369da06e88993fe73392410b07e61f97",
+    "driver_reimplementation/native/scan_sharpen_indexed.h": "f414764240999899e3b044c46a3f0eb175bf22b73bfba53bb0324de19ba86cfb",
+    "driver_reimplementation/native/scan_shrink.c": "0f20e693c4e8ec230e42479a13a7c0ca84afbb374f239dc83b087f963d511bbc",
+    "driver_reimplementation/native/scan_shrink.h": "6b73b406f9d5f7bf7ea657fe16ede547d0271235768b845b43a445b9a284f60e",
+    "driver_reimplementation/native/scanner_acquire.c": "4534dd984ff38bd8affd3395ee912f6dcb416257a48ac95c54ac68a405d6a47e",
+    "driver_reimplementation/native/scanner_acquire.h": "207a1d4f4dd6e87f0c7b85d971ad571faafcc790c3629e72e78b2c54c5ca9335",
+    "driver_reimplementation/native/scanner_capture_port_win32.h": "5bb426d1a97293d0ae3c36ac27c008faf58d48f3cb12f646316f26b5509b1cdf",
+    "driver_reimplementation/native/scanner_capture_win32.c": "5c369657ab36b77bc4b3372fb97faab0fee3af5dd8a17dae400712e8bb6857f9",
+    "driver_reimplementation/native/scanner_capture_win32.h": "0aab8ea86669d45493eea964114884c3b2503b4f41b7d99000a7a3a8c927a6e8",
+    "driver_reimplementation/native/scanner_usb_linux.h": "9259e18ef1915d8936d1d3e5af39941955997ed0e37e04d501f99af42242cd00",
+    "driver_reimplementation/native/scanner_usb_win32.c": "1dc6eea9111b4684d21d8d364403b5e71d66a4e8c9997dcbb76229d9a34cf7d6",
+    "driver_reimplementation/native/scanner_usb_win32.h": "4c184c493bf8c7f15aaa5863b28161a8be890d4250dd4abea95ee3948ad7bd60",
+    "driver_reimplementation/native/scanner_win32_api.h": "067544c93bacd61b4d5157253ca2b1f8301007658762892b7dc5ccb818566feb",
+    "driver_reimplementation/native/status_controller.h": "8419c1d53c14bfc9cf23d28e689c3170d4af9b9e2e045f70e79f8796c704473d",
+    "driver_reimplementation/native/status_controller_win32.h": "ca5586549b805edab52fbfc2a2068d35f795ff4f02a7095b4a03e937a0f6b7d8",
+    "driver_reimplementation/native/status_ews.h": "5703d1ca991a546948e122e17601d693f33a481748145917b06b68dd70533277",
+    "driver_reimplementation/native/status_ews_linux.h": "a1f56c172ec0f302b7fbe08bf09660f8a23485787d92706286cad9b2dc25e5db",
+    "driver_reimplementation/native/status_ews_win32.h": "d3c2ff9278910a1a4942bed340e9d7529c9e9c6c70aae4ea40bbbaf32b67f1e5",
+    "driver_reimplementation/native/status_gui_win32.h": "e3553d2d197f2e94198d98679045a63dfbe25351505147155d669677bb8f5fbe",
+    "driver_reimplementation/native/status_message.h": "3ca1c8b575e04a8a2c7a113249855a720b49a90ba902a1abf3c1fa85cc8b55ab",
+    "driver_reimplementation/native/status_message_win32.h": "6c71fc6b926bcbaf31d8b811ce8d0254524c34efdbeb084fcd3a717a124024eb",
+    "driver_reimplementation/native/status_runtime.h": "61fba3a8a1952c1eaf62e254285f87eadfe4e75b6b262623d1b716e588422888",
+    "driver_reimplementation/native/status_runtime_win32.h": "0b2bfc902a72cd477c5e4a032873e6cb8347d3f84c4bcb3c35df27f366d97658",
+    "driver_reimplementation/native/twain_async_win32.c": "27273e91f2baf60962382f28783afabeba2a38efe05691c9e911ea84c9b9b698",
+    "driver_reimplementation/native/twain_async_win32.h": "16d9305a95c0a108565764f83a7e624ceac0b46c42501e147cd5bea98b1952a9",
+    "driver_reimplementation/native/twain_bmp.c": "ea62119b75d35e52560652aa4bd46e1b9df068059bd52616c7d982f774079aaa",
+    "driver_reimplementation/native/twain_bmp.h": "2644b44f34d856ebc2fe1fca71461533fdbaedcc2982f2ed89c6e21c61d70b1e",
+    "driver_reimplementation/native/twain_capture_win32.c": "6bda5122ba35324bccabf8177bb68669f46e046eea29c3cb3e0987a6fdc68eaa",
+    "driver_reimplementation/native/twain_color.c": "27f02b630a407e12e2fcf9c274b8b93891177233d1018f2e118d627bf6491eba",
+    "driver_reimplementation/native/twain_color.h": "b22dbfd0f86e070ce038411ad39d6fc544a6bff14e4864a9348fd0008eaa167e",
+    "driver_reimplementation/native/twain_core.c": "c451f4c39a7db67fc09881b66a2bb2e04defa1b5fbd3e7f6610c7219a52f916e",
+    "driver_reimplementation/native/twain_core.h": "8a931c90e3673b0c20d1eb6ca737300e0a7f54221f2e29296d954380f376f828",
+    "driver_reimplementation/native/twain_dib.c": "eb2626bbd616bcf0eb085acb7d2c8c1d5ec3fa22d723829ca7b0b169e344c1d3",
+    "driver_reimplementation/native/twain_dib.h": "78dbdde76fbc8c97128b87564c76fd96629be0de2efbced6d48aebd29362cd3c",
+    "driver_reimplementation/native/twain_dimensions.c": "acee936f5dfa75ef7cbf2a379f200f5bc10ca5949c42258b7c7c8e1bc7a8e3dc",
+    "driver_reimplementation/native/twain_dimensions.h": "72328fe052e00673ea3ebc6131893c0189086e4d3e3b83c1b2f80de0b8964d6a",
+    "driver_reimplementation/native/twain_events_win32.c": "313d8990125e9c689af43080c432bf3015c5406fab2b595d4cf9099f6f266e15",
+    "driver_reimplementation/native/twain_events_win32.h": "c27ed9448a405d61803cfb19cb5288c1eac9598052bada2cdf8e13cc6798edcd",
+    "driver_reimplementation/native/twain_file.c": "ea6d2ba7ed1179194ba0ffb27ece9081731ade0481e27ad12592a0ffa35c3a8a",
+    "driver_reimplementation/native/twain_file.h": "02ec232ba93c2c2d6f213872d72c5ca303e87969e1e1bb67d351146fa63d3fd3",
+    "driver_reimplementation/native/twain_file_win32.c": "4c966f99fe0cbbe46242074d74fac4fcb4c1814f59cf3809c0f4c67637db6c5a",
+    "driver_reimplementation/native/twain_file_win32.h": "eae34b92c942a98a46825a26da8db3351995fed82d8b0afdbfc28d06a3d110b4",
+    "driver_reimplementation/native/twain_number.c": "bd692fcf04dd4cc1842ecf6c48c2ed7cb12b7c002f0684ef533e0d771fdc495c",
+    "driver_reimplementation/native/twain_number.h": "8abe670d3c74481a3e3f89b844d9a6ea6a0762d0f553357b3299e0edc1730a90",
+    "driver_reimplementation/native/twain_number_powers.h": "618fe48e1780501642b54e1f53b2c2f440b99a97889284a104e77b32e2780304",
+    "driver_reimplementation/native/twain_palette.h": "1a5cb0d3e5e34bb24cea1e3d5b5650456c56fa458d69f09ee3ee5d78508bc098",
+    "driver_reimplementation/native/twain_palette_win32.c": "6ebd85e48d79e3897b3b981600c41a4751f10b514f2cc2253583c6743b82baf8",
+    "driver_reimplementation/native/twain_palette_win32.h": "31dc5ff8f00b5ffdac13942085a8967ee9b0f6de096987f0830a97ad2b8baa0a",
+    "driver_reimplementation/native/twain_preview.c": "65784ac1760c34a852249a72c5f8b64eab5068497980ce3a38644f289e584555",
+    "driver_reimplementation/native/twain_preview.h": "1c5dde5b1b212bff4d262863c0fa5ecb67ec5a2d26c2382046d601c37f6a6309",
+    "driver_reimplementation/native/twain_progress_win32.c": "ae648c7b4020dc61a14c8736554e3221688a8ae013fe43ba914d27ecdb93b70b",
+    "driver_reimplementation/native/twain_progress_win32.h": "1e90b9b70635f868b546e256a55816503726d1319f4cc4719c96460073f86058",
+    "driver_reimplementation/native/twain_progress_win32_api.h": "997ec55c93c4d5c124f6ce45753de0cdab326f92d08a19430be4525452384496",
+    "driver_reimplementation/native/twain_publication.h": "bf014808cfd318f5d2c5ab06cc5294813e221d5ebd4742c7b3b755dbb7cc7fec",
+    "driver_reimplementation/native/twain_resample.c": "1542e6cc4846ff29f65ec03c778b2408e3cd1fc40295cb614e370e284fcc9d76",
+    "driver_reimplementation/native/twain_resample.h": "e95801d6c8f7dca3d5b0621c216dc5038328fb0496eb79f9b7a183d36b24514a",
+    "driver_reimplementation/native/twain_scan_settings.c": "7c3aa61739169140f0afd6d80261ceb8d303c96fe91fd17e78f1183538db8b19",
+    "driver_reimplementation/native/twain_scan_settings.h": "0150f2d1d7d6475ad7f2f50a1f5898c3584a9e1abc49a27178a1015fc4b4df60",
+    "driver_reimplementation/native/twain_selection.c": "3142a92e1ebd47ae1fa50b31d2da935055bc3e0649dc8289ad50de1e6485f97a",
+    "driver_reimplementation/native/twain_selection.h": "734187ec722f336a46d0e7370e50472d5f490228da3992666e562f85883d39f2",
+    "driver_reimplementation/native/twain_settings_win32.c": "af5b48fd3246dd22fc3d23f14f548096f07eb961f7a0dc07183f3cb598790136",
+    "driver_reimplementation/native/twain_settings_win32.h": "d10ce28d7c8475aeeb13fbb20815044bc8114f77f2469fd81ab4f6f24000e85b",
+    "driver_reimplementation/native/twain_settings_win32_api.h": "d172298a16cfe56c2026afb8b2eb18643a4c3ff60d441517007fd4566e091144",
+    "driver_reimplementation/native/twain_size_edit.c": "b5f9bc2632c045972b00d0b10f3afa591f92717e6766e32fc55bd2873f578509",
+    "driver_reimplementation/native/twain_size_edit.h": "53ff8906a35d72614e3ca6897a34c18255b77a40f6df35d6934e8177dbabe320",
+    "driver_reimplementation/native/wia_acquire.h": "eafafcddd988e6c3947c654c2296886eb2c7934317dd616967ae127eef6a25df",
+    "driver_reimplementation/native/wia_acquire_win32.h": "57b9c0ce27dc8e33896f11829216ea4e898abbd8b07acb25d15ab57cc3576873",
+    "driver_reimplementation/native/wia_capabilities.h": "093152daee8873c8bc33e06c47c819a44b04e964232986659db140d9364ba8f9",
+    "driver_reimplementation/native/wia_com.h": "8120471ea2534a67e2d6fd03c07cf8ab29d9e1afe5d1d1e873958e6e89bdb8d1",
+    "driver_reimplementation/native/wia_com_win32.h": "bc5968337ad32e02e53fbd4eb93be955973e7eab4759fef80ea16c13c41f4c21",
+    "driver_reimplementation/native/wia_formats.h": "ab03eb7db07d58f3536a011d54cb7a077e5e7d678770eccce17dc247b8e8134d",
+    "driver_reimplementation/native/wia_hardware.h": "94f50489d3c49b671edf8d0da8ee775d50472950c4adc7a74ea1aca0980f0405",
+    "driver_reimplementation/native/wia_hardware_win32.h": "4ba21df2fa6adec0a3d4e0191a680de8ca4b6036b6b17b0d6a99df86c658b954",
+    "driver_reimplementation/native/wia_init.h": "6129950bfd54bfcfff27678f6b74ef9c52dcf566ca726bc3414d6c4782f6a517",
+    "driver_reimplementation/native/wia_init_win32.h": "be70b28e17b77b17ea436216c174d1856e69a89f602c425e97bbbb49cdd70f43",
+    "driver_reimplementation/native/wia_item_actions.h": "3041e7c041d112c3bb387a1b54e3d96701a2e568b668cc4a7bd71eb99a8ff652",
+    "driver_reimplementation/native/wia_item_actions_win32.h": "fabcb232ae8a430bf68f300622802bddc2044c00c114561cd3e1de468a17764c",
+    "driver_reimplementation/native/wia_properties.h": "91fdd1e129aa8d433389a59712e941acea9b43b084ce8f0ea7fb59e3beda74e1",
+    "driver_reimplementation/native/wia_services_win32.h": "9f2369e3d6fd295e4c233669e126e0b1fe49f0e6a26d6eecb98e1902a0e2df24",
+    "driver_reimplementation/native/wia_tree.h": "36120d3edcbfc591406ba2dc3236a4d0780e481f428ff0bf73e0c33c48cd370c",
+    "driver_reimplementation/native/wia_tree_win32.h": "e7249aba983df0cd9c66ff89da1476ee82f1c6d3f66b5119d72ea33ec7ee94e9"
+  },
+  "fixture_pins": {
+    "test_scan_live_provider.c": "1cfad2f44e9461e5a2560cf4cbbdeb2d4b5747dda09f559140e7ca1fd88c0527",
+    "test_capture_win32.c": "dfc7be90bc2f5b8bf47a7a4e70e6be7053800da0a60a746eba192562038ea082",
+    "test_capture_high_dpi_vectors.h": "08e32258d9e0f54a4f46b7e54d085ead384a6829611f9d1168769ddd945ed3e4",
+    "test_capture_contrast_vectors.h": "2c5963a19dff3276c43f9056951b1487f9c744dd31839143a93e6d551356cfb7",
+    "test_capture_indexed_vectors.h": "7f4d1bd00d1dfa45db4395172452a7cb929a7c5bbfd627c49d33708c0ae7bcb7",
+    "test_capture_size_vectors.h": "245f7f399100eda1d718abcca7cb16e8e4d0b4996b513f29fa7aeed9a5b6fe8e",
+    "test_capture_roi_vectors.h": "5642a53fe9c827706826d70c0246da26b09818f185297305fc91c2ee98142191"
+  },
+  "commands": [
+    {
+      "argv": [
+        "/usr/bin/cc",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-ffp-contract=off",
+        "-DSW_TEST_API",
+        "-DGOLD_LEGACY_ONLY",
+        "-O2",
+        "-pthread",
+        "-I/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scanner_acquire.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scanner_capture_win32.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scanner_usb_win32.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_core.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_scan_settings.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_dib.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_file.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_bmp.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_file_win32.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_capture_win32.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_resample.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_color.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scan_contrast.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_palette_win32.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scan_indexed_frame.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scan_adaptive.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scan_indexed.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_events_win32.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_async_win32.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_progress_win32.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_settings_win32.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_preview.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scan_shrink.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_selection.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scan_orientation.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scan_preview_edit.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scan_color_edit.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scan_saturation.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scan_edit_color.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scan_edit_pipeline.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scan_sharpen.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scan_sharpen_indexed.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scan_preview_sharpen.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_dimensions.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_size_edit.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/twain_number.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scan_crop.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/before/driver_reimplementation/native/scan_image_list.c",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/test_scan_live_provider.c",
+        "-o",
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy"
+      ],
+      "wait": 0
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "0",
+        "0",
+        "0"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 172,
+        "sha256": "0ee0dfc3f18af39b63af14990eef8e93821d8349f1e9f1f46cb2ebbbb47ca00c"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "0",
+        "0",
+        "1"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 256,
+        "sha256": "40ccb63499fac3fc8c2b468001c29757b8d171ffd40943e59af1ff21373654b7"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "0",
+        "0",
+        "2"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 188,
+        "sha256": "f0075f1a6a530c9179f4ec098d92c2ac174e86ce71d362764bf115df0eecbb69"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "0",
+        "0",
+        "3"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 208,
+        "sha256": "4ae5d0a67b420125b1f96c2938bd5ceaef17a02c2586e50f88003f12cd616f48"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "0",
+        "1",
+        "0"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 172,
+        "sha256": "0ee0dfc3f18af39b63af14990eef8e93821d8349f1e9f1f46cb2ebbbb47ca00c"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "0",
+        "1",
+        "1"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 256,
+        "sha256": "40ccb63499fac3fc8c2b468001c29757b8d171ffd40943e59af1ff21373654b7"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "0",
+        "1",
+        "2"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 188,
+        "sha256": "f0075f1a6a530c9179f4ec098d92c2ac174e86ce71d362764bf115df0eecbb69"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "0",
+        "1",
+        "3"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 208,
+        "sha256": "4ae5d0a67b420125b1f96c2938bd5ceaef17a02c2586e50f88003f12cd616f48"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "0",
+        "2",
+        "0"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 172,
+        "sha256": "0ee0dfc3f18af39b63af14990eef8e93821d8349f1e9f1f46cb2ebbbb47ca00c"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "0",
+        "2",
+        "1"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 256,
+        "sha256": "40ccb63499fac3fc8c2b468001c29757b8d171ffd40943e59af1ff21373654b7"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "0",
+        "2",
+        "2"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 188,
+        "sha256": "f0075f1a6a530c9179f4ec098d92c2ac174e86ce71d362764bf115df0eecbb69"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "0",
+        "2",
+        "3"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 208,
+        "sha256": "4ae5d0a67b420125b1f96c2938bd5ceaef17a02c2586e50f88003f12cd616f48"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "1",
+        "0",
+        "0"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 174,
+        "sha256": "05aa8c11335c5b0bebe9c78557e15f2ddf795d3dae55fbbff0c1a514697e3a8b"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "1",
+        "0",
+        "1"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 3360,
+        "sha256": "12abbb3194dd6f645133da738906b059cc1d1589bee094fc23aa723f5cc847bb"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "1",
+        "0",
+        "2"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 3220,
+        "sha256": "4bd5af457d95e808d7d2ff28e9474288ae715336d3466d45d29e67a229bc0479"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "1",
+        "0",
+        "3"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 3246,
+        "sha256": "e38d447e19205e2d0308c387bad555dcc9ecf7c3ba98a36f52286ce3128f8e89"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "1",
+        "1",
+        "0"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 174,
+        "sha256": "05aa8c11335c5b0bebe9c78557e15f2ddf795d3dae55fbbff0c1a514697e3a8b"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "1",
+        "1",
+        "1"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 3360,
+        "sha256": "12abbb3194dd6f645133da738906b059cc1d1589bee094fc23aa723f5cc847bb"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "1",
+        "1",
+        "2"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 3220,
+        "sha256": "4bd5af457d95e808d7d2ff28e9474288ae715336d3466d45d29e67a229bc0479"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "1",
+        "1",
+        "3"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 3246,
+        "sha256": "e38d447e19205e2d0308c387bad555dcc9ecf7c3ba98a36f52286ce3128f8e89"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "1",
+        "2",
+        "0"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 174,
+        "sha256": "05aa8c11335c5b0bebe9c78557e15f2ddf795d3dae55fbbff0c1a514697e3a8b"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "1",
+        "2",
+        "1"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 3360,
+        "sha256": "84d01f3e2b36760763f6483802bb918fbc075a366f7d7e23ab3371f525e017b9"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "1",
+        "2",
+        "2"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 3220,
+        "sha256": "664179b15d6aace393c68de9d3cf6fb55823208b2ad62904b494f13fa910c78c"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "1",
+        "2",
+        "3"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 3246,
+        "sha256": "684770ee4546c84318cd7439b474967b48cb81e08b9076135a1e97d923a2e6af"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "2",
+        "0",
+        "0"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 250,
+        "sha256": "ecf6892dc2ae02a0a0de3398f4edb4a901cf6f261b67c3b6e073f84d12e0d6b4"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "2",
+        "0",
+        "1"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 592,
+        "sha256": "6bd051fc523a65bb1806c40a8d508e832d31bb1fbf702f165e85b8f9ec8cfb81"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "2",
+        "0",
+        "2"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 172,
+        "sha256": "ce9d9dec5a4c98eee7c69a91c2d5012683af457f9d55d2c01728d4a34fc857f1"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "2",
+        "0",
+        "3"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 250,
+        "sha256": "0d45c16dff2037610afcc1dc1d3bfa0ea1ed23c89654f8cf26f65d3b04b477bd"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "2",
+        "1",
+        "0"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 250,
+        "sha256": "ecf6892dc2ae02a0a0de3398f4edb4a901cf6f261b67c3b6e073f84d12e0d6b4"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "2",
+        "1",
+        "1"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 592,
+        "sha256": "6bd051fc523a65bb1806c40a8d508e832d31bb1fbf702f165e85b8f9ec8cfb81"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "2",
+        "1",
+        "2"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 172,
+        "sha256": "ce9d9dec5a4c98eee7c69a91c2d5012683af457f9d55d2c01728d4a34fc857f1"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "2",
+        "1",
+        "3"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 250,
+        "sha256": "0d45c16dff2037610afcc1dc1d3bfa0ea1ed23c89654f8cf26f65d3b04b477bd"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "2",
+        "2",
+        "0"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 250,
+        "sha256": "ecf6892dc2ae02a0a0de3398f4edb4a901cf6f261b67c3b6e073f84d12e0d6b4"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "2",
+        "2",
+        "1"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 592,
+        "sha256": "6bd051fc523a65bb1806c40a8d508e832d31bb1fbf702f165e85b8f9ec8cfb81"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "2",
+        "2",
+        "2"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 172,
+        "sha256": "ce9d9dec5a4c98eee7c69a91c2d5012683af457f9d55d2c01728d4a34fc857f1"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "2",
+        "2",
+        "3"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 250,
+        "sha256": "0d45c16dff2037610afcc1dc1d3bfa0ea1ed23c89654f8cf26f65d3b04b477bd"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "3",
+        "0",
+        "0"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 3246,
+        "sha256": "8ff8ef122921a357ac96280b4124d0023e79cd37ea3101e0d6fc3d903d9d85bb"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "3",
+        "0",
+        "1"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 3360,
+        "sha256": "732c7ceeea92d1c53485d6592bccd8f8d035ecb6972b30b7c1ff21e0e9c67293"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "3",
+        "0",
+        "2"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 3220,
+        "sha256": "ce32ccbb1b395bcf38988b5e3e2b9291e146c33aff279940ec84fe5aebf95860"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "3",
+        "0",
+        "3"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 326,
+        "sha256": "d8c9243413aead6d8bbf62351b440826b4720887d5e53ced483d14a2b11b23de"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "3",
+        "1",
+        "0"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 3246,
+        "sha256": "8ff8ef122921a357ac96280b4124d0023e79cd37ea3101e0d6fc3d903d9d85bb"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "3",
+        "1",
+        "1"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 3360,
+        "sha256": "732c7ceeea92d1c53485d6592bccd8f8d035ecb6972b30b7c1ff21e0e9c67293"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "3",
+        "1",
+        "2"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 3220,
+        "sha256": "ce32ccbb1b395bcf38988b5e3e2b9291e146c33aff279940ec84fe5aebf95860"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "3",
+        "1",
+        "3"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 326,
+        "sha256": "d8c9243413aead6d8bbf62351b440826b4720887d5e53ced483d14a2b11b23de"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "3",
+        "2",
+        "0"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 3246,
+        "sha256": "8ff8ef122921a357ac96280b4124d0023e79cd37ea3101e0d6fc3d903d9d85bb"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "3",
+        "2",
+        "1"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 3360,
+        "sha256": "732c7ceeea92d1c53485d6592bccd8f8d035ecb6972b30b7c1ff21e0e9c67293"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "3",
+        "2",
+        "2"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 3220,
+        "sha256": "ce32ccbb1b395bcf38988b5e3e2b9291e146c33aff279940ec84fe5aebf95860"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "/Volumes/MBP-Dev/Projects/m1136-power-research/analysis/reimplementation/scan-live-provider/legacy-oracle/legacy",
+        "legacy",
+        "3",
+        "2",
+        "3"
+      ],
+      "wait": 0,
+      "stdout": {
+        "bytes": 326,
+        "sha256": "d8c9243413aead6d8bbf62351b440826b4720887d5e53ced483d14a2b11b23de"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "binary": {
+    "bytes": 722088,
+    "sha256": "08afbdd98b8c1ab011ade1b294bd34b4b6aa299f4921810e1ecc6673b8bbed25"
+  },
+  "original_commercial_driver_executed": false,
+  "Windows_execution": false,
+  "USB_opened": false,
+  "driver_complete": false
+}

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "twain_settings_win32.h"
 #include "twain_settings_win32_api.h"
-#include "twain_async_win32.h"
+#include "twain_stream_win32.h"
 #include "twain_progress_win32.h"
 #include "twain_preview.h"
 #include "twain_dib.h"
@@ -438,7 +438,7 @@ static uint16_t command(void *context,struct tw_source *s,uint16_t action) {
     if(!cc && action==TWC_SETTINGS_ACCEPT) {struct tw_scan_request request;cc=tw_source_scan_request(s,&request);}
     if(!cc && action==TWC_SETTINGS_PREVIEW)cc=tw_source_clear_selected(s);
     if(!cc)cc=clear_images();
-    if(!cc)cc=tw_progress_win32_open(view.window,s->indicators,NULL,tw_async_win32_request_cancel);
+    if(!cc)cc=tw_progress_win32_open(view.window,s->indicators,NULL,tw_bound_request_cancel);
     if(!cc) {s->acquire_control.progress_context=tw_progress_win32_target();s->acquire_control.progress=tw_progress_win32_update;busy(1);}
     s->callback_busy=0;
     if(!cc)cc=tw_source_settings_scan(s,action,view.parent);
@@ -577,7 +577,7 @@ static uint16_t open(void *context,struct tw_source *s,void *parent) {
     if(!window) {if(view.window) {view.uncertain=1;return TWC_ASYNC_UNCERTAIN;}uint16_t cc=retire();return cc?cc:TWC_CC_LOWMEMORY;}
     if(window!=view.window || !view.alive) {view.uncertain=1;return TWC_ASYNC_UNCERTAIN;}
     if(view.init_error) {if(!DestroyWindow(window) || view.alive || view.subclassed || view.uncertain) {view.uncertain=1;return TWC_ASYNC_UNCERTAIN;}uint16_t cc=retire();return cc?cc:TWC_CC_OPERATIONERROR;}
-    uint16_t cc=tw_progress_win32_open(window,0,NULL,tw_async_win32_request_cancel);if(cc) {view.uncertain=1;return TWC_ASYNC_UNCERTAIN;}
+    uint16_t cc=tw_progress_win32_open(window,0,NULL,tw_bound_request_cancel);if(cc) {view.uncertain=1;return TWC_ASYNC_UNCERTAIN;}
     if(GetKeyState(0xa2)>=0 && GetKeyState(0xa3)>=0 && capture_win32_idle())view.timer=SetTimer(window,0x72be,400,NULL);
     (void)ShowWindow(window,1);return 0;
 }

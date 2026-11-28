@@ -8,6 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parent
 STEMS = ('scanner_acquire', 'scanner_capture_win32', 'scanner_usb_win32', 'twain_core', 'twain_scan_settings', 'twain_dib', 'twain_file', 'twain_bmp', 'twain_file_win32', 'twain_capture_win32', 'twain_resample', 'twain_color', 'scan_contrast', 'twain_palette_win32', 'scan_indexed_frame', 'scan_adaptive', 'scan_indexed', 'twain_events_win32', 'twain_async_win32')
+STEMS += ('twain_stream_win32','twain_publication')
 STEMS += ('twain_progress_win32',)
 STEMS += ('twain_settings_win32','twain_preview','scan_shrink')
 STEMS += ('twain_selection',)
@@ -22,7 +23,7 @@ STEMS += ('twain_size_edit','twain_number')
 STEMS += ('scan_crop',)
 STEMS += ('scan_image_list',)
 CASES = ('normal', 'short-set', 'missing-row', 'pending', 'multiple', 'bad-window', 'default-rgb', 'configured', 'region-gray', 'oversize', 'native-rgb', 'native-gray', 'file-rgb', 'file-gray', 'memory-bw', 'native-bw', 'file-bw', 'bright-gray-memory', 'dark-gray-memory', 'dark-gray-native', 'bright-rgb-file', 'dark-bw-memory', 'bright-bw-native', 'dark-rgb-memory', 'reset-axis', 'unit-regular', 'unit-office', 'unit-path-fail', 'unit-path-long', 'unit-explicit')
-CASES+=('stream-new-page','stream-coalesced','stream-limit')
+CASES+=('stream-new-page','stream-coalesced','stream-two-pages')
 
 CASES += tuple('high-'+pixel+'-'+str(dpi)+'-'+xfer+suffix for pixel in ('bw','gray','rgb') for dpi in (2400,4800,9600,19200) for xfer in ('native','file','memory') for suffix in ('','-bright','-dark'))
 CASES += tuple('high-rgb-19200-memory-'+failure for failure in ('oversize','alloc','observed'))

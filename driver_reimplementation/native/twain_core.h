@@ -153,6 +153,12 @@ struct tw_stream_update {
     struct tw_page_slot image;
     uint32_t owner,session,generation,revision,image_sequence,waiting,blocked_bytes;
     uint16_t has_page,more_pages,ended;
+    /* Optional coherent global ColorRes caches, before later palette edits.
+     * Serial is the latest published image, independent of the popped image.
+     * Repeated serials do not overwrite caches copied from a joined snapshot. */
+    uint32_t cache_sequence;
+    uint16_t cache_valid;
+    struct tw_palette8 palette8[4];
 };
 struct tw_stream_backend {
     void *context;
@@ -278,7 +284,7 @@ struct tw_source {
     uint16_t pending_unknown,pending_preview;
     struct tw_stream_backend stream_backend;
     struct tw_stream_update stream_update;
-    uint32_t stream_revision,stream_sequence,stream_waiting;
+    uint32_t stream_revision,stream_sequence,stream_waiting,stream_cache_sequence;
     uint16_t stream_active,stream_more,stream_ended,stream_ui_completed;
 };
 
