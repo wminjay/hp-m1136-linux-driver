@@ -20,7 +20,10 @@ static int16_t default_brightness(void) {
     int16_t whole=(int16_t)value->item;
     GlobalUnlock(cap.handle);GlobalFree(cap.handle);return whole;
 }
-int main(int argc,char **argv) {
+#ifndef MULTI_PREVIEW_TEST_ENTRY
+#define MULTI_PREVIEW_TEST_ENTRY main
+#endif
+int MULTI_PREVIEW_TEST_ENTRY(int argc,char **argv) {
     if(argc>=3 && !strcmp(argv[1],"bound"))return retained_fixture_main(argc-1,argv+1);
     if(argc>=3 && !strcmp(argv[1],"provider"))return provider_fixture_main(argc-1,argv+1);
     assert(argc==3);unsigned pixel=(unsigned)atoi(argv[2]);assert(pixel<4);

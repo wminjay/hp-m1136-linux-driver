@@ -61,7 +61,8 @@ uint16_t SW_CALL DS_Entry(const struct tw_identity *origin,uint32_t dg,uint16_t 
         const struct tw_window_backend windows={NULL,tw_settings_win32_close};
         const struct tw_memory_control memory={NULL,tw_progress_win32_cancelled,tw_progress_win32_memory};
         if(!tw_source_enable_windows(&source,&windows) || !tw_source_enable_memory_control(&source,&memory)) {source.condition=TWC_CC_OPERATIONERROR;return TWC_FAILURE;}
-        if(!tw_source_enable_settings(&source,tw_settings_win32_backend())) {source.condition=TWC_CC_OPERATIONERROR;return TWC_FAILURE;}
+        if(!tw_source_enable_settings(&source,tw_settings_win32_backend()) ||
+           !tw_source_enable_preview(&source,tw_settings_win32_preview_backend())) {source.condition=TWC_CC_OPERATIONERROR;return TWC_FAILURE;}
         const struct tw_file_backend file_backend={&source,file_prepare,file_temporary,file_write};
         if(!tw_source_enable_file_transfer(&source,&file_backend)) {source.condition=TWC_CC_OPERATIONERROR;return TWC_FAILURE;}
         const char name[]="Independent M1136 capture";

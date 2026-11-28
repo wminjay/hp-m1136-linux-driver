@@ -223,6 +223,62 @@ static uint16_t render_page(struct capture_work *work,struct tw_source *owner,co
     if(owner->settings_job==TWC_SETTINGS_PREVIEW) {owner->preview_region=normalized;owner->preview_region_valid=1;}
     return 0;
 }
+uint16_t capture_win32_render_retained(struct tw_source *owner,const struct tw_page *input,
+    const struct tw_rect_mils *roi,struct tw_page *page,struct tw_palette *palette) {
+    if(!owner || !input || !roi || !page || !palette || !capture_win32_idle())return TWC_CC_SEQERROR;
+    if(input->pixel_type!=1 && input->pixel_type!=2)return TWC_CC_BADVALUE;
+    if(owner->profile.pixel_type>3 || (owner->profile.pixel_type<=1)!=(input->pixel_type==1) ||
+       !input->x_dpi || input->x_dpi!=input->y_dpi || owner->profile.x_dpi!=owner->profile.y_dpi ||
+       !owner->profile.x_dpi || owner->profile.x_dpi>32767)return TWC_CC_BADVALUE;
+    struct sc_crop_rect region={(int32_t)roi->left,(int32_t)roi->top,(int32_t)roi->right,(int32_t)roi->bottom};
+    struct sc_crop_plan crop;uint16_t cc=sc_crop_mils_plan(input,&region,&crop);if(cc)return cc;
+    struct te_list edits;cc=tw_source_copy_scan_edits(owner,&edits);if(cc)return cc;
+    struct os_extent scaled;cc=os_plan(crop.width,crop.height,input->x_dpi,owner->profile.x_dpi,te_get(&edits,6,100),&scaled);if(cc)return cc;
+    struct tw_scan_request request={0};request.dpi=input->x_dpi;request.output_dpi=owner->profile.x_dpi;
+    request.pixel_type=owner->profile.pixel_type;request.xfer_mech=owner->xfer_mech;request.brightness=owner->brightness;request.contrast=owner->contrast;
+    uint32_t stride,bytes;
+    cc=ss_output(scaled.width,scaled.height,(uint16_t)request.pixel_type,&stride,&bytes);if(cc)return cc;
+    if(stride>TWC_MIN_BUFFER || bytes>TWC_MAX_PAGE)return TWC_CC_LOWMEMORY;
+    if(owner->orientation&1) {
+        uint32_t rotated_stride,rotated_bytes;
+        cc=ss_output(scaled.height,scaled.width,(uint16_t)request.pixel_type,&rotated_stride,&rotated_bytes);if(cc)return cc;
+        if(rotated_stride>TWC_MIN_BUFFER || rotated_bytes>TWC_MAX_PAGE)return TWC_CC_LOWMEMORY;
+    }
+    request.source_capacity=bytes;
+    request.pixel_capacity=crop.bytes;
+    if(request.pixel_type==0) {
+        uint32_t packed_stride,packed_bytes;cc=ss_output(crop.width,crop.height,0,&packed_stride,&packed_bytes);if(cc)return cc;
+        if(packed_bytes>request.pixel_capacity)request.pixel_capacity=packed_bytes;
+    }
+    uint32_t work=0;
+    if(request.pixel_type==3) {cc=si_convert_workspace(crop.width,&work);if(cc)return cc;request.frame_capacity=work;}
+    if(scaled.resize) {
+        unsigned indexed=request.pixel_type==3 || (request.pixel_type==1 &&
+            (te_get(&edits,0,0)==1 || (request.brightness && request.xfer_mech!=2)));
+        uint16_t type=(uint16_t)(indexed?3:request.pixel_type);
+        cc=scaled.width<=crop.width && scaled.height<=crop.height?ss_workspace(crop.width,scaled.width,type,&work):
+            indexed?si_enlarge_workspace(crop.width,scaled.width,&work):tw_scan_enlarge_workspace(crop.width,scaled.width,type,&work);
+        if(cc)return cc;
+        if(work>request.frame_capacity)request.frame_capacity=work;
+    }
+    if(request.pixel_capacity>TWC_MAX_PAGE || request.frame_capacity>16u*1024*1024)return TWC_CC_LOWMEMORY;
+    struct capture_work *buffers=&capture.buffers;buffers->heap=GetProcessHeap();if(!buffers->heap)return TWC_CC_LOWMEMORY;
+    buffers->pixels=HeapAlloc(buffers->heap,0,request.pixel_capacity);
+    if(scaled.resize)buffers->source=HeapAlloc(buffers->heap,0,request.source_capacity);
+    if(request.frame_capacity)buffers->frame=HeapAlloc(buffers->heap,0,request.frame_capacity);
+    if(!buffers->pixels || (scaled.resize && !buffers->source) || (request.frame_capacity && !buffers->frame))cc=TWC_CC_LOWMEMORY;
+    struct tw_page cropped;
+    if(!cc)cc=sc_crop_mils(input,&region,buffers->pixels,request.pixel_capacity,&cropped);
+    owner->settings_job=TWC_SETTINGS_ACCEPT;owner->state=4;owner->acquiring=1;owner->held=0;
+    zero(&owner->page,sizeof(owner->page));zero(&owner->acquire_control,sizeof(owner->acquire_control));zero(&owner->palette,sizeof(owner->palette));
+    if(!cc)cc=render_page(buffers,owner,&request,&owner->page,crop.width,crop.height,crop.stride,crop.bytes);
+    if(cc) {
+        if(!capture.quarantined)(void)free_buffers();
+        if(capture.quarantined) {page->lease=&capture;return TWC_ASYNC_UNCERTAIN;}
+        zero(page,sizeof(*page));return cc;
+    }
+    capture.page_held=1;copy(page,&owner->page,sizeof(*page));copy(palette,&owner->palette,sizeof(*palette));return 0;
+}
 struct stream_context {
     struct tw_source *owner;const struct tw_scan_request *request;
     const struct capture_stream *sink;uint16_t condition;

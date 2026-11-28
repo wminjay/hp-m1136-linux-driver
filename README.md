@@ -1,5 +1,7 @@
 # HP M1136 Windows 驱动分析与独立复刻
 
+**最新预览传输接线：** [保留预览图像到 pending 与逐页传输的桥接](analysis/reimplementation/twain-preview-transfer/REPORT.md)将每页编辑/ROI交给实际最终转换，并处理 ENDXFER、RESET 和取消时的已知所有权。平板正常 Accept 继续重扫；完整原共享ADF、异常/SDK/UI、Windows原生、非敏感实扫与整个驱动仍未完成。
+
 **最新授权：** 用户已明确“pi你可以任意操作”，继续项目所需 Pi 工作，无须为已授权范围重复询问；旧证据和未知传输保护仍保留。
 
 **最新增量：** [独立实扫入口](analysis/reimplementation/scan-usb/capture-entry-prep/20261126-095913-20997b/REPORT.md)已在Pi准备好，24项合成入口/文件/恢复测试及CLI预览通过；尚未启动图像采集，原稿信息仍待答复。新增[Windows支持层卸载控制核心](analysis/reimplementation/loader-unload/20261126-100230/REPORT.md)，37项装载/卸载相关测试通过，Windows ABI仍未实测。本轮340项相关回归通过。整个驱动目标继续，未标为完成。

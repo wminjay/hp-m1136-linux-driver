@@ -121,6 +121,19 @@ struct tw_settings_backend {
     uint16_t (*command)(void *,struct tw_source *,uint16_t);
     uint16_t (*complete)(void *,struct tw_source *,uint16_t,uint16_t);
 };
+/* Optional serialized bridge from retained UI masters to public transfers.
+ * count excludes a page already taken. take transfers one independent lease
+ * and its palette, consuming the first master only after successful rendering.
+ * Errors leave the queue intact unless ownership is explicitly UNCERTAIN.
+ * release retires only taken leases; clear retires remaining masters. Neither
+ * callback may reenter Source. This is a software adapter, not an ADF claim. */
+struct tw_preview_backend {
+    void *context;
+    uint16_t (*count)(void *,uint32_t *);
+    uint16_t (*take)(void *,const struct tw_source *,struct tw_page *,struct tw_palette *,struct tw_palette8 caches[4]);
+    int (*release)(void *,const struct tw_page *);
+    uint16_t (*clear)(void *);
+};
 /* Private asynchronous acquisition. start snapshots the idle source and
  * returns only after worker ownership is known. collect mode0 polls, mode1
  * requests cooperative cancel and waits, mode2 waits for completion. A known
@@ -270,6 +283,8 @@ struct tw_source {
     struct tw_settings_backend settings_backend;
     uint32_t settings_generation;
     uint16_t settings_active,settings_job,settings_cancelled;
+    struct tw_preview_backend preview_backend;
+    uint16_t preview_active,preview_held;
     /* Private quarter turns0..3 plus source-X mirror mask0x4. Selection stays in
      * scanner coordinates. Raw preview workers use identity; the UI renders
      * the selected orientation from its retained immutable original copy. */
@@ -345,6 +360,10 @@ int tw_source_enable_stream(struct tw_source *,const struct tw_stream_backend *)
 int tw_source_enable_windows(struct tw_source *,const struct tw_window_backend *);
 uint16_t tw_source_collect_async(struct tw_source *,int mode);
 int tw_source_enable_settings(struct tw_source *,const struct tw_settings_backend *);
+int tw_source_enable_preview(struct tw_source *,const struct tw_preview_backend *);
+/* An adapter whose source mode accepts retained pages may invoke this after
+ * Preview settles. The physical M1136 flatbed Accept continues to rescan. */
+uint16_t tw_source_accept_preview(struct tw_source *);
 /* Serialized adapter-only actions. Preview uses full flatbed150dpi in the
  * worker snapshot, restores the selected ROI and original equal-X/Y restore
  * quirk, and remains state5 without XFERREADY. Accept starts a selected final

@@ -1,5 +1,7 @@
 # Windows驱动功能复刻：独立核心
 
+**最新预览传输接线：** [保留预览图像到 pending 与逐页传输的桥接](../analysis/reimplementation/twain-preview-transfer/REPORT.md)将每页编辑/ROI交给实际最终转换，并处理 ENDXFER、RESET 和取消时的已知所有权。平板正常 Accept 继续重扫；完整原共享ADF、异常/SDK/UI、Windows原生、非敏感实扫与整个驱动仍未完成。
+
 **最新扫描图像列表接线：** [追加、当前索引、弹出、释放及New Scan清空](../analysis/reimplementation/scan-image-list/REPORT.md)新增独立无分配列表核心，并接入当前平板预览所有权。3070步原指令参考包含NULL项、非尾选择、头部弹出和清空；释放未知时隔离且不重试。共享多图UI/传输、每图编辑、原分配器/完整ABI、Windows原生/实扫及整个驱动仍未完成。
 
 **最新选中图像区域接线：** [首次归一化、独立选中/默认选区及预览元数据](../analysis/reimplementation/selected-image-region/REPORT.md)保留EndPage物理mils，工作线程发布后由窗口保存；Layout、Size、鼠标映射与最终请求使用当前图像选区，关闭后恢复全局选区。144份原选择、672份原Layout及当前验证见报告。完整多图/原界面、全部SDK异常/ABI、Windows原生/实扫及整个驱动仍未完成。

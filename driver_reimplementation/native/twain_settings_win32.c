@@ -52,6 +52,7 @@ static struct {
     struct preview_image *current,*unpublished;
     uint32_t image_bytes,changed_kinds;
     int32_t selected_index,last_selected;
+    struct tw_source transfer_snapshot; /* Serialized borrowed render metadata. */
 } view;
 static const uint16_t resolutions[]={75,100,150,200,300,600,1200,2400,4800,9600,19200};
 static const uint16_t pixels[]={2,1,0,3};
@@ -713,4 +714,40 @@ int tw_settings_win32_event(void *context,const void *event) {
 }
 const struct tw_settings_backend *tw_settings_win32_backend(void) {
     static const struct tw_settings_backend backend={NULL,open,command,complete};return &backend;
+}
+static uint16_t count_retained(void *context,uint32_t *count) {
+    (void)context;*count=0;if(!view.module)return 0;
+    if(view.uncertain || !gui())return TWC_ASYNC_UNCERTAIN;
+    void *first=NULL;uint16_t cc=sil_first(&view.images,&first);if(cc || (view.images.count && !first))return TWC_ASYNC_UNCERTAIN;
+    *count=view.images.count;return 0;
+}
+static uint16_t take_retained(void *context,const struct tw_source *s,struct tw_page *page,struct tw_palette *palette,struct tw_palette8 caches[4]) {
+    (void)context;
+    if(s!=view.source || !view.alive || view.uncertain || !gui())return TWC_ASYNC_UNCERTAIN;
+    if(view.queued)return TWC_CC_SEQERROR;
+    void *item=NULL;uint16_t cc=sil_first(&view.images,&item);if(cc || !item)return TWC_CC_SEQERROR;
+    save_image();cc=clear_display();if(cc)return cc;
+    struct preview_image *image=item;struct tw_source *snapshot=&view.transfer_snapshot;copy(snapshot,s,sizeof(*snapshot));
+    te_copy(&snapshot->edits,&image->edits);snapshot->brightness=(int16_t)te_get(&image->edits,2,0);snapshot->contrast=te_get(&image->edits,4,0);
+    cc=te_orientation(&image->edits,&snapshot->orientation);if(cc)return cc;
+    cc=capture_win32_render_retained(snapshot,&image->page,&image->selected_roi,page,palette);if(cc)return cc;
+    copy(caches,snapshot->palette8,sizeof(snapshot->palette8));
+    void *taken=NULL;if(sil_pop(&view.images,&taken) || taken!=image) {view.uncertain=1;return TWC_ASYNC_UNCERTAIN;}
+    view.image_bytes-=image->page.bytes;view.last_selected=view.images.current;
+    if(view.current==image) {view.current=NULL;view.original_pixels=NULL;zero(&view.original,sizeof(view.original));}
+    view.unpublished=image;
+    if(release_image(NULL,image))return TWC_ASYNC_UNCERTAIN;
+    view.unpublished=NULL;navigation();return 0;
+}
+static int release_retained(void *context,const struct tw_page *page) {
+    (void)context;return capture_win32_release(NULL,page);
+}
+static uint16_t clear_retained(void *context) {
+    (void)context;if(!view.module)return 0;
+    if(view.uncertain || !gui())return TWC_ASYNC_UNCERTAIN;
+    view.queued=0;stop_timer();
+    uint16_t cc=clear_images();if(!cc)cc=tw_source_clear_selected(view.source);return cc;
+}
+const struct tw_preview_backend *tw_settings_win32_preview_backend(void) {
+    static const struct tw_preview_backend backend={NULL,count_retained,take_retained,release_retained,clear_retained};return &backend;
 }

@@ -71,6 +71,25 @@ int tw_source_enable_settings(struct tw_source *s,const struct tw_settings_backe
        s->state!=3 || s->owner || s->held || s->acquiring || s->uncertain || s->settings_backend.open)return 0;
     s->settings_backend=*b;return 1;
 }
+int tw_source_enable_preview(struct tw_source *s,const struct tw_preview_backend *b) {
+    if(!s || !b || !b->count || !b->take || !b->release || !b->clear || !s->settings_backend.open ||
+       s->state!=3 || s->owner || s->held || s->acquiring || s->uncertain || s->preview_backend.count)return 0;
+    s->preview_backend=*b;return 1;
+}
+static uint16_t preview_count(struct tw_source *s,uint32_t *count) {
+    *count=0;if(!s->settings_active || !s->preview_backend.count)return 0;
+    uint16_t saved=s->callback_busy;s->callback_busy=1;
+    uint16_t cc=s->preview_backend.count(s->preview_backend.context,count);s->callback_busy=saved;
+    if(cc || *count>65534) {s->uncertain=1;return TWC_CC_OPERATIONERROR;}return 0;
+}
+static int clear_preview(struct tw_source *s) {
+    if(s->settings_active && s->preview_backend.clear) {
+        uint16_t saved=s->callback_busy;s->callback_busy=1;
+        uint16_t cc=s->preview_backend.clear(s->preview_backend.context);s->callback_busy=saved;
+        if(cc) {s->uncertain=1;return 0;}
+    }
+    s->preview_active=s->pending_preview=0;return 1;
+}
 static int close_windows(struct tw_source *s) {
     if(s->windows.close) {
         s->callback_busy=1;uint16_t cc=s->windows.close(s->windows.context);s->callback_busy=0;
@@ -154,9 +173,10 @@ static int retire_page(struct tw_source *s) {
     if(s->uncertain || (s->async_pending && !s->stream_active))return 0;
     if(s->held) {
         uint16_t busy=s->callback_busy;s->callback_busy=1;
-        int cc=s->backend.release?s->backend.release(s->backend.context,&s->page):-1;s->callback_busy=busy;
+        int cc=s->preview_held?s->preview_backend.release(s->preview_backend.context,&s->page):
+            s->backend.release?s->backend.release(s->backend.context,&s->page):-1;s->callback_busy=busy;
         if(cc) {s->uncertain=1;return 0;}
-        s->held=0;zero(&s->page,sizeof(s->page));
+        s->held=s->preview_held=0;zero(&s->page,sizeof(s->page));
     }
     zero(&s->palette,sizeof(s->palette));s->row=0;s->done=0;s->ready_event=0;
     return 1;
@@ -176,7 +196,7 @@ static int drop_page(struct tw_source *s) {
         uint16_t cc=s->async_backend.finish(s->async_backend.context);s->callback_busy=busy;
         if(cc) {s->uncertain=1;return 0;}
     }
-    s->pending_bytes=0;s->pending_unknown=s->pending_preview=0;
+    s->pending_bytes=0;s->pending_unknown=s->pending_preview=s->preview_active=0;
     zero(&s->preview_region,sizeof(s->preview_region));s->preview_region_valid=0;
     s->async_error=s->async_completed=s->async_notified=s->async_wake_seen=0;reset_stream(s,0);return 1;
 }
@@ -233,8 +253,17 @@ uint16_t tw_source_settings_cancel(struct tw_source *s) {
         if(stream) {(void)settings_complete(s,cc);return s->uncertain?TWC_CC_OPERATIONERROR:0;}
         return 0; /* completion already released/cancelled and asked close */
     }
-    if(!drop_page(s))return TWC_CC_OPERATIONERROR;
+    if(!drop_page(s) || !clear_preview(s))return TWC_CC_OPERATIONERROR;
     s->settings_job=0;(void)tw_source_notify(s,0x102);return 0;
+}
+uint16_t tw_source_accept_preview(struct tw_source *s) {
+    if(!s || !s->settings_active || s->state!=5 || s->callback_busy || s->uncertain ||
+       s->async_pending || s->acquiring || s->held || s->pending_count || !s->preview_backend.count)return TWC_CC_SEQERROR;
+    uint32_t count;uint16_t cc=preview_count(s,&count);if(cc)return cc;if(!count)return TWC_CC_BADVALUE;
+    s->callback_busy=1;cc=s->settings_backend.complete(s->settings_backend.context,s,TWC_SETTINGS_ACCEPT,0);s->callback_busy=0;
+    if(cc) {if(cc==TWC_ASYNC_UNCERTAIN)s->uncertain=1;return cc;}
+    s->preview_active=1;s->settings_job=TWC_SETTINGS_ACCEPT;s->row=0;s->done=0;
+    (void)tw_source_notify(s,TWC_XFERREADY);return 0;
 }
 uint16_t tw_source_set_scan_contrast(struct tw_source *s,int32_t value) {
     if(!s)return TWC_CC_BADVALUE;
@@ -452,6 +481,15 @@ static int valid_page_parts(const struct tw_profile *profile,const struct tw_pag
         p->x_dpi>0 && p->x_dpi<=32767 && p->y_dpi>0 && p->y_dpi<=32767;
 }
 static int valid_page(const struct tw_source *s) {return valid_page_parts(&s->profile,&s->page,&s->palette);}
+static uint16_t take_preview(struct tw_source *s) {
+    uint32_t count;uint16_t cc=preview_count(s,&count);if(cc)return cc;if(!count)return TWC_CC_SEQERROR;
+    s->callback_busy=1;cc=s->preview_backend.take(s->preview_backend.context,s,&s->page,&s->palette,s->palette8);s->callback_busy=0;
+    s->held=!!(s->page.data || s->page.lease);s->preview_held=s->held;
+    if(cc==TWC_ASYNC_UNCERTAIN || (cc && s->held) || (!cc && !valid_page(s))) {
+        s->uncertain=1;return TWC_CC_OPERATIONERROR;
+    }
+    return cc;
+}
 static int distinct_pages(const struct tw_page *a,const struct tw_page *b) {
     return a->lease!=b->lease && !overlaps(a->data,a->bytes,b->data,b->bytes);
 }
@@ -760,7 +798,7 @@ static uint16_t image_memory(struct tw_source *s,struct tw_image_memory *x) {
         if(s->memory_control.progress)s->memory_control.progress(s->memory_control.context,s->row,s->page.height);
     }
     if(locked)s->backend.unlock(s->backend.context,x->memory.data);
-    if(cancelled) {if(!drop_page(s))return fail(s,TWC_CC_OPERATIONERROR);s->done=1;return TWC_CANCEL;}
+    if(cancelled) {if(!drop_page(s) || !clear_preview(s))return fail(s,TWC_CC_OPERATIONERROR);s->done=1;return TWC_CANCEL;}
     if(s->row==s->page.height) {s->done=1;return TWC_XFERDONE;}
     return TWC_SUCCESS;
 }
@@ -796,6 +834,10 @@ uint16_t tw_source_entry(struct tw_source *s,const struct tw_identity *origin,ui
         struct tw_status *status=data;status->condition=s->condition;status->reserved=0;s->condition=0;return TWC_SUCCESS;
     }
     s->condition=0;
+    if(dg==TWC_IMAGE && msg==TWC_GET && s->preview_active && !s->held && s->state==6 &&
+       (dat==TWC_IMAGE_INFO || dat==TWC_IMAGE_MEMORY || dat==TWC_IMAGE_NATIVE || dat==TWC_IMAGE_FILE)) {
+        uint16_t cc=take_preview(s);if(cc)return fail(s,cc);
+    }
     if(dg==TWC_IMAGE && msg==TWC_GET && s->stream_active && !s->held && (s->state==6 || s->state==7) &&
        (dat==TWC_IMAGE_INFO || dat==TWC_IMAGE_MEMORY || dat==TWC_IMAGE_NATIVE || dat==TWC_IMAGE_FILE)) {
         if(tw_source_collect_async(s,2)==TWC_ASYNC_PENDING)return fail(s,TWC_CC_OPERATIONERROR);
@@ -905,11 +947,28 @@ uint16_t tw_source_entry(struct tw_source *s,const struct tw_identity *origin,ui
                 uint32_t available=s->pending_count+(s->held && s->state!=7)+s->stream_waiting;
                 if(s->async_pending && (!s->stream_active || !available) && tw_source_collect_async(s,2)==TWC_ASYNC_PENDING)return fail(s,TWC_CC_OPERATIONERROR);
                 if(s->uncertain)return fail(s,TWC_CC_OPERATIONERROR);
-                uint32_t count=s->pending_count+(s->held && s->state!=7)+s->stream_waiting+(s->state==5?s->pending_preview:0);
+                uint32_t preview=0;if(preview_count(s,&preview))return fail(s,TWC_CC_OPERATIONERROR);
+                uint32_t count=s->pending_count+(s->held && s->state!=7)+s->stream_waiting+
+                    (s->preview_backend.count?preview:s->state==5?s->pending_preview:0);
                 p->count=(uint16_t)(count && s->pending_unknown?65535:count);return TWC_SUCCESS;
             }
             if(msg==TWC_ENDXFER || msg==TWC_RESET) {
+                /* Original END with a nonzero caller Count can enter6 from5.
+                 * Connect this observed preview-vector path only when an
+                 * actual retained queue exists; other abnormal states remain
+                 * outside this adapter's qualified compatibility subset. */
+                if(msg==TWC_ENDXFER && s->state==5 && p->count && !s->held && !s->async_pending && !s->acquiring) {
+                    uint32_t count;if(preview_count(s,&count))return fail(s,TWC_CC_OPERATIONERROR);
+                    if(count) {s->preview_active=1;s->state=6;return TWC_SUCCESS;}
+                }
                 if(s->state!=6 && s->state!=7)return fail(s,TWC_CC_SEQERROR);
+                if(msg==TWC_ENDXFER && s->state==7 && s->preview_active) {
+                    uint32_t count;if(preview_count(s,&count))return fail(s,TWC_CC_OPERATIONERROR);
+                    if(count) {
+                        if(!retire_page(s))return fail(s,TWC_CC_OPERATIONERROR);
+                        p->count=(uint16_t)count;s->state=6;return TWC_SUCCESS;
+                    }
+                }
                 if(msg==TWC_ENDXFER && s->state==7 && s->stream_active && (s->stream_more || s->pending_count || s->stream_waiting)) {
                     if(!retire_page(s))return fail(s,TWC_CC_OPERATIONERROR);
                     if(s->pending_count)promote_page(s);
@@ -925,7 +984,7 @@ uint16_t tw_source_entry(struct tw_source *s,const struct tw_identity *origin,ui
                     if(!retire_page(s))return fail(s,TWC_CC_OPERATIONERROR);
                     promote_page(s);p->count=count;s->state=6;return TWC_SUCCESS;
                 }
-                if(!drop_page(s))return fail(s,TWC_CC_OPERATIONERROR);
+                if(!drop_page(s) || !clear_preview(s))return fail(s,TWC_CC_OPERATIONERROR);
                 p->count=0;s->state=msg==TWC_ENDXFER?6:5;s->condition=0;
                 if(msg==TWC_ENDXFER && s->event_backend.notify)(void)tw_source_notify(s,0x102);
                 return TWC_SUCCESS;

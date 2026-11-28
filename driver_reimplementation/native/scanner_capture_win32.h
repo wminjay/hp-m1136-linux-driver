@@ -10,6 +10,14 @@
  */
 uint16_t capture_win32_acquire(void *,struct tw_page *);
 int capture_win32_release(void *,const struct tw_page *);
+/* Serialized, device-free final rendering of a retained unedited Gray/RGB
+ * master. Uses the same conversion/scale/ordered-edit path as acquisition.
+ * owner is a private Source copy with that image's edits and requested output
+ * profile. Same Gray/BW or RGB/index family only; format-change rescan prompts
+ * remain a UI responsibility. Success returns one capture-owned lease and
+ * independent palette; release through capture_win32_release before another
+ * render/acquisition. Unknown cleanup returns ASYNC_UNCERTAIN, never retries. */
+uint16_t capture_win32_render_retained(struct tw_source *,const struct tw_page *,const struct tw_rect_mils *,struct tw_page *,struct tw_palette *);
 /* Worker-only complete-page producer. Each page/palette is a borrowed,
  * already converted/edited view, valid only during page(); lease is NULL.
  * The sink must copy retained pixels/palette into its own ownership before

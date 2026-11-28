@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**最新预览传输接线：** [保留预览图像到 pending 与逐页传输的桥接](analysis/reimplementation/twain-preview-transfer/REPORT.md)将每页编辑/ROI交给实际最终转换，并处理 ENDXFER、RESET 和取消时的已知所有权。平板正常 Accept 继续重扫；完整原共享ADF、异常/SDK/UI、Windows原生、非敏感实扫与整个驱动仍未完成。
+
 **2026-11-28 有界多图预览接线：** [逐页原图/编辑/物理ROI、切页和默认记录分离](analysis/reimplementation/twain-multi-preview/REPORT.md)已接绑定Win32 Preview，支持已结算的8幅/64MiB批次。原空编辑构造/控件读数、事件编辑顺序和最新切页目标已核对；本机、Pi及145方法源码隔离/18 PE重建通过。平板Accept仍重扫；原共享图像向量、预览pending/export、共享ADF已编辑传输、完整UI/SDK、Windows原生/非敏感实扫及整个驱动继续开放。
 
 **2026-11-28 每图编辑记录与滚动选择组件：** [逐页/默认标量记录路由和原OnHScroll契约](analysis/reimplementation/scan-image-edits/REPORT.md)已实现独立组件，取得1512组原读写、144组选择和连续切页证据，本机、Pi O0/O2、双架构指令及组件源码重建通过。新组件尚未接入Win32设置窗口；完整多图接收/每页ROI/控件恢复/编辑传输及整个驱动仍未完成。
