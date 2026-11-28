@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**最新真实DSM增量：** [官方DSM 2.5.1发现/打开/传输与通知修复](analysis/reimplementation/windows-real-dsm/REPORT.md)在WinPE x64通过36个流程/60页和3个取消流程，修复按保存的DF_DSM2标志选择通知管理器；USB仍为合成对端。x86原生、全部DSM/应用兼容、完整Windows、真实USB/实扫、WIA/安装签名回滚及全驱动仍开放。
+
 **最新原生异步增量：** [生产TWAIN调用链、流/旧worker与取消](analysis/reimplementation/windows-native-pipeline/REPORT.md)在WinPE x64实际通过36个传输流程/60页和3个采集中取消流程，使用未修改生产入口、协议、worker和DSM通知加载路径；USB和DSM实现为测试替身。真实DSM/USB/实扫、x86原生、完整Windows及安装回滚、全驱动继续开放。
 
 **最新安装文件增量：** [原生WDK InfVerif检查](analysis/reimplementation/windows-infverif/REPORT.md)在WinPE x64中实际通过当前WIA INF及五个EWS目标INF，坏ClassGUID对照正确失败；修复WIA COM注册路径的1258错误，保留一条空Events节警告。CAT/签名、完整Windows安装/回滚、STI服务绑定及整个驱动仍未验收。

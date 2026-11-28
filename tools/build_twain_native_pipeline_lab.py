@@ -26,6 +26,7 @@ def main():
     for name in ('output', 'clang', 'dlltool', 'linker'):
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--arch', choices=('x86', 'x64'), required=True)
+    parser.add_argument('--real-dsm-client', action='store_true')
     parser.add_argument('--linker-library-path')
     args = parser.parse_args()
     if any(not p.is_absolute() for p in (args.clang, args.dlltool, args.linker)):
@@ -36,6 +37,8 @@ def main():
     sources = {p.name: p for p in native.glob('*.h')}
     sources.update({name+'.c': native/(name+'.c') for name in STEMS})
     sources.update({name: ROOT/name for name in LAB})
+    client='test_twain_real_dsm_windows' if args.real_dsm_client else 'test_twain_native_pipeline_windows'
+    if args.real_dsm_client:sources[client+'.c']=ROOT/(client+'.c')
     for name in PRODUCTION_SOURCES:
         sources[name] = native/name
     for name, path in sources.items():
@@ -62,7 +65,7 @@ def main():
              '-ffreestanding', '-fno-builtin', '-fno-stack-protector', '-fno-ident',
              *(['-mno-sse', '-mno-sse2'] if x86 else ['-fasynchronous-unwind-tables']), '-c']
     objects = [*STEMS, 'test_twain_native_pipeline_source', 'test_twain_native_pipeline_wire']
-    for stem in [*objects, 'test_twain_native_pipeline_windows', 'test_twain_native_pipeline_dsm']:
+    for stem in [*objects, client, *([] if args.real_dsm_client else ['test_twain_native_pipeline_dsm'])]:
         command('compile-'+stem, flags+[stem+'.c', '-o', stem+'.obj'])
     kernel = set()
     for name in ('scanner_kernel32.def', 'twain_kernel32.def', 'twain_file_kernel32.def'):
@@ -71,7 +74,7 @@ def main():
         'EnterCriticalSection@4', 'LeaveCriticalSection@4', 'DeleteCriticalSection@4',
         'GetStringTypeW@16', 'GetStdHandle@4', 'ExitProcess@4', 'Sleep@4', 'LoadLibraryExW@12',
         'GetCurrentProcessId@0', 'GlobalSize@4', 'CreateDirectoryW@8', 'RemoveDirectoryW@4',
-        'DeleteFileW@4', 'GetFileSizeEx@8', 'ProcessIdToSessionId@8'))
+        'DeleteFileW@4', 'GetFileSizeEx@8', 'ProcessIdToSessionId@8', 'GetEnvironmentVariableW@12'))
     user = ('IsWindow@4', 'PostMessageW@16', 'GetDC@4', 'ReleaseDC@8',
         'CreateDialogIndirectParamW@20', 'DestroyWindow@4', 'ShowWindow@8',
         'IsWindowVisible@4', 'SetActiveWindow@4', 'IsDialogMessageW@8',
@@ -106,20 +109,21 @@ def main():
         *options, '/def:lab.def', '/out:m1136_native_pipeline_lab.ds', '/implib:lab.lib',
         '/map:source.map', *[s+'.obj' for s in objects], *libs], link=True)
     command('link-client', [args.linker, '/subsystem:console,6.00', *options,
-        '/entry:lab_native_pipeline_main', '/out:m1136_native_pipeline_test.exe', '/map:client.map',
-        'test_twain_native_pipeline_windows.obj', *libs], link=True)
-    dsm_exports=('DSM_Entry=_DSM_Entry@24','LabDsmConfigure=_LabDsmConfigure@4','LabDsmObserve=_LabDsmObserve@0') if x86 else ('DSM_Entry','LabDsmConfigure','LabDsmObserve')
-    (work/'dsm.def').write_text('LIBRARY TWAIN_32\nEXPORTS\n'+''.join('    '+s+'\n' for s in dsm_exports))
-    command('link-test-dsm',[args.linker,'/dll','/noentry','/subsystem:windows,6.00',*options,
-        '/def:dsm.def','/out:TWAIN_32.DLL','/implib:dsm.lib','test_twain_native_pipeline_dsm.obj',*libs],link=True)
+        '/entry:'+('lab_real_dsm_main' if args.real_dsm_client else 'lab_native_pipeline_main'), '/out:'+('m1136_real_dsm_test.exe' if args.real_dsm_client else 'm1136_native_pipeline_test.exe'), '/map:client.map',
+        client+'.obj', *libs], link=True)
+    if not args.real_dsm_client:
+        dsm_exports=('DSM_Entry=_DSM_Entry@24','LabDsmConfigure=_LabDsmConfigure@4','LabDsmObserve=_LabDsmObserve@0') if x86 else ('DSM_Entry','LabDsmConfigure','LabDsmObserve')
+        (work/'dsm.def').write_text('LIBRARY TWAIN_32\nEXPORTS\n'+''.join('    '+s+'\n' for s in dsm_exports))
+        command('link-test-dsm',[args.linker,'/dll','/noentry','/subsystem:windows,6.00',*options,
+            '/def:dsm.def','/out:TWAIN_32.DLL','/implib:dsm.lib','test_twain_native_pipeline_dsm.obj',*libs],link=True)
     artifacts = {name: {'bytes': (work/name).stat().st_size,
         'sha256': hashlib.sha256((work/name).read_bytes()).hexdigest()}
-        for name in ('m1136_native_pipeline_lab.ds', 'm1136_native_pipeline_test.exe', 'TWAIN_32.DLL')}
+        for name in (('m1136_native_pipeline_lab.ds','m1136_real_dsm_test.exe') if args.real_dsm_client else ('m1136_native_pipeline_lab.ds', 'm1136_native_pipeline_test.exe', 'TWAIN_32.DLL'))}
     result = {'result': 'cross-built-not-executed', 'arch': args.arch,
         'production_units': len(STEMS), 'artifacts': artifacts,
         'sources': {n: hashlib.sha256((work/n).read_bytes()).hexdigest() for n in sorted(sources)},
         'pe_executions': 0, 'physical_transport': False, 'production_async': True, 'production_protocol': True,
-        'dsm_loader': True, 'DSM_implementation': 'test-not-real-DSM', 'driver_complete': False, 'commands': commands}
+        'dsm_loader': True, 'DSM_implementation': 'external-official-DSM-required' if args.real_dsm_client else 'test-not-real-DSM', 'driver_complete': False, 'commands': commands}
     (work/'build-result.json').write_text(json.dumps(result, indent=2)+'\n')
     print(json.dumps({'arch': args.arch, 'artifacts': artifacts, 'pe_executions': 0}))
 

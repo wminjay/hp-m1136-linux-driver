@@ -11,7 +11,7 @@ class Events(unittest.TestCase):
         self.assertEqual(r.returncode,0,r.stderr.decode(errors='replace'));return p
     def check(self,flags):
         with tempfile.TemporaryDirectory(prefix='m1136-events-') as td:
-            r=subprocess.run([str(self.build(td,flags))],capture_output=True,timeout=30);self.assertEqual(r.returncode,0,r.stderr.decode(errors='replace'));self.assertEqual(r.stdout,b'23 DSM notification, event routing, reentry and disable groups passed; synthetic only\n');self.assertFalse(r.stderr)
+            r=subprocess.run([str(self.build(td,flags))],capture_output=True,timeout=30);self.assertEqual(r.returncode,0,r.stderr.decode(errors='replace'));self.assertEqual(r.stdout,b'31 DSM notification, event routing, reentry and disable groups passed; synthetic only\n');self.assertFalse(r.stderr)
     def test_optimized(self):self.check(['-O2'])
     def test_sanitizers(self):self.check(['-O1','-fsanitize=address,undefined','-fno-omit-frame-pointer'])
     def test_full_event_buffers(self):

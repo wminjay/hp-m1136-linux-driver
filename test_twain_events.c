@@ -8,7 +8,7 @@ static struct {
     struct tw_source s;struct tw_identity app,app_snapshot,src_snapshot;unsigned char pixels[8];
     uint32_t load_fail,proc_fail,dsm_result,settings_result,progress_result;
     uint32_t loads,gets,dsm,frees,settings,progress,sequence,src_id,dst_id,notify_message,identity_ok;
-    unsigned reenter,released,release_fail;
+    unsigned reenter,released,release_fail,want_modern;
 } f;
 static struct tw_identity identity={.id=77};
 static void *opaque(void) {
@@ -27,7 +27,7 @@ static uint16_t dsm(const struct tw_identity *source,const struct tw_identity *a
     if(f.reenter==2) {assert(!call(1,3,TWC_CLOSEDS,NULL));assert(!call(1,3,TWC_OPENDS,&identity));assert(!memcmp(source,&f.src_snapshot,sizeof(*source)) && !memcmp(app,&f.app_snapshot,sizeof(*app)));}
     return (uint16_t)f.dsm_result;
 }
-void *LoadLibraryW(const uint16_t *name) {const char expected[]="TWAIN_32.DLL";for(unsigned i=0;i<sizeof(expected);i++)assert(name[i]==(unsigned char)expected[i]);f.loads++;step(3);return f.load_fail?NULL:opaque();}
+void *LoadLibraryW(const uint16_t *name) {const char *expected=f.want_modern?"TWAINDSM.DLL":"TWAIN_32.DLL";for(unsigned i=0;i<=strlen(expected);i++)assert(name[i]==(unsigned char)expected[i]);f.loads++;step(3);return f.load_fail?NULL:opaque();}
 tw_dsm_entry GetProcAddress(void *module,const char *name) {assert(module==opaque() && !strcmp(name,"DSM_Entry"));f.gets++;step(4);return f.proc_fail?NULL:dsm;}
 int FreeLibrary(void *module) {assert(module==opaque());f.frees++;step(6);return 1;}
 static int settings(void *context,const void *event) {assert(context==&f && event);f.settings++;step(1);return (int)f.settings_result;}
@@ -79,6 +79,22 @@ int main(void) {
     open_source(1);f.s.condition=29;struct tw_identity foreign=f.app;foreign.id=43;struct {void *window;uint32_t message;} msg={opaque(),0x108a};struct tw_event e={&msg,0xa55a};assert(tw_source_entry(&f.s,&foreign,1,2,TWC_PROCESSEVENT,&e)==1 && f.s.condition==29 && f.s.state==4 && e.message==0xa55a && !f.loads && !f.settings);assert(!call(1,3,TWC_CLOSEDS,NULL));groups++;
     open_source(0);f.s.condition=29;assert(!tw_source_notify(NULL,0x101) && !tw_source_notify(&f.s,0x103) && f.s.condition==29);f.s.acquiring=1;assert(!tw_source_notify(&f.s,0x101));f.s.acquiring=0;f.s.uncertain=1;assert(!tw_source_notify(&f.s,0x101) && !f.loads && f.s.state==4);f.s.uncertain=0;assert(!call(1,3,TWC_CLOSEDS,NULL) && !tw_source_notify(&f.s,0x101));groups++;
     open_source(0);assert(!call(1,9,TWC_ENABLEDS,&ui));f.release_fail=1;assert(call(1,9,TWC_DISABLEDS,&ui)==1 && f.s.condition==5 && f.s.uncertain && f.released==1 && f.s.state==6);assert(call(1,9,TWC_DISABLEDS,&ui)==1 && call(1,3,TWC_CLOSEDS,NULL)==1 && f.released==1);groups++;
-    assert(groups==23);puts("23 DSM notification, event routing, reentry and disable groups passed; synthetic only");return 0;
+    const uint32_t flags[]={3,0x20000003,0x10000003,0x30000003};
+    for(unsigned i=0;i<4;i++) {
+        open_source(0);f.s.application.groups=flags[i];f.app_snapshot=f.s.application;f.want_modern=i>=2;
+        assert(tw_source_notify(&f.s,0x101) && f.sequence==3456 && f.loads==1 && f.dsm==1 && f.frees==1);
+        assert(!call(1,3,TWC_CLOSEDS,NULL));groups++;
+    }
+    for(unsigned failure=0;failure<3;failure++) {
+        open_source(0);f.s.application.groups=0x30000003;f.app_snapshot=f.s.application;f.want_modern=1;
+        f.load_fail=failure==0;f.proc_fail=failure==1;f.dsm_result=failure==2?1:0;
+        assert(!tw_source_notify(&f.s,0x101) && f.loads==1 && f.gets==(failure!=0) && f.frees==(failure!=0) && f.dsm==(failure==2));
+        assert(!call(1,3,TWC_CLOSEDS,NULL));groups++;
+    }
+    open_source(0);assert(!call(1,3,TWC_CLOSEDS,NULL));f.app.groups=0x30000003;f.app_snapshot=f.app;
+    assert(!call(1,3,TWC_OPENDS,&identity));f.src_snapshot=f.s.identity;f.want_modern=1;f.app.groups=3;
+    assert(tw_source_notify(&f.s,0x101) && f.identity_ok && f.sequence==3456 && f.loads==1);
+    assert(!call(1,3,TWC_CLOSEDS,NULL));groups++;
+    assert(groups==31);puts("31 DSM notification, event routing, reentry and disable groups passed; synthetic only");return 0;
 }
 #endif

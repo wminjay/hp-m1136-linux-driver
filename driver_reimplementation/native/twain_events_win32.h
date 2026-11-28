@@ -12,8 +12,10 @@
 #error "Windows x86/x64 or synthetic API tests required"
 #endif
 typedef uint16_t (TWE_CALL *tw_dsm_entry)(const struct tw_identity *,const struct tw_identity *,uint32_t,uint16_t,uint16_t,void *);
+enum { TWE_DSM2=0x10000000 };
 /* One LoadLibrary/GetProcAddress/optional DSM_Entry/FreeLibrary sequence per
- * notification, matching the acquired legacy DSM contract. No module is
- * retained across callbacks. Real UI event handlers are not supplied here. */
+ * notification. DF_DSM2 in the saved application identity selects TWAINDSM;
+ * otherwise retain the acquired TWAIN_32 contract. No module is retained
+ * across callbacks and a failed notification never switches managers. */
 const struct tw_event_backend *tw_events_win32_backend(void);
 #endif
