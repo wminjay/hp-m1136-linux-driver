@@ -24,6 +24,7 @@ static int is_bw(int);
 static struct {
     int scenario;uint32_t error,clock,kind,size,queued,offset,read_index,await_settings;
     unsigned calls,opens,closes,posts,cancels,starts,releases,live;
+    unsigned stream_new_page,stream_coalesced,stream_extra_page,stream_cancel_commands;
     unsigned module_calls,path_calls,heap_calls,palette_gets,palette_releases;
     unsigned high_dpi,high_pixel,high_xfer,high_failure,high_brightness,edit,contrast_index;
     unsigned indexed_index,indexed_xfer,indexed_dump,indexed_failure,system_reads;
@@ -152,8 +153,11 @@ static void completed_write(void) {
             }
         }
         append(5,image,24+bytes-(f.scenario==MISSING_ROW?1:0));
-        append(14,NULL,0);append(13,NULL,0);append(12,NULL,0);
-    } else {assert(op==1);f.releases++;append(1,NULL,0);}
+        append(14,NULL,0);
+        if(f.stream_extra_page) {append(11,NULL,0);append(5,image,24+bytes);append(14,NULL,0);}
+        append(13,NULL,0);if(f.stream_new_page) {append(24,NULL,0);}append(12,NULL,0);
+    } else if(op==3) {f.stream_cancel_commands++;append(3,NULL,0);}
+    else {assert(op==1);f.releases++;append(1,NULL,0);}
 }
 void *GetProcessHeap(void) {return opaque(10);}
 void *HeapAlloc(void *heap,uint32_t flags,size_t size) {
@@ -240,7 +244,7 @@ int GetOverlappedResult(void *h,struct sw_overlapped *o,uint32_t *count,int wait
         completed_write();
     } else {
         static const uint32_t chunks[]={1,3,7,20,64,2,11};assert(f.offset<f.queued);
-        uint32_t n=f.ui_large_image?4096:chunks[f.read_index++%7];if(n>f.queued-f.offset)n=f.queued-f.offset;if(n>f.size)n=f.size;
+        uint32_t n=f.stream_coalesced?65536:f.ui_large_image?4096:chunks[f.read_index++%7];if(n>f.queued-f.offset)n=f.queued-f.offset;if(n>f.size)n=f.size;
         memcpy(f.buffer,f.queue+f.offset,n);f.offset+=n;*count=n;
     }
     return 1;
@@ -1122,7 +1126,26 @@ static void run_crop_hidden(const char *name) {
     struct tw_pending pending;assert(!call(1,TWC_PENDING,TWC_ENDXFER,&pending) && !pending.count && !f.live && !f.module_owned);
     assert(!call(1,TWC_UI,TWC_DISABLEDS,&ui) && !call(1,TWC_IDENTITY,TWC_CLOSEDS,NULL) && !f.window_owned && f.starts==1);
 }
+static void run_stream_boundary(const char *name) {
+    f.scenario=NORMAL;f.stream_new_page=1;f.stream_coalesced=strcmp(name,"stream-new-page")!=0;f.stream_extra_page=!strcmp(name,"stream-limit");
+    assert(!call(1,TWC_IDENTITY,TWC_OPENDS,&identity));set(0x103,4,2);set(0x101,4,1);
+    f.selected_dpi=150;f.selected_pixel=1;f.bottom=1169;f.right=850;
+    struct tw_ui ui={0,0,opaque(50)};assert(!call(1,TWC_UI,TWC_ENABLEDS,&ui));run_worker();
+    if(f.stream_extra_page) {
+        struct tw_status status={0};assert(!call(1,TWC_STATUS,TWC_GET,&status) && status.condition==TWC_CC_OPERATIONERROR);
+        assert(f.stream_cancel_commands==1 && f.releases==1 && f.starts==1 && f.closes==2 && !f.live && f.module_owned);
+        struct tw_pending p={42,0xdecafbad};assert(!call(1,TWC_PENDING,TWC_GET,&p) && !p.count && p.eoj==0xdecafbad);
+        assert(!call(1,TWC_IDENTITY,TWC_CLOSEDS,NULL) && !f.module_owned && !f.window_owned);return;
+    }
+    struct {void *window;uint32_t message;uintptr_t w;intptr_t l;} message={opaque(50),0x108a,f.ready_session,f.ready_generation};struct tw_event event={&message,0x5a5a};
+    assert(call(1,TWC_EVENT,TWC_PROCESSEVENT,&event)==TWC_NOTDSEVENT && f.dsm_ready==1);
+    unsigned char output[16384];memset(output,0xa5,sizeof(output));struct tw_image_memory x={0};x.memory=(struct tw_memory){9,sizeof(output),output};
+    assert(call(2,TWC_IMAGE_MEMORY,TWC_GET,&x)==TWC_XFERDONE && x.rows==2 && x.columns==3 && !memcmp(output,"abc",3) && !memcmp(output+4,"def",3) && output[3]==0xa5 && output[7]==0xa5);
+    struct tw_pending p={42,0xdecafbad};assert(!call(1,TWC_PENDING,TWC_ENDXFER,&p) && !p.count && p.eoj==0xdecafbad && !f.live && !f.module_owned && !f.stream_cancel_commands);
+    assert(!call(1,TWC_UI,TWC_DISABLEDS,&ui) && !call(1,TWC_IDENTITY,TWC_CLOSEDS,NULL) && !f.window_owned);
+}
 int main(int argc,char **argv) {
+    if(argc==2 && !strncmp(argv[1],"stream-",7)) {run_stream_boundary(argv[1]);printf("%s bound capture passed; synthetic API only\n",argv[1]);return 0;}
     const char *request=argv[1];if(argc>=2 && !strncmp(request,"handle-",7)) {f.memory_handle=1;request+=7;}
     if(argc>=2 && !strncmp(request,"crop-hidden-",12)) {assert(argc==2);run_crop_hidden(request);printf("%s bound capture passed; synthetic API only\n",request);return 0;}
     if(argc>=2 && !strncmp(request,"ui-",3)) {

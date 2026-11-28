@@ -101,6 +101,7 @@ uint16_t capture_win32_acquire(void *context,struct tw_page *page) {
         request.frame_capacity,request.source_capacity,request.pixel_capacity};
     capture.started=GetTickCount();
     if(ac_begin(&capture.engine,&config,&storage,0)!=AC_WRITE)return acquisition_failed(page,TWC_CC_OPERATIONERROR);
+    uint32_t incoming_size=0,incoming_offset=0;
     for(unsigned steps=0;steps<30000;steps++) {
         if(acquisition_cancelled(owner) && !capture.engine.cancel)(void)ac_cancel(&capture.engine,elapsed());
         int action=ac_action(&capture.engine);
@@ -114,21 +115,28 @@ uint16_t capture_win32_acquire(void *context,struct tw_page *page) {
                 return acquisition_failed(page,TWC_CC_OPERATIONERROR);
             if(sw_acknowledge(capture.device)!=SW_OK)return acquisition_failed(page,TWC_CC_OPERATIONERROR);
         } else if(action==AC_READ) {
-            int result=settle(sw_start(capture.device,SW_READ,NULL,sizeof(capture.incoming),&capture.native));
-            if(result!=SW_OK || !capture.native.actual_known || !capture.native.actual) {
-                (void)ac_transport_failed(&capture.engine,elapsed());return acquisition_failed(page,TWC_CC_OPERATIONERROR);
+            if(incoming_offset==incoming_size) {
+                int result=settle(sw_start(capture.device,SW_READ,NULL,sizeof(capture.incoming),&capture.native));
+                if(result!=SW_OK || !capture.native.actual_known || !capture.native.actual) {
+                    (void)ac_transport_failed(&capture.engine,elapsed());return acquisition_failed(page,TWC_CC_OPERATIONERROR);
+                }
+                incoming_offset=0;incoming_size=0;
+                if(sw_copy_read(capture.device,capture.incoming,sizeof(capture.incoming),&incoming_size)!=SW_OK ||
+                   sw_acknowledge(capture.device)!=SW_OK)return acquisition_failed(page,TWC_CC_OPERATIONERROR);
             }
-            uint32_t received=0;
-            if(sw_copy_read(capture.device,capture.incoming,sizeof(capture.incoming),&received)!=SW_OK ||
-               sw_acknowledge(capture.device)!=SW_OK)return acquisition_failed(page,TWC_CC_OPERATIONERROR);
+            /* A complete frame can offer CANCEL/release while the same USB
+             * read contains later scan frames. Retain that tail across the
+             * intervening write, then feed it before starting another read. */
             uint32_t consumed=0;
-            int next=ac_feed(&capture.engine,capture.incoming,received,&consumed,elapsed());
-            if(consumed!=received || next==AC_FAILED || next==AC_ARGUMENT) {
+            int next=ac_feed(&capture.engine,capture.incoming+incoming_offset,incoming_size-incoming_offset,&consumed,elapsed());
+            incoming_offset+=consumed;
+            if(!consumed || next==AC_FAILED || next==AC_ARGUMENT) {
                 if(next!=AC_FAILED)(void)ac_transport_failed(&capture.engine,elapsed());
                 return acquisition_failed(page,TWC_CC_OPERATIONERROR);
             }
         } else return acquisition_failed(page,TWC_CC_OPERATIONERROR);
     }
+    if(incoming_offset!=incoming_size)return acquisition_failed(page,TWC_CC_OPERATIONERROR);
     if(ac_action(&capture.engine)==AC_CANCELLED) {
         if(!close_device() || !free_buffers())return acquisition_failed(page,TWC_CC_OPERATIONERROR);
         return TWC_ACQUIRE_CANCEL;

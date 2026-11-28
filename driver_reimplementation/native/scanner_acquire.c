@@ -40,12 +40,31 @@ int ac_begin(struct ac_state *s,const struct ac_config *c,const struct ac_storag
     zero(s,sizeof(*s));s->config=*c;s->storage=*b;s->now=now;s->finish_at=now+c->total_ms;
     s->command=AC_NO_COMMAND;return offer(s,6);
 }
+int ac_begin_stream(struct ac_state *s,const struct ac_config *c,const struct ac_storage *b,const struct ac_receiver *r,uint64_t now) {
+    if(!r || !r->page || !r->max_pages || r->max_pages>65535 || !r->max_frames || r->max_wire_bytes<32)return AC_ARGUMENT;
+    struct ac_receiver receiver;copy(&receiver,r,sizeof(receiver));
+    int result=ac_begin(s,c,b,now);if(result!=AC_WRITE)return result;
+    copy(&s->receiver,&receiver,sizeof(receiver));return result;
+}
+static void notify(struct ac_state *s,uint32_t op) {
+    if(s->receiver.event) {s->callback_busy=1;s->receiver.event(s->receiver.context,op,s->event);s->callback_busy=0;}
+}
+static int decline_page(struct ac_state *s,uint32_t error) {
+    s->delivery_error=error;s->cancel=1;
+    return s->command==AC_NO_COMMAND?offer(s,3):(int)s->result;
+}
+static int new_page(struct ac_state *s) {
+    if(s->event==3 || s->event==4)s->event=5;
+    else if(s->event==5 || s->event==6)s->event=6;
+    else return failed(s,AC_ERROR_SEQUENCE);
+    s->more_pages=1;notify(s,24);return AC_READ;
+}
 int ac_next_write(struct ac_state *s,const unsigned char **data,uint32_t *size) {
-    if(!s || !data || !size || s->result!=AC_WRITE || s->command==AC_NO_COMMAND || s->tx_part>1)return AC_ARGUMENT;
+    if(!s || s->callback_busy || !data || !size || s->result!=AC_WRITE || s->command==AC_NO_COMMAND || s->tx_part>1)return AC_ARGUMENT;
     *data=s->tx_part?s->settings:s->command_header;*size=s->tx_part?100:32;return AC_WRITE;
 }
 int ac_write_result(struct ac_state *s,int known,uint32_t count,uint64_t now) {
-    if(!s || s->result!=AC_WRITE)return AC_ARGUMENT;
+    if(!s || s->callback_busy || s->result!=AC_WRITE)return AC_ARGUMENT;
     uint32_t required=s->tx_part?100:32;
     s->last_write_known=known!=0;s->last_write_actual=count;s->last_write_requested=required;
     if(s->command==0)s->ownership=1;
@@ -101,10 +120,12 @@ static int receive_frame(struct ac_state *s) {
     if(ack && !status && !size) {
         if(op==0)s->ownership=2;
         if(op==1)s->ownership=0;
-        if(op==3)s->job_possible=0;
+        if(op==3) {s->job_possible=0;s->more_pages=0;}
     }
     if(expired(s))return AC_FAILED;
-    if(s->frames>=10000 || s->wire_bytes>64u*1024*1024-32 || size>64u*1024*1024-32-s->wire_bytes)return failed(s,AC_ERROR_BUDGET);
+    uint32_t frame_limit=s->receiver.page?s->receiver.max_frames:10000;
+    uint64_t wire_limit=s->receiver.page?s->receiver.max_wire_bytes:64u*1024*1024;
+    if(s->frames>=frame_limit || s->wire_bytes>wire_limit-32 || size>wire_limit-32-s->wire_bytes)return failed(s,AC_ERROR_BUDGET);
     s->frames++;s->wire_bytes+=32+size;
     if(status)return failed(s,AC_ERROR_STATUS);
     if(ack) {
@@ -117,15 +138,16 @@ static int receive_frame(struct ac_state *s) {
         }
         if(op==0 || op==7) return s->cancel?release_scan(s):offer(s,op==0?7:2);
         if(op==2) {
-            if(s->event==6 || s->aborted)return release_scan(s);
+            if(s->event==8 || s->aborted)return release_scan(s);
             if(s->cancel)return offer(s,3);
             s->idle_at=s->now+s->config.idle_ms;s->result=AC_READ;return AC_READ;
         }
         if(op==3)return release_scan(s);
         if(op==1) {
+            if(s->delivery_error)return failed(s,s->delivery_error);
             if(s->cancel) {s->result=AC_CANCELLED;return AC_CANCELLED;}
             if(s->aborted) {s->result=AC_ABORTED;s->error=AC_ERROR_ABORT;return AC_ABORTED;}
-            if(!s->page_complete || s->event!=6 || s->job_possible)return failed(s,AC_ERROR_SEQUENCE);
+            if((!s->receiver.page && !s->page_complete) || s->event!=8 || s->job_possible)return failed(s,AC_ERROR_SEQUENCE);
             s->result=AC_DONE;return AC_DONE;
         }
         return failed(s,AC_ERROR_SEQUENCE);
@@ -135,33 +157,62 @@ static int receive_frame(struct ac_state *s) {
     if(s->aborted)return failed(s,AC_ERROR_SEQUENCE);
     if(op==4) {
         if(size)return failed(s,AC_ERROR_SEQUENCE);
-        s->job_possible=0;s->aborted=1;
+        s->job_possible=0;s->aborted=1;s->more_pages=0;
         /* The recorded native cancel loop accepts operation 3 OR 4 as its
          * terminal reply. ABORT settles CANCEL, but not a START reply. */
         if(s->command==3) {s->command=AC_NO_COMMAND;return release_scan(s);}
         if(s->command==AC_NO_COMMAND)return release_scan(s);
         return AC_READ;
     }
-    if(op!=5 && op!=9 && op!=10 && op!=11 && op!=12 && op!=13 && op!=14)return failed(s,AC_ERROR_SEQUENCE);
+    if(op!=5 && op!=9 && op!=10 && op!=11 && op!=12 && op!=13 && op!=14 && op!=24)return failed(s,AC_ERROR_SEQUENCE);
     if((op==9 && size!=100) || (op==5 && size<24) || (op!=9 && op!=5 && size))return failed(s,AC_ERROR_SEQUENCE);
     if(s->cancel) {
         if(s->drain_frames>=64 || size>8u*1024*1024-s->drain_bytes)return failed(s,AC_ERROR_BUDGET);
         s->drain_frames++;s->drain_bytes+=size;
-        if(op==12) {s->event=6;s->job_possible=0;}
+        if(op==12) {s->event=8;s->job_possible=0;s->more_pages=0;}
         return AC_READ;
     }
-    uint32_t before,after;
-    switch(op) {case 9:before=0;after=1;break;case 10:before=1;after=2;break;case 11:before=2;after=3;break;
-    case 5:before=3;after=3;break;case 14:before=3;after=4;break;case 13:before=4;after=5;break;
-    default:before=5;after=6;break;}
-    if(s->event!=before)return failed(s,AC_ERROR_SEQUENCE);
-    if(op==9) {if(!selected(s,s->storage.frame))return failed(s,AC_ERROR_SETTINGS);copy(s->reported,s->storage.frame,100);}
-    if(op==5 && image(s))return AC_FAILED;
-    if(op==14) {
-        if(!s->rows || s->source_bytes!=s->source_used || (s->config.expected_rows && s->rows!=s->config.expected_rows))return failed(s,AC_ERROR_ROWS);
-        s->page_complete=1;
+    switch(op) {
+    case 9:
+        if(s->event!=0)return failed(s,AC_ERROR_SEQUENCE);
+        if(!selected(s,s->storage.frame))return failed(s,AC_ERROR_SETTINGS);
+        copy(s->reported,s->storage.frame,100);s->event=1;s->more_pages=0;notify(s,9);break;
+    case 10:
+        if(s->event!=1 && s->event!=6)return failed(s,AC_ERROR_SEQUENCE);
+        s->sheets++;s->sheet_pages=0;s->event=2;notify(s,10);break;
+    case 11:
+        if(s->event!=2 && s->event!=5)return failed(s,AC_ERROR_SEQUENCE);
+        if(s->completed_pages>=(s->receiver.page?s->receiver.max_pages:1))return decline_page(s,AC_ERROR_BUDGET);
+        s->source_bytes=s->source_used=s->pixel_bytes=s->width=s->stride=s->rows=s->page_complete=0;
+        s->event=3;notify(s,11);break;
+    case 5:
+        if(s->event!=3 && s->event!=4)return failed(s,AC_ERROR_SEQUENCE);
+        if(image(s))return AC_FAILED;
+        s->event=4;break;
+    case 14: {
+        if(s->event!=3 && s->event!=4)return failed(s,AC_ERROR_SEQUENCE);
+        if((!s->receiver.page && !s->rows) || s->source_bytes!=s->source_used ||
+           (s->config.expected_width && s->width!=s->config.expected_width) ||
+           (s->config.expected_rows && s->rows!=s->config.expected_rows))return failed(s,AC_ERROR_ROWS);
+        s->page_complete=1;s->event=5;s->completed_pages++;s->sheet_pages++;notify(s,14);
+        if(s->receiver.page) {
+            struct ac_page page;page.source=s->storage.source;page.pixels=s->storage.pixels;
+            page.source_bytes=s->source_bytes;page.pixel_bytes=s->pixel_bytes;page.width=s->width;page.rows=s->rows;
+            page.stride=s->stride;page.layout=s->config.layout;page.dpi=s->config.dpi;
+            page.index=s->completed_pages-1;page.sheet=s->sheets-1;page.sheet_page=s->sheet_pages-1;
+            s->callback_busy=1;int result=s->receiver.page(s->receiver.context,&page);s->callback_busy=0;
+            if(result)return decline_page(s,result==AC_PAGE_CANCEL?0:AC_ERROR_RECEIVER);
+        }
+        s->delivered_pages++;break;
     }
-    s->event=after;
+    case 13:
+        if(s->event!=2 && s->event!=5)return failed(s,AC_ERROR_SEQUENCE);
+        s->event=6;notify(s,13);if(new_page(s)==AC_FAILED)return AC_FAILED;break;
+    case 24:if(new_page(s)==AC_FAILED)return AC_FAILED;break;
+    case 12:
+        if(s->event!=1 && s->event!=6)return failed(s,AC_ERROR_SEQUENCE);
+        s->event=8;s->more_pages=0;s->job_possible=0;notify(s,12);break;
+    }
     if(op==12) {
         s->job_possible=0;
         if(s->command==AC_NO_COMMAND)return release_scan(s);
@@ -169,7 +220,7 @@ static int receive_frame(struct ac_state *s) {
     return AC_READ;
 }
 int ac_feed(struct ac_state *s,const unsigned char *data,uint32_t size,uint32_t *consumed,uint64_t now) {
-    if(!s || !consumed || (!data && size) || size>65536 || s->result!=AC_READ)return AC_ARGUMENT;
+    if(!s || s->callback_busy || !consumed || (!data && size) || size>65536 || s->result!=AC_READ)return AC_ARGUMENT;
     *consumed=0;if(clock_set(s,now))return AC_FAILED;
     while(*consumed<size) {
         if(s->header_bytes<32) {
@@ -190,19 +241,19 @@ int ac_feed(struct ac_state *s,const unsigned char *data,uint32_t size,uint32_t 
     return (int)s->result;
 }
 int ac_tick(struct ac_state *s,uint64_t now) {
-    if(!s || (s->result!=AC_WRITE && s->result!=AC_READ))return AC_ARGUMENT;
+    if(!s || s->callback_busy || (s->result!=AC_WRITE && s->result!=AC_READ))return AC_ARGUMENT;
     if(clock_set(s,now) || expired(s))return AC_FAILED;
     return (int)s->result;
 }
 int ac_transport_failed(struct ac_state *s,uint64_t now) {
-    if(!s || (s->result!=AC_WRITE && s->result!=AC_READ))return AC_ARGUMENT;
+    if(!s || s->callback_busy || (s->result!=AC_WRITE && s->result!=AC_READ))return AC_ARGUMENT;
     if(clock_set(s,now))return AC_FAILED;
     return failed(s,AC_ERROR_IO);
 }
 int ac_cancel(struct ac_state *s,uint64_t now) {
-    if(!s || (s->result!=AC_WRITE && s->result!=AC_READ))return AC_ARGUMENT;
+    if(!s || s->callback_busy || (s->result!=AC_WRITE && s->result!=AC_READ))return AC_ARGUMENT;
     if(clock_set(s,now) || expired(s))return AC_FAILED;
-    if(s->cancel || s->command==1 || s->event==6 || s->aborted)return (int)s->result;
+    if(s->cancel || s->command==1 || s->event==8 || s->aborted)return (int)s->result;
     s->cancel=1;
     if(s->result==AC_WRITE && s->tx_part==0) {
         s->command=AC_NO_COMMAND;

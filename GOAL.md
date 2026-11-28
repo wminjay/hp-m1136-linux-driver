@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**2026-11-28 扫描流整页接收：** [原页/纸循环、NewPage及整页交付](analysis/reimplementation/scan-stream-receiver/REPORT.md)已实现，绑定采集器保留命令之间的帧尾；当前原参考、本机、双架构、Pi与源码隔离状态见报告。实体TWAIN仍单页，活跃发布通道、独立每页lease、多图UI/编辑及整个驱动继续开放。
+
 **2026-11-28 有限多页待传队列：** [逐页传输、EOJ保留及批次所有权](analysis/reimplementation/scan-pending-transfers/REPORT.md)已接入核心，Preview到Accept保留未知页数。当前普通有限状态原版对照、本机与双架构结果见报告；Pi最终验证与完整发行状态以报告为准。活跃接收、多图界面/每图编辑、原异常状态、Windows/实扫及整个驱动继续开放。
 
 **2026-11-28 扫描图像列表与预览所有权：** [原追加/查询/弹出/清空及New Scan重置](analysis/reimplementation/scan-image-list/REPORT.md)已取得3070步原指令对照，独立列表核心已接当前平板预览的保存、读取和释放。原New Scan先清空旧列表，未把连续平板预览改成累积多页；共享多图UI/传输/每图编辑、原分配器/ABI、Windows/实扫与整个驱动继续开放。当前验证及源码包见报告。
