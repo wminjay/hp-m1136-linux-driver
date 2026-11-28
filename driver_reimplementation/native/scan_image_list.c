@@ -50,7 +50,10 @@ uint16_t sil_reset(struct sil_list *l,int (*dispose)(void *,void *),void *contex
     uint16_t cc=valid(l);if(cc)return cc;l->current=-1;
     while(l->count) {
         if(l->items[0] && dispose && dispose(context,l->items[0])) {l->uncertain=1;return 5;}
-        void *item;cc=sil_pop(l,&item);if(cc)return cc;
+        /* The callback may have freed the image. Retire its slot without
+         * loading that pointer again through the ownership-transfer API. */
+        for(uint32_t i=1;i<l->count;i++)l->items[i-1]=l->items[i];
+        l->items[--l->count]=NULL;
     }
     return 0;
 }
