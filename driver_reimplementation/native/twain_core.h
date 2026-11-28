@@ -303,6 +303,11 @@ struct tw_source {
     struct tw_page_slot *pending_pages;
     uint32_t pending_capacity,pending_count,pending_bytes;
     uint16_t pending_unknown,pending_preview;
+    /* RESET flushes queued pages but retains the last exported bitmap until
+     * ENDXFER or another operation retires the acquisition. It is no longer
+     * transferable/countable. Keep its release route and lifetime guard. */
+    struct tw_page reset_page;
+    uint16_t reset_held,reset_preview_held;
     struct tw_stream_backend stream_backend;
     struct tw_stream_update stream_update;
     uint32_t stream_revision,stream_sequence,stream_waiting,stream_cache_sequence;

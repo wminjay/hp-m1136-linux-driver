@@ -107,7 +107,7 @@ int main(int argc,char **argv) {
         event(0x108c,session,generation);assert(f.active && f.job==TWC_SETTINGS_ACCEPT && f.source.pending_unknown==1);
         event(0x108a,session,f.source.async_generation);assert(f.ready==1 && f.source.state==6 && f.source.held);
         struct tw_pending p={123,0xdecafbad};assert(!call(1,TWC_PENDING,TWC_GET,&p) && p.count==65535 && p.eoj==0xdecafbad);
-        assert(!call(1,TWC_PENDING,TWC_RESET,&p) && !p.count && p.eoj==0xdecafbad && !f.source.pending_unknown && f.releases==2);
+        assert(!call(1,TWC_PENDING,TWC_RESET,&p) && !p.count && p.eoj==0xdecafbad && f.source.pending_unknown && f.source.reset_held && f.releases==1);
     }
 cleanup:
     if(is("close-uncertain")) {assert(call(1,TWC_UI,TWC_DISABLEDS,&ui)==1 && f.source.uncertain && f.source.state==5);goto done;}

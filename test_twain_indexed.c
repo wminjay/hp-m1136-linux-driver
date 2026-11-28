@@ -20,7 +20,7 @@ static uint16_t acquire(void *c,struct tw_page *p) {
     if(!f->missing) {assert(!tw_source_attach_palette(&f->s,p,&f->palette));memset(&f->palette,0xa5,sizeof(f->palette));}
     return 0;
 }
-static int release_page(void *c,const struct tw_page *p) {struct fixture *f=c;assert(p==&f->s.page && p->lease==f);f->releases++;return f->release_fail?-1:0;}
+static int release_page(void *c,const struct tw_page *p) {struct fixture *f=c;assert((p==&f->s.page || p==&f->s.reset_page) && p->lease==f);f->releases++;return f->release_fail?-1:0;}
 static uint16_t prepare(void *c,const char *name,uint16_t *p) {(void)c;assert(name[0]=='C');p[0]='C';p[1]=0;return 0;}
 static uint16_t temporary(void *c,uint16_t *p) {(void)c;(void)p;abort();}
 static uint16_t sink(void *c,const void *p,uint32_t n) {struct fixture *f=c;assert(n<=sizeof(f->file)-f->used);memcpy(f->file+f->used,p,n);f->used+=n;return 0;}
@@ -51,7 +51,10 @@ int main(void) {
     f.s.profile.x_dpi=f.s.profile.y_dpi=19200;f.s.scan_roi=(struct tw_rect_mils){0,0,250,250};struct tw_scan_request r;assert(!tw_source_scan_request(&f.s,&r) && r.pixel_type==3 && r.dpi==1200 && r.source_capacity==24u*1024*1024 && r.pixel_capacity==8u*1024*1024);f.s.profile.pixel_type=2;assert(tw_source_scan_request(&f.s,&r)==2);groups++;
     setup(&f,2);f.s.condition=77;assert(tw_source_palette8_conversion(&f.s,&f.palette)==11 && f.s.condition==77);f.s.acquiring=1;f.palette.count=0;assert(tw_source_palette8_conversion(&f.s,&f.palette)==10);f.palette.count=257;assert(tw_source_palette8_conversion(&f.s,&f.palette)==10);assert(tw_source_palette8_conversion(&f.s,&f.s.palette)==10);f.palette.count=3;f.s.palette_selector=1005;assert(!tw_source_palette8_conversion(&f.s,&f.palette) && f.s.palette8[0].colors[1].red==f.palette.colors[1][2] && !f.s.palette8[2].count && f.s.condition==77);f.s.acquiring=0;groups++;
     setup(&f,2);f.missing=1;struct tw_ui ui={0};assert(call(&f,1,TWC_UI,TWC_ENABLEDS,&ui)==1 && f.s.condition==10 && !f.s.held && f.releases==1);groups++;
-    setup(&f,2);assert(!call(&f,1,TWC_UI,TWC_ENABLEDS,&ui));struct tw_event e={&f,0};assert(call(&f,1,TWC_EVENT,TWC_PROCESSEVENT,&e)==4);f.release_fail=1;struct tw_pending pending;assert(call(&f,1,TWC_PENDING,TWC_RESET,&pending)==1 && f.s.uncertain && f.s.palette.count==3 && !tw_source_page_palette(&f.s,&f.s.page) && f.releases==1);assert(call(&f,1,TWC_IDENTITY,TWC_CLOSEDS,NULL)==1 && f.releases==1);groups++;
+    setup(&f,2);assert(!call(&f,1,TWC_UI,TWC_ENABLEDS,&ui));struct tw_event e={&f,0};assert(call(&f,1,TWC_EVENT,TWC_PROCESSEVENT,&e)==4);f.release_fail=1;struct tw_pending pending;
+    assert(!call(&f,1,TWC_PENDING,TWC_RESET,&pending) && !f.s.uncertain && f.s.reset_held && !f.releases);
+    assert(call(&f,1,TWC_PENDING,TWC_ENDXFER,&pending)==1 && f.s.uncertain && f.s.reset_held && f.s.reset_page.lease && !tw_source_page_palette(&f.s,&f.s.page) && f.releases==1);
+    assert(call(&f,1,TWC_IDENTITY,TWC_CLOSEDS,NULL)==1 && f.releases==1);groups++;
     unsigned char indices[3]={0,1,2},out[128];struct tw_page page={indices,NULL,3,3,1,3,150,150,3};struct tw_palette pal={3,{{0}}};uint32_t size=123;memset(out,0xa5,sizeof(out));assert(tw_dib_size(&page,&size)==10 && size==123);assert(tw_dib_palette_encode(&page,NULL,out,sizeof(out))==10);assert(tw_dib_palette_encode(&page,&pal,&pal,sizeof(pal))==10);for(unsigned i=0;i<sizeof(out);i++)assert(out[i]==0xa5);groups++;
     assert(groups==8);puts("8 indexed TWAIN ownership, cache and transfer groups passed; synthetic only");return 0;
 }

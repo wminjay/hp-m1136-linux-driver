@@ -102,7 +102,7 @@ int main(void) {
     assert(call(&s,2,0x103,1,&x)==1 && status(&s)==10 && s.row==0);
     x.memory.length=16384;x.memory.flags=17;f.lock_error=1;assert(call(&s,2,0x103,1,&x)==1 && status(&s)==2 && s.row==0);f.lock_error=0;
     x.memory.flags=9;x.memory.data=f.pixels;assert(call(&s,2,0x103,1,&x)==1 && status(&s)==10 && s.row==0);
-    struct tw_pending p={9,9};assert(call(&s,1,5,TWC_RESET,&p)==0 && f.released==1 && s.state==5);finish(&f,&s);cases++;
+    struct tw_pending p={9,9};assert(call(&s,1,5,TWC_RESET,&p)==0 && !f.released && s.reset_held && s.state==5);finish(&f,&s);assert(f.released==1);cases++;
 
     initialize(&f,&s,1);const uint16_t caps[]={1,0x100e,0x101,0x102,0x103,0x1118,0x1119,0x112b};
     struct tw_capability listed={0x1005,0,NULL};assert(call(&s,1,1,1,&listed)==0 && listed.container==3);
@@ -131,7 +131,8 @@ int main(void) {
         finish(&f,&s);cases++;
     }
     initialize(&f,&s,1);enable(&s);f.release_error=1;
-    assert(call(&s,1,5,TWC_RESET,&p)==1 && s.uncertain && f.released==1);
+    assert(!call(&s,1,5,TWC_RESET,&p) && !s.uncertain && !f.released && s.reset_held);
+    assert(call(&s,1,5,TWC_ENDXFER,&p)==1 && s.uncertain && f.released==1);
     assert(call(&s,1,5,TWC_RESET,&p)==1 && call(&s,1,3,TWC_CLOSEDS,NULL)==1 && f.released==1);
     finish(&f,&s);cases++;
     assert(cases==12);puts("12 native TWAIN groups passed; synthetic snapshots only");return 0;

@@ -49,7 +49,7 @@ static void setup_transition(unsigned pixel,unsigned shared,unsigned paper,unsig
     assert(default_brightness()==17 && f.ui_contrast_enabled==(pixel!=0) && f.ui_sharpen_enabled==(pixel!=0));
 }
 static void finish_transition(unsigned starts) {
-    assert(f.starts==starts && !f.worker_active && !f.module_owned);
+    assert(f.starts==starts && !f.worker_active);
     struct tw_ui ui={1,1,opaque(50)};assert(!call(1,TWC_UI,TWC_DISABLEDS,&ui));
     assert(!f.live && !f.module_owned && !f.settings_owned && !f.window_owned);
     assert(!call(1,TWC_IDENTITY,TWC_CLOSEDS,NULL));

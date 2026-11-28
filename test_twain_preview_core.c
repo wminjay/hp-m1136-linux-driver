@@ -67,8 +67,11 @@ int main(int argc,char **argv) {
         struct tw_pending p={42,0xa5a5a5a5};
         if(is("reset") || is("clear-fail")) {
             rc=call(1,TWC_PENDING,TWC_RESET,&p);
-            if(is("clear-fail"))assert(rc==TWC_FAILURE && f.source.uncertain && f.released==1 && f.count==1 && f.clears==1);
-            else assert(!rc && f.released==1 && !f.count && !p.count && f.source.state==5 && p.eoj==0xa5a5a5a5);
+            if(is("clear-fail"))assert(rc==TWC_FAILURE && f.source.uncertain && !f.released && f.source.reset_held && f.count==1 && f.clears==1);
+            else {
+                assert(!rc && !f.released && f.source.reset_held && !f.count && !p.count && f.source.state==5 && p.eoj==0xa5a5a5a5);
+                assert(!call(1,TWC_IDENTITY,TWC_CLOSEDS,NULL) && f.released==1 && !f.source.reset_held);
+            }
             return 0;
         }
         unsigned char pixels[16384]={0};struct tw_image_memory x={0};x.memory=(struct tw_memory){8,sizeof(pixels),pixels};

@@ -181,6 +181,17 @@ static int retire_page(struct tw_source *s) {
     zero(&s->palette,sizeof(s->palette));s->row=0;s->done=0;s->ready_event=0;
     return 1;
 }
+static int retire_reset_page(struct tw_source *s) {
+    if(s->uncertain)return 0;
+    if(s->reset_held) {
+        uint16_t busy=s->callback_busy;s->callback_busy=1;
+        int cc=s->reset_preview_held?s->preview_backend.release(s->preview_backend.context,&s->reset_page):
+            s->backend.release?s->backend.release(s->backend.context,&s->reset_page):-1;s->callback_busy=busy;
+        if(cc) {s->uncertain=1;return 0;}
+        s->reset_held=s->reset_preview_held=0;zero(&s->reset_page,sizeof(s->reset_page));
+    }
+    return 1;
+}
 static void promote_page(struct tw_source *s) {
     copy(&s->page,&s->pending_pages[0].page,sizeof(s->page));copy(&s->palette,&s->pending_pages[0].palette,sizeof(s->palette));
     s->pending_bytes-=s->page.bytes;s->held=1;
@@ -189,6 +200,7 @@ static void promote_page(struct tw_source *s) {
 }
 static int drop_page(struct tw_source *s) {
     if(s->stream_active && tw_source_collect_async(s,1)==TWC_ASYNC_PENDING)return 0;
+    if(!retire_reset_page(s))return 0;
     if(!retire_page(s))return 0;
     while(s->pending_count) {promote_page(s);if(!retire_page(s))return 0;}
     if(s->async_backend.finish) {
@@ -197,6 +209,29 @@ static int drop_page(struct tw_source *s) {
         if(cc) {s->uncertain=1;return 0;}
     }
     s->pending_bytes=0;s->pending_unknown=s->pending_preview=s->preview_active=0;
+    zero(&s->preview_region,sizeof(s->preview_region));s->preview_region_valid=0;
+    s->async_error=s->async_completed=s->async_notified=s->async_wake_seen=0;reset_stream(s,0);return 1;
+}
+static int reset_pages(struct tw_source *s) {
+    if((s->async_pending || s->stream_active) && tw_source_collect_async(s,1)==TWC_ASYNC_PENDING)return 0;
+    if(s->uncertain)return 0;
+    /* Detach the active bitmap before flushing the vector. A second active
+     * bitmap cannot replace an unresolved previous lease. */
+    if(s->held) {
+        if(!retire_reset_page(s))return 0;
+        copy(&s->reset_page,&s->page,sizeof(s->page));s->reset_held=1;s->reset_preview_held=s->preview_held;
+        s->held=s->preview_held=0;zero(&s->page,sizeof(s->page));
+    }
+    if(!retire_page(s))return 0;
+    while(s->pending_count) {promote_page(s);if(!retire_page(s))return 0;}
+    /* The backend module and capture owner must outlive the retained bitmap.
+     * Full teardown (including finish) happens at its next retirement. */
+    if(!s->reset_held && s->async_backend.finish) {
+        uint16_t busy=s->callback_busy;s->callback_busy=1;
+        uint16_t cc=s->async_backend.finish(s->async_backend.context);s->callback_busy=busy;
+        if(cc) {s->uncertain=1;return 0;}
+    }
+    s->pending_bytes=0;s->preview_active=s->pending_preview=0;
     zero(&s->preview_region,sizeof(s->preview_region));s->preview_region_valid=0;
     s->async_error=s->async_completed=s->async_notified=s->async_wake_seen=0;reset_stream(s,0);return 1;
 }
@@ -879,7 +914,11 @@ uint16_t tw_source_entry(struct tw_source *s,const struct tw_identity *origin,ui
         }
         return fail(s,TWC_CC_BADPROTOCOL);
     }
-    if(s->state<4 || s->state>7)return fail(s,TWC_CC_SEQERROR);
+    /* Pending consumers in the original dispatcher have their own state
+     * rules, including GET and nonzero ENDXFER in states3/4/5/8. */
+    int pending_dispatch=dg==TWC_CONTROL && dat==TWC_PENDING &&
+        (msg==TWC_GET || msg==TWC_ENDXFER || msg==TWC_RESET) && s->state>=3 && s->state<=8;
+    if((s->state<4 || s->state>7) && !pending_dispatch)return fail(s,TWC_CC_SEQERROR);
     if(s->uncertain)return fail(s,TWC_CC_OPERATIONERROR);
     if(dg==TWC_CONTROL) {
         if(dat==TWC_CAPABILITY)return capability(s,msg,data);
@@ -952,6 +991,7 @@ uint16_t tw_source_entry(struct tw_source *s,const struct tw_identity *origin,ui
             if(!data)return fail(s,TWC_CC_BADVALUE);
             struct tw_pending *p=data;
             if(msg==TWC_GET) {
+                if((s->state<4 || s->state>7) && s->pending_unknown!=1)return fail(s,TWC_CC_SEQERROR);
                 uint32_t available=s->pending_count+(s->held && s->state!=7)+s->stream_waiting;
                 if(s->async_pending && (!s->stream_active || !available) && tw_source_collect_async(s,2)==TWC_ASYNC_PENDING)return fail(s,TWC_CC_OPERATIONERROR);
                 if(s->uncertain)return fail(s,TWC_CC_OPERATIONERROR);
@@ -961,15 +1001,27 @@ uint16_t tw_source_entry(struct tw_source *s,const struct tw_identity *origin,ui
                 p->count=(uint16_t)(count && s->pending_unknown?65535:count);return TWC_SUCCESS;
             }
             if(msg==TWC_ENDXFER || msg==TWC_RESET) {
-                /* Original END with a nonzero caller Count can enter6 from5.
-                 * Connect this observed preview-vector path only when an
-                 * actual retained queue exists; other abnormal states remain
-                 * outside this adapter's qualified compatibility subset. */
-                if(msg==TWC_ENDXFER && s->state==5 && p->count && !s->held && !s->async_pending && !s->acquiring) {
-                    uint32_t count;if(preview_count(s,&count))return fail(s,TWC_CC_OPERATIONERROR);
-                    if(count) {s->preview_active=1;s->state=6;return TWC_SUCCESS;}
+                if(msg==TWC_RESET) {
+                    if(s->state!=6 && s->state!=7)return fail(s,TWC_CC_SEQERROR);
+                    if(!reset_pages(s) || !clear_preview(s))return fail(s,TWC_CC_OPERATIONERROR);
+                    p->count=0;s->state=5;s->condition=0;return TWC_SUCCESS;
                 }
-                if(s->state!=6 && s->state!=7)return fail(s,TWC_CC_SEQERROR);
+                if(s->state!=6 && s->state!=7) {
+                    /* END always retires the active export, even if Count0
+                     * subsequently fails the sequence check. Nonzero input
+                     * is preserved and enters6 without flushing the vector. */
+                    uint16_t retained=s->reset_held;
+                    if(!retire_reset_page(s) || !retire_page(s))return fail(s,TWC_CC_OPERATIONERROR);
+                    if(retained && !s->pending_count && !s->stream_active && s->async_backend.finish) {
+                        uint16_t busy=s->callback_busy;s->callback_busy=1;
+                        uint16_t cc=s->async_backend.finish(s->async_backend.context);s->callback_busy=busy;
+                        if(cc) {s->uncertain=1;return fail(s,TWC_CC_OPERATIONERROR);}
+                    }
+                    if(!p->count)return fail(s,TWC_CC_SEQERROR);
+                    uint32_t count;if(preview_count(s,&count))return fail(s,TWC_CC_OPERATIONERROR);
+                    if(count)s->preview_active=1;
+                    s->state=6;return TWC_SUCCESS;
+                }
                 if(msg==TWC_ENDXFER && s->state==7 && s->preview_active) {
                     uint32_t count;if(preview_count(s,&count))return fail(s,TWC_CC_OPERATIONERROR);
                     if(count) {
@@ -992,9 +1044,10 @@ uint16_t tw_source_entry(struct tw_source *s,const struct tw_identity *origin,ui
                     if(!retire_page(s))return fail(s,TWC_CC_OPERATIONERROR);
                     promote_page(s);p->count=count;s->state=6;return TWC_SUCCESS;
                 }
+                if(s->state==6 && !reset_pages(s))return fail(s,TWC_CC_OPERATIONERROR);
                 if(!drop_page(s) || !clear_preview(s))return fail(s,TWC_CC_OPERATIONERROR);
-                p->count=0;s->state=msg==TWC_ENDXFER?6:5;s->condition=0;
-                if(msg==TWC_ENDXFER && s->event_backend.notify)(void)tw_source_notify(s,0x102);
+                p->count=0;s->state=6;s->condition=0;
+                if(s->event_backend.notify)(void)tw_source_notify(s,0x102);
                 return TWC_SUCCESS;
             }
         }

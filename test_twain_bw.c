@@ -101,7 +101,8 @@ int main(void) {
     assert(call(&s,2,TWC_IMAGE_MEMORY,TWC_GET,&transfer)==6 && transfer.bytes_written==8 && transfer.bytes_per_row==4 && !memcmp(output,raw,8));
     assert(!call(&s,1,5,TWC_ENDXFER,&pending) && !call(&s,1,9,TWC_DISABLEDS,NULL));groups++;
     ready(&s);f.fail_release=1;unsigned before=f.releases;
-    assert(call(&s,1,5,TWC_RESET,&pending)==1 && s.uncertain && s.held && f.releases==before+1);
+    assert(!call(&s,1,5,TWC_RESET,&pending) && !s.uncertain && s.reset_held && f.releases==before);
+    assert(call(&s,1,5,TWC_ENDXFER,&pending)==1 && s.uncertain && s.reset_held && f.releases==before+1);
     assert(call(&s,1,3,TWC_CLOSEDS,NULL)==1 && f.releases==before+1);groups++;
     assert(!f.live && groups==10);puts("10 TWAIN BW groups passed; synthetic pixels only");return 0;
 }

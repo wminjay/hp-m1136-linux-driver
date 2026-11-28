@@ -275,8 +275,8 @@ int main(void) {
   assert(get(&s, 0x102, TWC_GETCURRENT, 4) == 1);
   struct tw_pending pending;
   assert(!call(&s, 1, TWC_PENDING, TWC_RESET, &pending) && s.state == 5 &&
-         f.released == 1);
-  assert(!call(&s, 1, TWC_UI, TWC_DISABLEDS, NULL) && s.state == 4);
+         !f.released && s.reset_held);
+  assert(!call(&s, 1, TWC_UI, TWC_DISABLEDS, NULL) && s.state == 4 && f.released == 1 && !s.reset_held);
   groups++;
   f.fail_alloc = 1;
   c = (struct tw_capability){0x102, 0, NULL};

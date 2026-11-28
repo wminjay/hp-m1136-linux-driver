@@ -106,8 +106,8 @@ int main(void) {
     struct tw_pending pending={0};assert(call(&s,1,5,TWC_ENDXFER,&pending)==0 && s.state==6 && !s.held && f.released==1 && f.live==1);
     assert(call(&s,1,3,TWC_CLOSEDS,NULL)==0);check_dib(handle,2);free_handle(NULL,handle);assert(f.allocated==f.freed);groups++;
     open_source(&s,1);ready(&s);assert(call(&s,2,TWC_IMAGE_NATIVE,TWC_GET,&handle)==6);check_dib(handle,1);
-    free_handle(NULL,handle);assert(!f.released && s.held);assert(call(&s,1,5,TWC_RESET,&pending)==0 && f.released==1 && !f.live);
-    assert(call(&s,1,3,TWC_CLOSEDS,NULL)==0);groups++;
+    free_handle(NULL,handle);assert(!f.released && s.held);assert(call(&s,1,5,TWC_RESET,&pending)==0 && !f.released && s.reset_held && !f.live);
+    assert(call(&s,1,3,TWC_CLOSEDS,NULL)==0 && f.released==1 && !s.reset_held);groups++;
     open_source(&s,1);assert(set(&s,0x103,2)==0);ready(&s);
     assert(call(&s,2,TWC_IMAGE_NATIVE,TWC_GET,&handle)==1 && condition(&s)==9 && !f.live && s.state==6);
     unsigned char bytes[16384];memset(bytes,0xa5,sizeof(bytes));struct tw_image_memory x={0};x.memory.flags=9;x.memory.length=sizeof(bytes);x.memory.data=bytes;
@@ -116,7 +116,8 @@ int main(void) {
     open_source(&s,2);ready(&s);memset(bytes,0xa5,sizeof(bytes));
     assert(call(&s,2,TWC_IMAGE_MEMORY,TWC_GET,&x)==6 && x.bytes_written==24 && x.bytes_per_row==12 && s.state==7 && !f.live);
     assert(!memcmp(bytes,"abcdefghi\xa5\xa5\xa5" "jklmnopqr\xa5\xa5\xa5",24));
-    assert(call(&s,1,5,TWC_RESET,&pending)==0 && f.released==1);groups++;
+    assert(call(&s,1,5,TWC_RESET,&pending)==0 && !f.released && s.reset_held);
+    assert(!call(&s,1,3,TWC_CLOSEDS,NULL) && f.released==1);groups++;
     open_source(&s,1);ready(&s);assert(call(&s,2,TWC_IMAGE_NATIVE,TWC_GET,&handle)==6);f.fail_release=1;
     assert(call(&s,1,3,TWC_CLOSEDS,NULL)==1 && s.uncertain && f.released==1 && f.live==1);check_dib(handle,1);
     assert(call(&s,1,3,TWC_CLOSEDS,NULL)==1 && f.released==1);free_handle(NULL,handle);groups++;

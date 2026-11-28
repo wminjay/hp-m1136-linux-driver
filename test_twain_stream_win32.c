@@ -676,7 +676,12 @@ int main(int argc, char **argv) {
             ng(12);
             na(0, 1);
             struct tw_pending p = {0};
-            assert(nc(1, TWC_PENDING, TWC_RESET, &p) == TWC_FAILURE && n.source.uncertain && n.module);
+            if (n.fail_close >= 3)
+                assert(nc(1, TWC_PENDING, TWC_RESET, &p) == TWC_FAILURE && n.source.uncertain && n.module);
+            else {
+                assert(!nc(1, TWC_PENDING, TWC_RESET, &p) && n.source.reset_held && !n.source.uncertain && n.module);
+                assert(nc(1, TWC_PENDING, TWC_ENDXFER, &p) == TWC_FAILURE && n.source.uncertain && n.module);
+            }
             if (n.fail_module)
                 assert(!n.heap_live && n.module_frees == 1);
             else

@@ -23,7 +23,7 @@ static void unlock(void *ctx,void *p) {(void)ctx;(void)p;}
 static void release_memory(void *ctx,void *p) {struct fixture *f=ctx;f->freed++;free(p);}
 static int event(void *ctx,const void *e) {return ctx==e;}
 static int release_page(void *ctx,const struct tw_page *p) {
-    struct fixture *f=ctx;assert(p==&f->source.page && p->lease==f);f->releases++;return f->fail_release?-1:0;
+    struct fixture *f=ctx;assert((p==&f->source.page || p==&f->source.reset_page) && p->lease==f);f->releases++;return f->fail_release?-1:0;
 }
 static uint16_t acquire(void *ctx,struct tw_page *page) {
     struct fixture *f=ctx;struct tw_source *s=&f->source;f->calls++;
@@ -117,7 +117,8 @@ int main(void) {
         assert(!call(f,1,3,TWC_OPENDS,(void *)&identity) && !f->source.contrast);assert(!call(f,1,3,TWC_CLOSEDS,NULL));assert(f->allocated==f->freed);
     }
     struct fixture *f=&fixtures[cases++];setup(f,1,0);struct tw_ui ui={0};enable(f,&ui);f->fail_release=1;struct tw_pending p={0};
-    assert(call(f,1,5,TWC_RESET,&p)==1 && f->source.uncertain && f->source.held && f->source.palette.count==256 && !memcmp(f->source.palette.colors,f->expected.colors,1024));
+    assert(!call(f,1,5,TWC_RESET,&p) && !f->source.uncertain && f->source.reset_held && !f->releases && !f->source.palette.count);
+    assert(call(f,1,5,TWC_ENDXFER,&p)==1 && f->source.uncertain && f->source.reset_held && f->source.reset_page.data==f->pixels && f->source.reset_page.lease==f);
     assert(!tw_source_page_palette(&f->source,&f->source.page) && f->releases==1 && tw_source_set_scan_contrast(&f->source,0)==11);
     assert(call(f,1,3,TWC_CLOSEDS,NULL)==1 && f->releases==1);
     struct fixture *invalid_page=&fixtures[cases++];setup(invalid_page,1,0);invalid_page->bad_page=1;

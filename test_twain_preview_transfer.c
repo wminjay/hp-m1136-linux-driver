@@ -77,7 +77,8 @@ int PREVIEW_TRANSFER_TEST_ENTRY(int argc,char **argv) {
                 }
                 assert(!rc && info.pixel_type==(int16_t)pixel && info.x_dpi.whole==150 && f.ui_nav_total==2-i);pending_count(65535);
                 if(!strcmp(mode,"reset-active")) {
-                    assert(!call(1,TWC_PENDING,TWC_RESET,&p) && !p.count && !f.live && !f.ui_nav_total);pending_count(0);break;
+                    assert(!call(1,TWC_PENDING,TWC_RESET,&p) && !p.count && f.live==1+(pixel==3) && !f.ui_nav_total);pending_count(0);
+                    assert(call(1,TWC_PENDING,TWC_ENDXFER,&p)==TWC_FAILURE && !p.count && !f.live && p.eoj==0xa5a5a5a5);break;
                 }
                 emit_transfer(method,&info);pending_count(i==2?0:65535);
                 if(!strcmp(mode,"release-free") && !i) {

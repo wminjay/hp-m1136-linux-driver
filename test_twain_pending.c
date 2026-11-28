@@ -13,7 +13,7 @@ struct fixture {
     struct {unsigned char before[16];struct tw_page_slot slots[3];unsigned char after[16];} storage;
     unsigned char *pixels[4];struct tw_page pages[4];struct tw_palette palettes[4];
     unsigned count,pixel,method,async,releases,order[4],attempts,fail,finished,closes,writes,job;
-    unsigned cancel,observations;int dirty,reject,duplicate,wrong_snapshot;
+    unsigned cancel,observations,queue_first;int dirty,reject,duplicate,wrong_snapshot;
     pthread_t thread;pthread_mutex_t mutex;pthread_cond_t cond;int go,active;
 };
 static uint16_t call(struct fixture *f,uint32_t dg,uint16_t dat,uint16_t msg,void *p) {
@@ -186,7 +186,7 @@ static void cleanup(struct fixture *f) {
         assert(!call(f,1,TWC_IDENTITY,TWC_CLOSEDS,NULL));
         assert(!f->source.held && !f->source.pending_count && !f->source.pending_bytes && !f->source.pending_unknown);
         assert(f->releases==f->count && (!f->async || f->finished==1));
-        for(unsigned i=0;i<f->count;i++)assert(f->order[i]==i);
+        for(unsigned i=0;i<f->count;i++)assert(f->order[i]==(f->queue_first?(i+1)%f->count:i));
         for(unsigned i=0;i<sizeof(f->storage.slots);i++)assert(((unsigned char *)f->storage.slots)[i]==0);
     }
     guard(f);for(unsigned i=0;i<f->count;i++)free(f->pixels[i]);
@@ -233,10 +233,12 @@ int main(int argc,char **argv) {
             assert(f.source.uncertain && !f.releases && !f.finished);pending(&f,TWC_RESET,0,TWC_FAILURE);
             assert(call(&f,1,TWC_IDENTITY,TWC_CLOSEDS,NULL)==TWC_FAILURE);cleanup(&f);
         } else if(!strcmp(argv[1],"fail-first") || !strcmp(argv[1],"fail-third")) {
-            f.fail=!strcmp(argv[1],"fail-first")?1:3;pending(&f,TWC_RESET,0,TWC_FAILURE);
-            assert(f.source.uncertain && f.attempts==f.fail && f.releases==f.fail-1 && !f.finished);
-            pending(&f,TWC_RESET,0,TWC_FAILURE);assert(call(&f,1,TWC_IDENTITY,TWC_CLOSEDS,NULL)==TWC_FAILURE && f.attempts==f.fail);cleanup(&f);
+            /* RESET first disposes queued pages1..3; active page0 is retained. */
+            f.fail=!strcmp(argv[1],"fail-first")?2:4;pending(&f,TWC_RESET,0,TWC_FAILURE);
+            assert(f.source.uncertain && f.attempts==f.fail-1 && f.releases==f.fail-2 && !f.finished && f.source.reset_held);
+            pending(&f,TWC_RESET,0,TWC_FAILURE);assert(call(&f,1,TWC_IDENTITY,TWC_CLOSEDS,NULL)==TWC_FAILURE && f.attempts==f.fail-1);cleanup(&f);
         } else {
+            f.queue_first=!strcmp(argv[1],"end-before-start") || !strcmp(argv[1],"partial-reset") || !strcmp(argv[1],"alias-next") || !strcmp(argv[1],"reject");
             if(!strcmp(argv[1],"cancel")) {const struct tw_memory_control c={&f,cancelled,NULL};f.source.memory_control=c;f.cancel=1;transfer(&f,0);pending(&f,TWC_ENDXFER,0,0);}
             else if(!strcmp(argv[1],"end-before-start"))pending(&f,TWC_ENDXFER,0,0);
             else if(!strcmp(argv[1],"disable")) {struct tw_ui ui={0};assert(!call(&f,1,TWC_UI,TWC_DISABLEDS,&ui));}
