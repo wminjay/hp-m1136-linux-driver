@@ -72,7 +72,7 @@ int tw_source_enable_settings(struct tw_source *s,const struct tw_settings_backe
     s->settings_backend=*b;return 1;
 }
 int tw_source_enable_preview(struct tw_source *s,const struct tw_preview_backend *b) {
-    if(!s || !b || !b->count || !b->take || !b->release || !b->clear || !s->settings_backend.open ||
+    if(!s || !b || !b->count || !b->take || !b->release || !b->clear || !b->info || !s->settings_backend.open ||
        s->state!=3 || s->owner || s->held || s->acquiring || s->uncertain || s->preview_backend.count)return 0;
     s->preview_backend=*b;return 1;
 }
@@ -114,7 +114,7 @@ uint16_t tw_source_collect_async(struct tw_source *s,int mode) {
     s->pending_count=snapshot->pending_count;s->pending_bytes=snapshot->pending_bytes;
     s->preview_region=snapshot->preview_region;s->preview_region_valid=snapshot->preview_region_valid;
     copy(s->palette8,snapshot->palette8,sizeof(s->palette8));s->async_pending=0;s->acquiring=0;
-    s->held=s->page.data || s->page.lease;s->async_completed=1;s->async_error=cc;s->ready_event=1;
+    s->held=s->page.data || s->page.lease;s->page_exported=0;s->async_completed=1;s->async_error=cc;s->ready_event=1;
     if(cc && (s->held || s->pending_count)) {s->uncertain=1;s->condition=TWC_CC_OPERATIONERROR;return TWC_CC_OPERATIONERROR;}
     int valid=cc?1:valid_result(s->settings_job==TWC_SETTINGS_PREVIEW?snapshot:s);
     if(valid<0) {s->uncertain=1;s->condition=TWC_CC_OPERATIONERROR;return TWC_CC_OPERATIONERROR;}
@@ -178,7 +178,7 @@ static int retire_page(struct tw_source *s) {
         if(cc) {s->uncertain=1;return 0;}
         s->held=s->preview_held=0;zero(&s->page,sizeof(s->page));
     }
-    zero(&s->palette,sizeof(s->palette));s->row=0;s->done=0;s->ready_event=0;
+    zero(&s->palette,sizeof(s->palette));s->row=0;s->done=0;s->ready_event=s->page_exported=0;
     return 1;
 }
 static int retire_reset_page(struct tw_source *s) {
@@ -194,7 +194,7 @@ static int retire_reset_page(struct tw_source *s) {
 }
 static void promote_page(struct tw_source *s) {
     copy(&s->page,&s->pending_pages[0].page,sizeof(s->page));copy(&s->palette,&s->pending_pages[0].palette,sizeof(s->palette));
-    s->pending_bytes-=s->page.bytes;s->held=1;
+    s->pending_bytes-=s->page.bytes;s->held=1;s->page_exported=0;
     for(uint32_t i=1;i<s->pending_count;i++)copy(&s->pending_pages[i-1],&s->pending_pages[i],sizeof(*s->pending_pages));
     s->pending_count--;zero(&s->pending_pages[s->pending_count],sizeof(*s->pending_pages));
 }
@@ -584,7 +584,7 @@ static uint16_t stream_receive(struct tw_source *s,int mode) {
     }
     if(!s->held) {
         copy(&s->page,p,sizeof(*p));copy(&s->palette,&u->image.palette,sizeof(s->palette));
-        s->held=1;s->row=s->done=0;s->ready_event=s->async_completed=1;
+        s->held=1;s->row=s->done=s->page_exported=0;s->ready_event=s->async_completed=1;
     } else {
         copy(&s->pending_pages[s->pending_count],&u->image,sizeof(u->image));s->pending_count++;s->pending_bytes+=p->bytes;
     }
@@ -811,6 +811,7 @@ static uint16_t image_memory(struct tw_source *s,struct tw_image_memory *x) {
     if(!x || !x->memory.data || x->memory.length<TWC_MIN_BUFFER || x->memory.length>0x7fffffffu)return fail(s,TWC_CC_BADVALUE);
     if(s->state!=6 && s->state!=7)return fail(s,TWC_CC_SEQERROR);
     if(!s->held || s->done)return fail(s,TWC_CC_SEQERROR);
+    s->page_exported=1;
     uint32_t reference=x->memory.flags&(8|16);
     if(reference!=8 && reference!=16)return fail(s,TWC_CC_BADVALUE);
     uint32_t logical=s->page.pixel_type==0?(s->page.width+7)/8:s->page.width*(s->page.pixel_type==2?3u:1u);
@@ -848,6 +849,7 @@ static uint16_t image_native(struct tw_source *s,void *out) {
     if(s->state!=6 || !s->held || s->done || s->uncertain)return fail(s,TWC_CC_SEQERROR);
     if(s->xfer_mech!=0)return fail(s,TWC_CC_BADPROTOCOL);
     if(!out)return fail(s,TWC_CC_BADVALUE);
+    s->page_exported=1;
     const struct tw_palette *palette=tw_source_page_palette(s,&s->page);
     uint32_t size;uint16_t cc=tw_dib_palette_size(&s->page,palette,&size);if(cc)return fail(s,cc);
     if(!s->backend.allocate || !s->backend.lock || !s->backend.unlock || !s->backend.free)return fail(s,TWC_CC_LOWMEMORY);
@@ -865,6 +867,12 @@ uint16_t tw_source_entry(struct tw_source *s,const struct tw_identity *origin,ui
     /* The studied source rejects a foreign app before changing its condition. */
     if(s->owner && (!origin || origin->id!=s->owner))return TWC_FAILURE;
     if(s->callback_busy)return TWC_FAILURE;
+    /* Original memory export validates this header before waiting for a
+     * worker or selecting/popping an image, including at invalid states. */
+    if(!s->uncertain && !(s->async_error && !s->held) && dg==TWC_IMAGE && dat==TWC_IMAGE_MEMORY && msg==TWC_GET) {
+        const struct tw_image_memory *x=data;
+        if(!x || !x->memory.data || x->memory.length<TWC_MIN_BUFFER || x->memory.length>0x7fffffffu)return fail(s,TWC_CC_BADVALUE);
+    }
     uint32_t generation=s->session_generation;
     if((s->async_pending || s->stream_active) && !s->uncertain)(void)tw_source_collect_async(s,0);
     async_notify_ready(s);
@@ -878,7 +886,17 @@ uint16_t tw_source_entry(struct tw_source *s,const struct tw_identity *origin,ui
     s->condition=0;
     if(dg==TWC_IMAGE && msg==TWC_GET && s->preview_active && !s->held && s->state==6 &&
        (dat==TWC_IMAGE_INFO || dat==TWC_IMAGE_MEMORY || dat==TWC_IMAGE_NATIVE || dat==TWC_IMAGE_FILE)) {
-        uint16_t cc=take_preview(s);if(cc)return fail(s,cc);
+        uint16_t cc;
+        if(dat==TWC_IMAGE_INFO) {
+            if(!data)return fail(s,TWC_CC_BADVALUE);
+            s->callback_busy=1;cc=s->preview_backend.info(s->preview_backend.context,s,data);s->callback_busy=0;
+            if(cc==TWC_ASYNC_UNCERTAIN) {s->uncertain=1;cc=TWC_CC_OPERATIONERROR;}
+            return cc?fail(s,cc):TWC_SUCCESS;
+        }
+        if(dat==TWC_IMAGE_NATIVE && (!data || s->xfer_mech!=0))return fail(s,s->xfer_mech!=0?TWC_CC_BADPROTOCOL:TWC_CC_BADVALUE);
+        if(dat==TWC_IMAGE_FILE && (!s->file_enabled || s->xfer_mech!=1 || !s->file_path[0]))
+            return fail(s,!s->file_enabled || s->xfer_mech!=1?TWC_CC_BADPROTOCOL:TWC_CC_BADVALUE);
+        cc=take_preview(s);if(cc)return fail(s,cc);
     }
     if(dg==TWC_IMAGE && msg==TWC_GET && s->stream_active && !s->held && (s->state==6 || s->state==7) &&
        (dat==TWC_IMAGE_INFO || dat==TWC_IMAGE_MEMORY || dat==TWC_IMAGE_NATIVE || dat==TWC_IMAGE_FILE)) {
@@ -965,7 +983,7 @@ uint16_t tw_source_entry(struct tw_source *s,const struct tw_identity *origin,ui
                 if(cc==TWC_ACQUIRE_CANCEL)return TWC_CANCEL;
                 return fail(s,cc);
             }
-            s->held=1;
+            s->held=1;s->page_exported=0;
             int valid=valid_result(s);
             if(valid<0) {s->uncertain=1;return fail(s,TWC_CC_OPERATIONERROR);}
             if(!valid) {if(!drop_page(s))return fail(s,TWC_CC_OPERATIONERROR);return fail(s,TWC_CC_BADVALUE);}
@@ -992,11 +1010,11 @@ uint16_t tw_source_entry(struct tw_source *s,const struct tw_identity *origin,ui
             struct tw_pending *p=data;
             if(msg==TWC_GET) {
                 if((s->state<4 || s->state>7) && s->pending_unknown!=1)return fail(s,TWC_CC_SEQERROR);
-                uint32_t available=s->pending_count+(s->held && s->state!=7)+s->stream_waiting;
+                uint32_t available=s->pending_count+(s->held && !s->page_exported && !s->preview_held)+s->stream_waiting;
                 if(s->async_pending && (!s->stream_active || !available) && tw_source_collect_async(s,2)==TWC_ASYNC_PENDING)return fail(s,TWC_CC_OPERATIONERROR);
                 if(s->uncertain)return fail(s,TWC_CC_OPERATIONERROR);
                 uint32_t preview=0;if(preview_count(s,&preview))return fail(s,TWC_CC_OPERATIONERROR);
-                uint32_t count=s->pending_count+(s->held && s->state!=7)+s->stream_waiting+
+                uint32_t count=s->pending_count+(s->held && !s->page_exported && !s->preview_held)+s->stream_waiting+
                     (s->preview_backend.count?preview:s->state==5?s->pending_preview:0);
                 p->count=(uint16_t)(count && s->pending_unknown?65535:count);return TWC_SUCCESS;
             }
@@ -1044,8 +1062,8 @@ uint16_t tw_source_entry(struct tw_source *s,const struct tw_identity *origin,ui
                     if(!retire_page(s))return fail(s,TWC_CC_OPERATIONERROR);
                     promote_page(s);p->count=count;s->state=6;return TWC_SUCCESS;
                 }
-                if(s->state==6 && !reset_pages(s))return fail(s,TWC_CC_OPERATIONERROR);
-                if(!drop_page(s) || !clear_preview(s))return fail(s,TWC_CC_OPERATIONERROR);
+                if(s->state==6 && (!reset_pages(s) || !clear_preview(s)))return fail(s,TWC_CC_OPERATIONERROR);
+                if(!drop_page(s) || (s->state!=6 && !clear_preview(s)))return fail(s,TWC_CC_OPERATIONERROR);
                 p->count=0;s->state=6;s->condition=0;
                 if(s->event_backend.notify)(void)tw_source_notify(s,0x102);
                 return TWC_SUCCESS;
@@ -1062,11 +1080,16 @@ uint16_t tw_source_entry(struct tw_source *s,const struct tw_identity *origin,ui
         if(dat==TWC_IMAGE_INFO && msg==TWC_GET) {
             if((s->state!=6 && s->state!=7) || !s->held)return fail(s,TWC_CC_SEQERROR);
             if(!data)return fail(s,TWC_CC_BADVALUE);
-            struct tw_image_info *i=data;zero(i,sizeof(*i));i->x_dpi.whole=(int16_t)s->page.x_dpi;i->y_dpi.whole=(int16_t)s->page.y_dpi;
-            i->width=(int32_t)s->page.width;i->height=(int32_t)s->page.height;i->samples=s->page.pixel_type==2?3:1;
-            for(int n=0;n<i->samples;n++)i->bits[n]=s->page.pixel_type==0?1:8;
-            i->bits_per_pixel=(int16_t)(s->page.pixel_type==0?1:8*i->samples);i->pixel_type=(int16_t)s->page.pixel_type;return TWC_SUCCESS;
+            uint16_t cc=tw_source_describe_page(&s->page,data);return cc?fail(s,cc):TWC_SUCCESS;
         }
     }
     return fail(s,TWC_CC_BADPROTOCOL);
+}
+uint16_t tw_source_describe_page(const struct tw_page *p,struct tw_image_info *i) {
+    if(!p || !i || !p->width || !p->height || p->width>0x7fffffffu || p->height>0x7fffffffu ||
+       !p->x_dpi || p->x_dpi>32767 || !p->y_dpi || p->y_dpi>32767 || p->pixel_type>3)return TWC_CC_BADVALUE;
+    zero(i,sizeof(*i));i->x_dpi.whole=(int16_t)p->x_dpi;i->y_dpi.whole=(int16_t)p->y_dpi;
+    i->width=(int32_t)p->width;i->height=(int32_t)p->height;i->samples=p->pixel_type==2?3:1;
+    for(int n=0;n<i->samples;n++)i->bits[n]=p->pixel_type==0?1:8;
+    i->bits_per_pixel=(int16_t)(p->pixel_type==0?1:8*i->samples);i->pixel_type=(int16_t)p->pixel_type;return 0;
 }

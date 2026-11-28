@@ -19,6 +19,9 @@ int capture_win32_release(void *,const struct tw_page *);
  * independent palette; release through capture_win32_release before another
  * render/acquisition. Unknown cleanup returns ASYNC_UNCERTAIN, never retries. */
 uint16_t capture_win32_render_retained(struct tw_source *,const struct tw_page *,const struct tw_rect_mils *,struct tw_page *,struct tw_palette *);
+/* Pure crop/scale/ordered-orientation metadata for INFO. No heap, SDK, device
+ * or capture-owner access; does not consume or render the retained master. */
+uint16_t capture_win32_retained_info(const struct tw_source *,const struct tw_page *,const struct tw_rect_mils *,struct tw_image_info *);
 /* Worker-only complete-page producer. Each page/palette is a borrowed,
  * already converted/edited view, valid only during page(); lease is NULL.
  * The sink must copy retained pixels/palette into its own ownership before

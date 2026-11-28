@@ -127,7 +127,8 @@ struct tw_settings_backend {
  * count excludes a page already taken. take transfers one independent lease
  * and its palette, consuming the first master only after successful rendering.
  * Errors leave the queue intact unless ownership is explicitly UNCERTAIN.
- * release retires only taken leases; clear retires remaining masters. Neither
+ * info describes the first master without rendering, allocating or consuming
+ * it. release retires only taken leases; clear retires remaining masters. Neither
  * callback may reenter Source. This is a software adapter, not an ADF claim. */
 struct tw_preview_backend {
     void *context;
@@ -135,6 +136,7 @@ struct tw_preview_backend {
     uint16_t (*take)(void *,const struct tw_source *,struct tw_page *,struct tw_palette *,struct tw_palette8 caches[4]);
     int (*release)(void *,const struct tw_page *);
     uint16_t (*clear)(void *);
+    uint16_t (*info)(void *,const struct tw_source *,struct tw_image_info *);
 };
 /* Private asynchronous acquisition. start snapshots the idle source and
  * returns only after worker ownership is known. collect mode0 polls, mode1
@@ -289,7 +291,7 @@ struct tw_source {
      * serialized adapter. They do not change advertised feeder capabilities. */
     uint16_t settings_shared_source,settings_paper_preview;
     struct tw_preview_backend preview_backend;
-    uint16_t preview_active,preview_held;
+    uint16_t preview_active,preview_held,page_exported;
     /* Private quarter turns0..3 plus source-X mirror mask0x4. Selection stays in
      * scanner coordinates. Raw preview workers use identity; the UI renders
      * the selected orientation from its retained immutable original copy. */
@@ -322,6 +324,8 @@ struct tw_source {
  * supplied by the explicitly registered backend, not the portable core.
  */
 void tw_source_initialize(struct tw_source *,const struct tw_backend *,struct tw_profile);
+/* Pure metadata formatting; does not inspect pixels or transfer ownership. */
+uint16_t tw_source_describe_page(const struct tw_page *,struct tw_image_info *);
 uint16_t tw_source_entry(struct tw_source *,const struct tw_identity *,uint32_t,uint16_t,uint16_t,void *);
 /* Fresh state3, once. No allocation/I/O. MEMORY output has four-byte rows;
  * Gray/RGB/Palette copy logical bytes and preserve caller padding. BW copies

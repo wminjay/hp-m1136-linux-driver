@@ -223,6 +223,20 @@ static uint16_t render_page(struct capture_work *work,struct tw_source *owner,co
     if(owner->settings_job==TWC_SETTINGS_PREVIEW) {owner->preview_region=normalized;owner->preview_region_valid=1;}
     return 0;
 }
+uint16_t capture_win32_retained_info(const struct tw_source *owner,const struct tw_page *input,
+    const struct tw_rect_mils *roi,struct tw_image_info *info) {
+    if(!owner || !input || !roi || !info || (input->pixel_type!=1 && input->pixel_type!=2) ||
+       owner->profile.pixel_type>3 || !input->x_dpi || input->x_dpi!=input->y_dpi ||
+       owner->profile.x_dpi!=owner->profile.y_dpi)return TWC_CC_BADVALUE;
+    struct sc_crop_rect region={(int32_t)roi->left,(int32_t)roi->top,(int32_t)roi->right,(int32_t)roi->bottom};
+    struct sc_crop_plan crop;uint16_t cc=sc_crop_mils_plan(input,&region,&crop);if(cc)return cc;
+    struct te_list edits;cc=tw_source_copy_scan_edits(owner,&edits);if(cc)return cc;
+    struct os_extent scaled;cc=os_plan(crop.width,crop.height,input->x_dpi,owner->profile.x_dpi,te_get(&edits,6,100),&scaled);if(cc)return cc;
+    uint16_t orientation;cc=te_orientation(&edits,&orientation);if(cc)return cc;
+    struct tw_page geometry={0};geometry.width=orientation&1?scaled.height:scaled.width;geometry.height=orientation&1?scaled.width:scaled.height;
+    geometry.x_dpi=owner->profile.x_dpi;geometry.y_dpi=owner->profile.y_dpi;geometry.pixel_type=owner->profile.pixel_type;
+    return tw_source_describe_page(&geometry,info);
+}
 uint16_t capture_win32_render_retained(struct tw_source *owner,const struct tw_page *input,
     const struct tw_rect_mils *roi,struct tw_page *page,struct tw_palette *palette) {
     if(!owner || !input || !roi || !page || !palette || !capture_win32_idle())return TWC_CC_SEQERROR;

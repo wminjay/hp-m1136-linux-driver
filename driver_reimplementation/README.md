@@ -1,5 +1,7 @@
 # Windows驱动功能复刻：独立核心
 
+**最新导出增量：** [INFO只读查询、参数验证与导出暂存](../analysis/reimplementation/twain-export-staging/REPORT.md)分开队首信息与实际取页，修正无效MEMORY头和state6清理顺序；独立Source区分预取与已导出计数。完整原导出/SDK/异常、Windows原生、非敏感实扫及整个驱动仍未完成。
+
 **最新 pending 增量：** [原状态/Count 分支与 RESET 保留所有权](../analysis/reimplementation/twain-pending-compat/REPORT.md)接入两个 TWAIN 前端，修正异常 END 的退休、RESET 后保留图像与模块寿命。完整导出/SDK/活跃异常、Windows原生、非敏感实扫及整个驱动仍未完成。
 
 **最新共享设置流程：** [格式/分辨率提示、面板编辑重置与保留页Accept](../analysis/reimplementation/twain-setting-transitions/REPORT.md)已接入实际窗口，支持取消回退、确认后清空、共享上下文300dpi预览及逐页格式转换。M1136平板上下文不宣称ADF，仍150dpi预览并在Accept重扫；完整SDK/UI、共享ADF硬件来源、Windows原生、非敏感实扫及整个驱动仍未完成。

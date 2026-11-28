@@ -63,20 +63,25 @@ int PREVIEW_TRANSFER_TEST_ENTRY(int argc,char **argv) {
         } else {
             for(unsigned i=0;i<3;i++) {
                 struct tw_image_info info;
+                unsigned char scratch[16384];struct tw_image_memory probe={0};probe.memory=(struct tw_memory){8,sizeof(scratch),scratch};
                 if(!strcmp(mode,"alloc") && !i) {
                     f.ui_rotation_alloc_fail=1;
-                    assert(call(2,TWC_IMAGE_INFO,TWC_GET,&info)==TWC_FAILURE && f.live==3 && f.ui_nav_total==3);pending_count(65535);
+                    assert(!call(2,TWC_IMAGE_INFO,TWC_GET,&info) && f.live==4 && f.ui_nav_total==3);
+                    assert(call(2,TWC_IMAGE_MEMORY,TWC_GET,&probe)==TWC_FAILURE && f.live==3 && f.ui_nav_total==3);pending_count(65535);
                 }
                 if(!strcmp(mode,"master-free") && !i)f.ui_master_fail=1;
                 uint16_t rc=call(2,TWC_IMAGE_INFO,TWC_GET,&info);
                 if(!strcmp(mode,"master-free")) {
+                    assert(!rc && f.ui_nav_total==3 && !f.ui_master_attempts);
+                    rc=call(2,TWC_IMAGE_MEMORY,TWC_GET,&probe);
                     unsigned retained=4+(pixel==3);
                     assert(rc==TWC_FAILURE && f.ui_master_attempts==1 && f.live==retained && f.settings_owned && !f.module_owned);
                     f.ui_master_fail=0;assert(call(1,TWC_UI,TWC_DISABLEDS,&ui)==TWC_FAILURE && f.ui_master_attempts==1 && f.live==retained);
                     puts("PASS quarantined retained master and taken lease");return 0;
                 }
-                assert(!rc && info.pixel_type==(int16_t)pixel && info.x_dpi.whole==150 && f.ui_nav_total==2-i);pending_count(65535);
+                assert(!rc && info.pixel_type==(int16_t)pixel && info.x_dpi.whole==150 && f.ui_nav_total==3-i);pending_count(65535);
                 if(!strcmp(mode,"reset-active")) {
+                    assert(call(2,TWC_IMAGE_MEMORY,TWC_GET,&probe)==TWC_XFERDONE && f.ui_nav_total==2);
                     assert(!call(1,TWC_PENDING,TWC_RESET,&p) && !p.count && f.live==1+(pixel==3) && !f.ui_nav_total);pending_count(0);
                     assert(call(1,TWC_PENDING,TWC_ENDXFER,&p)==TWC_FAILURE && !p.count && !f.live && p.eoj==0xa5a5a5a5);break;
                 }

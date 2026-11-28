@@ -25,6 +25,11 @@ static uint16_t completed(void *c,struct tw_source *s,uint16_t job,uint16_t cc) 
     (void)c;assert(s==&f.source && job==TWC_SETTINGS_ACCEPT && !cc);guarded();f.completed++;return is("complete-fail")?TWC_CC_LOWMEMORY:0;
 }
 static uint16_t counted(void *c,uint32_t *n) {(void)c;guarded();*n=f.count;return is("count-fail")?TWC_ASYNC_UNCERTAIN:0;}
+static uint16_t described(void *c,const struct tw_source *s,struct tw_image_info *out) {
+    (void)c;guarded();assert(s==&f.source && f.count);
+    const struct tw_page geometry={.width=3,.height=2,.x_dpi=150,.y_dpi=150,.pixel_type=1};
+    return tw_source_describe_page(&geometry,out);
+}
 static uint16_t take(void *c,const struct tw_source *s,struct tw_page *p,struct tw_palette *palette,struct tw_palette8 caches[4]) {
     (void)c;(void)caches;assert(s==&f.source && f.count && f.taken<2);guarded();
     if(is("take-fail"))return TWC_CC_LOWMEMORY;
@@ -50,7 +55,7 @@ int main(int argc,char **argv) {
     const struct tw_async_backend async={NULL,start,collect,finish};assert(tw_source_enable_async(&f.source,&async));
     const struct tw_window_backend window={NULL,windows};assert(tw_source_enable_windows(&f.source,&window));
     const struct tw_settings_backend settings={NULL,opened,command,completed};assert(tw_source_enable_settings(&f.source,&settings));
-    const struct tw_preview_backend preview={NULL,counted,take,released,cleared};assert(tw_source_enable_preview(&f.source,&preview));
+    const struct tw_preview_backend preview={NULL,counted,take,released,cleared,described};assert(tw_source_enable_preview(&f.source,&preview));
     assert(!tw_source_enable_preview(&f.source,&preview));assert(tw_source_accept_preview(&f.source)==TWC_CC_SEQERROR);
     struct tw_identity id=identity;assert(!call(1,TWC_IDENTITY,TWC_OPENDS,&id));
     struct tw_ui ui={1,1,NULL};assert(!call(1,TWC_UI,TWC_ENABLEDS,&ui));f.source.pending_unknown=1;f.source.xfer_mech=2;
@@ -61,9 +66,15 @@ int main(int argc,char **argv) {
     assert(!cc && f.ready==1 && f.completed==1 && f.source.preview_active);
     for(unsigned i=0;i<2;i++) {
         struct tw_image_info info;uint16_t rc=call(2,TWC_IMAGE_INFO,TWC_GET,&info);
-        if(is("take-fail")) {assert(rc==TWC_FAILURE && !f.taken && f.count==2 && !f.source.uncertain);f.mode="normal";i--;continue;}
+        assert(!rc && info.width==3 && info.height==2 && f.taken==i && f.count==2-i && !f.source.held);
+        unsigned char pixels[16384]={0};struct tw_image_memory x={0};x.memory=(struct tw_memory){8,sizeof(pixels),pixels};
+        rc=call(2,TWC_IMAGE_MEMORY,TWC_GET,&x);
+        if(is("take-fail")) {
+            assert(rc==TWC_FAILURE && !f.taken && f.count==2 && !f.source.uncertain);f.mode="normal";
+            rc=call(2,TWC_IMAGE_MEMORY,TWC_GET,&x);
+        }
         if(is("dirty-fail")) {assert(rc==TWC_FAILURE && f.source.uncertain && f.source.held && f.source.preview_held && f.count==1);return 0;}
-        assert(!rc && info.width==3 && info.height==2 && f.taken==i+1);
+        assert(rc==TWC_XFERDONE && x.rows==2 && f.taken==i+1);
         struct tw_pending p={42,0xa5a5a5a5};
         if(is("reset") || is("clear-fail")) {
             rc=call(1,TWC_PENDING,TWC_RESET,&p);
@@ -74,8 +85,6 @@ int main(int argc,char **argv) {
             }
             return 0;
         }
-        unsigned char pixels[16384]={0};struct tw_image_memory x={0};x.memory=(struct tw_memory){8,sizeof(pixels),pixels};
-        assert(call(2,TWC_IMAGE_MEMORY,TWC_GET,&x)==TWC_XFERDONE && x.rows==2);
         rc=call(1,TWC_PENDING,TWC_ENDXFER,&p);
         if(is("release-fail")) {
             assert(rc==TWC_FAILURE && f.released==1 && f.source.uncertain && f.source.held);

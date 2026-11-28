@@ -41,6 +41,7 @@ uint16_t tw_file_transfer(struct tw_source *s) {
     if(s->state!=6 || !s->held || s->done || s->uncertain)return TWC_CC_SEQERROR;
     if(s->xfer_mech!=1)return TWC_CC_BADPROTOCOL;
     if(!path_length(s->file_path))return TWC_CC_BADVALUE;
+    s->page_exported=1;
     uint16_t cc=outcome(s,s->file_backend.write(s->file_backend.context,s->file_path,&s->page));if(cc)return cc;
     s->row=s->page.height;s->done=1;s->state=7;return 0;
 }
