@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**2026-11-28 每图编辑记录与滚动选择组件：** [逐页/默认标量记录路由和原OnHScroll契约](analysis/reimplementation/scan-image-edits/REPORT.md)已实现独立组件，取得1512组原读写、144组选择和连续切页证据，本机、Pi O0/O2、双架构指令及组件源码重建通过。新组件尚未接入Win32设置窗口；完整多图接收/每页ROI/控件恢复/编辑传输及整个驱动仍未完成。
+
 **2026-11-28 Win32活跃多页采集接线：** [实体采集生产代码、NoUI/Accept异步页发布及模块所有权](analysis/reimplementation/scan-live-provider/REPORT.md)已接线，包含独立每页像素/色表、活跃缓存、背压、取消和线程/页分别退休；Preview保留旧路径。验证使用合成设备/API，当前结果见报告；完整多图UI/每图编辑、原SDK/异常ABI、Windows/非敏感实扫及整个驱动继续开放。
 
 **2026-11-28 TWAIN活跃页发布核心：** [独立页lease、同步发布通道与工作线程存活期间的逐页传输](analysis/reimplementation/twain-live-publication/REPORT.md)已接入可注册的核心接口；取消、EndJob与线程结算分别保留。当前验证见报告。实体Win32采集器/异步后端/前端尚未注册该通道，仍使用单页路径；每页生产转换、多图UI/编辑、Windows/非敏感实扫及整个驱动继续开放。

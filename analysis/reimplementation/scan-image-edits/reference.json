@@ -1,0 +1,39 @@
+{
+  "result": "PASS-original-per-image-global-scalar-routing-and-HScroll",
+  "scalar_cases": 1512,
+  "selection_cases": 144,
+  "sequential_edits": 5,
+  "data": {
+    "bytes": 404832,
+    "sha256": "e1b3a54439b3932a09b473dc7f15051c456c064007418c535508e58a5cbcc338"
+  },
+  "setters": {
+    "2": "0x100086f0",
+    "3": "0x100088d0",
+    "4": "0x10008750",
+    "7": "0x100087b0",
+    "8": "0x10008810",
+    "9": "0x10008870",
+    "10": "0x10008a20"
+  },
+  "getters": {
+    "0": "0x10007e90",
+    "2": "0x10007d90",
+    "5": "0x10007ed0",
+    "6": "0x10007d40",
+    "7": "0x10007dd0",
+    "8": "0x10007e10",
+    "9": "0x10007e50"
+  },
+  "DS": {
+    "bytes": 1249280,
+    "sha256": "da1d5d74d3bde07df85f4fe6792520712b8414766aed06e982914663d4671253"
+  },
+  "actual_vector_lookup_record_get_clear_add_and_HScroll": true,
+  "preallocated_record_storage_and_logging_CRT_UI_MFC_boundaries_are_fixtures": true,
+  "original_allocator_constructor_UI_rendering": false,
+  "Windows_execution": false,
+  "USB_opened": false,
+  "driver_complete": false,
+  "seconds": 1.439687625010265
+}

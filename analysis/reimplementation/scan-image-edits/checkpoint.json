@@ -1,0 +1,63 @@
+{
+  "result": "PASS-per-image-scalar-and-navigation-component-NOT-full-UI-or-driver",
+  "previous_goal_turn_classification": "no progress: Git status answer only",
+  "current_goal_turn_classification": "progress",
+  "baseline_sources": 765,
+  "current_sources": 783,
+  "previous_sealed_evidence_preserved": 3427,
+  "original_scalar_cases": 1512,
+  "original_scroll_cases": 144,
+  "original_sequential_edits": 5,
+  "host_methods": 6,
+  "PE_calls": 4332,
+  "PE_DLLs": 2,
+  "Pi_commands": 10,
+  "Pi_ELFs": 2,
+  "Pi_ssh_wait": 0,
+  "PE_result": "analysis/reimplementation/scan-image-edits/PE-20261128-142506-4650b2/result.json",
+  "Pi_result": "analysis/reimplementation/scan-image-edits/pi-20261128-142506-6a0092/result.json",
+  "source_package": {
+    "result": "PASS-image-edit-component-isolated-source-tests-and-two-identical-PE-rebuilds",
+    "path": "analysis/reimplementation/scan-image-edits/source-20261128-142528-9b37d8/m1136-image-edits-component-source.zip",
+    "archive": {
+      "bytes": 133988,
+      "sha256": "762b7971357e496481fa1a296d0ddacb4212396ceda522b6dc26cca05151717f"
+    },
+    "files": 19,
+    "commands": [
+      {
+        "label": "tests",
+        "argv": [
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+          "-m",
+          "unittest",
+          "-v",
+          "test_scan_image_edits"
+        ],
+        "wait": 0
+      },
+      {
+        "label": "PE",
+        "argv": [
+          "/Volumes/MBP-Dev/Projects/m1136-power-research/.venv/bin/python",
+          "analysis/reimplementation/scan-image-edits/check_pe.py"
+        ],
+        "wait": 0
+      }
+    ],
+    "isolated_methods": 2,
+    "PE_calls": 4332,
+    "PE_byte_identical": true,
+    "Windows_execution": false,
+    "frontend_connected": false,
+    "driver_complete": false
+  },
+  "module_frontend_connected": false,
+  "existing_NoUI_Accept_stream_changed": false,
+  "Windows_execution": false,
+  "USB_opened": false,
+  "scanner_START": false,
+  "driver_complete": false,
+  "all_owned_validation_jobs_terminal": true,
+  "sealed": false
+}
