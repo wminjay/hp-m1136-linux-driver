@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**最新原生异步增量：** [生产TWAIN调用链、流/旧worker与取消](analysis/reimplementation/windows-native-pipeline/REPORT.md)在WinPE x64实际通过36个传输流程/60页和3个采集中取消流程，使用未修改生产入口、协议、worker和DSM通知加载路径；USB和DSM实现为测试替身。真实DSM/USB/实扫、x86原生、完整Windows及安装回滚、全驱动继续开放。
+
 **最新安装文件增量：** [原生WDK InfVerif检查](analysis/reimplementation/windows-infverif/REPORT.md)在WinPE x64中实际通过当前WIA INF及五个EWS目标INF，坏ClassGUID对照正确失败；修复WIA COM注册路径的1258错误，保留一条空Events节警告。CAT/签名、完整Windows安装/回滚、STI服务绑定及整个驱动仍未验收。
 
 **最新原生 Windows 增量：** [新隔离测试机与WinPE x64实测](analysis/reimplementation/windows-lab-fresh/REPORT.md)已实际通过TWAIN合成界面的12个流程/36页，并修复生产WM_DRAWITEM对话框结果值。新机未安装完整Windows；WIA服务依赖缺失、x86原生、生产异步/DSM、非敏感实扫、安装/回滚及整个驱动继续开放。原暂停测试机未修改。

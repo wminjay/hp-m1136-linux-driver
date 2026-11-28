@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**最新S05/S06/L/G原生增量：** [生产TWAIN协议/异步/流/通知与取消](../reimplementation/windows-native-pipeline/REPORT.md)在WinPE x64完成36个传输流程/60页及3个采集中取消流程。40个生产编译单元保持未变，USB为有限内存对端，DSM为同目录通知替身；默认隐藏流与私有配置的旧worker回退分别验证。真实DSM应用、USB/非敏感实扫、x86原生、完整Windows和所有参数/故障、安装签名回滚与完整驱动仍未验收，不能将本增量当作关闭整个条目。
+
 **S05/S06有界多图预览：** [批次接收、独立每页像素/编辑/ROI及横向切页](../reimplementation/twain-multi-preview/REPORT.md)已接绑定窗口，保留新图空编辑与独立作业默认，修正连续编辑顺序和最新排队切页目标。本机、Pi和源码重建通过；这不关闭完整S05/S06。原预览向量/pending/export桥接、共享ADF已编辑传输、完整界面/SDK、Windows原生、非敏感实扫及全驱动门槛仍开放。
 
 **S05/S06每图记录与切页组件：** [原标量逐页/默认路由、OnHScroll与独立实现](../reimplementation/scan-image-edits/REPORT.md)已取得1512组原读写、144组选择及连续两页编辑证据，并通过本机、Pi O0/O2及私有PE组件检查。尚未接入绑定设置窗口；完整多图接收、像素/ROI/控件恢复、逐页编辑传输及完整驱动验收继续开放。既有NoUI/Accept活跃多页接线见[采集阶段报告](../reimplementation/scan-live-provider/REPORT.md)。
