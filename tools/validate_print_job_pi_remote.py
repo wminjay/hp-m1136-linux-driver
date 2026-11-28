@@ -14,8 +14,12 @@ import tempfile
 def main():
     if os.geteuid() == 0:
         raise RuntimeError('Run the synthetic printing test as an ordinary user')
-    names={'print_job.c','print_job.h','print_job_tables.h','test_print_job_cases.c',
-           'test_print_job_cases.h','test_print_job_native.c','cases.bin'}
+    jbig=sys.argv[1:]==['jbig']
+    if sys.argv[1:] and not jbig:raise ValueError('Unknown fixture profile')
+    names={'print_job.c','print_job.h','print_job_tables.h','print_jbig_internal.h','cases.bin'}
+    names.update(('print_jbig_abi.c','print_jbig_abi.h','test_print_jbig_cases.c','test_print_jbig_cases.h',
+                  'test_print_jbig_memory.c','test_print_jbig_native.c') if jbig else (
+                  'test_print_job_cases.c','test_print_job_cases.h','test_print_job_native.c'))
     work=Path(tempfile.mkdtemp(prefix='m1136-native-print-',dir='/tmp'));seen=set();size=0
     with tarfile.open(fileobj=sys.stdin.buffer,mode='r|') as archive:
         for member in archive:
@@ -39,8 +43,9 @@ def main():
     version=run('compiler-version',[compiler,'--version']).decode().splitlines()[0]
     results={}
     for name,opt in (('unoptimized','-O0'),('optimized','-O2')):
-        run('build-'+name,[compiler,'-std=c11','-Wall','-Wextra','-Werror','-fno-builtin','-I.',opt,
-            'print_job.c','test_print_job_cases.c','test_print_job_native.c','-o','native-'+name])
+        sources=['print_job.c',*(['print_jbig_abi.c','test_print_jbig_cases.c','test_print_jbig_memory.c','test_print_jbig_native.c'] if jbig else [
+            'test_print_job_cases.c','test_print_job_native.c'])]
+        run('build-'+name,[compiler,'-std=c11','-Wall','-Wextra','-Werror','-fno-builtin','-I.',opt,*sources,'-o','native-'+name])
         results[name]=json.loads(run('run-'+name,[str(work/('native-'+name)),str(work/'cases.bin')]))
     binary=(work/'native-optimized').read_bytes()
     result=dict(result='passed',directory=str(work),uid=os.getuid(),machine=platform.machine(),

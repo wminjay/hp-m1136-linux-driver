@@ -6,6 +6,7 @@
  */
 #include "print_job.h"
 #include "print_job_tables.h"
+#include "print_jbig_internal.h"
 static void zero(void *p,uint32_t n) {unsigned char *b=p;for(uint32_t i=0;i<n;i++)b[i]=0;}
 static void copy(void *d,const void *s,uint32_t n) {unsigned char *a=d;const unsigned char *b=s;for(uint32_t i=0;i<n;i++)a[i]=b[i];}
 static int range(const void *p,uint32_t n) {return p && (uintptr_t)p<=UINTPTR_MAX-n;}
@@ -99,63 +100,72 @@ static uint32_t bitmap_valid(const struct pj_bitmap *b) {
         if(b->data[(y+1)*stride-1]&((1u<<(8-b->width%8))-1))return PJ_ARGUMENT;
     return 0;
 }
+uint32_t pj_encode_stripe(const struct pj_bitmap *b,const unsigned char *data,uint32_t first,uint32_t rows,
+    struct pj_codec_state *s,uint32_t adaptive,unsigned char *output,uint32_t cap,uint32_t *size) {
+    uint32_t stride=(b->width+7)/8;unsigned ltp_old=s->ltp,tx=s->tx;
+    struct qm q={{output,0,cap,0},s->states,0x10000,11,0,0,-1};
+    uint32_t end=first+rows;
+    uint32_t counts[17]={0},total=0,marker_row=0;unsigned decided=0,marker=0;
+    for(uint32_t y=first;y<end;y++) {
+        if(adaptive && !decided && total>2048) {
+            int next=choose(counts,total,tx);decided=1;
+            if(next>=0) {
+                tx=(unsigned)next;marker=1;marker_row=y-first;
+                if(q.out.cap<8)return PJ_LIMIT;
+                q.out.cap-=8;if(q.out.n>q.out.cap)return PJ_LIMIT;
+            }
+        }
+        const unsigned char *row=data+(y-first)*stride,*previous=y?row-stride:NULL;
+        unsigned typical=s->typical;
+        if(typical)for(uint32_t i=0;i<stride;i++)if(row[i]!=(previous?previous[i]:0)) {typical=0;break;}
+        if(s->typical) {symbol(&q,s->two_line?0x195:0xe5,typical==ltp_old);ltp_old=typical;}
+        if(!typical) {
+            uint32_t left=0,above=previous?(uint32_t)previous[0]<<8:0;
+            uint32_t older=y>1?(uint32_t)row[-2*(ptrdiff_t)stride]<<8:0;
+            for(uint32_t bx=0;bx<stride;bx++) {
+                left|=row[bx];
+                if(bx+1<stride) {
+                    if(previous)above|=previous[bx+1];
+                    if(y>1)older|=row[(ptrdiff_t)bx-2*(ptrdiff_t)stride+1];
+                }
+                unsigned bits=b->width-bx*8;if(bits>8)bits=8;
+                for(unsigned bit=0;bit<bits;bit++) {
+                    uint32_t x=bx*8+bit;unsigned context;
+                    left<<=1;
+                    above=(above<<1)&(s->two_line?0xfffff:0x7ffff);older=(older<<1)&0x3ffff;
+                    if(!s->two_line)context=((older>>8)&0x380)|
+                        (tx?((above>>12)&0x78)|((left>>(6+tx))&4):(above>>12)&0x7c)|((left>>9)&3);
+                    else context=(tx?((above>>10)&0x3e0)|((left>>(4+tx))&0x10):(above>>10)&0x3f0)|((left>>9)&15);
+                    unsigned value=(left>>8)&1;symbol(&q,context,value);
+                    if(adaptive && !decided && y+1<end && x>=16 && x<b->width-2) {
+                        counts[0]+=((above>>14)&1)==value;
+                        for(unsigned t=5;t<=16;t++)counts[t]+=((left>>(8+t))&1)==value;
+                        total++;
+                    }
+                }
+                if(q.out.bad)return PJ_LIMIT;
+            }
+        }
+        if(q.out.bad)return PJ_LIMIT;
+    }
+    finish(&q);if(q.out.bad)return PJ_LIMIT;
+    if(marker) {
+        for(uint32_t i=q.out.n;i;i--)output[i-1+8]=output[i-1];
+        output[0]=255;output[1]=6;put(output+2,marker_row);output[6]=(unsigned char)tx;output[7]=0;
+    }
+    s->ltp=ltp_old;s->tx=tx;*size=q.out.n+(marker?8:0);return 0;
+}
 static uint32_t encode(const struct pj_bitmap *b,unsigned char *output,uint32_t cap,uint32_t *size) {
     if(cap<22)return PJ_LIMIT;
     zero(output,20);output[2]=1;put(output+4,b->width);put(output+8,b->height);put(output+12,b->stripe_height);
     if(b->codec) {output[16]=(unsigned char)(b->codec==2?16:0);output[18]=3;output[19]=0x5c;}
-    uint32_t used=20,stride=(b->width+7)/8;unsigned char states[1024];zero(states,sizeof(states));
-    unsigned ltp_old=0,tx=0;
+    uint32_t used=20,stride=(b->width+7)/8;struct pj_codec_state state;zero(&state,sizeof(state));
+    state.two_line=state.typical=b->codec!=0;
     for(uint32_t first=0;first<b->height;first+=b->stripe_height) {
-        struct qm q={{output+used,0,cap-used,0},states,0x10000,11,0,0,-1};
-        uint32_t end=first+b->stripe_height;if(end>b->height)end=b->height;
-        uint32_t counts[17]={0},total=0,marker_row=0;unsigned decided=0,marker=0;
-        for(uint32_t y=first;y<end;y++) {
-            if(b->codec==2 && !decided && total>2048) {
-                int next=choose(counts,total,tx);decided=1;
-                if(next>=0) {
-                    tx=(unsigned)next;marker=1;marker_row=y-first;
-                    if(q.out.cap<8)return PJ_LIMIT;
-                    q.out.cap-=8;if(q.out.n>q.out.cap)return PJ_LIMIT;
-                }
-            }
-            const unsigned char *row=b->data+y*stride,*previous=y?row-stride:NULL;
-            unsigned typical=b->codec!=0;
-            if(typical)for(uint32_t i=0;i<stride;i++)if(row[i]!=(previous?previous[i]:0)) {typical=0;break;}
-            if(b->codec) {symbol(&q,0x195,typical==ltp_old);ltp_old=typical;}
-            if(!typical) {
-                uint32_t left=0,above=previous?(uint32_t)previous[0]<<8:0;
-                uint32_t older=y>1?(uint32_t)row[-2*(ptrdiff_t)stride]<<8:0;
-                for(uint32_t bx=0;bx<stride;bx++) {
-                    left|=row[bx];
-                    if(bx+1<stride) {
-                        if(previous)above|=previous[bx+1];
-                        if(y>1)older|=row[(ptrdiff_t)bx-2*(ptrdiff_t)stride+1];
-                    }
-                    unsigned bits=b->width-bx*8;if(bits>8)bits=8;
-                    for(unsigned bit=0;bit<bits;bit++) {
-                        uint32_t x=bx*8+bit;unsigned context;
-                        left=(left<<1)&(b->codec==2?0x1ffffff:b->codec?0x1fff:0x7ff);
-                        above=(above<<1)&(b->codec?0xfffff:0x7ffff);older=(older<<1)&0x3ffff;
-                        if(!b->codec)context=((older>>8)&0x380)|((above>>12)&0x7c)|((left>>9)&3);
-                        else context=(tx?((above>>10)&0x3e0)|((left>>(4+tx))&0x10):(above>>10)&0x3f0)|((left>>9)&15);
-                        unsigned value=(left>>8)&1;symbol(&q,context,value);
-                        if(b->codec==2 && !decided && y+1<end && x>=16 && x<b->width-2) {
-                            counts[0]+=((above>>14)&1)==value;
-                            for(unsigned t=5;t<=16;t++)counts[t]+=((left>>(8+t))&1)==value;
-                            total++;
-                        }
-                    }
-                    if(q.out.bad)return PJ_LIMIT;
-                }
-            }
-            if(q.out.bad)return PJ_LIMIT;
-        }
-        finish(&q);if(q.out.bad)return PJ_LIMIT;
-        if(marker) {
-            for(uint32_t i=q.out.n;i;i--)output[used+i-1+8]=output[used+i-1];
-            output[used]=255;output[used+1]=6;put(output+used+2,marker_row);output[used+6]=(unsigned char)tx;output[used+7]=0;
-        }
-        used+=q.out.n+(marker?8:0);
+        uint32_t rows=b->height-first;if(rows>b->stripe_height)rows=b->stripe_height;
+        uint32_t n=0,rc=pj_encode_stripe(b,b->data+first*stride,first,rows,&state,b->codec==2,output+used,cap-used,&n);
+        if(rc)return rc;
+        used+=n;
     }
     *size=used;return 0;
 }

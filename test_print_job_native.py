@@ -217,7 +217,7 @@ def main():
                   independent_images=len(checks), independent_encode_decode_calls=2*len(checks),
                   adaptive_moves=sum(c['at_moves'] for c in checks), native=results,
                   source_sha256={str(p.relative_to(ROOT)):digest(p) for p in (*sources,ROOT/'driver_reimplementation/native/print_job.h',
-                      ROOT/'driver_reimplementation/native/print_job_tables.h',ROOT/'test_print_job_cases.h',Path(__file__).resolve(),
+                      ROOT/'driver_reimplementation/native/print_job_tables.h',ROOT/'driver_reimplementation/native/print_jbig_internal.h',ROOT/'test_print_job_cases.h',Path(__file__).resolve(),
                       patched,refdir/'jbig_ar.c',refdir/'jbig.h',refdir/'jbig_ar.h',ROOT/'tools/print_job_reference.c')})
     (out/'validation.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report))
 

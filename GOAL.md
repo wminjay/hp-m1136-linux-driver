@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**最新打印流式边界：** [受限GC四JBIG导出与条带回调](analysis/reimplementation/print-jbig-abi/REPORT.md)已实现，75场景在本机优化/ASan+UBSan、Pi32位O0/O2及WinPE x64实际通过，原362整作业场景回归通过。MX16不等于自动移动；原窄宽度非零TX、三行/部分优化观察仍有差异，受限接口明确拒绝相应范围。完整GC、SD/DDI/DEVMODE/原厂渲染及spooler/完整Windows和真实设备范围继续开放，整个驱动未完成。
+
 **最新原生打印增量：** [C 三种JBIG与完整单色作业核心](analysis/reimplementation/print-native-job/REPORT.md)已实现，支持有界多页、设备份数和64KiB分块；362场景在本机优化/ASan+UBSan、Pi32位O0/O2及WinPE x64实际通过，306幅公开参考编码/解码核对。x86仅交叉构建；Windows渲染DDI、原厂半色调/自适应策略、spooler/完整安装与更多设备/纸面验收继续开放，整个驱动未完成。
 
 **最新真实DSM增量：** [官方DSM 2.5.1发现/打开/传输与通知修复](analysis/reimplementation/windows-real-dsm/REPORT.md)在WinPE x64通过36个流程/60页和3个取消流程，修复按保存的DF_DSM2标志选择通知管理器；USB仍为合成对端。x86原生、全部DSM/应用兼容、完整Windows、真实USB/实扫、WIA/安装签名回滚及全驱动仍开放。
