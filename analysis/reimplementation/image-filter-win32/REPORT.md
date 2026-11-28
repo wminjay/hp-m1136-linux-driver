@@ -1,0 +1,46 @@
+# HPImgFlt默认Windows接线、RAW与原名导出
+
+2026-11-26。**整个驱动仍未完成。** 本轮将可移植滤镜接到系统属性、内存流、BSTR/PROPVARIANT、既有GDI+处理核心及RAW包装，并按原名/序号导出类工厂。两架构模块、测试和源码包已经构建。**所有执行测试使用合成Windows/GDI/WIA接口；没有执行Windows PE、真实GDI+图像或设备扫描，也没有安装驱动。**
+
+[源码包](m1136-image-filter-default-partial.zip)、[构建说明](BUILD.md)、[包摘要](package-result.json)、[最终核对](final-check.json)。产物名为`m1136_image_filter_partial.dll`，不是可直接替换的完整HP安装包。
+
+## 新接通的调用路径
+
+新增[系统适配](../../../driver_reimplementation/native/image_filter_com_win32.c)与[ABI声明](../../../driver_reimplementation/native/image_filter_com_win32.h)：
+
+- IWiaItem2的FindItemByName/GetItemCategory，IWiaPropertyStorage的QueryInterface/ReadMultiple/WriteMultiple；分别检查VT_I4、VT_BSTR、VT_CLSID，复制名称后清理返回值，配对释放自己的接口引用。
+- CreateStreamOnHGlobal(NULL, TRUE)、进程堆、SysAllocString/SysFreeString和PropVariantClear；没有增加HP组件或MSVCR90依赖。
+- Apply入口按原机器码写属性数值ID`0x11803`、VT_I4值1、first named ID `0x1002`；不猜测该私有属性的名称。
+- DllCanUnloadNow1、DllGetClassObject2、DllRegisterServer3、DllUnregisterServer4；原CLSID保持一致。两个注册入口按原包返回S_OK而不注册设备，INF/签名/安装仍需实现和验收。
+
+[RAW头转换](../../../driver_reimplementation/native/image_filter_raw_header.c)和[流处理包装](../../../driver_reimplementation/native/image_filter_raw.c)实现RAW→临时BMP→既有处理核心→临时BMP→应用RAW；非RAW直接进入既有处理核心。全链路统计确认写出的字节，拒绝短读、短写、越界计数和预算超限，不重放失败写入。
+
+预览复用了[COM入口](../../../driver_reimplementation/native/image_filter_com.c)，新增可选预览服务。**先完成RAW验证和输入转换，再调用应用GetNextStream**，与原包顺序一致；坏RAW不会触发应用申请输出流。应用回调失败时清理已确认拥有的临时资源，失败且返回非空接口时保留对象并阻止卸载。此前的注入服务测试继续保留原有回退路径。
+
+## 原始证据和保留的特殊行为
+
+[原包契约](original-contract.json)固定两份DLL摘要、每架构8个函数的反汇编/摘要、DPI常量及Apply参数。此前COM虚表、GUID和导出核对仍由上一阶段保留的原始证据支持。
+
+- 两架构DPI常量的数值相同，为`10320609/262144`；x86将它以double存储并保留x87中间精度，x64执行单精度转换/乘除。300dpi在两种模式下分别得到11810与11811像素/米。x86换算使用有界整数计算，避免引入旧运行库除法辅助函数。
+- RAW输入要求WRAW/version0x10000/header80、24位、3通道、前三通道各8位、无压缩且无调色板；DataType、BytesPerLine及RawDataOffset按原实现不参与重排，头后剩余数据一直复制到EOF。
+- RAW→BMP保留原bfSize=14及LineOrder决定正负高度的写法。BMP→RAW保留BytesPerLine=width×3、DataType=6、复制BGR及BMP padding，并将biSizeImage同时写入PhotometricInterp与RawDataSize。**后者由两架构指令确认，不是文档规定的理想字段值。** 处理核心输出BMP的DPI为零，转换后的RAW也为零。
+- RAW输出从应用流当前位置写，BMP处理核心从流末尾写；两个带前缀的流测试分别验证这一差别。
+
+微软[RAW头定义](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/wia-raw-data-header)用于核对字段偏移与含义；[RAW传输说明](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/raw-format-data-transfer)用于区分标准字段和本包保留的行为。没有用规范期望替换已经确认的原包输出。
+
+## 验证证据
+
+- [本机最终结果](host-final-result.json)：11项通过。优化/ASan+UBSan各50个默认接线场景、61个既有COM场景、1个既有处理核心集成及50个既有核心场景；另有两种模式DPI/PPM独立数值对照和头验证。
+- 新默认场景从四个DLL入口开始，经真实适配代码、属性读取、缓存/预览、RAW包装及既有处理核心，最终写应用流；GDI+/OLE/Windows/WIA对象是替身。检查输出头和完整24字节预定像素、200005字节多段输入、流位置、引用与清理、脏失败、字符串复制/清理失败、短写及预览顺序。**不证明真实解码、调色、纠偏或旋转效果。**
+- [Pi摘要](pi-summary.json)：15份上传源码，50个新场景、61个既有场景、14404次头转换数值对照；完整头摘要与本机独立生成的预期值一致。uid1000/ARMv6/32位，没有root、USB、服务修改或私有图像访问。
+- [静态PE检查](windows-audit.json)：x86 DLL24576字节、x64 DLL27136字节，两客户端各3584字节；DLL只导入GDIPLUS、KERNEL32、MSVCRT、OLE32和OLEAUT32的33个系统入口。原四个名称/序号、无入口DLL及x86/x64固定布局通过。
+- x64 DLL53条、客户端1条展开记录，并核对导出、只读数据中的代码指针及其尾跳转；叶函数另作有界检查。静态检查不证明Windows实际展开行为。
+- [包内源码复建](source-only-rebuild/result.json)：23份源码/说明/许可证，四个PE逐字节一致，包内九项测试再次通过。客户端只验证COM ABI和无设备路径，目前仅交叉编译，未运行。
+
+## 修正记录与仍开放的范围
+
+初版x86链接报告缺少`__alldiv`，已用等价有界整数除法消除依赖，首轮目录保留。复核时发现RAW预览先申请应用流的顺序不符合原包，已在交付前修正，并增加坏RAW零应用回调及回调失败清理测试；修正前的构建、包和验证记录以`before-preview-order`后缀保留，不作为最终通过证据。
+
+返回类型检查、正尺寸/溢出/64MiB流预算、清理失败阻止卸载等是明确的防御性差异；GDI+内部内存不受该预算硬限制。方法及后端调用仍要求串行/不可重入，原子引用不代表完整多线程COM验收。注入服务结构及内部job扩展是临时私有API变化，公开WIA虚表和固定结构保持原布局。
+
+下一步仍需Windows上的类工厂/应用流/GDI+实际运行、WIA服务桥接与非敏感实扫，以及完整SDK算法、UI、安装/签名、更多设备模式和恢复验收。完整驱动目标未缩减，也未标记完成。

@@ -1,0 +1,313 @@
+# 全范围复刻与验收矩阵
+
+**最新S05/S06图像列表与预览所有权：** [原列表3070步与当前平板保存/释放/重置接线](../reimplementation/scan-image-list/REPORT.md)保留原追加时current加一、弹头时索引递减及New Scan清空；实际释放失败停止后续操作，不重复释放未知所有者。共享多图窗口/传输/每图编辑、完整原分配器/SDK ABI、Windows/实扫、WIA/内核/打印剩余模式、安装恢复及全驱动继续开放。
+
+**最新S05/S06选中图像区域：** [原首次归一化、选中/全局区域分离与预览元数据](../reimplementation/selected-image-region/REPORT.md)已接入源对象和窗口。144份原选择/重复及672份Layout参考，当前主机/Pi/PE/源码验证见报告；保留接收mils及奇数多出的边界，不再经像素反推丢失。完整多图/原界面、SDK失败/ABI、Windows原生/实扫、WIA/内核/打印剩余模式、安装恢复及全驱动继续开放。
+
+**最新S05/S06像素裁剪与预览：** [原SDK行拷贝、EndPage几何与零尺寸fit回退](../reimplementation/scan-crop/REPORT.md)已接入当前预览；2240像素/360物理坐标/1750接收几何、64份新预览及8份隐藏平板无裁剪传输检查见报告。原隐藏平板线程只应用编辑，不进入CropImage。完整选中图像/归一化坐标/多图生命周期、完整SDK/界面、Windows原生/实扫、WIA/内核/打印剩余模式、安装卸载恢复及全驱动继续开放。
+
+**最新S05/S06原始选区：** [Size有符号发布、Layout GET与扫描端点换算](../reimplementation/twain-layout-roi/REPORT.md)补齐当前窗口到Source的原始ROI，保留原无符号回绕、除十及底/右端点上限。轻微越界和负值截零已有合成最终传输；更负端点的物理适配、原SDK像素裁剪/多图、完整界面/原生Windows/实扫及全驱动仍开放。
+
+**S05/S06 Size宽高接线：** [54控件宽高输入、原数字tracker/物理缓存与比例生命周期](../reimplementation/twain-size-ui/REPORT.md)已接入当前窗口。22624份原提交、2300份tracker、336份比例、512份新界面参考，本机21+2方法/每构建2364场景及172476次PE调用通过；Pi930命令/9 ELF/899界面流程、265文件源码包117方法/18 PE重建通过。越界逻辑结果独立保留，源接口仍为最后有效ROI；原后续裁剪/越界语义、完整Size/UI、多图、Windows/实扫与整个驱动仍未完成。
+
+**S05/S06 原Size文本解析：** [默认C UTF16数字前缀、指数与原扩展精度转换](../reimplementation/twain-size-parser/REPORT.md)已独立实现。9202份原CRT值、本机优化/检测、36748次PE调用、Pi O0/O2及251文件源码包的2方法/4新PE逐字节重建通过；既有110方法/18 PE按未变源码复用，本轮未重跑。新文本/尺寸核心尚未接入窗口；tracker、扫描边界、完整Size/UI、Windows/实扫及整个驱动仍未完成。
+
+**S05/S06 尺寸绑定修正与独立输入核心：** [实际DDX/SetRotation、只读Output与原Selection失焦数学](../reimplementation/twain-size-edit/REPORT.md)修正上轮points方向误判，新增独立输入核心。14848组绑定尺寸、13408组原失焦结果、19712组读数，本机14方法/每构建1837场景及169730次PE调用通过；Pi的387条命令/5 ELF/372个界面流程及242文件源码包110方法/18 PE逐字节重建通过。新核心尚未接入窗口/采集；文本解析、完整Size/UI、多图、Windows/GDI/实扫与整个驱动仍未完成。以下旧阶段数字及描述保留当时状态，本段和新报告给出当前纠正。
+
+**S05/S06 四单位尺寸显示：** [原英寸/cm/points/pixels、17位小数规则与52控件窗口](../reimplementation/twain-output-dimensions/REPORT.md)已接只读Selection/Output显示。4096组原尺寸、6013组原CRT字符串、19712组读数、本地12方法/每构建1837绑定场景及56888次当前私有/绑定PE调用通过；Pi 的381条命令/372个界面流程/240份预览参考、232文件源码包108方法/18 PE逐字节重建通过。完整Size编辑、原完整界面/本地化、多图、Windows/GDI/实扫及整个驱动仍未完成。
+
+**S05/S06 最终输出合并缩放：** [百分比与 DPI 合成一次重采样、46 控件及预览跳过](../reimplementation/twain-output-scale/REPORT.md)已接采集与设置窗口。5,828 组原始维度、336 份最终参考、本地29方法/每构建1,829绑定场景及11,678次私有PE调用通过；Pi 的703条命令、672份参考，以及222文件源码包105方法/18 PE逐字节重建通过。原完整输出尺寸显示/界面、多图、原生 Windows/GDI/实扫、SDK/WIA/内核/打印/安装及整个驱动仍未完成。
+
+**S05/S06 原预览顺序与锐化补偿：** [未编辑 fit 缓存、逐条补偿及仅绘制缩放](../reimplementation/twain-preview-sharpen/REPORT.md)已接当前独立窗口。37,710 参数、1,920 master 预览、240 DIB/绘制及 1,500 viewport 原组件对照通过，21 本地方法、每构建 1,485 绑定场景和 111,892 次私有 PE 调用通过。Pi 的 809 条命令、432 份参考及源码包 102 方法/18 PE 隔离重建通过；输出缩放、原完整界面/本地化、多图、原生 Windows/GDI/实扫及完整驱动验收继续开放。
+
+**S05/S06 有序空间/颜色接线（验证中）：** [镜像/旋转/锐化/对比度/饱和度流水线与 44 控件窗口](../reimplementation/twain-edit-pipeline/REPORT.md)已接保留原图预览及最终采集。本地 27 方法、1,469 绑定场景/构建、1,944 顺序向量、768 预览及 112 传输/显示图对照通过；双架构私有数学 ABI 通过。原版预览高度比补偿尚未接入，不能据此关闭完整预览；Pi 的 1,855 条命令和 288 份参考图像已通过，当前源码隔离发行及完整有序编辑验收继续进行，输出缩放、原完整 UI、多图、Windows/实扫和完整驱动仍开放。
+
+**S05/S06 饱和度及顺序执行：** [整数 RGB/色表饱和度、42 控件窗口和对比度/饱和度顺序](../reimplementation/twain-saturation/REPORT.md)已接预览及最终采集。4,020 组原版对照、630 组顺序向量和本地 1,354 场景优化/检测通过；Pi、双架构 PE 和源码隔离结果见报告。锐化、输出缩放、原完整界面/多图、原生 Windows/实扫及 SDK/WIA/内核/打印/安装全范围验收仍开放。以下为历史阶段记录。
+
+**S05/S06 灰度亮度色表修正：** [Native/FILE 索引保留、实际色表缩放及传输字节](../reimplementation/twain-edit-order/GRAY-CHECKPOINT.md)已通过原版 SDK、本地/Pi，16 项旧高 DPI 参考已修订。完整编辑、原完整界面/多图、原生 Windows/实扫及完整驱动验收保持开放。
+
+**S05/S06 反相/RGB 接线验收进行中：** [拥有记录、40 控件窗口、原图重算及最终颜色处理](../reimplementation/twain-edit-order/COLOR-CHECKPOINT.md)已通过本地、原版组件/图像、双架构预览指令和 Pi 核对。灰度色表后续修正见上；完整有序处理/锐化/饱和度/缩放及完整驱动验收保持开放。
+
+**最新 S05/S06 未编辑预览与实时参数：** [独立原图缓存、亮度/对比度/类型重算及原预览分支](../reimplementation/twain-live-preview/REPORT.md)已接当前窗口，零编辑快照与最终参数分离，连续操作从原图重算且不新增扫描。黑白预览使用灰度索引/阈值色表，256色预览保留RGB；方向/选区及最终三种传输保持原职责。完整有序编辑、颜色/反相/锐化/饱和度、输出尺寸/缩放、原全界面/多图、Windows/实扫和完整SDK/WIA/内核/打印/安装验收继续开放，不关闭完整驱动。
+
+**最新 S05/S06 方向与固定比例：** [八方向像素/选区变换、原比例手柄及窗口接线](../reimplementation/twain-orientation/REPORT.md)已接预览和最终采集；四格式/三传输与高 DPI 路径保持排列顺序，扫描床 ROI 不随显示方向改变。原 8,000 组/SDK 图像、当前两架构回调、Pi 和源码证据见报告。完整编辑列表、未编辑原图/实时编辑、输出尺寸/缩放、原完整布局/本地化、多图、Windows/实扫和完整 SDK/WIA/内核/安装仍开放，不关闭完整驱动。
+
+
+**最新 S05/S06 选区与尺寸增量：** [原坐标换算、独立鼠标回调及扫描区域提交](../reimplementation/twain-selection/REPORT.md)已接当前紧凑设置窗口。未旋转/未镜像/自由比例支持八手柄缩放、平移、取消恢复、完整图像复位与三位小数英寸尺寸；端点按原除十截断进入请求。原完整编辑页、固定比例、旋转镜像、输出尺寸/缩放、多图、原生 Windows/实扫及完整驱动验收继续开放。
+
+
+**最新 S05/S06 主设置/预览接线：** [原型主窗口、独立预览图像及最终扫描流](../reimplementation/twain-settings-ui/REPORT.md)已接绑定 DS。预览使用全床150dpi、应用线程持有独立原图/显示图并释放采集页，Accept 再采集选定参数并通知 DSM；取消/窗口引用/过期消息已有验证。当前为独立紧凑参数区，原完整编辑页、ROI 工具、所有布局/本地化、多图、Windows 原生/实扫与 S05/S06 完整条目继续开放。
+
+
+**最新 S05/S06 预览基础增量：** [原版 fit、Q10 缩小及统一四格式准备](../reimplementation/scan-shrink-preview/REPORT.md)补齐预览所需的纯图像处理，保留横纵舍入差异、unsigned32 溢出、转换及色表量化。原指令、当前 PE、Pi 和源码验证见报告。尚无主设置窗口/原生预览渲染或采集/Accept 接线；S05/S06、Windows/实扫与完整驱动不关闭。
+
+
+**最新 S06/G 原生进度窗口：** [CAP_INDICATORS、modeless dialog、取消/消息路由与独立窗口引用](../reimplementation/twain-progress-window/REPORT.md)已接绑定源；35 资源场景、454 绑定、160 原进度消息/117 指示器操作、双架构回调及 Pi/源码证据见报告。主设置/预览、居中/本地化、真实 Windows 窗口与实扫、完整 SDK/其余功能和发行仍未验收，不关闭完整驱动。
+
+**最新 S06/L 模块生命周期保护：** [线程至页面结束的模块自引用与 finish](../reimplementation/twain-module-lifetime/REPORT.md)已接绑定 DS，启动前取计数引用，采集和 GDI 所有权确认后仅归还一次，未知清理保留引用。32 实线程场景、450绑定、两架构计数/ABI、Pi与源码证据见报告。计数/导入模型不替代原生 Windows/DSM 实际卸载；UI、完整 SDK/实扫/发行及全范围验收仍开放。
+
+**最新 S06 异步采集接线：** [worker 快照、合作取消、终态发布与关闭](../reimplementation/twain-async-capture/REPORT.md)已接绑定 DS，state6 提前返回，页面/调色板仅在确认线程结束后发布；ENDXFER 修正state6/关闭请求。22 真实线程、450绑定场景及当前两架构回调/Pi/源码证据见报告。Pending5秒等待、应用线程通知与原行为差异明确保留；真实 UI、Windows/模块卸载、SDK/多图/实扫及完整驱动仍未验收。
+
+**最新 S06 DSM 与事件接线：** [原通知、事件分派、身份所有权和重入](../reimplementation/twain-dsm-events/REPORT.md)已接两个前端，成功无界面采集进入state6，0x108a经DSM通知、未消费事件保留TWMessage；DisableDS修正5..7。原 x86 620/原 x64 80案例、当前 PE CPU调用、绑定回归及 Pi/源码证据见报告。采集仍同步；完整 EnableDS 线程/错误通知、真实 UI/预览、SDK/WIA/Windows/实扫和发行验收仍开放，不关闭完整条目。
+
+**最新 S06 MEMORY 传输修正：** [原四字节行宽/填充、HGLOBAL 与进度/取消](../reimplementation/twain-memory-transfer/REPORT.md)已接共享核心及两个前端。192 流/215 调用与原行传输指令对照、18 组 C 检查、56 次独立解码、450 绑定场景、204 次完整传输与 Pi/源码证据见报告。原外层会话/SDK C++ 对象/OS 不在该对照内；正常完成保留现有页面所有权。真实预览/UI、原生 Windows/实扫、完整 SDK/WIA/内核/打印与安装卸载回滚仍开放，不关闭完整驱动条目。
+
+**最新 S05/S06/G 索引采集与三传输：** [Palette8 主链路、缓存与 Native/FILE/MEMORY](../reimplementation/twain-indexed-capture/REPORT.md)已接线并恢复四种像素类型，identity 转换重读系统色；原组件51图像、原能力147例/原DIB64例、396绑定场景、完整字节/解码/Pi/源码见报告。真实 UI/预览、完整 SDK/ABI/CRT、原生 Windows/非敏感实扫、WIA/内核/打印及安装卸载回滚仍开放；整个驱动未完成。
+
+**此前 S05/S06/G 索引帧处理：** [整帧转换及 palette-aware cubic enlargement](../reimplementation/indexed-frame/REPORT.md)已实现；48 转换与192 组完整原缩放比较色表/像素及最终三误差数组，Pi/CPU/源码证据见报告。实际采集资源/颜色顺序/编辑/缓存/三传输/UI 接线、TWPT_PALETTE 开放、完整 SDK/Windows/实扫/安装及完整驱动仍开放。
+
+**此前 S05/S06/G 自适应色表基础：** [exact/RGB555/identity palette 构造与匹配表](../reimplementation/adaptive-palette/REPORT.md)已独立实现，保留加权整数分箱、主色剥离、排序与系统色布局；112 组完整输出原指令对照及 Pi/CPU/源码证据见报告。索引采集/缩放/编辑/传输/UI 接线、TWPT_PALETTE 开放、完整 SDK/Windows/实扫/安装及完整驱动仍开放。
+
+**此前 S05/S06/G 索引量化基础：** [mode1 8 位索引成行、原最近色和可选查找表](../reimplementation/palette-quantize/REPORT.md)已独立实现固定/web/任意 palette、reserved 筛选、缓存预种/5 位桶、端点/并列和误差反馈；2,500 最近色、120 图/1,191 行/全误差数组实际原指令对照（分配/copy/clear 替身）、Pi/CPU/纯源码见报告。索引缩放/编辑/传输/UI 接线与 TWPT_PALETTE 开放、完整 SDK/Windows/实扫/安装及完整驱动仍开放。
+
+**此前 S06 调色板初始化增量：** [web/fixed/identity 初始化和 GDI 保留色](../reimplementation/twain-palette-init/REPORT.md)已在 owner EnableDS 状态检查前接线，补齐此前空缓存的正常生成；259 组原 InitializePalette/SDK palette/count/partial-GetColors 指令对照采用 C++ 对象、黑色映射行、分配/TLS/GDI 替身，保留缩表后 fixed 尾部与 Index 不写。两个前端 GDI 资源失败分支、15 组合成/Pi/源码构建见报告。实际预览/UI、TWPT_PALETTE、完整 SDK 分配/ABI/回调、Windows/实扫/安装及完整条目仍开放。
+
+**此前 S06 TW_PALETTE8 查询增量：** [公开结构、独立缓存与预览优先](../reimplementation/twain-palette-query/REPORT.md)已接共享核心，保留 GET 的 4/5/6 状态、状态检查前预览转换、Index 保留和不支持消息 failure/CC0；659 组原入口/选择/转换指令对照（MFC/日志/完整预览元数据替身）、15 合成案例及 Pi/构建证据见报告。SDK InitializePalette/GDI 缓存生成、真实预览 UI、TWPT_PALETTE 和完整公共 palette 验收仍开放；当前前端启用后还需生产者供表，不关闭 S06/完整驱动条目。
+
+**此前 S05/S06 对比度接线：** [内部编辑值、源持有调色板与缩放后处理](../reimplementation/twain-edit-palette/REPORT.md)已接采集器及 NATIVE/FILE；MEMORY 索引按 SDK palette 分支保留，RGB 映射分量。240 绑定场景、12 所有权案例、99 原 SDK 位图分支（CRT/存储/无区域回调替身）、60 解码及 Pi/源码构建见报告。DAT_PALETTE8 原逻辑按 preview/default/system/web 选色，不等于当前 held page；该公共查询、TWPT_PALETTE、UI/编辑列表/完整 SDK/Windows/实扫仍未完成，不关闭完整条目。
+
+**最新 S05/G SDK 对比度增量：** [整数 LUT、signed 转换、8/16 位标量行和 BGR 调色板处理](../reimplementation/scan-contrast/REPORT.md)已实现独立 API；2,169 受限原对比度流程 LUT（CRT transcendental/截断与 bitmap sink 为替身）、168 原 palette 指令及两架构/Pi/源码证据见报告。原 TWAIN ICAP_CONTRAST 五种消息均不支持，未虚增能力。完整 UI/采集编辑接线、SDK bitmap/回调/ABI/CRT、Windows/DSM/实扫和驱动仍开放，不关闭完整条目。
+
+**最新 S05/S06 高 DPI 采集接线：** [原 11 档 DPI、物理/输出请求分离及观测尺寸放大](../reimplementation/twain-high-dpi/REPORT.md)已接绑定 DS；高档 DPI 用 1200 物理采集后按实际行列数插值，三块缓冲原所有权释放保留。990 次原能力操作、47,009 个高 DPI 坐标、三格式/三传输/亮度/失败合成用例与 Pi/纯源码构建证据见报告。完整条目仍开放：大区域资源预算、不等轴、palette/缩小/其他编辑、SDK ABI、Windows/DSM/UI/实扫及全范围驱动验收均未关闭。
+
+**最新 S05/G 三格式插值增量：** [线性 Gray8/固定 BW1 与 RGB24 的转换、mode1 抖动和放大](../reimplementation/twain-resample-color/REPORT.md)已独立实现；144 份原转换向量/288 次独立调用、275 状态行及 180 图原代码对照通过，Pi 与两架构代码/源码复建见报告。仍未接物理采集或开放新 DPI；完整输出预算/不可变请求/观测尺寸接线、palette/其他编辑与 SDK ABI、Windows/DSM/UI/实扫继续开放，不关闭完整条目。
+
+**最新 S05/G SDK 插值增量：** [横向样条/纵向系数与 RGB 整图放大内核](../reimplementation/twain-resample/REPORT.md)已独立实现；394 行/系数、1,008 纵向与 60 份原 SDK RGB 图像对照通过。Pi、两架构数值代码 CPU 和源码复建见报告。尚未接物理采集；原 Gray/BW 转换、抖动、缩小、11 档 DPI 输出规划与预算/请求接线、Windows/DSM/UI/实扫继续开放，不关闭完整 S05/S06 或 SDK 条目。
+
+**最新 S06 参数协商修正：** [枚举家族、当前默认值、独立槽 RESET、SET 解码和尺寸缓存](../reimplementation/twain-cap-negotiation/REPORT.md)已接两种前端；原包 QuerySupport 不支持，返回 failure/CC0，不再将其列为待新增扩展。26 项本机方法、153 会话/4,284 原代码状态及支持范围描述对照、六 PE 源码复建通过，Pi 结果见报告。525 份原容器移除未实现的 palette/高 DPI 项后比较；完整能力、图像编辑/高 DPI 插值、不等 X/Y 采集、Windows/DSM/UI/实扫仍开放，不关闭 S06。
+
+**最新 S06 单位兼容修正：** [原容器类型、GETDEFAULT 当前值、进程路径选择器和尺寸 RESET](../reimplementation/twain-units-compat/REPORT.md)已接两个前端，保留显式 4/5 容器优先级与 RESET 分配失败顺序。24 本机方法、1,000 原选择器路径/8,640 描述对照及六 PE 复建通过，Pi 结果见报告。其他能力容器/默认值、分辨率重置/尺寸缓存、完整 QuerySupport、Windows/DSM/UI/实扫仍缺。
+
+**最新 S05/S06 亮度增量：** [−1000…1000 协商与原始三分支处理](../reimplementation/twain-brightness/REPORT.md)已接不可变请求和当前采集器，Gray MEMORY、其余 Gray/RGB、BW 分别保留原计算/舍入。24 项本机/隔离、84 份新增图像解码及六 PE 复建通过，Pi 结果见报告。真实图像/Windows、预览与其余编辑、完整能力/SDK/UI/安装仍开放。
+
+**最新 S03/S05/S06 黑白增量：** [默认亮度 Gray6→BW1](../reimplementation/twain-bw/REPORT.md)已进入绑定 DS，包含位深联动、对齐/MSB-first 位流、1 位 DIB 与 BMP24 文件扩展。20 项本机/隔离检查、264 份独立图像解码及六 PE 复建通过，Pi 结果见报告。完整亮度/图像编辑、palette、Windows 与真实图像仍缺，不关闭完整条目。
+
+**最新 S05/S06 单位增量：** [六单位容器与原始换算](../reimplementation/twain-units/REPORT.md)已进入两个 TWAIN 前端，物理尺寸和区域按各自原始路径处理，保留 points 设置十倍不对称与单位 4/5 区域不支持行为。13 项本机/隔离检查、六 PE 源码复建通过，Pi 合成结果见报告。没有 Windows 或独立真实图像验收；完整条目继续开放。
+
+**最新 P01/P03 数值增量：** [独立 fdlibm 幂内核、旧路径特殊值和显式 gamma 渲染](../reimplementation/print-pow/REPORT.md)已接本方作业生成；8,120 组高精度对照，本机 32 方法、Pi 当前 `.so` 实际加载/27 方法和四 PE 源码复建通过。**CPU 模拟器的 FYL2X/F2XM1 降为 double，不能当原生 x87 数值差分；原 ST0 ABI/FPU/CRT 异常与 P03 完整验收继续开放。**
+
+**最新状态启动增量：** [NT 监视器固定同目录启动链路](../reimplementation/language-monitor-launch/REPORT.md)已接输入管道/printerid、调用者/本进程/控制台选择、工作线程和端口引用；失败启动不直接改变打印结果。212 本机/206 当前 Pi32 位模型、十 PE 纯源码复建通过。**Windows 真实运行、原控制总线/C++ ABI、完整 UI/跨作业和 P04/G01 完整范围继续开放。**
+
+**最新状态初始化增量：** [NT监视器上下文与晚连接重放](../reimplementation/language-monitor-context/REPORT.md)已补齐端口/打印机身份帧，接现有解码器/控制器模型；停止发布竞态和释放失败返回已修正。217本机/212当前Pi32位模型、四组八PE源码复建通过。私有IPC为配套ABI2模块；Windows执行、自动启动器/原C++ ABI、真实spooler/UI/安装与P04/G01完整范围仍开放。
+
+**最新EWS架构构建增量（未验收）：** [Win7/Win10 x86/x64候选](../reimplementation/ews-kernel-legacy/REPORT.md)已通过编译/分析、x86 stdcall/x64展开、KMDF绑定及目标INF核对，五项SYS/INF从纯源码包复建一致；Win7绑定1.9.7600/396、Win10绑定1.15/444，原Win10 x64默认SYS不变。Windows加载/签名/设备验收仍为零；XP/Vista、U02/G03/G04及完整目标继续开放。下方保留此前阶段状态。
+
+**最新EWS实机正常子项：** [当前原生Linux所有者](../reimplementation/status-ews-live/REPORT.md)已在Pi/M1136单次写114字节GET、读3121字节HTTP 200，独立XML数值一致，已知原生清理及四单元恢复正常。仅正常固定GET；错误/取消/重复/争用及共享库/原ABI不关闭。[Windows安装/探针准备](../reimplementation/windows-lab/REPORT.md)已推进，安装恢复待确认，运行验收尚未确认；U02及整个驱动继续开放。
+
+**最新EWS内核候选（未验收）：** [独立KMDF源码、Windows 10 x64构建及PE结构检查](../reimplementation/ews-kernel/REPORT.md)已加入。原系统驱动绑定1.5.6000，原INF要求1.9；候选使用1.15。11个IOCTL/读写/中断路径均尚待Windows和设备运行验证；x86/旧系统、原SDK/安装与U02及完整驱动继续开放。
+
+**最新默认EWS用户态通道：** [本地USB队列映射、设备所有者及状态默认接线](../reimplementation/status-ews-channel/REPORT.md)已实现，原双互斥量/IOCTL与资源失败边界有模型和静态对照。兼容EWS内核提供者仍必需；内核/原库ABI、网络/SCSI、Windows/物理与整个驱动验收继续开放。
+
+**最新EWS状态增量：** [固定GET/取消POST、HTTP/XML、Linux EWS所有者及显式状态服务绑定](../reimplementation/status-ews/REPORT.md)已加入，初始查询非零序列号进入耗材历史；两架构原模板独立对照。默认Windows EWS通道/自动发现、原库/内核接口、Windows/物理取消验收及完整G01/U02仍开放。
+
+**最新状态中心增量：** [控制器、五记录耗材历史、设置服务及独立文本窗口/入口](../reimplementation/status-controller/REPORT.md)已接已有接收线程。x86/x64独立应用、部分DLL和探针可构建；原始通知筛选和自动/持久弹窗生命周期已有模型验证。原图文/本地化/全部动作、EWS默认效果、监视器启动器、Windows执行及P04/G01完整目标仍开放。
+
+**最新状态应用增量：** [原参数规则、消息克隆/租约队列及接收线程](../reimplementation/status-runtime/REPORT.md)已接已有管道客户端；区分原始与修正切分模式，Stop/ResetEvent同锁、确认join和原I/O完成后释放。窗口/控制器、C++ ABI/监视器启动、Windows运行及P04/G01完整目标仍开放。
+
+**最新状态服务器增量：** [ZLMS消息及原生管道客户端](../reimplementation/status-message/REPORT.md)已实现printerid过滤、字段解码、1MiB保存/超限丢弃、收发并行与完成确认。原CLI/C++总线、窗口和监视器启动器仍未接线；Windows运行、P04/G01与完整驱动保持开放。
+
+**最新P04计数修复：** [按接纳作业状态消费一次](../reimplementation/language-monitor-counting/REPORT.md)解决标准工厂class-3计数回绕；保留内部原逐次模式及控制命令顺序，连续TCP与模式切换模型通过。该修复不代表原DLL行为变成一次，也不是Windows/设备验收；特殊请求、状态服务器、UI/SDK/安装及P04完整目标继续开放。
+
+**最新P04入口组装：** [原双导出与NT标准作业](../reimplementation/language-monitor-factory/REPORT.md)已接已有核心、默认系统效果、模块/端口引用和消息；13/14槽及MONITOREX尺寸按原二进制核对。class-3计数回绕、特殊HTTP/共享请求、状态服务器与可选模型hook仍未闭环，Windows加载/安装及P04完整目标保持开放。
+
+**最新P04通知增量：** [原生命名管道投递与端口绑定](../reimplementation/language-monitor-ipc/REPORT.md)已接回复notify和完成broadcast/job_signal，新增监听/重叠写/取消确认及资源引用。Windows调用仍仅经合成模型和静态构建验证；原工厂/StartDoc、状态服务器启动/请求、默认UI/监听hook、其他默认效果和Windows实际spooler/安装仍缺，P04及完整目标保持开放。
+
+**最新P04缓存接线：** [原三格式状态缓存与实际文件后端](../reimplementation/language-monitor-cache/REPORT.md)已提供默认store_report，含UTEnc、目录/命名、暂存发布、备份和worker引用。60新场景/1,458向量经独立数学、优化/sanitizer/线程及Pi模型通过，474命令与四PE源码复建通过。没有Windows执行，原工厂/StartDoc、其他默认效果、IPC/上层所有者及实际spooler/安装仍缺，P04保持开放。
+
+**最新P04线程/队列：** [Win32原生所有者](../reimplementation/language-monitor-workers/REPORT.md)已接读线程、手动复位事件、独立完成队列、EndDoc控制快照与早到回复；44新场景+19复测通过优化/ASan/UBSan/ThreadSanitizer及Pi模型，340旧场景与四PE源码复建通过。没有Windows PE执行，原工厂/StartDoc计数、IPC/缓存/上层默认所有者及实际spooler和安装仍缺，P04保持开放。
+
+**最新P04回复/读循环：** [PJL作业、状态、纸盒/耗材及批次分派](../reimplementation/language-monitor-replies/REPORT.md)已有可移植C核心；79新场景、261旧场景、本机/Pi独立数值对照和四PE源码复建通过。Windows原生线程、完成队列/IPC/缓存所有者、原工厂/StartDoc/计数、实际spooler与安装仍缺，P04保持开放。
+
+**最新P04系统策略：** [Win32作业/队列/设置及完成服务](../reimplementation/language-monitor-system/REPORT.md)已有原生调用、计数/事件、版本化释放与20字节通知帧；89新场景、172既有场景、两组各1,600向量本机/Pi和四PE源码复建通过。读线程、回复解析、队列/IPC所有者、工厂/StartDoc/计数及Windows真实spooler和安装仍缺，P04保持开放。
+
+**最新P04作业结束核心：** [EndDoc/EOJ服务注入流程](../reimplementation/language-monitor-end/REPORT.md)已有命名/通用EOJ、延迟完成、同步与设置收尾控制；70新增场景、53流层与49基础回归及两组各1,600向量本机/Pi通过，四PE源码复建一致。原生线程、队列/完成服务、状态解析、工厂/StartDoc/IPC、Windows真实spooler和安装仍缺，P04保持开放。
+
+**最新P04流层增量：** [HPM1210LM读写与默认PJL启动](../reimplementation/language-monitor-stream/REPORT.md)已有独立C和Windows默认属性/时间/取消后端；53个新增场景、49个基础回归、1,600组字节对照本机/Pi通过，两架构部分DLL与源码复建完成。原工厂、StartDoc分类、状态/IPC/线程、上层EndDoc及Windows真实spooler仍缺，P04和完整目标保持开放。
+
+**最新P04监视器基础增量：** [HPM1210LM基础端口/作业层](../reimplementation/language-monitor-base/REPORT.md)已有独立C、NT系统后端及两架构部分DLL；13/14槽差异和49个场景本机/Pi通过，四PE源码复建一致。原工厂、PJL/状态/线程覆盖及Windows真实spooler仍缺，不关闭P04或完整驱动。下方为此前阶段记录。
+
+**最新S07/G01滤镜默认接线：** [系统属性/流、RAW及原四导出](../reimplementation/image-filter-win32/REPORT.md)已接通并生成两架构部分DLL；50个新场景、61个既有COM场景及RAW头对照本机/Pi通过，源码包四PE复建一致。预览顺序与原包一致，但没有Windows实际运行、服务桥接或真实图像，不关闭完整条目。下方保留阶段记录。
+
+**最新S07/G01滤镜COM增量：** [注入服务的类工厂/回调/缓存层](../reimplementation/image-filter-com/REPORT.md)已有实现；61个场景、既有处理核心集成、Pi32位和两架构对象源码复建通过。默认Windows服务、RAW转换和原DLL导出未接通，没有Windows或真实GDI+执行，不关闭完整条目。下方保留阶段记录。
+
+**最新S07/G01滤镜核心增量：** [HPImgFlt处理核心](../reimplementation/image-filter-core/REPORT.md)新增原始色调系数及几何/GDI+/BMP24调用链，分开保留x87/SSE舍入；1,002,001组输入和50个合成场景、Pi32位/11份合成BMP及四PE源码复建通过。原滤镜COM、回调/缓存/RAW/预览未接通，Windows实际图像和完整条目继续开放。
+
+**最新S07参数兼容修正：** [WIA采集输入与滤镜分层](../reimplementation/wia-processing-inputs/REPORT.md)取消原包采集层不存在的非零亮度/对比度拒绝；七组整文件基线比较、本机八项、Pi96流场景/46解码及四PE源码复建通过。原INF明确注册独立HPImgFlt，该滤镜尚未复刻，参数接受不代表最终色调效果已实现；完整条目继续开放。
+
+**最新U01/S04/S07 ABI修复：** [WIA及已有端口x64展开表](../reimplementation/windows-unwind/REPORT.md)补齐三个模块/客户端构建，176条记录及110个代码目标经静态核对；六个x86 PE不变，源码包12个PE复建一致、八项合成回归通过。没有Windows运行或实扫，完整条目继续开放。
+
+**最新S05/S06架构增量：** [TWAIN x64与构建ABI](../reimplementation/twain-x64/REPORT.md)补齐两种DS和客户端的x64构建；14种结构各143项对照、x64入口展开记录、64位高句柄合成回归与Pi32位回归通过，六PE源码复建一致，x86当前基线字节不变。没有Windows执行、DSM/实扫/安装验收，完整条目继续开放。
+
+**最新S02/S04实机增量：** [独立GET/LOCK/SET/RELEASE](../reimplementation/scan-config/REPORT.md)已在Pi实际完成，150dpi Gray8请求区域0/0/100/100、OUT/IN各228字节，14次原生调用正常，四服务恢复。仅启动前取消，未发START或设备CANCEL。普通/优化各323项、Pi36项及包内源码库字节一致复建通过。实际图像、启动后取消、更多参数/恢复及完整Windows范围继续开放。
+
+**最新S07方法增量：** [写属性、删除和引用接线](../reimplementation/wia-item-actions/REPORT.md)使默认COM支持标准Lock→Write→Acquire→Unlock顺序，复用ITEM_DELETED事件helper，并用显式AddRef/Release处理本方引用。本机八项检查、25动作场景/旧stream与COM组、两架构各58布局通过；当前源码Pi32位验证及包内源码四PE复建通过。删除保留原始忽略文件/事件失败的返回规则；没有Windows实际文件/服务证明，不关闭S07或全包目标。
+
+**此前U01/S04/S07端口复用增量：** [已有Windows端口采集核心](../reimplementation/scan-port/REPORT.md)提供不重新打开STI独占端口的借用传输、完整原生采集会话和Gray/RGB页面；x64传输布局已支持。优化/sanitizer及Pi16+3组传输/31场景、本地旧TWAIN14场景通过，两架构15项布局断言/四PE源码复建一致。WIA COM参数/流/回调仍缺，没有Windows真实传输或图像验收，不关闭完整条目。
+
+**此前S07端口初始化增量：** [STI Initialize与设备/配置生命周期](../reimplementation/wia-hardware/REPORT.md)接入控制接口设备名、独占重叠端口、三事件和DeviceData读取，ADF决定条件Feeder树。优化/sanitizer和Pi12组新场景及既有组通过，两个架构38项布局断言/四PE源码复建一致。仅验证替身系统API，没有Windows真实端口或图像传输验收；采集/取消、完整平台/恢复仍缺，不关闭S07。
+
+**此前S07属性初始化增量：** [WIA根/扫描/文件项属性](../reimplementation/wia-init/REPORT.md)已接到COM，包含Root4、Flatbed38、Feeder44、Film38/39、文件/文件夹/派生项及三阶段属性发布。优化/sanitizer与Pi32位12组初始化和既有组通过，两个架构布局/四PE源码复建一致。原始默认值、错误映射及实现清理差异已记录；硬件采集/取消、Windows服务运行及完整生命周期未验收，不关闭S07。
+
+**此前S07树增量：** [基础树及初始化/同步生命周期](../reimplementation/wia-tree/REPORT.md)接入Root/Flatbed/条件Feeder、STI锁转发、上下文释放及TREE_UPDATED服务排队；本地优化/sanitizer和Pi各12组树/9字符串故障及既有组通过，四PE源码复建一致。原始部分树/异常返回与清理差异已记录；尚无属性/硬件初始化、采集或Windows运行证明，不关闭S07。
+
+**此前S07能力增量：** [WIA事件/命令枚举与资源](../reimplementation/wia-capabilities/REPORT.md)已接入COM，含三个通知事件和同步命令元数据、筛选、部分缓存与释放；英文资源表两架构均与原包字节一致。优化/sanitizer和Pi各12组能力、25分配/25释放故障及既有组通过，四PE源码复建一致。没有命令执行、事件投递、设备树/采集或Windows运行验收，不关闭S07。
+
+**此前S07格式增量：** [WIA2格式枚举和属性同步回调](../reimplementation/wia-formats/REPORT.md)按原始x86/x64指令提供BMP/UNDEFINED/TYMED_FILE及零长度分配/异常行为。优化/sanitizer及Pi32位各12组格式、12组COM/33路由/4,000次并发引用和既有12组180次属性请求通过；四PE源码复建一致。能力枚举、树/硬件采集与Windows验收仍缺，不关闭S07。
+
+**此前S07 COM增量：** [WIA2类工厂、聚合与属性接线](../reimplementation/wia-com/REPORT.md)提供IUnknown/IStiUSD/IWiaMiniDrv、原子引用和33个方法路由，含未确认释放资源的隔离处理。优化/sanitizer及Pi32位各12组COM、4,000次并发引用循环、既有12组/180次属性请求通过；x86/x64模块和客户端源码复建四PE一致。硬件初始化、设备树/属性初始化、格式/能力与采集未接通，没有Windows或实扫验收，S07不关闭。以下为此前阶段记录。
+
+**此前S07增量：** [WIA2原生属性校验及服务适配](../reimplementation/wia-properties/REPORT.md)覆盖意图/数据类型/位深、分辨率和馈纸、区域、RAW/BMP扩展名及部分原始异常行为。优化/sanitizer、Pi32位各12组/180次合成请求通过，x86/x64部分模块与ABI客户端可从源码复建四PE。尚无COM设备对象、树/属性初始化或WIA采集，没有Windows/实扫验证，S07不关闭。
+
+**最新S05/S06文件增量：** [TWAIN FILE/BMP24](../reimplementation/twain-file/REPORT.md)接入绑定DS，三种传输及16项能力；原包文件设置副作用和异常返回有指令对照。行式BMP编码、文件错误与释放处理通过本地15项/Pi15文件和14绑定场景、192例独立解码，源码包三个PE可复建一致。没有Windows或实扫验收，不关闭完整条目。
+
+**最新S05/S06原生位图增量：** [TWAIN NATIVE0/MEMORY2](../reimplementation/twain-native/REPORT.md)已接入绑定数据源，默认原生DIB；Gray8/RGB24格式、独立句柄所有权及分配失败重试有12项本地、192例独立解码和Pi32位验证。独立源码重建三个PE字节一致。没有Windows或真实图像验收，file/BW1/SDK等完整传输仍缺，不关闭完整条目。
+
+**最新S05/S06参数增量：** [TWAIN动态参数与采集透传](../reimplementation/twain-settings/REPORT.md)已实现：RGB150默认、75–1200dpi软件候选、Gray/RGB、inch区域与15项能力子集进入原生请求。最终本地9项/Pi12组参数、12组既有核心、10个模拟绑定场景及12,917例数学对照通过。原11档分辨率和剩余插值档、大页预算、原包异常返回/差异均保留记录；没有Windows或实扫验收，不关闭完整条目。
+
+**最新S03/S04/S06采集增量：** [原生会话/行重组/绑定TWAIN](../reimplementation/scan-acquire/REPORT.md)已将GET、LOCK/SET/START、图像/结束与RELEASE接到Windows USBSCAN及TWAIN快照回调，新x86 DS22528字节。两种本地构建各12组核心/6个绑定场景、19例Python对照及Pi32位最终版本通过。Windows仅配置150dpi Gray8；没有执行PE或真实扫描，完整条目继续开放。
+
+**最新U01/S04/S06平台增量：** [Windows USBSCAN传输层](../reimplementation/scan-win32/REPORT.md)已独立实现并交叉编译x86 DLL；两种本地构建和Pi32位各16组合成Win32 API场景通过。具备发现/打开、重叠读写、超时、取消和完成确认，但尚未接入原生扫描会话/TWAIN采集，也未执行Windows程序或真实扫描，相关完整条目不关闭。
+
+**最新S06增量：** [TWAIN原生会话和内存前端](../reimplementation/twain-core/REPORT.md)已实现，10项能力子集、Gray8/RGB24快照、取消/错误与容器所有权进入独立C；x86数据源和直接调用测试客户端已编译。两种本地构建及Pi32位各12组合成场景、11项公开结构对照通过。Windows后端未绑定，未执行Windows PE或实扫；完整S06不关闭。
+
+**当前S03/S04/L02增量：** [一次性实扫入口与恢复判定](../reimplementation/scan-usb/capture-entry-prep/20261126-095913-20997b/REPORT.md)已在Pi准备，24项合成测试/实际CLI预览通过；尚未启动真实图像扫描。入口保存原生IN、原帧、命令和PGM，对已知正常/取消或完整GET后的设置变化分别判定恢复，未知结果不重发。新增[SDK卸载控制](../reimplementation/loader-unload/20261126-100230/REPORT.md)，37项相关测试通过；本轮340项回归通过。Windows运行环境与扫描原稿信息均未确认，完整验收项不因此关闭。
+
+**最新 S01/S02/S04/U01 增量：** [独立SCAN通道及单页采集](../reimplementation/scan-usb/REPORT.md)已接通。一次真实GET6读回32+100字节，native/root wait0，四服务恢复；新增同步C核心、Python通道适配、150dpi Gray8单页流程及源字节/PGM输出。Pi37个C替身、6项原生接线及6项采集模型通过，本地412项相关回归和新增6项通过。**未启动独立图像扫描**；尚待非敏感原稿状态及具体实机采集入口。相关条目只关闭设置读取和接线子门槛，独立图像、完整扫描及Windows不关闭。
+
+**最新授权与 P04/U01 实机证据：** 用户明确“pi你可以任意操作”。[新代次固定页](../reimplementation/print-usb/first-page-execution/20261126-080024-822dac/REPORT.md)实际进入独立 native allow 和真实 libusb：一次 bulk 确认全部 2807 字节，native/root/issuer wait 均为 0，39 帧原生日志与正常 stdout 一致，原四个 active 单元恢复。此前 [Linux32 authority 模型及 Linux 不覆盖移动](../reimplementation/print-usb/authority-model-pi/20261126-075045-de47f6/REPORT.md)通过，[旧记录归档/新代次](../reimplementation/print-usb/epoch-renewal-pi/20261126-075433-df395c/REPORT.md)实际成功。本次已消费，旧记录保留。
+
+此结果关闭固定页首次真实 USB 正常返回及恢复子门槛。**纸面待用户确认**，更多参数、异常/取消/断连与重复/闲置恢复仍缺；P01/P02/P04/U01 不整体关闭，独立扫描与 Windows 范围保持。以下段落保留此前阶段结果，其中“尚未执行”属于当时状态。
+
+**本轮 P04/U01 控制增量：** [维护代理、专用父流程与隔离 root RPC](../reimplementation/print-usb/first-page-control/20261126-021934-565c61/REPORT.md)已有实现，接入状态生产者、独立签发实际 wait、运行代码页、持久意图与一次决定；条件恢复只接受已知 child 退出和被识别的结果。本地普通/优化各 189 项，Pi 52 项模型和一个真实 inert pidfd child 通过。正式根空、单元 bookend 相同；没有实际维护/授权/USB/出纸。实现缺口不再笼统记为“维护代理与允许父流程完全缺失”；具体隔离首次运行包装器、错误诊断与正向现场验收仍缺，P01/P02/P04/U01 不关闭，Windows与独立扫描范围保持。
+
+**本轮 P04/U01 运维接线增量：** [受限签发器与实际状态生产者](../reimplementation/print-usb/first-page-status/20261126-014319-4394c1/REPORT.md)已实现，15 项签发临时文件/模拟特权事实专项通过。固定发行源码/调度器/策略范围下，Pi 四次队列查询和一次同机扫描状态请求实际给出 0/0、Idle/0，服务/策略 bookend 匹配；本地普通/优化各 160 项。未签发正式授权、修改服务、发送 GO 或 USB；维护代理与允许路径父控制仍缺，P01/P02/P04/U01 不关闭，Windows/独立扫描范围不缩减。
+
+**本轮 P04/U01 增量：** [专用真实后端子进程](../reimplementation/print-usb/first-page-supervised/20261126-010028-b77203/REPORT.md)已获得 Pi 的 READY、1,961,984 字节代码页匹配及零决定/EOF/实际 wait2 证据；程序有真实 checked/libusb 与独立授权 gate 强定义，已不止 ET_REL。本地普通/优化各 92 项、Pi 17 项通过，无传输、正式名额消费或独立出纸。root 授权签发/正向文件门槛、维护、允许父流程和真实结果仍待完成，P01/P02/P04/U01 继续开放。
+
+**最新 Pi 运行时增量（2026-11-25）：** [文件支持的实际可执行页核验](../reimplementation/print-usb/runtime-text/20261126-004527-20f098/REPORT.md)已在独立子进程中通过。测试程序及六个实际加载库的 1,929,216 字节匹配；私有代码改动在磁盘/maps 不变时被拒绝，两个实际 wait0。本地普通/优化各 75 项、Pi 30 项通过。未运行项目真实后端或 USB，没有独立出纸；重定位数据、特殊内核页、持续身份及生产准入/维护仍缺，P01/P02/P04/U01 不关闭。旧映射检查不再是唯一的运行时观察能力。
+
+此前打印优先级记录：[首张独立打印的最短功能路径](../reimplementation/print-usb/FIRST-PRINT-CRITICAL-PATH.md)。复用已有编码/checked核心/日志，Linux正常fake启动已实测，剩余工作聚焦真实批准/运行身份/结果接线、当前现场状态和一次受控纸面验收。已生成[固定验收页](../reimplementation/print-usb/first-paper/20261115-042641/REPORT.md)，完整作业与公开参考相同，实际JBIG回解逐像素相同；该候选页增量仅是本地数据与相关回归，不是新核心能力或设备通过；后续Pi fake接线结果单列如下。P01/P02/P04/U01仍未关闭，其他完整包条目不缩减。
+
+最新本地控制流增量：[有限Linux子进程映射观察](../reimplementation/print-usb/child-maps/20261117-144131-908590/REPORT.md)已接入GO前两轮检查；仅读取已知child的有界stat/maps与exe元数据，未知或变化即拒绝。22专项/22优化模型及旧32普通/32 sanitized、14优化、115相邻回归通过。Linux分支没有实际执行，ARM gate资格仍空；不验证映射内存或持续身份，不是授权/维护。没有Pi/ARM/生产动作，P01/P02/P04/U01仍开放。
+
+此前本地控制流增量：[READY/GO父流程接线](../reimplementation/print-usb/gated-parent/20261117-131321-708880/REPORT.md)将停点接到复用Linux helpers的新fake父控制器：立即保留child、版本化11阶段日志、GO前file/root同步返回、再检查、先清pipe再wait。32普通/32 sanitized（各14模型+18实际Mac C场景）、14优化与115相邻回归通过，完整GO返回丢失与实际fake完成分开保留。Linux五fd/procfd仅模型、新ARM gate资格为空；不是实际批准/运行映像/维护或生产结果路径，没有Pi/ARM/生产动作，P01/P02/P04/U01仍开放。
+
+此前本地控制流增量：[原生READY/决定停点](../reimplementation/print-usb/fake-admission/20261117-024539-341123/REPORT.md)已实现fake C入口在旧事务之前等待父决定，完整帧+EOF才放行；旧发送器/日志/生产守卫与执行允许表均不改。34普通/34 ASan+UBSan（各19实际Mac C场景）、15优化通道、100相邻回归通过；父侧close返回丢失但fake已完成的事实不被抹掉。不是实际批准/运行身份/维护或Linux父日志接线，没有新Pi/ARM/生产动作；P01/P02/P04/U01仍开放。
+
+最新实际Pi进展：[B1只编译/静态审核](../reimplementation/print-usb/gate-b1-pi/20261118-134649/REPORT.md)通过，一个SSH返回43824字节新ARM fake gate。未执行产物，没有五fd/proc组合运行、服务操作或设备访问；本次许可已消费，P01/P02/P04/U01仍开放。
+
+此前实际Pi进展：[另行获准的Linux父启动接线B](../reimplementation/print-usb/linux-parent-pi/20261115-075949/REPORT.md)已完成。一个SSH、一个ARM normal fake child，通过procfd执行/三个fd继承/实际wait0，7条父记录/39帧native记录/2807字节一致；同根新ID无spawn拒绝，51项返回证据核验。不是Darwin模型，也没有生产或真实USB执行；无新C构建/全套重跑/服务更改。只关闭该修订的正常Linux启动/fake事务接线子门槛，真正批准、运行身份、维护及真实结果路径仍缺，P01/P02/P04/U01和独立扫描/Windows整包验收均不关闭；本次许可已消费。
+
+此前更新：[native收据离线评估](../reimplementation/print-usb/native-receipts/20261114-193541-601714/REPORT.md)完成可观察顺序/计数及部分收据交叉检查，35专项/隔离35及旧32/36/36/37/39/1147通过。6组旧Pi fake只读数据、9组合成trace分账，完整帧不代表checkpoint/close返回；无新Pi/ARM/native/USB动作。不属于完整native语义、运行/纸面认证或重试许可，P04/U01、Linux启动及C/D仍未关闭。
+
+此前更新：[合作根内一次性fake准备](../reimplementation/print-usb/sealed-preparation/20261114-182554-332616/REPORT.md)实现占位同步先于不可执行数据快照、同根跨编号/名称拒绝及双Python进程竞争；32专项/隔离32及旧36/36/37/39/1147通过。只在Mac验证，无Pi/ARM/native/USB变化；不是可信固定根、系统级独占、完整结果日志或Linux启动链，P04/U01及C/D仍未关闭。
+
+此前更新：[私有fake数据快照](../reimplementation/print-usb/image-snapshot/20261114-175237-851528/REPORT.md)完成独占落盘/0400/同步返回/关闭写端后只读核验，新36专项/隔离36及旧36/37/39/1147回归通过。首轮APFS目录链接数误判与测试辅助方法重名保留并修正；无Pi/ARM执行/native改动。不是可执行快照、Linux启动、全局锁或持久性/运行身份认证，P04/U01、生产授权/维护及C/D不关闭。
+
+此前更新：[只读fake映像文件绑定](../reimplementation/print-usb/image-binding/20261114-171703-372326/REPORT.md)完成借入私有锚点下的只读fd/名称身份/字节复核及未知取得/close保守处理。新36专项/隔离36、旧37/隔离37、39包及1147/隔离34通过。仅Mac验证，无Pi/ARM执行或native变化；不是真正固定根、全局锁、fd-exec/生产启动或运行身份认证。P04/U01及C/D不关闭。
+
+此前更新：[Linux映像离线检查层](../reimplementation/print-usb/linux-image/20261114-074322-736491/REPORT.md)完成有界程序头/动态信息解析与5个历史fake数据pin分类，37专项/隔离37、39包边界及旧1147/隔离34通过。没有新Pi联系/ARM执行/C构建；不授予执行，不是Linux父启动链、实际依赖闭包或运行身份认证。P04/U01、生产授权/维护及C/D仍未关闭。
+
+此前更新：[单独获准v2 Pi构建/fake验证](../reimplementation/print-usb/pi-v2-build/20261114-052202-412301/REPORT.md)通过，当前SHA/审计/journal/受阻断CLI已在ARMv6/32位构建；170/309例及6组故障样例通过。真实后端只编译/静态检查，未执行；无服务修改/打印。300项取回证据核验，Pi没有全套Python/sanitizer或Mac父控制器运行。只关闭当前版本的构建/fake子门槛，P04/U01、生产启动/授权/维护及C/D仍未关闭。
+
+此前更新：[v2 Pi build-only/fake包](../reimplementation/print-usb/pi-v2-prep/20261114-033058-416422/REPORT.md)已本机备齐，39项包边界及新5个Mac普通fake的170/309例、6组故障样例通过；全套1147/隔离34回归通过。没有改既有native源码，无新sanitizer；没有Pi联系/上传或生产后端执行。新版Linux/ARMv6构建仍待单独批准，P04/U01及C/D不关闭。
+
+此前更新：[仅fake父控制器](../reimplementation/print-usb/parent-rehearsal/20261114-025433-299540/REPORT.md)通过1147项全套、34项聚焦/34项隔离；启动前持久封存、固定fake快照、同根跨ID/两父进程拒绝及丢失收据unknown已验证。无新C编译，复用已审计sanitized fake；不是实际授权/固定根提供者、运行映像认证或全局设备独占，生产保持关闭。P04/U01及C/D没有关闭，无Pi/USB/服务/用户文档操作。
+
+此前更新：新增[原生持久sink/受阻断CLI](../reimplementation/print-usb/native-journal/20261114-011735-748736/REPORT.md)，1113项全套、29项隔离/新C sanitizer组合通过；绑定计划及注册根、持久占位/记录、重复拒绝已验证。生产仍拒绝`production_policy_not_enabled`，真实批准/构建/runtime及全局/服务协调未完成。此前新增[原生摘要/审计钩子](../reimplementation/print-usb/native-audit/20261113-204103-336848/REPORT.md)，170个新C场景普通/ASan+UBSan、全套1084项通过；生产sink/CLI仍未接线，Linux旧无审计入口拒绝。新版C未Pi构建。此前新增[PRINT事务离线基础](../reimplementation/print-usb/transaction-core/20261113-193357-675256/REPORT.md)，48项隔离/1076项全套通过；核验不可变字节并记录持久模型事件，尚未接入原生CLI或设备。第二次获准的B构建/fake子阶段已在Pi ARMv6通过；真实USB后端已编译/链接并静态审核，但未执行。随后已完成[对应6.12.109发行源码的生命周期静态审查](../reimplementation/print-usb/kernel-review/20261113-184811/REPORT.md)，不等于现场副作用测试；生产日志/服务协调和实机门槛仍未完成，C/D未授权。目标是已取得Windows驱动包的功能兼容复刻，不以Pi基本打印/扫描可用作为完成标准。材料边界仍是2012 CAB；未取得的新安装包、可选SDK库和设备固件另列，不纳入已完成数量。
+
+## 证据等级与完成规则
+
+- **静态证据**：资源、原始指令、伪代码、公开源码对照；不等于行为正确。
+- **独立代码**：本项目实现，包括明确来源/许可的公开算法适配；“独立于HP运行时”不等于clean-room。直接使用既有HPLIP/HP插件路径完成的功能不能计为新核心；JBIG公开算法移植的GPL义务另行记录。
+- **离线测试**：合成输入、捕获回复回放、模拟系统接口；不等于真实Windows/设备差分。
+- **既有栈实机**：现有HPLIP/SANE/AirSane/CUPS路径实际工作，需注明依赖。
+- **兼容验收**：还需对参数、输出、错误、取消、生命周期等做覆盖；每一项单独关闭，不用“有伪代码”替代验收。
+
+首轮85,215个识别函数中，补齐原3个失败后80,224个有C伪代码，4,991个为thunk/external。2026-11-04另发现并导出首轮未识别的扫描线程入口0x10001000，单列记录、不改写首轮统计。没有据此计算全代码覆盖率或驱动复刻完成百分比。
+
+## 核心打印、传输与管理
+
+P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/print-usb/postboot-port/20261123-115249/REPORT.md)可复用三种既有编码，无需 Gray8 展开。固定整页经新入口得到与候选相同的 2807 字节；是库输入能力，不是纸面通过或 Windows 渲染兼容验收。
+
+| ID | 范围/主要材料 | 当前独立程度与证据 | 待完成的验收 |
+|---|---|---|---|
+| P01 | 打印光栅编码/压缩、HPM1210SD→HPM1210GC管线 | 已有ZJS数值封装、Gray8阈值/Bayer4与几何处理、三种JBIG（含MX=16即时ATMOVE）及完整多页作业；新增严格P5/255文件入口和本地CLI导出。公开样图的显式Gray8派生测试副本与整页文件通过C渲染模型、公开参考完整作业和二值回解核验；新渲染非HP FED，AT策略非Windows等价；另有[显式 gamma 强度表与原生幂核心](../reimplementation/print-pow/REPORT.md)接现有离线作业，未实机打印。新固定独立作业已真实USB确认2807字节，纸面待确认 | 最终BIH/翻页/极性、Windows自适应策略与原厂渲染、更多文档格式、更多模式真实USB与纸面输出；已有即时ATMOVE/PGM不再列为全缺，P01仍未关闭 |
+| P02 | 纸张、方向、缩放、份数等作业参数 | 显式单色单面14项页面封装及1…32页作业；新增每页设备份数与离线--copies，1份字节兼容，固定A4/600dpi单页2份真实一次OUT2807、设备计数5761→5763及服务恢复。[证据](../reimplementation/print-copies/REPORT.md)。显式画布/旋转/镜像/放置，不裁剪或自动缩放 | 纸面确认、最大份数/多页整理及其余参数真实验收，完整Windows参数映射/无效组合和输出对照；正int32是软件范围，PGM不携带或猜测DPI/物理纸张 |
+| P03 | x87数学运行库路径0x1004523d | 已确认 `_CIpow`/幂调用与 gamma 用途，新增[独立 binary64 内核/特殊值和显式曲线](../reimplementation/print-pow/REPORT.md)，本机/真实 Pi 数值与加载通过 | 原 ST0 ABI、完整 FPU/CRT 异常、pre-SSE2/其他变体和物理 x87 差分仍缺；模拟器降精度，不能关闭完整条目 |
+| P04 | Windows语言监视器/端口与spooler生命周期 | 原双入口及NT标准作业已组合基础/PJL、系统、回复、线程/队列、缓存、IPC和模块引用；新增按接纳状态计数的工厂策略，TCP连续作业及TCP到双向模型可关闭，原始逐次模式保留；新增[PJLPass/AppRequest原前缀请求](../reimplementation/language-monitor-requests/REPORT.md)分派、读写/EOJ与请求/双向切换；新增[HTTP共享映射消费端](../reimplementation/language-monitor-shared/REPORT.md)、结束join和队列停止竞态修复；新增[身份上下文及晚连接初始化](../reimplementation/language-monitor-context/REPORT.md)；新增[固定同目录状态程序启动](../reimplementation/language-monitor-launch/REPORT.md)，仅模型/构建验证 | Windows与物理TCP/请求作业未测；HTTP映射生产应用、状态服务器、可选UI/模型hook与安装未闭环；更多模式/异常/长期恢复及纸面验收仍需完成，不关闭 |
+| U01 | USB PRINT/EWS/SCAN通道 | PRINT固定独立2807字节真实确认；SCAN GET6完整132字节及LOCK/SET/RELEASE真机应答；PRINT/EWS五个管理读查询实机通过并恢复四服务。另有独立Windows USBSCAN发现/打开/重叠I/O库，本地及Pi合成验证、x86仅交叉编译 | Windows实际运行/协议接线、PRINT通用入口与更多模式/异常恢复、SCAN真实图像、取消/断连/重复/闲置恢复；timeout非硬截止，接口claim非全机独占 |
+| U02 | 双向协议、异步状态、资源争用 | 独立PJL/扫描模型；新增[固定EWS请求、HTTP/XML、Linux会话所有者与显式状态服务绑定](../reimplementation/status-ews/REPORT.md)，初始序列号进入历史，另接[Windows默认本地USB EWS所有者](../reimplementation/status-ews-channel/REPORT.md)，[原生Linux EWS正常GET已实机通过一次](../reimplementation/status-ews-live/REPORT.md)；pending/spill时拒绝OUT，防止已缓冲ACK归错后发命令；未实现跨服务总锁 | 原EWS库/内核兼容验收（已有Win7/10两架构候选，均未加载）、网络/SCSI分支、默认用户态通道的Windows实测、真实取消/作业关联、陈旧回复、错误恢复及并发策略；本地ticket不冒充设备job_id |
+| M01 | 电源查询PJL INQUIRE | 独立生成/解析与PRINT原生传输已接通，实机匹配读回15/0，正常关闭并恢复服务；中文通知、分段和错误停止已有回放覆盖 | 固定硬件二参数读链路通过；更多状态/长期与异常恢复、Windows管理接口仍需验证 |
+| M02 | 电源设置/RecentChange及发送时机 | 独立离线命令生成；未发送Linux设置写入 | 单独授权的可逆写入、读回、恢复和掉电保持；不扰动当前15/0 |
+| M03 | 状态/页数 | 独立PRINT传输及INFO匹配查询实机采集到10407、ONLINE=TRUE、5761页；UTF-8 DISPLAY和不匹配/异步回复原样保留 | 完整状态映射、未知值、异步通知/陈旧回复关联、Windows显示/错误语义；PJL无本次请求唯一编号 |
+| M04 | 耗材EWS XML | 独立EWS原生传输与严格HTTP/XML解析已实机通过；HTTP200、3121字节原回复、报告余量60%、正常关闭与恢复 | 更多有效/异常数据、状态语义；未知百分比不能变0，报告百分比不是独立物理测量 |
+| M05 | EWS产品配置及其他管理接口 | GET路径等仅静态证据 | 先逐个还原请求/响应，不进行未知端点遍历或控制写入 |
+
+## 扫描与客户端接口
+
+| ID | 范围/主要材料 | 当前独立程度与证据 | 待完成的验收 |
+|---|---|---|---|
+| S01 | Marvell/ASP 32字节消息头 | 独立头/帧编解码、有界增量分帧；新增真实SCAN GET6的32字节头及100字节负载，无损解析并回编码一致 | 真实图像/事件流、更多操作和错误消息；帧EOF不等于作业完成 |
+| S02 | 100字节作业设置、get/set/default | 独立25字无损编解码、WIA字段变换；GET6已在Pi真实读取100字节模板；保留未知字的150dpi Gray8/1英寸区域SET已获真机ACK并释放 | 剩余字段语义/设备回报、设置读回、更多模式和真实图像；未发送default，通用返回区域不等于平板/ADF能力 |
+| S03 | 24字节图像子头、行布局、图像传输 | 独立Python编解码/行重组及原帧/PGM入口；新增原生C Gray6/BRG10重组、源padding保留和TWAIN快照绑定，本地/Pi合成及19例Python对照通过 | 尚无独立真实图像；实际子头/模式、行数/源字节、更多布局及Windows运行仍需验收 |
+| S04 | 资源锁定、开始、取消、中止、事件状态机 | Python桥接/一次性文件入口已有；新增原生GET→LOCK→SET→START→图像/结束→RELEASE及Windows采集绑定，ACK3/ABORT4取消完成分别验证；Pi最终核心/绑定合成场景通过；新增GET/LOCK/SET/启动前取消/RELEASE真机成功 | START与完整图像、启动后取消/异常/恢复、并发及更多原始分支未验收；本轮只验证未启动作业的资源链路 |
+| S05 | 灰度/彩色、dpi/区域、图像格式 | 既有栈150dpi Gray A4/Mac JPEG成功；独立C Gray/BRG、Gray6→BW1 与三模式/传输的亮度处理、动态75–1200dpi候选、六单位协商与原始区域换算已接线，本地及Pi合成验证 | 独立实扫；亮度/阈值的实机与预览界面、更高插值及其余图像编辑、palette、更多容器、物理位置/缩放/颜色与重复性；保留原非标准单位换算，部分大页组合受预算限制，软件候选不等于实测能力 |
+| S06 | TWAIN数据源及会话接口 | 独立C会话/17项能力子集、可配置DPI/BW-Gray-RGB/亮度/ROI、六单位/物理尺寸、USBSCAN/ASP快照绑定和NATIVE/FILE/MEMORY；单位类型/当前默认值/应用路由、亮度原容器/默认值、BW1 对齐/位深、DIB所有权、BMP24行写入、原坐标/RESET/文件设置异常行为及API结构已核对，Windows只交叉编译 | 真实图像/Windows运行、其余能力/默认值/状态、palette/高 DPI 和不等轴成图、CRT locale 变体、完整传输/UI/DSM、多个设备、并发/恢复及其余原始行为；不关闭 |
+| S07 | WIA设备属性、回调、COM边界 | 独立属性/WIASERVC、COM、树/项属性、STI端口、平板采集/回调、写属性/删除等已接线；96流场景/46合成图像、当前源码Pi32位和包内源码复建已有证据。独立HPImgFlt系统属性/流、RAW、预览及原四导出已实现并交叉构建，[滤镜证据](../reimplementation/image-filter-win32/REPORT.md) | Windows真实端口/服务/事件/安装、WIA桥接、真实图像及滤镜像素效果、RAW公布/属性联动、Feeder/Film/多页/存储、非对称DPI、WIA1、完整取消/恢复/并发及剩余包功能；不关闭 |
+| S08 | eSCL/Bonjour共享 | 使用上游AirSane；Mac图像捕捉成功 | 这是部署验收，不计为本项目复刻TWAIN/WIA或移除HP插件 |
+
+## 已开始实现的支持逻辑
+
+| ID | 范围/主要材料 | 当前独立程度与证据 | 待完成的验收 |
+|---|---|---|---|
+| L01 | Ltwvc15u LoadLibraries/GetLoadedLibraries | 独立Python与原生C核心，38库/1603绑定表已核对；固定Win32 API适配及三个原名/序号x86入口DLL已交叉编译，45项本地/Pi358个C合成场景通过；[源码与Windows测试包](../reimplementation/loader-native/REPORT.md)已备齐 | Windows实际运行差分、ABI/真实装载、并发及完整SDK全局交互；静态导出/ret核对不替代实际Windows证明，1603项绑定不是算法 |
+| L02 | UnloadLibraries与全局生命周期 | Python与原生C共同覆盖38组计数、1595清零槽/8保留槽和调用前后handle顺序，逐槽/回调对照与uint32回绕通过；x86 DLL及38个合成SDK DLL/客户端已生成，源包可独立重建全部40个PE且字节一致 | Windows ABI/实际FreeLibrary、进程全局状态/并发及SEH仍未验收；本轮未执行PE，合成DLL不补齐缺失材料或SDK算法 |
+| L03 | LEADTOOLS图像、文件格式及其他SDK函数 | 1603项绑定只是接口索引，**函数算法未复刻** | 逐组还原契约并采用独立实现或许可合适的开源替代，验证输出和错误 |
+| L04 | 包外SDK依赖 | 38个被引用DLL中16个在当前提取包内，22个未找到 | 单列缺失材料/可选能力；不把引用名称当成已有实现 |
+| W01 | WDF版本号、驱动名、目录/文件路径构造 | **独立Python数据流核心 + 离线测试**；版本/字符串/IAT事实核对 | Windows API差分；无效指针/SEH/cookie破坏等不在当前模型内 |
+| W02 | INF、SetupAPI、框架安装/升级/卸载 | 未实现；W01只覆盖辅助逻辑 | 在隔离Windows环境验证注册表、服务、回滚、重启等；不把安装器套到Pi上 |
+
+## UI、共享代码及整体交付
+
+| ID | 范围 | 当前状态 | 待完成的验收 |
+|---|---|---|---|
+| G01 | EcoSMART、属性页、状态中心及本地化资源 | 新增消息/管道、参数/租约队列/接收线程，以及[控制器、耗材历史、设置写回、独立英文文本窗口和应用入口](../reimplementation/status-controller/REPORT.md)；新增[EWS显式绑定与初始查询历史写回](../reimplementation/status-ews/REPORT.md)，Windows仅交叉编译；[监视器身份帧/晚连接](../reimplementation/language-monitor-context/REPORT.md)及[自动启动器](../reimplementation/language-monitor-launch/REPORT.md)已有模型接线 | 原图文/本地化及全部按钮动作、原EWS内核/用户库ABI和网络/SCSI分支（本地USB默认用户态通道已接线）、原C++ ABI/控制总线、启动器真实会话/桌面联调、可访问性/视觉与Windows真实集成；完整条目仍开放 |
+| G02 | 家族共享传真/网络等模块 | 纳入全包分析，但M1136没有相应硬件能力 | 软件契约/离线模拟另验；不能据共享代码宣传M1136支持传真/Wi-Fi/ADF |
+| G03 | x86/x64等变体 | 71代码组已静态导出；已实现部分参考Windows x86及Linux x86-64静态材料，在Mac arm64验证Python逻辑；新增[EWS内核Win7/10两架构构建与结构核对](../reimplementation/ews-kernel-legacy/REPORT.md)，仍未加载 | 逐变体语义/布局对照，不能默认x86模型即验证x64 ABI |
+| G04 | 独立发行物、许可证及签名 | 新代码与原厂材料分离，JBIG移植保留GPL全文；新增仅装载生命周期的x86合成测试ZIP，含对应源码/构建记录/GPL，独立源码重建40个PE一致；新增[EWS九项纯源码包及五目标SYS/INF复建一致](../reimplementation/ews-kernel-legacy/REPORT.md)，没有Microsoft/原厂材料或凭据；完整驱动发行包未生成 | 核对完整组合发行/对应源码与其他依赖许可、全接口适配、签名、安装/卸载及回滚；测试包不是整个驱动，不将原厂材料重新授权 |
+| G05 | Pi长期稳定性/重启恢复/备份 | 既有服务可用；部分长期测试未执行 | 另作部署运维验收，不冒充Windows驱动复刻进度 |
+
+## 当前可运行成果
+
+新增[第二次获准Pi构建/fake验证](../reimplementation/print-usb/pi-build/20261113-053622-014930/REPORT.md)：修订包在新私有目录构建，64个fake C场景、56,455字节内存比较及3项fake CLI检查在ARMv6/32位通过；真实USB后端已编译/链接系统libusb，并通过ELF/20个导入符号检查，但未执行。现有服务状态一致，无安装、USB、打印或用户文档使用；前次失败和Mac修复回归保留。本次不把Mac全套Python/sanitizer计为Pi通过。只关闭构建/fake阻塞，P04/U01和其他B门槛仍未关闭，C/D未授权。
+
+后续[Pi只读预检](../reimplementation/print-usb/preflight/20261110-162850-001437/REPORT.md)已获明确授权并完成：ARMv6/32位、实际kernel6.12.109、GCC/libusb1.0.26开发环境、头文件/20个函数符号和缓存PRINT配置已核对。没有部署/构建/USB打开；全局持有者可见性不足、扫描状态未知。只关闭此次预检动作，不关闭P04/U01或Pi实机验收，也不改变此前1028项离线测试的性质。
+
+新代码：[`../../driver_reimplementation/`](../../driver_reimplementation/README.md)。最新[Linux PRINT原生输出阶段](../reimplementation/print-usb/REPORT.md)：**1028项（1016+12）Python测试通过**，12项新增隔离通过；64个C场景分别通过普通/ASan+UBSan，56,455字节整页作业逐字节进入fake bulk。实际API绑定及独立CLI已写出，但所有测试仅链接fake符号，没有真实libusb/内核运行或设备访问。151份旧源码保持不变；P04/U01未关闭。
+
+此前[PGM输入/离线导出阶段](../reimplementation/print-input/REPORT.md)：**1016项（978+38）通过**，38项隔离通过（37项无原生依赖）。严格真实文件→Gray8→JBIG→完整作业已有CLI，保留原文件、PBM、作业与manifest；公开样图显式Gray8副本及整页文件经参考编码/解码对照。147份旧源码、62份原始证据及历史JSON未改。无新native/sanitizer构建、设备访问或Pi验收。
+
+此前[即时ATMOVE阶段](../reimplementation/print-atmove/REPORT.md)：**978项（961+17）通过**。MX=16即时模板移动已实现并接入渲染/作业；109组图像和3份混合codec作业对照、实际移动见证及整页回解通过。参考JBIG-KIT的y-2边界修正与旧失败保留；非Windows启发式/延迟策略等价。
+
+此前[Gray8渲染阶段](../reimplementation/print-render/REPORT.md)：**961项（938+23）通过**，23项隔离通过（20项无原生依赖）。328组与另写C模型相同，整页合成灰度→二值→JBIG→作业回解通过；灰度量化有损，原图/padding保留。模型不是厂商渲染器；该阶段发现派生MX=16，当时尚缺ATMOVE（后续即时ATMOVE阶段已补上）。135旧源码不变，62原始证据/21历史JSON核验，无设备访问。
+
+此前[两行TP与完整离线作业阶段](../reimplementation/print-job/REPORT.md)：**938项（913+25）通过**，新增25项隔离通过，18项无原生依赖；283组TP、51份完整作业对照与整页尺寸两页回解通过。130旧源码未改，62原始证据/20历史JSON核验；新参考C/C++普通/ASan+UBSan构建，不覆盖Python/Windows/设备。仍缺完整渲染/参数语义与真实USB后端，没有独立实机接受证明。
+
+此前[JBIG压缩阶段](../reimplementation/jbig-core/REPORT.md)：**913项（895+18）通过**，新增18项隔离通过，含13项无原生依赖。332组有效图像与公开编码器逐字节一致并解码还原，T.82固定向量及全页尺寸合成栅格通过；Mac编码约6.1秒。123旧源码全部未改，62原始证据/19历史JSON核对；新参考C普通/ASan+UBSan与上游自测构建，sanitizer仅覆盖20组参考C图像，不覆盖Python/Windows/设备。P01获得有效压缩功能，但实际配置、完整渲染/作业、Pi/Windows验收仍未关闭。
+
+此前[打印二进制封装阶段](../reimplementation/print-wire/REPORT.md)：**895项（867+28）通过**，新增28项隔离通过，公开HPLIP函数909组字节对照一致。该阶段只增加P01/P02的封装，未实现压缩；119旧源码全部未改，62原始证据/18历史JSON核对；当时新编译普通公开参考程序，无新sanitizer构建。
+
+此前[进程中断边界阶段](../reimplementation/process-boundary/REPORT.md)：**867项（859+8）通过**，39项进程测试隔离通过。原版5个断言失败复现后修正未知消耗性读取、close尝试标记窗口和select后期限；仅代理显式修订，worker/读取协调/日志/C不变。没有新增生产launcher、Linux设备入口或设备访问。
+
+此前[独立进程provider接线阶段](../reimplementation/process-provider/REPORT.md)：**Python859项（828+31）通过**。真实exec/管道/仅worker持有匿名映射，固定合成身份，经原读取协调层保存私有文件。31项隔离通过，首轮控制字节计入原请求的问题已修复并保留失败。111旧源码/62原始证据/16历史JSON未改；无新native/sanitizer构建。VMA引用和延迟fput使子进程退出不等于内核reader注销；安全launcher、真实Linux source/身份监测仍未完成。
+
+此前[匿名映射/worker生命周期阶段](../reimplementation/mapped-owner/REPORT.md)：**Python828项（820+8）通过**。8集成方法组织24原生场景，真实匿名mmap、子进程、只读父映射和waitpid/借用屏障；新普通24项、ASan+UBSan 23项通过，只读页故意崩溃仅普通构建。106份旧源码/62原始证据/15历史JSON未改。尚未接入读取器，不证明内核usbmon/USB完成或全局资源归零。
+
+此前[读取协调阶段](../reimplementation/usbmon-reader/REPORT.md)：**Python820项（776+44）通过**。显式generic ioctl编解码与注入式MFETCH/选择读取/文件checkpoint/显式flush已接通，仍无Linux设备provider、共享映射所有权或现场身份验证。新C探针不是ARM32运行证明。旧writer增加两次目录同步，有基线与哈希；其他98份既有源码未改。62原始证据/14历史JSON未改，6条修订链核验，首41项及新增3项失败反例保留。
+
+此前[私有证据/采集边界阶段](../reimplementation/capture-io/REPORT.md)：**Python776项（719+57）通过**，其中57项隔离运行通过。真实本机0700目录/0600文件、短写/ENOSPC注入/同步失败/中断、子进程SIGKILL、未知open/close均有测试；不可变ring与所给身份观察接入原筛选核心。没有真正Linux读取/监测器，不能以本地批次确认代替MFLUSH；始终不证明capture_complete。62份原始证据、92份旧源码/工具/基线、13份历史验证JSON未变；本轮没有原生或sanitizer新构建。
+
+此前usbmon离线阶段：**Python719项（663+56）通过**；新Mac64位usbmon布局探针通过。原10个C模拟ABI/20个异步/15个内存ABI/22个owner场景用哈希核对后的普通/ASan+UBSan/TSan产物重跑，本轮没有新sanitizer构建。资源及数据仍为合成，新C使用真实libusb头文件但未链接/执行libusb库，没有live USB后端或新增设备操作。检查器未覆盖实际libusb/内核及整个CPython/ctypes进程。本轮62份原始证据、86份此前源码/工具/基线及12份历史验证JSON未变，5条既有修订链核验。新报告保留首轮52项中的4个断言失败及相同测试方法的旧快照预期失败；旧660/661中间结果与3+2项预期失败亦保留。C注册表/代码pin、票据接线和真实SIGINT收尾已验证，不代表整个生产USB生命周期完成。故障注入的一份未知对象有意保留到测试进程退出；捕获方案尚未授权/执行。
+
+详细结果：[第一批支持核心](../reimplementation/FIRST-CORES-20261104.md)、[扫描字节层](../reimplementation/scan-core-20261104/REPORT.md)、[像素行重组](../reimplementation/scan-rows/REPORT.md)、[事务与资源确认](../reimplementation/scan-session/REPORT.md)、[抽象传输与本地租约](../reimplementation/scan-transport/REPORT.md)、[受限同步桥接](../reimplementation/scan-bridge/REPORT.md)、[主机完成确认](../reimplementation/scan-completion/REPORT.md)、[原生所有权验证](../reimplementation/native-owner/REPORT.md)、[跨语言适配](../reimplementation/native-adapter/REPORT.md)、[USB契约与包边界](../reimplementation/usb-contract/REPORT.md)、[异步模拟ABI接线](../reimplementation/usb-sim-adapter/REPORT.md)、[异步票据/通道/扫描桥接](../reimplementation/usb-bridge/REPORT.md)、[选择性usbmon记录/离线配对](../reimplementation/usbmon-offline/REPORT.md)。目前没有任何“整个打印核心/整个扫描核心已独立完成”的验收项。

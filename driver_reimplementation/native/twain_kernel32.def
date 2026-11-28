@@ -1,0 +1,11 @@
+LIBRARY KERNEL32.dll
+EXPORTS
+    GlobalAlloc@8
+    GlobalLock@4
+    GlobalUnlock@4
+    GlobalFree@4
+    GetModuleHandleW@4
+    GetModuleFileNameW@12
+    LoadLibraryW@4
+    GetProcAddress@8
+    FreeLibrary@4

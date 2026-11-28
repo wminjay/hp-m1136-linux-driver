@@ -1,0 +1,4 @@
+LIBRARY m1136_adaptive_partial
+EXPORTS
+    qa_palette_workspace
+    qa_palette_build

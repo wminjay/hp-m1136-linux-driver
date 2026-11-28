@@ -1,0 +1,58 @@
+; Independent evaluation candidate. Catalog/signing/installation not validated.
+; Default Windows 10 x64 template; the builder emits target-specific copies.
+[Version]
+Signature="$WINDOWS NT$"
+Class=USB
+ClassGuid={36FC9E60-C465-11CF-8056-444553540000}
+Provider=%Provider%
+DriverVer=11/26/2026,0.1.0.0
+CatalogFile=m1136ews.cat
+PnpLockdown=1
+
+[Manufacturer]
+%Provider%=Models,NTamd64.10.0
+
+[Models.NTamd64.10.0]
+%Description%=Install,USB\VID_03F0&PID_042A&MI_01
+
+[Install.NT]
+CopyFiles=DriverFiles
+
+[Install.NT.HW]
+AddReg=DeviceSecurity
+
+[DeviceSecurity]
+HKR,,Security,,"D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;IU)"
+
+[Install.NT.Services]
+AddService=m1136ews,0x00000002,DriverService
+
+[DriverService]
+DisplayName=%Description%
+ServiceType=1
+StartType=3
+ErrorControl=1
+ServiceBinary=%12%\m1136_ews_candidate.sys
+
+[Install.NT.Wdf]
+KmdfService=m1136ews,WdfService
+
+[WdfService]
+KmdfLibraryVersion=1.15
+
+[DestinationDirs]
+DriverFiles=12
+
+[SourceDisksNames]
+1=%Media%,,,
+
+[SourceDisksFiles]
+m1136_ews_candidate.sys=1
+
+[DriverFiles]
+m1136_ews_candidate.sys
+
+[Strings]
+Provider="M1136 Independent Driver Research"
+Description="M1136 Independent EWS Evaluation Candidate"
+Media="Independent EWS evaluation files"

@@ -1,0 +1,31 @@
+# Native default Windows EWS channel
+
+This GPL-2.0-or-later increment connects the status application's default serial query and cancel callbacks to a native Windows local USB EWS owner. No external transport injection or vendor user-mode DLL is needed for that path. A compatible original-style EWS kernel interface must already be installed. Its independent kernel implementation, original user-library ABI, installer, shared network/SCSI branches and Windows/physical acceptance remain open. This is an unregistered partial driver component, not a complete replacement package.
+
+From `source/`, run the current status suite:
+
+```sh
+python3 -B -m unittest -v test_status_message test_status_message_win32 test_status_runtime test_status_runtime_win32 test_status_controller test_status_controller_win32 test_status_gui_win32 test_status_application_win32 test_status_ews test_status_ews_linux test_status_ews_win32
+```
+
+The 22 optimized/ASan/UBSan methods cover 388 named scenarios per mode: 316 prior plus 72 new native-channel/default-service scenarios. Win32/spooler/registry/device boundaries are synthetic; the new owner is serialized and has no new thread. Old decoder/receiver regressions remain included. Captured data and fixed protocol requests are retained test inputs, not new device operations.
+
+`status_ews_win32.h/.c` resolves the specified queue with OpenPrinterW/GetPrinterW level2 and validates a local single USB port. It enumerates present interfaces for GUID `{4CF4B43D-4834-4595-9D59-9F1FEB68B4D1}`, follows the original EWS-parent/function-sibling/first-grandchild graph, and reads the hardware PortName. Exactly one matching interface is required before command I/O. Discovery is bounded to256 interfaces/64 sibling functions; queries to1MiB; paths/IDs to259 UTF-16 characters; USB port names to32 characters. Remote/pool/non-USB queues and incomplete, malformed or ambiguous topology fail explicitly. The original enumerated all printers and used ANSI calls in its USB helper; this implementation targets one queue and uses Unicode calls.
+
+The owner cooperates with the original two mutex names: `Global\{11EF4920-F691-470b-AD55-DEFF58739895}_PORT_mutex` and `Global\` plus the interface path after its first four characters. CreateFile receives the complete unmodified SetupAPI path, desired access0xc0000000, share1, OPEN_EXISTING3 and flags0. Wait abandonment grants ownership to release during cleanup but does not authorize issuing an EWS command. No ACL, privilege, driver installation or device reset is changed.
+
+IOCTL0x22600c snapshots timeout selectors0/1/2 using4-byte input/output. IOCTL0x22a008 receives two DWORDs: selector3 and the operation timeout. After the synchronous exchange, selectors0/1/2 are restored separately. Normal cleanup restores timeouts, closes the device, releases/closes the bulk mutex, then releases/closes the outer mutex. Cleanup failures retain original objects/ownership and are not automatically retried. Restoration failure can leave driver-local timeouts changed; isolated Windows recovery/acceptance is still required.
+
+The default mutex and I/O values are5000ms. Caller-owned `mutex_ms`/`io_ms` fields can be set before the first NSWRun. This is an explicit difference from the original outer90000ms wait and its lower SetOpenTimeout(5000) value multiplied by1000. Native per-call/driver timeouts are not an aggregate hard deadline; synchronous EWS/spooler work can block the UI, so production responsiveness and a worker/cancellation strategy remain open.
+
+The existing fixed request core writes once and parses explicit HTTP framing; cancellation HTTP200/202 is an acknowledgement, not proof a physical job stopped. Serial results feed the existing five-record history. Each operation uses fresh discovery and confirmed previous cleanup. The two mutexes coordinate participating EWS clients, not all PRINT/SCAN traffic or service-wide device idleness.
+
+Default hooks are installed by `nsc_win32_initialize` and copied into the controller, so the existing standalone entry point uses this path automatically when initialization notifications provide the printer name. `nsc_win32_ews` still allows one explicit borrowed transport before controller initialization. An EWS failure latches the platform and prevents automatic command replay. Default native close is part of platform close.
+
+Native ReadFile/WriteFile/DeviceIoControl calls use synchronous handles and resident count/control buffers. An unexpected ERROR_IO_PENDING quarantines the state, its caller-owned `nse_exchange` request/packet buffers and all code/handles through the process boundary. NSWClose cannot free those objects. Other failed close/free/release/restore operations also quarantine the original owner. If cleanup remains unconfirmed, the standalone application's static objects remain resident until ExitProcess reports failure. Do not unload the DLL or free caller state after a failed close.
+
+Use `tools/build_status_gui_win32.py` with `--arch x86` or `x64`, a new `--output` directory and absolute clang/llvm-dlltool/lld-link paths. `--linker-library-path` can supply host linker dependencies. It produces the partial status DLL, standalone application and unchanged isolated GUI/pipe probe per architecture. The DLL adds NSWRun@39 and NSWClose@40 while preserving prior38 ordinals; callers must rebuild for the expanded provisional state layout. There is no original C++ ABI or production installer.
+
+SDK compile assertions cover39 offsets and8 sizes, including GUID, SP_DEVICE_INTERFACE_DATA, SP_DEVINFO_DATA and the SetupAPI Unicode detail layout (6 bytes on x86,8 on x64, path offset4). SetupAPI's SDK pack1/pack8 rules are reproduced only for the detail-size probe. DLL/standalone imports add standard SETUPAPI/CFGMGR32 functions; no vendor DLL is imported. Minimum subsystem remains Windows6.0.
+
+No PE has been run. The existing GUI/pipe probe does not exercise native EWS discovery and is not evidence for this channel. Native channel/default-service evidence currently comes from synthetic C execution on host/Pi plus static Windows ABI checks. The real Linux EWS library is separately compiled/linked on Pi without execution. Source-only package rebuild verifies six PE bytes and the22 host methods; it does not establish Windows, kernel or hardware acceptance.

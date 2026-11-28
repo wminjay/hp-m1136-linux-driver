@@ -1,0 +1,9 @@
+LIBRARY m1136_indexed_partial
+EXPORTS
+    ix_palette_fixed
+    ix_palette_web
+    ix_palette_nearest
+    ix_dither_size
+    ix_dither_init
+    ix_dither_init_match
+    ix_dither_row

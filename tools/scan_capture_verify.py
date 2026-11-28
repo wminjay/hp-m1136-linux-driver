@@ -1,0 +1,121 @@
+"""Independent stdlib receipt checks before restoring a completed scan window.
+
+Used with an actual owned-process wait, not as an authority from arbitrary
+files. Verifies raw native IN bytes against frames, release/close accounting
+and lossless Gray8 pixels. Does not certify physical ROI/scale or Windows ABI.
+"""
+from contextlib import ExitStack
+import hashlib
+import json
+import os
+import stat
+import struct
+
+from tools.scan_capture_package import read,need
+
+
+def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
+    need(type(wait) is int and wait in (0,2,130) and type(stdout) is bytes and len(stdout)<=65536 and stderr==b'','owned scan process receipts')
+    external=json.loads(stdout)
+    with ExitStack() as stack:
+        fd=os.open(output,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC);stack.callback(os.close,fd)
+        s=os.fstat(fd);need((s.st_uid,s.st_gid,stat.S_IMODE(s.st_mode))==(*expected_ids,0o700),'private scan output')
+        def take(name,maximum):return read(fd,name,maximum,0o600,owner=expected_ids[0],group=expected_ids[1])
+        manifest=take('manifest.json',4*1024*1024)
+        need(hashlib.sha256(manifest).hexdigest()==external['manifest_sha256'],'external manifest receipt')
+        inventory=json.loads(manifest)
+        need(inventory['schema']=='m1136-scan-artifacts-v1' and len(inventory['files'])<=20000 and
+             set(os.listdir(fd))==set(inventory['files'])|{'manifest.json'},'artifact inventory')
+        files={};total=0
+        for name,fact in inventory['files'].items():
+            need('/' not in name and 0<=fact['bytes']<=16*1024*1024,'bounded flat artifact')
+            data=take(name,16*1024*1024);total+=len(data)
+            need(total<=64*1024*1024 and len(data)==fact['bytes'] and hashlib.sha256(data).hexdigest()==fact['sha256'],'artifact content receipt')
+            files[name]=data
+    result=json.loads(files['result.json'])
+    need(all(external.get(k)==v for k,v in result.items()) and result['plan']==plan and
+         result['native_pending'] is False and result['local_closed'] is True and result['query_local_closed'] is True and
+         result['protocol_ownership']=='none' and result['safe_to_retry'] is False,'closed scan result binding')
+    normal=result['result']=='scan-complete-and-closed'
+    cancelled=result['result'] in ('scan-cancelled-and-closed','cancelled-before-open')
+    changed=result['result']=='settings-changed-before-lock'
+    need((normal and wait==0) or (cancelled and wait==130) or (changed and wait==2),'known normal/cancel/settings-change result')
+    events=[json.loads(line) for line in files['events.jsonl'].splitlines()]
+    need(events and [e['sequence'] for e in events]==list(range(len(events))),'event order')
+    contexts={};received={};writes={};frames=[];intents=[]
+    for event in events:
+        if event['event']=='native-return':
+            key=event['context'];items=contexts.setdefault(key,[])
+            need(key in ('query','capture') and event['index']==len(items) and event['result']==0,'normal native calls')
+            items.append(event);facts=event['native'];op=event['operation']
+            need(facts['result']==0,'native result profile')
+            if op in ('read','write'):
+                need(facts['native_rc']==0 and facts['count_known']==1 and 0<=facts['raw_count']<=65536,'known native transfer count')
+            if op=='read':
+                data=files[event['data_file']] if event['data_file'] is not None else b''
+                need(len(data)==facts['raw_count'],'native IN length');received.setdefault(key,[]).append(data)
+            elif op=='write':writes.setdefault(key,[]).append(facts['raw_count'])
+        elif event['event']=='frame-return':
+            need(event['index']==len(frames),'frame order');frames.append(files[event['file']])
+        elif event['event']=='command-intent':intents.append(files[event['file']])
+    for key,items in contexts.items():
+        need(items[0]['operation']=='open' and items[-1]['operation']=='close' and
+             sum(e['operation']=='open' for e in items)==sum(e['operation']=='close' for e in items)==1,'one context lifecycle')
+        last=items[-1]['native']
+        need(all(last[k]==1 for k in ('claimed','release_attempted','release_returned','close_returned','exit_returned')) and
+             last['release_rc']==0,'normal native context cleanup')
+    def frame(data):
+        need(len(data)>=32,'frame header');header=struct.unpack('>8I',data[:32])
+        need(header[0]==0x41535001 and header[4]==0 and header[5]==len(data)-32,'frame shape/status')
+        return header[1],data[32:]
+    if result['result']=='cancelled-before-open':
+        need(not contexts and not frames and not intents and result['scan_may_have_started'] is False,'cancel before device open')
+    elif changed:
+        need(set(contexts)=={'query'} and writes.get('query')==[32] and not frames and not intents and
+             result['scan_may_have_started'] is False and result['protocol_complete'] is False and
+             b''.join(received.get('query',[]))==files['query-reply.bin'] and
+             frame(files['query-reply.bin'])==(6,files['device-settings.bin']) and len(files['device-settings.bin'])==100 and
+             len(files['reviewed-template.bin'])==100 and files['device-settings.bin']!=files['reviewed-template.bin'] and
+             hashlib.sha256(files['reviewed-template.bin']).hexdigest()==plan['template_sha256'] and
+             'image.pgm' not in files,'known settings change before resource lock')
+    else:
+        need(set(contexts)=={'query','capture'} and writes.get('query')==[32] and
+             b''.join(received.get('query',[]))==files['query-reply.bin'] and
+             frame(files['query-reply.bin'])==(6,files['reviewed-template.bin']) and
+             len(files['reviewed-template.bin'])==100 and
+             hashlib.sha256(files['reviewed-template.bin']).hexdigest()==plan['template_sha256'],'fresh matching GET evidence')
+        need(b''.join(received.get('capture',[]))==b''.join(frames),'native IN and parsed frames differ')
+        counts=[];operations=[]
+        for command in intents:
+            operation,payload=frame(command);operations.append(operation);counts.append(32)
+            if payload:counts.append(len(payload))
+        need(writes.get('capture',[])==counts,'native writes and planned segments differ')
+        parsed=[frame(data) for data in frames]
+        if normal:
+            need(operations==[0,7,2,1] and parsed[-1]==(1,b'') and result['protocol_complete'] is True,'normal command/release sequence')
+            need(parsed[:2]==[(0,b''),(7,b'')] and
+                 [(op,payload) for op,payload in parsed if op in (0,7,2,1)]==[(0,b''),(7,b''),(2,b''),(1,b'')] and
+                 [op for op,payload in parsed if op not in (0,7,2,1,5)]==[9,10,11,14,13,12],'single-page event order')
+            need(intents[1][32:]==files['requested-settings.bin'] and
+                 hashlib.sha256(files['requested-settings.bin']).hexdigest()==plan['settings_sha256'],'SET payload binding')
+            width=result['width'];height=result['height'];need(type(width) is int and type(height) is int and width>0 and height>0,'pixel geometry')
+            source=[];stride=None
+            for operation,payload in parsed:
+                if operation!=5:continue
+                need(len(payload)>=24,'image subheader');h=struct.unpack('>6I',payload[:24])
+                need(h[0]==6 and h[3]==1 and h[4]==width and width<=h[5]<=65536,'Gray8 image layout')
+                if stride is None:stride=h[5]
+                need(h[5]==stride,'stable row stride');source.append(payload[24:])
+            source=b''.join(source)
+            need(stride and len(source)==stride*height and width*height<=4*1024*1024,'complete untrimmed source rows')
+            pixels=b''.join(source[i:i+width] for i in range(0,len(source),stride))
+            pgm=('P5\n%d %d\n255\n'%(width,height)).encode()+pixels
+            need(pgm==files['image.pgm'] and hashlib.sha256(pgm).hexdigest()==result['pgm_sha256'],'lossless PGM pixels')
+            if plan['expected_rows'] is not None:need(height==plan['expected_rows'],'expected rows')
+            if plan['expected_width'] is not None:need(width==plan['expected_width'],'expected width')
+        else:
+            need('image.pgm' not in files and result['protocol_complete'] is False,'cancel is not a completed image')
+            if operations:need(operations[0]==0 and operations[-1]==1 and parsed[-1]==(1,b''),'cancelled release')
+    return dict(classification='known-scan-normal' if normal else 'known-settings-changed-before-lock' if changed else 'known-scan-cancelled',
+                pgm_sha256=result.get('pgm_sha256'),width=result.get('width'),height=result.get('height'),
+                file_count=len(inventory['files'])+1,manifest_sha256=external['manifest_sha256'],physical_roi_verified=False)

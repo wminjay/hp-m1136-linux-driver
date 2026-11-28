@@ -1,0 +1,5042 @@
+[
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 50,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "offset": 0,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 50,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "offset": 8,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 50,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "offset": 16,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 50,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "offset": 24,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 50,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "offset": 32,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 50,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "offset": 40,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 50,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "offset": 48,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 50,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "offset": 56,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 100,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "offset": 64,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 100,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "offset": 72,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 100,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "offset": 80,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 100,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "offset": 88,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 100,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "offset": 96,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 100,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "offset": 104,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 100,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "offset": 112,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 100,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "offset": 120,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 150,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "offset": 128,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 150,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "offset": 136,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 150,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "offset": 144,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 150,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "offset": 152,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 150,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "offset": 160,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 150,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "offset": 168,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 150,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "offset": 176,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 150,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "offset": 184,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 200,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "offset": 192,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 200,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "offset": 200,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 200,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "offset": 208,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 200,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "offset": 216,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 200,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "offset": 224,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 200,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "offset": 232,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 200,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "offset": 240,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 200,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      2,
+      2
+    ],
+    "offset": 248,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 300,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      3,
+      3
+    ],
+    "offset": 256,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 300,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      3,
+      3
+    ],
+    "offset": 264,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 300,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      3,
+      3
+    ],
+    "offset": 272,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 300,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      3,
+      3
+    ],
+    "offset": 280,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 300,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      3,
+      3
+    ],
+    "offset": 288,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 300,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      3,
+      3
+    ],
+    "offset": 296,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 300,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      3,
+      3
+    ],
+    "offset": 304,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 300,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      3,
+      3
+    ],
+    "offset": 312,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 400,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      4,
+      4
+    ],
+    "offset": 320,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 400,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      4,
+      4
+    ],
+    "offset": 328,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 400,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      4,
+      4
+    ],
+    "offset": 336,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 400,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      4,
+      4
+    ],
+    "offset": 344,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 400,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      4,
+      4
+    ],
+    "offset": 352,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 400,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      4,
+      4
+    ],
+    "offset": 360,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 400,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      4,
+      4
+    ],
+    "offset": 368,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 400,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      4,
+      4
+    ],
+    "offset": 376,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 600,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      6,
+      6
+    ],
+    "offset": 384,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 600,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      6,
+      6
+    ],
+    "offset": 392,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 600,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      6,
+      6
+    ],
+    "offset": 400,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 600,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      6,
+      6
+    ],
+    "offset": 408,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 600,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      6,
+      6
+    ],
+    "offset": 416,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 600,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      6,
+      6
+    ],
+    "offset": 424,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 600,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      6,
+      6
+    ],
+    "offset": 432,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 1,
+    "height": 1,
+    "percent": 600,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      6,
+      6
+    ],
+    "offset": 440,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 50,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      7,
+      9
+    ],
+    "offset": 448,
+    "bytes": 8,
+    "sha256": "3608c640467d23eec3bc6fe2aaecb207cb020dc41e0e3ad899a511a4ed471e91"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 50,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      9,
+      7
+    ],
+    "offset": 456,
+    "bytes": 8,
+    "sha256": "4629d9e2af53c4ad9e59ab57af34366eaf66073dbd8aa28ced55825a0d8b8ab1"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 50,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      7,
+      9
+    ],
+    "offset": 464,
+    "bytes": 8,
+    "sha256": "3608c640467d23eec3bc6fe2aaecb207cb020dc41e0e3ad899a511a4ed471e91"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 50,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      9,
+      7
+    ],
+    "offset": 472,
+    "bytes": 8,
+    "sha256": "4629d9e2af53c4ad9e59ab57af34366eaf66073dbd8aa28ced55825a0d8b8ab1"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 50,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      7,
+      9
+    ],
+    "offset": 480,
+    "bytes": 8,
+    "sha256": "3608c640467d23eec3bc6fe2aaecb207cb020dc41e0e3ad899a511a4ed471e91"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 50,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      9,
+      7
+    ],
+    "offset": 488,
+    "bytes": 8,
+    "sha256": "4629d9e2af53c4ad9e59ab57af34366eaf66073dbd8aa28ced55825a0d8b8ab1"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 50,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      7,
+      9
+    ],
+    "offset": 496,
+    "bytes": 8,
+    "sha256": "3608c640467d23eec3bc6fe2aaecb207cb020dc41e0e3ad899a511a4ed471e91"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 50,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      9,
+      7
+    ],
+    "offset": 504,
+    "bytes": 8,
+    "sha256": "4629d9e2af53c4ad9e59ab57af34366eaf66073dbd8aa28ced55825a0d8b8ab1"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 100,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      13,
+      17
+    ],
+    "offset": 512,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 100,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      17,
+      13
+    ],
+    "offset": 520,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 100,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      13,
+      17
+    ],
+    "offset": 528,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 100,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      17,
+      13
+    ],
+    "offset": 536,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 100,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      13,
+      17
+    ],
+    "offset": 544,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 100,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      17,
+      13
+    ],
+    "offset": 552,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 100,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      13,
+      17
+    ],
+    "offset": 560,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 100,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      17,
+      13
+    ],
+    "offset": 568,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 150,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      20,
+      26
+    ],
+    "offset": 576,
+    "bytes": 8,
+    "sha256": "8bf20c5ce574ab24a8ee25f6dffeef576157542be5fe9a36d18c846d8a28b69d"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 150,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      26,
+      20
+    ],
+    "offset": 584,
+    "bytes": 8,
+    "sha256": "3a782dc88acafd2e210287a7ccbcefda1d89207e71b059f4c28ba42c72e220e8"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 150,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      20,
+      26
+    ],
+    "offset": 592,
+    "bytes": 8,
+    "sha256": "8bf20c5ce574ab24a8ee25f6dffeef576157542be5fe9a36d18c846d8a28b69d"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 150,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      26,
+      20
+    ],
+    "offset": 600,
+    "bytes": 8,
+    "sha256": "3a782dc88acafd2e210287a7ccbcefda1d89207e71b059f4c28ba42c72e220e8"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 150,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      20,
+      26
+    ],
+    "offset": 608,
+    "bytes": 8,
+    "sha256": "8bf20c5ce574ab24a8ee25f6dffeef576157542be5fe9a36d18c846d8a28b69d"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 150,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      26,
+      20
+    ],
+    "offset": 616,
+    "bytes": 8,
+    "sha256": "3a782dc88acafd2e210287a7ccbcefda1d89207e71b059f4c28ba42c72e220e8"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 150,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      20,
+      26
+    ],
+    "offset": 624,
+    "bytes": 8,
+    "sha256": "8bf20c5ce574ab24a8ee25f6dffeef576157542be5fe9a36d18c846d8a28b69d"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 150,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      26,
+      20
+    ],
+    "offset": 632,
+    "bytes": 8,
+    "sha256": "3a782dc88acafd2e210287a7ccbcefda1d89207e71b059f4c28ba42c72e220e8"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 200,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      26,
+      34
+    ],
+    "offset": 640,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 200,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      34,
+      26
+    ],
+    "offset": 648,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 200,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      26,
+      34
+    ],
+    "offset": 656,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 200,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      34,
+      26
+    ],
+    "offset": 664,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 200,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      26,
+      34
+    ],
+    "offset": 672,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 200,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      34,
+      26
+    ],
+    "offset": 680,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 200,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      26,
+      34
+    ],
+    "offset": 688,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 200,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      34,
+      26
+    ],
+    "offset": 696,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 300,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      39,
+      51
+    ],
+    "offset": 704,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 300,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      51,
+      39
+    ],
+    "offset": 712,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 300,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      39,
+      51
+    ],
+    "offset": 720,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 300,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      51,
+      39
+    ],
+    "offset": 728,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 300,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      39,
+      51
+    ],
+    "offset": 736,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 300,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      51,
+      39
+    ],
+    "offset": 744,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 300,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      39,
+      51
+    ],
+    "offset": 752,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 300,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      51,
+      39
+    ],
+    "offset": 760,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 400,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      52,
+      68
+    ],
+    "offset": 768,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 400,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      68,
+      52
+    ],
+    "offset": 776,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 400,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      52,
+      68
+    ],
+    "offset": 784,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 400,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      68,
+      52
+    ],
+    "offset": 792,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 400,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      52,
+      68
+    ],
+    "offset": 800,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 400,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      68,
+      52
+    ],
+    "offset": 808,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 400,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      52,
+      68
+    ],
+    "offset": 816,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 400,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      68,
+      52
+    ],
+    "offset": 824,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 600,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      78,
+      102
+    ],
+    "offset": 832,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 600,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      102,
+      78
+    ],
+    "offset": 840,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 600,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      78,
+      102
+    ],
+    "offset": 848,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 600,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      102,
+      78
+    ],
+    "offset": 856,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 600,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      78,
+      102
+    ],
+    "offset": 864,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 600,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      102,
+      78
+    ],
+    "offset": 872,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 600,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      78,
+      102
+    ],
+    "offset": 880,
+    "bytes": 8,
+    "sha256": "c232d8384202d793e8583c78acdc85478f9e03d5e1dcefe551a4dc9163c72c3e"
+  },
+  {
+    "width": 13,
+    "height": 17,
+    "percent": 600,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      102,
+      78
+    ],
+    "offset": 888,
+    "bytes": 8,
+    "sha256": "4e5e7da510e6e11cf3c370bc2d2ef0ca000f936fa5aaef07dc7b8f36df09dd34"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 50,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      501,
+      1005
+    ],
+    "offset": 896,
+    "bytes": 8,
+    "sha256": "b45f011367424381862b846167709941c41be7f642c9413271850f4bcb370b49"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 50,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      1005,
+      501
+    ],
+    "offset": 904,
+    "bytes": 8,
+    "sha256": "789279b66a2ab160d204278419c4c842b9492985b4abe368b22fa02afb5676a9"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 50,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      501,
+      1005
+    ],
+    "offset": 912,
+    "bytes": 8,
+    "sha256": "b45f011367424381862b846167709941c41be7f642c9413271850f4bcb370b49"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 50,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      1005,
+      501
+    ],
+    "offset": 920,
+    "bytes": 8,
+    "sha256": "789279b66a2ab160d204278419c4c842b9492985b4abe368b22fa02afb5676a9"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 50,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      501,
+      1005
+    ],
+    "offset": 928,
+    "bytes": 8,
+    "sha256": "b45f011367424381862b846167709941c41be7f642c9413271850f4bcb370b49"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 50,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      1005,
+      501
+    ],
+    "offset": 936,
+    "bytes": 8,
+    "sha256": "789279b66a2ab160d204278419c4c842b9492985b4abe368b22fa02afb5676a9"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 50,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      501,
+      1005
+    ],
+    "offset": 944,
+    "bytes": 8,
+    "sha256": "b45f011367424381862b846167709941c41be7f642c9413271850f4bcb370b49"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 50,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      1005,
+      501
+    ],
+    "offset": 952,
+    "bytes": 8,
+    "sha256": "789279b66a2ab160d204278419c4c842b9492985b4abe368b22fa02afb5676a9"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 100,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      1001,
+      2009
+    ],
+    "offset": 960,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 100,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      2009,
+      1001
+    ],
+    "offset": 968,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 100,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      1001,
+      2009
+    ],
+    "offset": 976,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 100,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      2009,
+      1001
+    ],
+    "offset": 984,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 100,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      1001,
+      2009
+    ],
+    "offset": 992,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 100,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      2009,
+      1001
+    ],
+    "offset": 1000,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 100,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      1001,
+      2009
+    ],
+    "offset": 1008,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 100,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      2009,
+      1001
+    ],
+    "offset": 1016,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 150,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      1502,
+      3014
+    ],
+    "offset": 1024,
+    "bytes": 8,
+    "sha256": "5b92cd8f41fc8f7662b9a5495d8f95fb807791d781d4993517f463c4f4f13625"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 150,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      3014,
+      1502
+    ],
+    "offset": 1032,
+    "bytes": 8,
+    "sha256": "198aaa655d8762715ef73f4f380e7dc1240633313ee039eef3030861eaeaae36"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 150,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      1502,
+      3014
+    ],
+    "offset": 1040,
+    "bytes": 8,
+    "sha256": "5b92cd8f41fc8f7662b9a5495d8f95fb807791d781d4993517f463c4f4f13625"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 150,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      3014,
+      1502
+    ],
+    "offset": 1048,
+    "bytes": 8,
+    "sha256": "198aaa655d8762715ef73f4f380e7dc1240633313ee039eef3030861eaeaae36"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 150,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      1502,
+      3014
+    ],
+    "offset": 1056,
+    "bytes": 8,
+    "sha256": "5b92cd8f41fc8f7662b9a5495d8f95fb807791d781d4993517f463c4f4f13625"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 150,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      3014,
+      1502
+    ],
+    "offset": 1064,
+    "bytes": 8,
+    "sha256": "198aaa655d8762715ef73f4f380e7dc1240633313ee039eef3030861eaeaae36"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 150,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      1502,
+      3014
+    ],
+    "offset": 1072,
+    "bytes": 8,
+    "sha256": "5b92cd8f41fc8f7662b9a5495d8f95fb807791d781d4993517f463c4f4f13625"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 150,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      3014,
+      1502
+    ],
+    "offset": 1080,
+    "bytes": 8,
+    "sha256": "198aaa655d8762715ef73f4f380e7dc1240633313ee039eef3030861eaeaae36"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 200,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      2002,
+      4018
+    ],
+    "offset": 1088,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 200,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      4018,
+      2002
+    ],
+    "offset": 1096,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 200,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      2002,
+      4018
+    ],
+    "offset": 1104,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 200,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      4018,
+      2002
+    ],
+    "offset": 1112,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 200,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      2002,
+      4018
+    ],
+    "offset": 1120,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 200,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      4018,
+      2002
+    ],
+    "offset": 1128,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 200,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      2002,
+      4018
+    ],
+    "offset": 1136,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 200,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      4018,
+      2002
+    ],
+    "offset": 1144,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 300,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      3003,
+      6027
+    ],
+    "offset": 1152,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 300,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      6027,
+      3003
+    ],
+    "offset": 1160,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 300,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      3003,
+      6027
+    ],
+    "offset": 1168,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 300,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      6027,
+      3003
+    ],
+    "offset": 1176,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 300,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      3003,
+      6027
+    ],
+    "offset": 1184,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 300,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      6027,
+      3003
+    ],
+    "offset": 1192,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 300,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      3003,
+      6027
+    ],
+    "offset": 1200,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 300,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      6027,
+      3003
+    ],
+    "offset": 1208,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 400,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      4004,
+      8036
+    ],
+    "offset": 1216,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 400,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      8036,
+      4004
+    ],
+    "offset": 1224,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 400,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      4004,
+      8036
+    ],
+    "offset": 1232,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 400,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      8036,
+      4004
+    ],
+    "offset": 1240,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 400,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      4004,
+      8036
+    ],
+    "offset": 1248,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 400,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      8036,
+      4004
+    ],
+    "offset": 1256,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 400,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      4004,
+      8036
+    ],
+    "offset": 1264,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 400,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      8036,
+      4004
+    ],
+    "offset": 1272,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 600,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      6006,
+      12054
+    ],
+    "offset": 1280,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 600,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      12054,
+      6006
+    ],
+    "offset": 1288,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 600,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      6006,
+      12054
+    ],
+    "offset": 1296,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 600,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      12054,
+      6006
+    ],
+    "offset": 1304,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 600,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      6006,
+      12054
+    ],
+    "offset": 1312,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 600,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      12054,
+      6006
+    ],
+    "offset": 1320,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 600,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      6006,
+      12054
+    ],
+    "offset": 1328,
+    "bytes": 8,
+    "sha256": "04adbf57d3fd49517d9642f92e309b2d6f2d8653a060a33657067f179970d61e"
+  },
+  {
+    "width": 1001,
+    "height": 2009,
+    "percent": 600,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      12054,
+      6006
+    ],
+    "offset": 1336,
+    "bytes": 8,
+    "sha256": "4201f026fe138e1be5d7453baa5c1e1760e1751a92682a5d7775a53504c48d55"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 50,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      1001,
+      1502
+    ],
+    "offset": 1344,
+    "bytes": 8,
+    "sha256": "86e8e1fedd488f8062b44eb75d3556f4d18d985ea3f59a28283417b12ba215e6"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 50,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      1502,
+      1001
+    ],
+    "offset": 1352,
+    "bytes": 8,
+    "sha256": "0c8a808ed47bfebd1293db795ae306ef311d29958f5b5cd079fd4e2570cc92af"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 50,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      1001,
+      1502
+    ],
+    "offset": 1360,
+    "bytes": 8,
+    "sha256": "86e8e1fedd488f8062b44eb75d3556f4d18d985ea3f59a28283417b12ba215e6"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 50,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      1502,
+      1001
+    ],
+    "offset": 1368,
+    "bytes": 8,
+    "sha256": "0c8a808ed47bfebd1293db795ae306ef311d29958f5b5cd079fd4e2570cc92af"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 50,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      1001,
+      1502
+    ],
+    "offset": 1376,
+    "bytes": 8,
+    "sha256": "86e8e1fedd488f8062b44eb75d3556f4d18d985ea3f59a28283417b12ba215e6"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 50,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      1502,
+      1001
+    ],
+    "offset": 1384,
+    "bytes": 8,
+    "sha256": "0c8a808ed47bfebd1293db795ae306ef311d29958f5b5cd079fd4e2570cc92af"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 50,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      1001,
+      1502
+    ],
+    "offset": 1392,
+    "bytes": 8,
+    "sha256": "86e8e1fedd488f8062b44eb75d3556f4d18d985ea3f59a28283417b12ba215e6"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 50,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      1502,
+      1001
+    ],
+    "offset": 1400,
+    "bytes": 8,
+    "sha256": "0c8a808ed47bfebd1293db795ae306ef311d29958f5b5cd079fd4e2570cc92af"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 100,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      2001,
+      3003
+    ],
+    "offset": 1408,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 100,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      3003,
+      2001
+    ],
+    "offset": 1416,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 100,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      2001,
+      3003
+    ],
+    "offset": 1424,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 100,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      3003,
+      2001
+    ],
+    "offset": 1432,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 100,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      2001,
+      3003
+    ],
+    "offset": 1440,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 100,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      3003,
+      2001
+    ],
+    "offset": 1448,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 100,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      2001,
+      3003
+    ],
+    "offset": 1456,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 100,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      3003,
+      2001
+    ],
+    "offset": 1464,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 150,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      3002,
+      4505
+    ],
+    "offset": 1472,
+    "bytes": 8,
+    "sha256": "fbd158e232d712ee1cc894ab6a5d6b16b8e785a2ef2e8e1c14633bdd5941686a"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 150,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      4505,
+      3002
+    ],
+    "offset": 1480,
+    "bytes": 8,
+    "sha256": "12f60037ec2d2f90c9766c85a896cbf4fdb23f577bede9dcec77bad717ef2485"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 150,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      3002,
+      4505
+    ],
+    "offset": 1488,
+    "bytes": 8,
+    "sha256": "fbd158e232d712ee1cc894ab6a5d6b16b8e785a2ef2e8e1c14633bdd5941686a"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 150,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      4505,
+      3002
+    ],
+    "offset": 1496,
+    "bytes": 8,
+    "sha256": "12f60037ec2d2f90c9766c85a896cbf4fdb23f577bede9dcec77bad717ef2485"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 150,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      3002,
+      4505
+    ],
+    "offset": 1504,
+    "bytes": 8,
+    "sha256": "fbd158e232d712ee1cc894ab6a5d6b16b8e785a2ef2e8e1c14633bdd5941686a"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 150,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      4505,
+      3002
+    ],
+    "offset": 1512,
+    "bytes": 8,
+    "sha256": "12f60037ec2d2f90c9766c85a896cbf4fdb23f577bede9dcec77bad717ef2485"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 150,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      3002,
+      4505
+    ],
+    "offset": 1520,
+    "bytes": 8,
+    "sha256": "fbd158e232d712ee1cc894ab6a5d6b16b8e785a2ef2e8e1c14633bdd5941686a"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 150,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      4505,
+      3002
+    ],
+    "offset": 1528,
+    "bytes": 8,
+    "sha256": "12f60037ec2d2f90c9766c85a896cbf4fdb23f577bede9dcec77bad717ef2485"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 200,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      4002,
+      6006
+    ],
+    "offset": 1536,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 200,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      6006,
+      4002
+    ],
+    "offset": 1544,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 200,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      4002,
+      6006
+    ],
+    "offset": 1552,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 200,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      6006,
+      4002
+    ],
+    "offset": 1560,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 200,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      4002,
+      6006
+    ],
+    "offset": 1568,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 200,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      6006,
+      4002
+    ],
+    "offset": 1576,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 200,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      4002,
+      6006
+    ],
+    "offset": 1584,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 200,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      6006,
+      4002
+    ],
+    "offset": 1592,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 300,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      6003,
+      9009
+    ],
+    "offset": 1600,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 300,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      9009,
+      6003
+    ],
+    "offset": 1608,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 300,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      6003,
+      9009
+    ],
+    "offset": 1616,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 300,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      9009,
+      6003
+    ],
+    "offset": 1624,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 300,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      6003,
+      9009
+    ],
+    "offset": 1632,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 300,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      9009,
+      6003
+    ],
+    "offset": 1640,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 300,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      6003,
+      9009
+    ],
+    "offset": 1648,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 300,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      9009,
+      6003
+    ],
+    "offset": 1656,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 400,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      8004,
+      12012
+    ],
+    "offset": 1664,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 400,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      12012,
+      8004
+    ],
+    "offset": 1672,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 400,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      8004,
+      12012
+    ],
+    "offset": 1680,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 400,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      12012,
+      8004
+    ],
+    "offset": 1688,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 400,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      8004,
+      12012
+    ],
+    "offset": 1696,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 400,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      12012,
+      8004
+    ],
+    "offset": 1704,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 400,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      8004,
+      12012
+    ],
+    "offset": 1712,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 400,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      12012,
+      8004
+    ],
+    "offset": 1720,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 600,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      12006,
+      18018
+    ],
+    "offset": 1728,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 600,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      18018,
+      12006
+    ],
+    "offset": 1736,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 600,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      12006,
+      18018
+    ],
+    "offset": 1744,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 600,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      18018,
+      12006
+    ],
+    "offset": 1752,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 600,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      12006,
+      18018
+    ],
+    "offset": 1760,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 600,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      18018,
+      12006
+    ],
+    "offset": 1768,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 600,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      12006,
+      18018
+    ],
+    "offset": 1776,
+    "bytes": 8,
+    "sha256": "9a7ab2081c153700406ca84bdaaca6a241afe7c0724ad9c65019ebb7e2634422"
+  },
+  {
+    "width": 2001,
+    "height": 3003,
+    "percent": 600,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      18018,
+      12006
+    ],
+    "offset": 1784,
+    "bytes": 8,
+    "sha256": "5419b58ce9a10d876174d73b2efe5d0834bc5c635647762a7910233a2e5ed71c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 50,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      4250,
+      5845
+    ],
+    "offset": 1792,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 50,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      5845,
+      4250
+    ],
+    "offset": 1800,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 50,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      4250,
+      5845
+    ],
+    "offset": 1808,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 50,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      5845,
+      4250
+    ],
+    "offset": 1816,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 50,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      4250,
+      5845
+    ],
+    "offset": 1824,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 50,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      5845,
+      4250
+    ],
+    "offset": 1832,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 50,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      4250,
+      5845
+    ],
+    "offset": 1840,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 50,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      5845,
+      4250
+    ],
+    "offset": 1848,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 100,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      8500,
+      11690
+    ],
+    "offset": 1856,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 100,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      11690,
+      8500
+    ],
+    "offset": 1864,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 100,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      8500,
+      11690
+    ],
+    "offset": 1872,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 100,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      11690,
+      8500
+    ],
+    "offset": 1880,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 100,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      8500,
+      11690
+    ],
+    "offset": 1888,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 100,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      11690,
+      8500
+    ],
+    "offset": 1896,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 100,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      8500,
+      11690
+    ],
+    "offset": 1904,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 100,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      11690,
+      8500
+    ],
+    "offset": 1912,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 150,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      12750,
+      17535
+    ],
+    "offset": 1920,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 150,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      17535,
+      12750
+    ],
+    "offset": 1928,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 150,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      12750,
+      17535
+    ],
+    "offset": 1936,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 150,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      17535,
+      12750
+    ],
+    "offset": 1944,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 150,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      12750,
+      17535
+    ],
+    "offset": 1952,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 150,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      17535,
+      12750
+    ],
+    "offset": 1960,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 150,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      12750,
+      17535
+    ],
+    "offset": 1968,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 150,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      17535,
+      12750
+    ],
+    "offset": 1976,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 200,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      17000,
+      23380
+    ],
+    "offset": 1984,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 200,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      23380,
+      17000
+    ],
+    "offset": 1992,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 200,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      17000,
+      23380
+    ],
+    "offset": 2000,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 200,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      23380,
+      17000
+    ],
+    "offset": 2008,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 200,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      17000,
+      23380
+    ],
+    "offset": 2016,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 200,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      23380,
+      17000
+    ],
+    "offset": 2024,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 200,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      17000,
+      23380
+    ],
+    "offset": 2032,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 200,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      23380,
+      17000
+    ],
+    "offset": 2040,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 300,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      25500,
+      35070
+    ],
+    "offset": 2048,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 300,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      35070,
+      25500
+    ],
+    "offset": 2056,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 300,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      25500,
+      35070
+    ],
+    "offset": 2064,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 300,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      35070,
+      25500
+    ],
+    "offset": 2072,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 300,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      25500,
+      35070
+    ],
+    "offset": 2080,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 300,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      35070,
+      25500
+    ],
+    "offset": 2088,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 300,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      25500,
+      35070
+    ],
+    "offset": 2096,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 300,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      35070,
+      25500
+    ],
+    "offset": 2104,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 400,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      34000,
+      46760
+    ],
+    "offset": 2112,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 400,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      46760,
+      34000
+    ],
+    "offset": 2120,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 400,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      34000,
+      46760
+    ],
+    "offset": 2128,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 400,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      46760,
+      34000
+    ],
+    "offset": 2136,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 400,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      34000,
+      46760
+    ],
+    "offset": 2144,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 400,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      46760,
+      34000
+    ],
+    "offset": 2152,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 400,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      34000,
+      46760
+    ],
+    "offset": 2160,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 400,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      46760,
+      34000
+    ],
+    "offset": 2168,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 600,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      51000,
+      70140
+    ],
+    "offset": 2176,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 600,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      70140,
+      51000
+    ],
+    "offset": 2184,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 600,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      51000,
+      70140
+    ],
+    "offset": 2192,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 600,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      70140,
+      51000
+    ],
+    "offset": 2200,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 600,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      51000,
+      70140
+    ],
+    "offset": 2208,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 600,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      70140,
+      51000
+    ],
+    "offset": 2216,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 600,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      51000,
+      70140
+    ],
+    "offset": 2224,
+    "bytes": 8,
+    "sha256": "bc936b47693cee7916ee2ff72f761521cd89c6fa55234bbdb65a34e32fed922c"
+  },
+  {
+    "width": 8500,
+    "height": 11690,
+    "percent": 600,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      70140,
+      51000
+    ],
+    "offset": 2232,
+    "bytes": 8,
+    "sha256": "576a829b78344cf0a8e2ff4ee684696a31908e1c78e3a419e5c5ab0d60ea412c"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 50,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      7500,
+      7500
+    ],
+    "offset": 2240,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 50,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      7500,
+      7500
+    ],
+    "offset": 2248,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 50,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      7500,
+      7500
+    ],
+    "offset": 2256,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 50,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      7500,
+      7500
+    ],
+    "offset": 2264,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 50,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      7500,
+      7500
+    ],
+    "offset": 2272,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 50,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      7500,
+      7500
+    ],
+    "offset": 2280,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 50,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      7500,
+      7500
+    ],
+    "offset": 2288,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 50,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      7500,
+      7500
+    ],
+    "offset": 2296,
+    "bytes": 8,
+    "sha256": "6c3c396ed6b5c36dcae172271f462051b1266b851e92df3deea8ac65478fd712"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 100,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      14999,
+      15000
+    ],
+    "offset": 2304,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 100,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      15000,
+      14999
+    ],
+    "offset": 2312,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 100,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      14999,
+      15000
+    ],
+    "offset": 2320,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 100,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      15000,
+      14999
+    ],
+    "offset": 2328,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 100,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      14999,
+      15000
+    ],
+    "offset": 2336,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 100,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      15000,
+      14999
+    ],
+    "offset": 2344,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 100,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      14999,
+      15000
+    ],
+    "offset": 2352,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 100,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      15000,
+      14999
+    ],
+    "offset": 2360,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 150,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      22499,
+      22500
+    ],
+    "offset": 2368,
+    "bytes": 8,
+    "sha256": "377361dedfe42dbed61ac4ccc6c0ca84d88a5f2b9604113ba09461ebc25d33a2"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 150,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      22500,
+      22499
+    ],
+    "offset": 2376,
+    "bytes": 8,
+    "sha256": "e5aaf96ad6c345f6f215e3315cb087b874d32c3e382628211cbf88c08e1d8187"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 150,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      22499,
+      22500
+    ],
+    "offset": 2384,
+    "bytes": 8,
+    "sha256": "377361dedfe42dbed61ac4ccc6c0ca84d88a5f2b9604113ba09461ebc25d33a2"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 150,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      22500,
+      22499
+    ],
+    "offset": 2392,
+    "bytes": 8,
+    "sha256": "e5aaf96ad6c345f6f215e3315cb087b874d32c3e382628211cbf88c08e1d8187"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 150,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      22499,
+      22500
+    ],
+    "offset": 2400,
+    "bytes": 8,
+    "sha256": "377361dedfe42dbed61ac4ccc6c0ca84d88a5f2b9604113ba09461ebc25d33a2"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 150,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      22500,
+      22499
+    ],
+    "offset": 2408,
+    "bytes": 8,
+    "sha256": "e5aaf96ad6c345f6f215e3315cb087b874d32c3e382628211cbf88c08e1d8187"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 150,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      22499,
+      22500
+    ],
+    "offset": 2416,
+    "bytes": 8,
+    "sha256": "377361dedfe42dbed61ac4ccc6c0ca84d88a5f2b9604113ba09461ebc25d33a2"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 150,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      22500,
+      22499
+    ],
+    "offset": 2424,
+    "bytes": 8,
+    "sha256": "e5aaf96ad6c345f6f215e3315cb087b874d32c3e382628211cbf88c08e1d8187"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 200,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      29998,
+      30000
+    ],
+    "offset": 2432,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 200,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      30000,
+      29998
+    ],
+    "offset": 2440,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 200,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      29998,
+      30000
+    ],
+    "offset": 2448,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 200,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      30000,
+      29998
+    ],
+    "offset": 2456,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 200,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      29998,
+      30000
+    ],
+    "offset": 2464,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 200,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      30000,
+      29998
+    ],
+    "offset": 2472,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 200,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      29998,
+      30000
+    ],
+    "offset": 2480,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 200,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      30000,
+      29998
+    ],
+    "offset": 2488,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 300,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      44997,
+      45000
+    ],
+    "offset": 2496,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 300,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      45000,
+      44997
+    ],
+    "offset": 2504,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 300,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      44997,
+      45000
+    ],
+    "offset": 2512,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 300,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      45000,
+      44997
+    ],
+    "offset": 2520,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 300,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      44997,
+      45000
+    ],
+    "offset": 2528,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 300,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      45000,
+      44997
+    ],
+    "offset": 2536,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 300,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      44997,
+      45000
+    ],
+    "offset": 2544,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 300,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      45000,
+      44997
+    ],
+    "offset": 2552,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 400,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      59996,
+      60000
+    ],
+    "offset": 2560,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 400,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      60000,
+      59996
+    ],
+    "offset": 2568,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 400,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      59996,
+      60000
+    ],
+    "offset": 2576,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 400,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      60000,
+      59996
+    ],
+    "offset": 2584,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 400,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      59996,
+      60000
+    ],
+    "offset": 2592,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 400,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      60000,
+      59996
+    ],
+    "offset": 2600,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 400,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      59996,
+      60000
+    ],
+    "offset": 2608,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 400,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      60000,
+      59996
+    ],
+    "offset": 2616,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 600,
+    "orientation": 0,
+    "original_scaled_mils": [
+      0,
+      0,
+      89994,
+      90000
+    ],
+    "offset": 2624,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 600,
+    "orientation": 1,
+    "original_scaled_mils": [
+      0,
+      0,
+      90000,
+      89994
+    ],
+    "offset": 2632,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 600,
+    "orientation": 2,
+    "original_scaled_mils": [
+      0,
+      0,
+      89994,
+      90000
+    ],
+    "offset": 2640,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 600,
+    "orientation": 3,
+    "original_scaled_mils": [
+      0,
+      0,
+      90000,
+      89994
+    ],
+    "offset": 2648,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 600,
+    "orientation": 4,
+    "original_scaled_mils": [
+      0,
+      0,
+      89994,
+      90000
+    ],
+    "offset": 2656,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 600,
+    "orientation": 5,
+    "original_scaled_mils": [
+      0,
+      0,
+      90000,
+      89994
+    ],
+    "offset": 2664,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 600,
+    "orientation": 6,
+    "original_scaled_mils": [
+      0,
+      0,
+      89994,
+      90000
+    ],
+    "offset": 2672,
+    "bytes": 8,
+    "sha256": "f25f0e38a32cce72e1bbbdd4b095ff82e80d4104f97eae07fb68028d67d8c4ca"
+  },
+  {
+    "width": 14999,
+    "height": 15000,
+    "percent": 600,
+    "orientation": 7,
+    "original_scaled_mils": [
+      0,
+      0,
+      90000,
+      89994
+    ],
+    "offset": 2680,
+    "bytes": 8,
+    "sha256": "a7688f4267a3f014b1e129020889786da59a08636393b5900c4129488ece4cd6"
+  }
+]

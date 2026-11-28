@@ -1,0 +1,11426 @@
+[
+  {
+    "case": "scale-0-0-0-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 0,
+    "bytes": 852,
+    "sha256": "8fc3c59d5a98fed99f91c8b5cec44d3a341842c56ebab842e560c46c5ec273e3"
+  },
+  {
+    "case": "scale-0-0-0-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 852,
+    "bytes": 852,
+    "sha256": "8fc3c59d5a98fed99f91c8b5cec44d3a341842c56ebab842e560c46c5ec273e3"
+  },
+  {
+    "case": "scale-0-0-0-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 1704,
+    "bytes": 856,
+    "sha256": "bd2342837602b62734901f200f35dcace922b143383c51877930427263e499ba"
+  },
+  {
+    "case": "scale-0-0-0-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 2560,
+    "bytes": 856,
+    "sha256": "bd2342837602b62734901f200f35dcace922b143383c51877930427263e499ba"
+  },
+  {
+    "case": "scale-0-0-0-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 3416,
+    "bytes": 856,
+    "sha256": "bd2342837602b62734901f200f35dcace922b143383c51877930427263e499ba"
+  },
+  {
+    "case": "scale-0-0-0-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 4272,
+    "bytes": 856,
+    "sha256": "bd2342837602b62734901f200f35dcace922b143383c51877930427263e499ba"
+  },
+  {
+    "case": "scale-0-0-0-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 5128,
+    "bytes": 860,
+    "sha256": "eedb7d99e97dad6561088aec1c3cfd7ed8ac4adcf1db9084eeb90e6d31bf4b8d"
+  },
+  {
+    "case": "scale-0-0-0-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 5988,
+    "bytes": 860,
+    "sha256": "eedb7d99e97dad6561088aec1c3cfd7ed8ac4adcf1db9084eeb90e6d31bf4b8d"
+  },
+  {
+    "case": "scale-0-0-0-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 6848,
+    "bytes": 868,
+    "sha256": "96844348a8069c94da46abb01bfbdbbe8e3f65f20e02556115cc63ae71372c76"
+  },
+  {
+    "case": "scale-0-0-0-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 7716,
+    "bytes": 868,
+    "sha256": "96844348a8069c94da46abb01bfbdbbe8e3f65f20e02556115cc63ae71372c76"
+  },
+  {
+    "case": "scale-0-0-0-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 8584,
+    "bytes": 872,
+    "sha256": "af88d29383aef80eecd52751f7f0f5629148b500e2281ab5ff20796b0c384f53"
+  },
+  {
+    "case": "scale-0-0-0-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 9456,
+    "bytes": 872,
+    "sha256": "af88d29383aef80eecd52751f7f0f5629148b500e2281ab5ff20796b0c384f53"
+  },
+  {
+    "case": "scale-0-0-0-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 10328,
+    "bytes": 920,
+    "sha256": "e1b2e4c19b16e794de1c71063f938b8e5578c8a4fc07a3df091ca499c68e5954"
+  },
+  {
+    "case": "scale-0-0-0-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 11248,
+    "bytes": 920,
+    "sha256": "e1b2e4c19b16e794de1c71063f938b8e5578c8a4fc07a3df091ca499c68e5954"
+  },
+  {
+    "case": "scale-0-0-1-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 12168,
+    "bytes": 856,
+    "sha256": "33c180731d5f2d86796a829cbabafce1877f2280ede075497f817960bb574c3e"
+  },
+  {
+    "case": "scale-0-0-1-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 13024,
+    "bytes": 856,
+    "sha256": "33c180731d5f2d86796a829cbabafce1877f2280ede075497f817960bb574c3e"
+  },
+  {
+    "case": "scale-0-0-1-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 13880,
+    "bytes": 860,
+    "sha256": "4a1db6908af5c820d10d6ca5c1b35fd0a250760ecfff2cd1dbde526b66aec823"
+  },
+  {
+    "case": "scale-0-0-1-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 14740,
+    "bytes": 860,
+    "sha256": "4a1db6908af5c820d10d6ca5c1b35fd0a250760ecfff2cd1dbde526b66aec823"
+  },
+  {
+    "case": "scale-0-0-1-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 15600,
+    "bytes": 864,
+    "sha256": "29d576cd31742e1b57b5afc8b5805d181e0b44a5e4ddf15f5d687faedece1d79"
+  },
+  {
+    "case": "scale-0-0-1-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 16464,
+    "bytes": 864,
+    "sha256": "29d576cd31742e1b57b5afc8b5805d181e0b44a5e4ddf15f5d687faedece1d79"
+  },
+  {
+    "case": "scale-0-0-1-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 17328,
+    "bytes": 872,
+    "sha256": "3b4d00c733dfab2b2c9692b3f88f444a1bba1a6b388e6a13264ee5fb056b2efc"
+  },
+  {
+    "case": "scale-0-0-1-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 18200,
+    "bytes": 872,
+    "sha256": "3b4d00c733dfab2b2c9692b3f88f444a1bba1a6b388e6a13264ee5fb056b2efc"
+  },
+  {
+    "case": "scale-0-0-1-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 19072,
+    "bytes": 884,
+    "sha256": "8a68e5c0bd05960e2ad733b9d283de0af6d3bee3ec936ba1b64d08017c97c9cd"
+  },
+  {
+    "case": "scale-0-0-1-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 19956,
+    "bytes": 884,
+    "sha256": "8a68e5c0bd05960e2ad733b9d283de0af6d3bee3ec936ba1b64d08017c97c9cd"
+  },
+  {
+    "case": "scale-0-0-1-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 20840,
+    "bytes": 896,
+    "sha256": "183d6bad208b83a3fd02a82ae0fb56f31b1aa800aa5b4c58eb313ca1ca7b97e2"
+  },
+  {
+    "case": "scale-0-0-1-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 21736,
+    "bytes": 896,
+    "sha256": "183d6bad208b83a3fd02a82ae0fb56f31b1aa800aa5b4c58eb313ca1ca7b97e2"
+  },
+  {
+    "case": "scale-0-0-1-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 22632,
+    "bytes": 992,
+    "sha256": "4995fa56867430054e972e23452b5c3d37ab25eaba47e52d7b811e25019efbbe"
+  },
+  {
+    "case": "scale-0-0-1-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 23624,
+    "bytes": 992,
+    "sha256": "4995fa56867430054e972e23452b5c3d37ab25eaba47e52d7b811e25019efbbe"
+  },
+  {
+    "case": "scale-0-1-0-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 24616,
+    "bytes": 858,
+    "sha256": "4308e0e821525fc3a9bd5a2641f3e1d149b3b9099abf4771c5a4abf28507db5b"
+  },
+  {
+    "case": "scale-0-1-0-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 25474,
+    "bytes": 858,
+    "sha256": "4308e0e821525fc3a9bd5a2641f3e1d149b3b9099abf4771c5a4abf28507db5b"
+  },
+  {
+    "case": "scale-0-1-0-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 26332,
+    "bytes": 862,
+    "sha256": "afbec0f30f3a489e51175ded9e48235b4773a497d734b8af9b19e4a6c3124857"
+  },
+  {
+    "case": "scale-0-1-0-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 27194,
+    "bytes": 862,
+    "sha256": "afbec0f30f3a489e51175ded9e48235b4773a497d734b8af9b19e4a6c3124857"
+  },
+  {
+    "case": "scale-0-1-0-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 28056,
+    "bytes": 862,
+    "sha256": "afbec0f30f3a489e51175ded9e48235b4773a497d734b8af9b19e4a6c3124857"
+  },
+  {
+    "case": "scale-0-1-0-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 28918,
+    "bytes": 862,
+    "sha256": "afbec0f30f3a489e51175ded9e48235b4773a497d734b8af9b19e4a6c3124857"
+  },
+  {
+    "case": "scale-0-1-0-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 29780,
+    "bytes": 878,
+    "sha256": "7ce597349544594f69a0370d19331028895b7924d4d222bb474ccece21a22115"
+  },
+  {
+    "case": "scale-0-1-0-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 30658,
+    "bytes": 878,
+    "sha256": "7ce597349544594f69a0370d19331028895b7924d4d222bb474ccece21a22115"
+  },
+  {
+    "case": "scale-0-1-0-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 31536,
+    "bytes": 914,
+    "sha256": "81b9d9edcce6a172b710f7722bfbbee0ac32c0a4f169f8e9b590c1a950982547"
+  },
+  {
+    "case": "scale-0-1-0-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 32450,
+    "bytes": 914,
+    "sha256": "81b9d9edcce6a172b710f7722bfbbee0ac32c0a4f169f8e9b590c1a950982547"
+  },
+  {
+    "case": "scale-0-1-0-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 33364,
+    "bytes": 926,
+    "sha256": "5ad795c58114053a540c1d5de410959228203580374792f37b714504d96a7692"
+  },
+  {
+    "case": "scale-0-1-0-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 34290,
+    "bytes": 926,
+    "sha256": "5ad795c58114053a540c1d5de410959228203580374792f37b714504d96a7692"
+  },
+  {
+    "case": "scale-0-1-0-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 35216,
+    "bytes": 1502,
+    "sha256": "52296c61ba1d76d35aa06030bae27f8ab6fdfa5c9ca2c6ce925850c60f4b2998"
+  },
+  {
+    "case": "scale-0-1-0-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 36718,
+    "bytes": 1502,
+    "sha256": "52296c61ba1d76d35aa06030bae27f8ab6fdfa5c9ca2c6ce925850c60f4b2998"
+  },
+  {
+    "case": "scale-0-1-1-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 38220,
+    "bytes": 862,
+    "sha256": "b9e1ba1bbf031e6456627830a8c8b00eacc0116da57fad2a80d2007fbafbbb0e"
+  },
+  {
+    "case": "scale-0-1-1-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 39082,
+    "bytes": 862,
+    "sha256": "b9e1ba1bbf031e6456627830a8c8b00eacc0116da57fad2a80d2007fbafbbb0e"
+  },
+  {
+    "case": "scale-0-1-1-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 39944,
+    "bytes": 878,
+    "sha256": "af3dae8b927e2645652ff4664b45ba8bff4c43d12cae324810d549b3e5fe1be1"
+  },
+  {
+    "case": "scale-0-1-1-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 40822,
+    "bytes": 878,
+    "sha256": "af3dae8b927e2645652ff4664b45ba8bff4c43d12cae324810d549b3e5fe1be1"
+  },
+  {
+    "case": "scale-0-1-1-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 41700,
+    "bytes": 902,
+    "sha256": "aa3000935917ce434b4ac51c54210c9c708bd3c64aa290d9abc01473e662aa1b"
+  },
+  {
+    "case": "scale-0-1-1-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 42602,
+    "bytes": 902,
+    "sha256": "aa3000935917ce434b4ac51c54210c9c708bd3c64aa290d9abc01473e662aa1b"
+  },
+  {
+    "case": "scale-0-1-1-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 43504,
+    "bytes": 926,
+    "sha256": "03e05f49b8be490b759906a6c15c390190ad095404bfd49a9058150c3c642ac0"
+  },
+  {
+    "case": "scale-0-1-1-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 44430,
+    "bytes": 926,
+    "sha256": "03e05f49b8be490b759906a6c15c390190ad095404bfd49a9058150c3c642ac0"
+  },
+  {
+    "case": "scale-0-1-1-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 45356,
+    "bytes": 1034,
+    "sha256": "c98328d361a866e0254742b809f07c80de6a9c05e805b7892b38cd1e64e1ddc1"
+  },
+  {
+    "case": "scale-0-1-1-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 46390,
+    "bytes": 1034,
+    "sha256": "c98328d361a866e0254742b809f07c80de6a9c05e805b7892b38cd1e64e1ddc1"
+  },
+  {
+    "case": "scale-0-1-1-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 47424,
+    "bytes": 1142,
+    "sha256": "a950cd50e833d6b0b0446d1512ccac1b7e33d3ef3a77941a33878232c7426dd1"
+  },
+  {
+    "case": "scale-0-1-1-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 48566,
+    "bytes": 1142,
+    "sha256": "a950cd50e833d6b0b0446d1512ccac1b7e33d3ef3a77941a33878232c7426dd1"
+  },
+  {
+    "case": "scale-0-1-1-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 49708,
+    "bytes": 3446,
+    "sha256": "e2461e6b1960a50341c19b258b7a0fc70da593fdfa881e840eea739bf556fc2a"
+  },
+  {
+    "case": "scale-0-1-1-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 53154,
+    "bytes": 3446,
+    "sha256": "e2461e6b1960a50341c19b258b7a0fc70da593fdfa881e840eea739bf556fc2a"
+  },
+  {
+    "case": "scale-0-2-0-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 56600,
+    "bytes": 804,
+    "sha256": "ec824e07a297962ba4b9efc534582f9ff422ace1ff1fccdc6b1e3034b6cf6282"
+  },
+  {
+    "case": "scale-0-2-0-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 57404,
+    "bytes": 804,
+    "sha256": "ec824e07a297962ba4b9efc534582f9ff422ace1ff1fccdc6b1e3034b6cf6282"
+  },
+  {
+    "case": "scale-0-2-0-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 58208,
+    "bytes": 808,
+    "sha256": "2f3b0df4767b4a744cc913b315a9293128fed2482167d0b547057a2c4ba8a9a5"
+  },
+  {
+    "case": "scale-0-2-0-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 59016,
+    "bytes": 808,
+    "sha256": "2f3b0df4767b4a744cc913b315a9293128fed2482167d0b547057a2c4ba8a9a5"
+  },
+  {
+    "case": "scale-0-2-0-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 59824,
+    "bytes": 808,
+    "sha256": "2f3b0df4767b4a744cc913b315a9293128fed2482167d0b547057a2c4ba8a9a5"
+  },
+  {
+    "case": "scale-0-2-0-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 60632,
+    "bytes": 808,
+    "sha256": "2f3b0df4767b4a744cc913b315a9293128fed2482167d0b547057a2c4ba8a9a5"
+  },
+  {
+    "case": "scale-0-2-0-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 61440,
+    "bytes": 812,
+    "sha256": "ff46fbee7e9960704a88a251a23743ceb3956510a49283c14585a8255458797f"
+  },
+  {
+    "case": "scale-0-2-0-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 62252,
+    "bytes": 812,
+    "sha256": "ff46fbee7e9960704a88a251a23743ceb3956510a49283c14585a8255458797f"
+  },
+  {
+    "case": "scale-0-2-0-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 63064,
+    "bytes": 820,
+    "sha256": "9058d77eb4d46a9985e2602ef9b4c8f71de573e80dee548390503eeb876f4c93"
+  },
+  {
+    "case": "scale-0-2-0-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 63884,
+    "bytes": 820,
+    "sha256": "9058d77eb4d46a9985e2602ef9b4c8f71de573e80dee548390503eeb876f4c93"
+  },
+  {
+    "case": "scale-0-2-0-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 64704,
+    "bytes": 824,
+    "sha256": "2621d6975462c8d960be2c554bea577fc0bdd22d2688beb7f75986d42c4d366c"
+  },
+  {
+    "case": "scale-0-2-0-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 65528,
+    "bytes": 824,
+    "sha256": "2621d6975462c8d960be2c554bea577fc0bdd22d2688beb7f75986d42c4d366c"
+  },
+  {
+    "case": "scale-0-2-0-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 66352,
+    "bytes": 872,
+    "sha256": "c12d0448f5630adf0df3bdf65c2ab8cd94a114f1afbe26432d6824189fb1f150"
+  },
+  {
+    "case": "scale-0-2-0-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 67224,
+    "bytes": 872,
+    "sha256": "c12d0448f5630adf0df3bdf65c2ab8cd94a114f1afbe26432d6824189fb1f150"
+  },
+  {
+    "case": "scale-0-2-1-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 68096,
+    "bytes": 808,
+    "sha256": "2f3b0df4767b4a744cc913b315a9293128fed2482167d0b547057a2c4ba8a9a5"
+  },
+  {
+    "case": "scale-0-2-1-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 68904,
+    "bytes": 808,
+    "sha256": "2f3b0df4767b4a744cc913b315a9293128fed2482167d0b547057a2c4ba8a9a5"
+  },
+  {
+    "case": "scale-0-2-1-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 69712,
+    "bytes": 812,
+    "sha256": "ff46fbee7e9960704a88a251a23743ceb3956510a49283c14585a8255458797f"
+  },
+  {
+    "case": "scale-0-2-1-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 70524,
+    "bytes": 812,
+    "sha256": "ff46fbee7e9960704a88a251a23743ceb3956510a49283c14585a8255458797f"
+  },
+  {
+    "case": "scale-0-2-1-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 71336,
+    "bytes": 816,
+    "sha256": "0117377a431018d120a757590bea1df0fdb6d5faa8d5348e03ce4215515f477f"
+  },
+  {
+    "case": "scale-0-2-1-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 72152,
+    "bytes": 816,
+    "sha256": "0117377a431018d120a757590bea1df0fdb6d5faa8d5348e03ce4215515f477f"
+  },
+  {
+    "case": "scale-0-2-1-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 72968,
+    "bytes": 824,
+    "sha256": "2621d6975462c8d960be2c554bea577fc0bdd22d2688beb7f75986d42c4d366c"
+  },
+  {
+    "case": "scale-0-2-1-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 73792,
+    "bytes": 824,
+    "sha256": "2621d6975462c8d960be2c554bea577fc0bdd22d2688beb7f75986d42c4d366c"
+  },
+  {
+    "case": "scale-0-2-1-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 74616,
+    "bytes": 836,
+    "sha256": "4d7a8f4450a78e2d329a92a122d5b3c39913e007dfc9fa57282b9974ad951f90"
+  },
+  {
+    "case": "scale-0-2-1-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 75452,
+    "bytes": 836,
+    "sha256": "4d7a8f4450a78e2d329a92a122d5b3c39913e007dfc9fa57282b9974ad951f90"
+  },
+  {
+    "case": "scale-0-2-1-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 76288,
+    "bytes": 848,
+    "sha256": "a975f195374951f6795199a8f102edcc0a59d080a0ce0c29d31c9f675338fef2"
+  },
+  {
+    "case": "scale-0-2-1-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 77136,
+    "bytes": 848,
+    "sha256": "a975f195374951f6795199a8f102edcc0a59d080a0ce0c29d31c9f675338fef2"
+  },
+  {
+    "case": "scale-0-2-1-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 77984,
+    "bytes": 944,
+    "sha256": "68fb801d48358044c213ede69b1087ca7d67ddcf25ba2dc9a28a68c8b33da0ef"
+  },
+  {
+    "case": "scale-0-2-1-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 78928,
+    "bytes": 944,
+    "sha256": "68fb801d48358044c213ede69b1087ca7d67ddcf25ba2dc9a28a68c8b33da0ef"
+  },
+  {
+    "case": "scale-1-0-0-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 79872,
+    "bytes": 1868,
+    "sha256": "04061b4b914cecb58fb3501993c26a0acc041689628aa0a53ef6f74527892822"
+  },
+  {
+    "case": "scale-1-0-0-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 81740,
+    "bytes": 1868,
+    "sha256": "f9a9e6e8a0e990173cb5939142d49ec11500d84668f3802902c7018f8614d699"
+  },
+  {
+    "case": "scale-1-0-0-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 83608,
+    "bytes": 1872,
+    "sha256": "c157fb03981cec8d9e70d157413eb89cee509b0ab4639a89f82173838108e0a2"
+  },
+  {
+    "case": "scale-1-0-0-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 85480,
+    "bytes": 1872,
+    "sha256": "8ffbafe69237ae89a4da27b32d2d8e428297d7f1a1132816cd09c6793afc353f"
+  },
+  {
+    "case": "scale-1-0-0-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 87352,
+    "bytes": 1872,
+    "sha256": "c157fb03981cec8d9e70d157413eb89cee509b0ab4639a89f82173838108e0a2"
+  },
+  {
+    "case": "scale-1-0-0-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 89224,
+    "bytes": 1872,
+    "sha256": "8ffbafe69237ae89a4da27b32d2d8e428297d7f1a1132816cd09c6793afc353f"
+  },
+  {
+    "case": "scale-1-0-0-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 91096,
+    "bytes": 1876,
+    "sha256": "82fbb5fea1bf31344e1b27b81f67be9625d77b3296f2ab89fd861fb95e6c827e"
+  },
+  {
+    "case": "scale-1-0-0-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 92972,
+    "bytes": 1876,
+    "sha256": "8b74f175b166e369df9b2e448d9eabb72b2fe2b57168e2db0e415cc570cb2bf4"
+  },
+  {
+    "case": "scale-1-0-0-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 94848,
+    "bytes": 1884,
+    "sha256": "9a7d724be95177d5cad0559353c45c331a35a0fa1fb405cd0c812fab0af77cf4"
+  },
+  {
+    "case": "scale-1-0-0-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 96732,
+    "bytes": 1884,
+    "sha256": "07bb51a984b6ebe255cfe34b3a23193303639f28a08a73c79e0c26d47c8089bc"
+  },
+  {
+    "case": "scale-1-0-0-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 98616,
+    "bytes": 1888,
+    "sha256": "0b7c04392191c1e3b0ca43867da594763b1c5cf251a20c37af03f64a3e3288f3"
+  },
+  {
+    "case": "scale-1-0-0-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 100504,
+    "bytes": 1888,
+    "sha256": "8f1c05fbd8c0748f472bdc5861a57d224754c509dd1f1598d013102bc4e261ad"
+  },
+  {
+    "case": "scale-1-0-0-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 102392,
+    "bytes": 2080,
+    "sha256": "b146c01d4b0d455208f29b67746f8fbc22418daed78f0b1eddfc36e0ade9bf84"
+  },
+  {
+    "case": "scale-1-0-0-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 104472,
+    "bytes": 2080,
+    "sha256": "34c00d7c9cfc2a8cd7e9784f80a962496b7b22bc3f21fb1e37b07a88a32d7be2"
+  },
+  {
+    "case": "scale-1-0-1-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 106552,
+    "bytes": 1872,
+    "sha256": "1dcdbded40fcd20e86df29f634db72174393f468a784941b1d0ef4b38c02001a"
+  },
+  {
+    "case": "scale-1-0-1-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 108424,
+    "bytes": 1872,
+    "sha256": "350caac369003e0966334dfc96d7fe601f33a3e4eb520ae432691fc244b4b8b4"
+  },
+  {
+    "case": "scale-1-0-1-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 110296,
+    "bytes": 1876,
+    "sha256": "3da24391ba939dd0050a11b719a468019d29c3f2e77eb119323bcd5deb64a13b"
+  },
+  {
+    "case": "scale-1-0-1-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 112172,
+    "bytes": 1876,
+    "sha256": "267b3ca12d91bbfa12354a3b03e9232bdc4345640b367ae9100152dd6eca5f59"
+  },
+  {
+    "case": "scale-1-0-1-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 114048,
+    "bytes": 1880,
+    "sha256": "a43c6d91785ac284b444819c86526f53b23f5abe92d7083d037b4032c10be1d9"
+  },
+  {
+    "case": "scale-1-0-1-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 115928,
+    "bytes": 1880,
+    "sha256": "3d2b1c97416d52efd5bc05c3862902cc5a3fb60817cf4bf2efaf64cb18194ca2"
+  },
+  {
+    "case": "scale-1-0-1-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 117808,
+    "bytes": 1888,
+    "sha256": "a28f5089c12195080deffc97343726fb2e0605359324ec54f7f267cac46a89ce"
+  },
+  {
+    "case": "scale-1-0-1-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 119696,
+    "bytes": 1888,
+    "sha256": "1f8fc8b5bf295f6b58d857b2fbb37d47c037f79fcfd92d559026d998cb4bcb6d"
+  },
+  {
+    "case": "scale-1-0-1-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 121584,
+    "bytes": 1936,
+    "sha256": "3e2f50d542d648bd8f642836d2d18f903fdc9f9e527c4a81ee8d14b6776abd2e"
+  },
+  {
+    "case": "scale-1-0-1-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 123520,
+    "bytes": 1936,
+    "sha256": "96fdb7ec299c1b243a2581281f60246cf10cde4379b50242c8c3c81cb16e8307"
+  },
+  {
+    "case": "scale-1-0-1-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 125456,
+    "bytes": 1960,
+    "sha256": "157f23f4ad64815227bd591c48fdc39caee14399001cea688e7b1abb24f94db3"
+  },
+  {
+    "case": "scale-1-0-1-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 127416,
+    "bytes": 1960,
+    "sha256": "158d031b2978f5f6571d5bf08095d376abd6b71979abacade0edabe7dc2c6f22"
+  },
+  {
+    "case": "scale-1-0-1-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 129376,
+    "bytes": 2728,
+    "sha256": "c5467172ff185121dfda5c2e3f7e67885f789ebdf96653e4780fa5020620a525"
+  },
+  {
+    "case": "scale-1-0-1-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 132104,
+    "bytes": 2728,
+    "sha256": "56e12da8d882973ebb89ef3bd73cdf0200f5c5e9324b8a06401c4bf0fd1062c0"
+  },
+  {
+    "case": "scale-1-1-0-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 134832,
+    "bytes": 858,
+    "sha256": "4cf87c6cbc0980bdf90a8fc88e63bdedf271f7a7079c894e600b367cb8f404c1"
+  },
+  {
+    "case": "scale-1-1-0-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 135690,
+    "bytes": 858,
+    "sha256": "30170677854e9f8de74930fae165c00dff2ee47fcb49fa56faeacce1711cf381"
+  },
+  {
+    "case": "scale-1-1-0-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 136548,
+    "bytes": 862,
+    "sha256": "bb6715060893bcb94b984b338d5aa92c82329852e4f7df3f01d031dcf08e9a68"
+  },
+  {
+    "case": "scale-1-1-0-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 137410,
+    "bytes": 862,
+    "sha256": "ad16e3a840a44dc0da2ba3dcb38f6d513a758e1a7a141bb9cf689798604e2554"
+  },
+  {
+    "case": "scale-1-1-0-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 138272,
+    "bytes": 862,
+    "sha256": "bb6715060893bcb94b984b338d5aa92c82329852e4f7df3f01d031dcf08e9a68"
+  },
+  {
+    "case": "scale-1-1-0-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 139134,
+    "bytes": 862,
+    "sha256": "ad16e3a840a44dc0da2ba3dcb38f6d513a758e1a7a141bb9cf689798604e2554"
+  },
+  {
+    "case": "scale-1-1-0-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 139996,
+    "bytes": 878,
+    "sha256": "5ad6a108d827e2fbb2fc3b86415d2c0f051c150d68c571e3fbf052841cd22467"
+  },
+  {
+    "case": "scale-1-1-0-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 140874,
+    "bytes": 878,
+    "sha256": "1720e66e345cc6c448e737262301fb19d28b93cfbd13d04ecef35a3d23b24db4"
+  },
+  {
+    "case": "scale-1-1-0-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 141752,
+    "bytes": 914,
+    "sha256": "e2ff07fb6e10bbfab6c81fe1d5110ce68c86ffe7ecb5e6536c66dd3e24496362"
+  },
+  {
+    "case": "scale-1-1-0-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 142666,
+    "bytes": 914,
+    "sha256": "5f91482116e42f3bc28d762b4e047ca28541bd708eea3c7cc0ee5e52d9d2426a"
+  },
+  {
+    "case": "scale-1-1-0-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 143580,
+    "bytes": 926,
+    "sha256": "553e5375f55be9e7e4f09071f21a91819403486ea046867562bfb09c55550190"
+  },
+  {
+    "case": "scale-1-1-0-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 144506,
+    "bytes": 926,
+    "sha256": "33e469cdd9545b793d37ba5ac4223134b2376940a012d9076bbdd3035a3999f4"
+  },
+  {
+    "case": "scale-1-1-0-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 145432,
+    "bytes": 1502,
+    "sha256": "da8e59bdea709dbc6ea8f69f1fa220c90ae53ecfedb8a5b155984870cbbe2bad"
+  },
+  {
+    "case": "scale-1-1-0-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 146934,
+    "bytes": 1502,
+    "sha256": "a4684e5524a3939eb158a5359e5f82a65821f87cf9dc803de4695bdbd50ece7e"
+  },
+  {
+    "case": "scale-1-1-1-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 148436,
+    "bytes": 862,
+    "sha256": "ae0b3c375c980d08f277fcbe0108e6e12809b4acc4db73733c5e57a0b44b819b"
+  },
+  {
+    "case": "scale-1-1-1-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 149298,
+    "bytes": 862,
+    "sha256": "968f26b62303a918779c09c8e85144e79b1665b0aaff41e94446a82c1a61a9de"
+  },
+  {
+    "case": "scale-1-1-1-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 150160,
+    "bytes": 878,
+    "sha256": "d9538b6a3436be71be0561a38b6d27f8222cb2265646f33ee61607b43a4c4ba9"
+  },
+  {
+    "case": "scale-1-1-1-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 151038,
+    "bytes": 878,
+    "sha256": "85d137f13e7d3026f490cf6f09eada691345a918711727f6e46b40ba53818f1c"
+  },
+  {
+    "case": "scale-1-1-1-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 151916,
+    "bytes": 902,
+    "sha256": "db30d9da3bb139d0e516481798696b152bf7765a2bacc618557b3a5db79f1fe6"
+  },
+  {
+    "case": "scale-1-1-1-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 152818,
+    "bytes": 902,
+    "sha256": "4fb32bfe29bb7c54e9728d850b8951817964d89de697f21f0b8de6979d2e9795"
+  },
+  {
+    "case": "scale-1-1-1-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 153720,
+    "bytes": 926,
+    "sha256": "49785b7f4b6b1306cc1a85e92c327f3766e1cd2403a7dda843baa5f3728a1b60"
+  },
+  {
+    "case": "scale-1-1-1-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 154646,
+    "bytes": 926,
+    "sha256": "7779c5e0d1a9dd7a4cd2361856165d0c46be0a1458e76b0294d350a485b3d1ac"
+  },
+  {
+    "case": "scale-1-1-1-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 155572,
+    "bytes": 1034,
+    "sha256": "c0553ff627b63a0eae4e8918f2dc8481f7b3d0d330e0d81a7afed2b8c000a5a9"
+  },
+  {
+    "case": "scale-1-1-1-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 156606,
+    "bytes": 1034,
+    "sha256": "35d6903ac4b9115c415773dd73d9d791e073779de7c9eb85fda5d4bd0007df42"
+  },
+  {
+    "case": "scale-1-1-1-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 157640,
+    "bytes": 1142,
+    "sha256": "c917bddfe132efefae897f5cd1db292d1bade07fa3c559281e9ffa5471a856c6"
+  },
+  {
+    "case": "scale-1-1-1-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 158782,
+    "bytes": 1142,
+    "sha256": "246fa9e9ae1f24ce3eea9db0a33f27d8de27385692b7796f8d4295bcfc2cca6c"
+  },
+  {
+    "case": "scale-1-1-1-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 159924,
+    "bytes": 3446,
+    "sha256": "7616ea7133356142f718ed56c60cbe41e4e4807fc5563d4bda6065e468d3e88c"
+  },
+  {
+    "case": "scale-1-1-1-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 163370,
+    "bytes": 3446,
+    "sha256": "117be8798f928f41c79c856fe2252133da8ed20819595334fc11553bc369a12b"
+  },
+  {
+    "case": "scale-1-2-0-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 166816,
+    "bytes": 804,
+    "sha256": "3730f8f974acd4dcb0f6f160353aceebc838b7662c3a04d06821ff0cb11b62e4"
+  },
+  {
+    "case": "scale-1-2-0-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 167620,
+    "bytes": 804,
+    "sha256": "e5004d64a2b05c1b9910c4b4dbc9f8f30630050f01b1123f2abc58dee91a751c"
+  },
+  {
+    "case": "scale-1-2-0-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 168424,
+    "bytes": 808,
+    "sha256": "6076f9c8f3cc72dab84700d860578157e62d9b5dac465921cc49291d1bc29297"
+  },
+  {
+    "case": "scale-1-2-0-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 169232,
+    "bytes": 808,
+    "sha256": "dbf81171222867b7c5814c6f4e5e9ff9aa7f6d9564031a127982f253a6e95a10"
+  },
+  {
+    "case": "scale-1-2-0-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 170040,
+    "bytes": 808,
+    "sha256": "6076f9c8f3cc72dab84700d860578157e62d9b5dac465921cc49291d1bc29297"
+  },
+  {
+    "case": "scale-1-2-0-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 170848,
+    "bytes": 808,
+    "sha256": "dbf81171222867b7c5814c6f4e5e9ff9aa7f6d9564031a127982f253a6e95a10"
+  },
+  {
+    "case": "scale-1-2-0-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 171656,
+    "bytes": 812,
+    "sha256": "fdbb5cb030649add0d6fc67a384864ff818a143f2657e6ed336587f597227d2b"
+  },
+  {
+    "case": "scale-1-2-0-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 172468,
+    "bytes": 812,
+    "sha256": "7d8a36c548a6f45d65b472adc82456e3d1b02434ec9ee7d3b7fde3eebfc378e0"
+  },
+  {
+    "case": "scale-1-2-0-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 173280,
+    "bytes": 820,
+    "sha256": "e8856940bd08979bd861be504152cf0f9f7b5c3a9c599db32cf820cf4c4b30b0"
+  },
+  {
+    "case": "scale-1-2-0-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 174100,
+    "bytes": 820,
+    "sha256": "f79cf425c0733c8ff605cc2ee699ec44300add0147a2c0a64bad7c8353f44978"
+  },
+  {
+    "case": "scale-1-2-0-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 174920,
+    "bytes": 824,
+    "sha256": "74c50d0a9a1df8e1f73cac2b9b3bbf98b6fcd8bb00324381ce5edb9a1e19aa8c"
+  },
+  {
+    "case": "scale-1-2-0-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 175744,
+    "bytes": 824,
+    "sha256": "2eedce762e48d9372bbcf8ea73acad595ad0a2d2b1392d275bc421136029f094"
+  },
+  {
+    "case": "scale-1-2-0-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 176568,
+    "bytes": 1016,
+    "sha256": "a79f1e036e2dc948ebcd44b05f894e304db505b3bd59083a23f91c85d1061d92"
+  },
+  {
+    "case": "scale-1-2-0-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 177584,
+    "bytes": 1016,
+    "sha256": "8f5f7aef7922c57045d52a3070905ddb42ed7d20235676ed963c7400ca99c386"
+  },
+  {
+    "case": "scale-1-2-1-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 178600,
+    "bytes": 808,
+    "sha256": "6076f9c8f3cc72dab84700d860578157e62d9b5dac465921cc49291d1bc29297"
+  },
+  {
+    "case": "scale-1-2-1-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 179408,
+    "bytes": 808,
+    "sha256": "dbf81171222867b7c5814c6f4e5e9ff9aa7f6d9564031a127982f253a6e95a10"
+  },
+  {
+    "case": "scale-1-2-1-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 180216,
+    "bytes": 812,
+    "sha256": "fdbb5cb030649add0d6fc67a384864ff818a143f2657e6ed336587f597227d2b"
+  },
+  {
+    "case": "scale-1-2-1-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 181028,
+    "bytes": 812,
+    "sha256": "7d8a36c548a6f45d65b472adc82456e3d1b02434ec9ee7d3b7fde3eebfc378e0"
+  },
+  {
+    "case": "scale-1-2-1-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 181840,
+    "bytes": 816,
+    "sha256": "5d3441f9924eeb1fd6370b3e04bb4f22129a865bb4c6aafeb9025461cb91f95d"
+  },
+  {
+    "case": "scale-1-2-1-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 182656,
+    "bytes": 816,
+    "sha256": "ba486a00e581da3c422c98073c95133876037259e3e454461c77a9f8fc3feb02"
+  },
+  {
+    "case": "scale-1-2-1-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 183472,
+    "bytes": 824,
+    "sha256": "74c50d0a9a1df8e1f73cac2b9b3bbf98b6fcd8bb00324381ce5edb9a1e19aa8c"
+  },
+  {
+    "case": "scale-1-2-1-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 184296,
+    "bytes": 824,
+    "sha256": "2eedce762e48d9372bbcf8ea73acad595ad0a2d2b1392d275bc421136029f094"
+  },
+  {
+    "case": "scale-1-2-1-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 185120,
+    "bytes": 872,
+    "sha256": "2d59199b8fccaad06b75592be9fe2965839a4544feca63726a7ef74fa18cd8b3"
+  },
+  {
+    "case": "scale-1-2-1-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 185992,
+    "bytes": 872,
+    "sha256": "4519fecffb202e476ef8518a405e160b926eee4097d7ff59fdc84307be4c4128"
+  },
+  {
+    "case": "scale-1-2-1-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 186864,
+    "bytes": 896,
+    "sha256": "bc671488a69ffd00125da9872ef21c50fc80326e61bf8e75f864f6b56ba4414f"
+  },
+  {
+    "case": "scale-1-2-1-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 187760,
+    "bytes": 896,
+    "sha256": "b0eedf38db86299f70d94753b16aed5712e9d354ed49c2080ba78b1758f12980"
+  },
+  {
+    "case": "scale-1-2-1-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 188656,
+    "bytes": 1664,
+    "sha256": "e8bd6c7b9adbbc66d4aa44d8c8311691b532d6e88b6b10a709208f6e4fda2120"
+  },
+  {
+    "case": "scale-1-2-1-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 190320,
+    "bytes": 1664,
+    "sha256": "851dffe656b6ed90114cd5a39196ea230c742b39ee5a12f9b6c648ab091816ff"
+  },
+  {
+    "case": "scale-2-0-0-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 191984,
+    "bytes": 844,
+    "sha256": "6bdbc05ab19eef77c7b4916bb202e33b1b2e2a833a7bda1eecd9135a4e02408a"
+  },
+  {
+    "case": "scale-2-0-0-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 192828,
+    "bytes": 844,
+    "sha256": "6bdbc05ab19eef77c7b4916bb202e33b1b2e2a833a7bda1eecd9135a4e02408a"
+  },
+  {
+    "case": "scale-2-0-0-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 193672,
+    "bytes": 848,
+    "sha256": "794eb8fe1acb185ab04ebdf816df53aa00d7557bdf0a84fff806c234b680dfbc"
+  },
+  {
+    "case": "scale-2-0-0-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 194520,
+    "bytes": 848,
+    "sha256": "520d55990449abcea8145e7e9d13eef8e6eed68eb3c8b8a0c0da34c169363c06"
+  },
+  {
+    "case": "scale-2-0-0-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 195368,
+    "bytes": 848,
+    "sha256": "794eb8fe1acb185ab04ebdf816df53aa00d7557bdf0a84fff806c234b680dfbc"
+  },
+  {
+    "case": "scale-2-0-0-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 196216,
+    "bytes": 848,
+    "sha256": "520d55990449abcea8145e7e9d13eef8e6eed68eb3c8b8a0c0da34c169363c06"
+  },
+  {
+    "case": "scale-2-0-0-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 197064,
+    "bytes": 864,
+    "sha256": "89be2f803fc0602e32d84416cd3245bdfcf74f6fa6b216a5bd7b09b2acde9d0b"
+  },
+  {
+    "case": "scale-2-0-0-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 197928,
+    "bytes": 864,
+    "sha256": "d25312ddc69a0404f140d9c8cf1fd323af8e12194f05d3a1eb0a211c3c9424e2"
+  },
+  {
+    "case": "scale-2-0-0-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 198792,
+    "bytes": 900,
+    "sha256": "82fb9f7be435c4cd3b2b332757f9a35ed568ff5e4482549cf6a5ad51c60143c8"
+  },
+  {
+    "case": "scale-2-0-0-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 199692,
+    "bytes": 900,
+    "sha256": "0ba787252311529d782007fdb8f519a61fd978db702eb82f6bc891795e4c17c5"
+  },
+  {
+    "case": "scale-2-0-0-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 200592,
+    "bytes": 912,
+    "sha256": "b3247aafa1ec5d431754f160dc0e6cf859c64bb93c43ba064da4f35c13e4118a"
+  },
+  {
+    "case": "scale-2-0-0-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 201504,
+    "bytes": 912,
+    "sha256": "0f9a17ce36bef34729822cc7b23f021f948ddf99e00e016b0e231e7ea2ca397c"
+  },
+  {
+    "case": "scale-2-0-0-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 202416,
+    "bytes": 1488,
+    "sha256": "3eb729ce96a5420f016ae61dc183ab63a5e11dd547c71bad42c02a18407b713b"
+  },
+  {
+    "case": "scale-2-0-0-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 203904,
+    "bytes": 1488,
+    "sha256": "2cc4f4ba9b90450a62e6c17afb1ee68409f8ea4290262aac1c3d03644a34d85d"
+  },
+  {
+    "case": "scale-2-0-1-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 205392,
+    "bytes": 848,
+    "sha256": "6690c6323d19b1ce8661c6a6cce8ca4f34b25466d553d0a311a74d7662807199"
+  },
+  {
+    "case": "scale-2-0-1-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 206240,
+    "bytes": 848,
+    "sha256": "95257f9c5e3c8d0e0e8f1722fe2471c6f2dbf365d1426754b966863adbd7875a"
+  },
+  {
+    "case": "scale-2-0-1-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 207088,
+    "bytes": 864,
+    "sha256": "8ea5651c850bf98e14c7882134e250be741ea47b54f67fb9ed338521f261dd14"
+  },
+  {
+    "case": "scale-2-0-1-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 207952,
+    "bytes": 864,
+    "sha256": "15085fbb20b3bb9082158e35b54682440b662965738a400e4a608018c0f0bf77"
+  },
+  {
+    "case": "scale-2-0-1-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 208816,
+    "bytes": 888,
+    "sha256": "61968b3dc8610822f1bc53674b5ae7eb06fc2a2360d2eae706bb75c0c9a132e8"
+  },
+  {
+    "case": "scale-2-0-1-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 209704,
+    "bytes": 888,
+    "sha256": "fdac7ee342613c3515005257c0d350221a3a4200a0e2184d8f60b0f9d31218a1"
+  },
+  {
+    "case": "scale-2-0-1-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 210592,
+    "bytes": 912,
+    "sha256": "742a8ff494783ba8e59971286b1e786ed1dbffebaccca831675cbd1592fc8e41"
+  },
+  {
+    "case": "scale-2-0-1-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 211504,
+    "bytes": 912,
+    "sha256": "b6fd93f896d696cfa14273f8c7c117e46900f649151f7457a3312c6127d1ed12"
+  },
+  {
+    "case": "scale-2-0-1-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 212416,
+    "bytes": 1020,
+    "sha256": "9c7aa5979314aa362d68b609601076f95b33f868c86d2df35b6cf5c3a089917a"
+  },
+  {
+    "case": "scale-2-0-1-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 213436,
+    "bytes": 1020,
+    "sha256": "953da3fbd1cf35fd6a6e85e9d4e2e916eb85e8d5ef2b0cc6ac9c6b205c803e0d"
+  },
+  {
+    "case": "scale-2-0-1-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 214456,
+    "bytes": 1128,
+    "sha256": "c5583540fae3b884a3b22fb9d69e112eaadb2f993cdb3678ff8de611f2cc4220"
+  },
+  {
+    "case": "scale-2-0-1-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 215584,
+    "bytes": 1128,
+    "sha256": "850e6c234adf2d32a9fbff4209bfc79497df4726c41f3f337f064df2ce3740a9"
+  },
+  {
+    "case": "scale-2-0-1-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 216712,
+    "bytes": 3432,
+    "sha256": "6214f0c1b6121414b4d2f2ac24f9ff5067e643700b153d583595c2fd1b84f820"
+  },
+  {
+    "case": "scale-2-0-1-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 220144,
+    "bytes": 3432,
+    "sha256": "acbffff226614ebf9b747d29d74d440262f0699cee4ae7b25f1cd1c006de4402"
+  },
+  {
+    "case": "scale-2-1-0-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 223576,
+    "bytes": 858,
+    "sha256": "683e3639969a66f255e09af302caae2c625b1c3304205fc9f6c075c55fbd800d"
+  },
+  {
+    "case": "scale-2-1-0-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 224434,
+    "bytes": 858,
+    "sha256": "683e3639969a66f255e09af302caae2c625b1c3304205fc9f6c075c55fbd800d"
+  },
+  {
+    "case": "scale-2-1-0-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 225292,
+    "bytes": 862,
+    "sha256": "1e0995dd2ad1fb2f8dab43f1f823179f5d4570ef9161bd8bb4de6793fc238886"
+  },
+  {
+    "case": "scale-2-1-0-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 226154,
+    "bytes": 862,
+    "sha256": "6d474097f12b9e483accb20a6209c2597ce47e5e109fc6b6fa7cf66030e79b23"
+  },
+  {
+    "case": "scale-2-1-0-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 227016,
+    "bytes": 862,
+    "sha256": "1e0995dd2ad1fb2f8dab43f1f823179f5d4570ef9161bd8bb4de6793fc238886"
+  },
+  {
+    "case": "scale-2-1-0-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 227878,
+    "bytes": 862,
+    "sha256": "6d474097f12b9e483accb20a6209c2597ce47e5e109fc6b6fa7cf66030e79b23"
+  },
+  {
+    "case": "scale-2-1-0-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 228740,
+    "bytes": 878,
+    "sha256": "cb880c643798961aa8c98de5800c090bc882d8dd7bf17c4ecd2eaf6e81d0f955"
+  },
+  {
+    "case": "scale-2-1-0-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 229618,
+    "bytes": 878,
+    "sha256": "cc166758597a09bf17db700be04adca2c75b42ee6fe8ec6e99fbc3e55812c2c6"
+  },
+  {
+    "case": "scale-2-1-0-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 230496,
+    "bytes": 914,
+    "sha256": "553b3697f7031d804ea92de95ad85cdfcfba9c185545d3b9701a26ab06b522a4"
+  },
+  {
+    "case": "scale-2-1-0-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 231410,
+    "bytes": 914,
+    "sha256": "f50b6d1fec723175e140c170c294a10b7a198b25b4b26e98747c1c131cdb7a3d"
+  },
+  {
+    "case": "scale-2-1-0-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 232324,
+    "bytes": 926,
+    "sha256": "d782dfc307babd2cd999c58d7d4965de68f94e3b351fd4b8ed4446c0907a8f82"
+  },
+  {
+    "case": "scale-2-1-0-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 233250,
+    "bytes": 926,
+    "sha256": "06494da170ee28659a8cfd87c0c1f2157cf0317cc18b254936d167b473c3dcb3"
+  },
+  {
+    "case": "scale-2-1-0-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 234176,
+    "bytes": 1502,
+    "sha256": "5bde0a4a68b6e6932cd4b959ea800341edc3f71d2dd406bb7bc0380ba17606ae"
+  },
+  {
+    "case": "scale-2-1-0-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 235678,
+    "bytes": 1502,
+    "sha256": "f035547108380db6aeef15a0258e528a34df4817c91a4086b464aac79964e55a"
+  },
+  {
+    "case": "scale-2-1-1-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 237180,
+    "bytes": 862,
+    "sha256": "fa50b0de2697c472f941271a7446a602a455fe2500027d41cb701289e135f981"
+  },
+  {
+    "case": "scale-2-1-1-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 238042,
+    "bytes": 862,
+    "sha256": "8d56982b9b9ce35f446dab1e695838648d1590e8a3920eed0773d651577a5622"
+  },
+  {
+    "case": "scale-2-1-1-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 238904,
+    "bytes": 878,
+    "sha256": "485d9db6c2943898f76b246b820dcd7b99317bd75e2430302b24b46ec29198bc"
+  },
+  {
+    "case": "scale-2-1-1-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 239782,
+    "bytes": 878,
+    "sha256": "b0f1337d630a177441b3b4c0c3748ffa205d1103b07945434d0bf9eba7a89fa2"
+  },
+  {
+    "case": "scale-2-1-1-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 240660,
+    "bytes": 902,
+    "sha256": "80cefbb8eef9dc48d8c74f6f7eb490adad48820cd7fa31b989a37382e80a5059"
+  },
+  {
+    "case": "scale-2-1-1-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 241562,
+    "bytes": 902,
+    "sha256": "9e846fad9f14741a2977bbbd4957910b9c2056bec887f24217c23ddb7aa2cff8"
+  },
+  {
+    "case": "scale-2-1-1-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 242464,
+    "bytes": 926,
+    "sha256": "257d018e4aca1dfa1ffee0dd497cad4545cd25ab01b2ed1138b9af3fa2123e91"
+  },
+  {
+    "case": "scale-2-1-1-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 243390,
+    "bytes": 926,
+    "sha256": "034c624ced5e5b2e9cd59225ce4e3a71715e4e25d86052869b7428e25c5bc2d9"
+  },
+  {
+    "case": "scale-2-1-1-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 244316,
+    "bytes": 1034,
+    "sha256": "c07514f9fad1327864536ca915cb8ddd3785dd1b936066076cea824e9cf93adf"
+  },
+  {
+    "case": "scale-2-1-1-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 245350,
+    "bytes": 1034,
+    "sha256": "7162dbbea4f63d340fe1fc0850cadc97ebe5fdeaf4ae1a1be77d80aa416733bf"
+  },
+  {
+    "case": "scale-2-1-1-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 246384,
+    "bytes": 1142,
+    "sha256": "8db705c5ce8fd1a0af57781586982e93e0f23bc2b03729120691967a61a0d055"
+  },
+  {
+    "case": "scale-2-1-1-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 247526,
+    "bytes": 1142,
+    "sha256": "1d9c0c60e12d2e008c8eefe7d9eda6896fef1ee9cfe9c2f39b451afb5e2323fe"
+  },
+  {
+    "case": "scale-2-1-1-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 248668,
+    "bytes": 3446,
+    "sha256": "508648081a4edaa5e3d52e111536c01f4b13852b0a7a6386f2fbab9d2b4dab2a"
+  },
+  {
+    "case": "scale-2-1-1-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 252114,
+    "bytes": 3446,
+    "sha256": "5890274a3f3010fe391bafe01b4b998522db8f2cf7ed9f95c09de06a7149b972"
+  },
+  {
+    "case": "scale-2-2-0-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 255560,
+    "bytes": 804,
+    "sha256": "a250a280d3efcb427d0b2476137780b97b68157dd2ce28e6f1df855b8c6d7c21"
+  },
+  {
+    "case": "scale-2-2-0-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 256364,
+    "bytes": 804,
+    "sha256": "a250a280d3efcb427d0b2476137780b97b68157dd2ce28e6f1df855b8c6d7c21"
+  },
+  {
+    "case": "scale-2-2-0-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 257168,
+    "bytes": 808,
+    "sha256": "d717496d56abf4ca1685ce9af3ba0bc8a6f084ad6d13c133ec74cd65efeef6b8"
+  },
+  {
+    "case": "scale-2-2-0-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 257976,
+    "bytes": 808,
+    "sha256": "91b3ffc31aa2bb3ff75c8ec8fa62f7522a7fe5eb89439c661c5400097f206e09"
+  },
+  {
+    "case": "scale-2-2-0-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 258784,
+    "bytes": 808,
+    "sha256": "d717496d56abf4ca1685ce9af3ba0bc8a6f084ad6d13c133ec74cd65efeef6b8"
+  },
+  {
+    "case": "scale-2-2-0-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 259592,
+    "bytes": 808,
+    "sha256": "91b3ffc31aa2bb3ff75c8ec8fa62f7522a7fe5eb89439c661c5400097f206e09"
+  },
+  {
+    "case": "scale-2-2-0-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 260400,
+    "bytes": 824,
+    "sha256": "855ba624e1b535cad0f0f9ac247c4859519418d681b8a2a4fb3fe7c0b1bbfd6e"
+  },
+  {
+    "case": "scale-2-2-0-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 261224,
+    "bytes": 824,
+    "sha256": "259c75c672cca7ed0c544f3107e98f1d5ce76ef809bbe0b1d0605761b92f1a73"
+  },
+  {
+    "case": "scale-2-2-0-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 262048,
+    "bytes": 860,
+    "sha256": "d739642190db2dccb6c860de04688937437da3de65b19f830eddd5423fc0a0a1"
+  },
+  {
+    "case": "scale-2-2-0-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 262908,
+    "bytes": 860,
+    "sha256": "eff7c79c746f799749657682d7e7534d693237078ef0ea7802b3c3d6ae994c92"
+  },
+  {
+    "case": "scale-2-2-0-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 263768,
+    "bytes": 872,
+    "sha256": "8c2ac5646b06ad25f3eaa62f87c63ebfcfdcd84b0d671b4a625ba6e7a98b1f34"
+  },
+  {
+    "case": "scale-2-2-0-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 264640,
+    "bytes": 872,
+    "sha256": "0d5bc42fc28dc47e0723d17b7344f0e5945421666409f6282182963a45971beb"
+  },
+  {
+    "case": "scale-2-2-0-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 265512,
+    "bytes": 1448,
+    "sha256": "fdda5b151476f5a173f667012707f37a8d25c72fdcc35b7d3fb396bb0911c91a"
+  },
+  {
+    "case": "scale-2-2-0-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 266960,
+    "bytes": 1448,
+    "sha256": "a47745e5513e96bfa79954a116100010be74cfe38c6217543293ca434d472600"
+  },
+  {
+    "case": "scale-2-2-1-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 268408,
+    "bytes": 808,
+    "sha256": "d717496d56abf4ca1685ce9af3ba0bc8a6f084ad6d13c133ec74cd65efeef6b8"
+  },
+  {
+    "case": "scale-2-2-1-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 269216,
+    "bytes": 808,
+    "sha256": "91b3ffc31aa2bb3ff75c8ec8fa62f7522a7fe5eb89439c661c5400097f206e09"
+  },
+  {
+    "case": "scale-2-2-1-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 270024,
+    "bytes": 824,
+    "sha256": "855ba624e1b535cad0f0f9ac247c4859519418d681b8a2a4fb3fe7c0b1bbfd6e"
+  },
+  {
+    "case": "scale-2-2-1-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 270848,
+    "bytes": 824,
+    "sha256": "259c75c672cca7ed0c544f3107e98f1d5ce76ef809bbe0b1d0605761b92f1a73"
+  },
+  {
+    "case": "scale-2-2-1-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 271672,
+    "bytes": 848,
+    "sha256": "ae00d3ab2adbe7d1d1fe5c52fa643d742ded367d8a14cfb8eef8c6738820ac5b"
+  },
+  {
+    "case": "scale-2-2-1-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 272520,
+    "bytes": 848,
+    "sha256": "ca6d5411b5d89a23ffc687f4ca01e888697420fb733a7af6201a600340c37cbf"
+  },
+  {
+    "case": "scale-2-2-1-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 273368,
+    "bytes": 872,
+    "sha256": "8c2ac5646b06ad25f3eaa62f87c63ebfcfdcd84b0d671b4a625ba6e7a98b1f34"
+  },
+  {
+    "case": "scale-2-2-1-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 274240,
+    "bytes": 872,
+    "sha256": "0d5bc42fc28dc47e0723d17b7344f0e5945421666409f6282182963a45971beb"
+  },
+  {
+    "case": "scale-2-2-1-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 275112,
+    "bytes": 980,
+    "sha256": "d340643266cd2655a26c03ec3e864a9ffe6066742b2aa9fad5f632c23e2319ea"
+  },
+  {
+    "case": "scale-2-2-1-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 276092,
+    "bytes": 980,
+    "sha256": "fd0142053f50441b0be28ef4c154163b5116d14b8d8325c6168945f5e2b37d6c"
+  },
+  {
+    "case": "scale-2-2-1-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 277072,
+    "bytes": 1088,
+    "sha256": "2b538edada22abe089a6d65330628778ae0ffa080e3363312aba7f4a19afd539"
+  },
+  {
+    "case": "scale-2-2-1-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 278160,
+    "bytes": 1088,
+    "sha256": "ced2d1882e7a807473355875c9201ca4dbeb74946beab468abcee5c23b846e22"
+  },
+  {
+    "case": "scale-2-2-1-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 279248,
+    "bytes": 3392,
+    "sha256": "ba1e4736ffbde1edb107831563c00e43ca871ea9e379ca40473647f63f909d4c"
+  },
+  {
+    "case": "scale-2-2-1-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 282640,
+    "bytes": 3392,
+    "sha256": "253f9fa6fb130e65873070ad236193b2bf24d8d594a9f5b3898d2efe51a228cc"
+  },
+  {
+    "case": "scale-3-0-0-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 286032,
+    "bytes": 868,
+    "sha256": "3a62385edb1839703429374df98281fc396768aa4385400b19ca6cd4f9914fb5"
+  },
+  {
+    "case": "scale-3-0-0-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 286900,
+    "bytes": 868,
+    "sha256": "3a62385edb1839703429374df98281fc396768aa4385400b19ca6cd4f9914fb5"
+  },
+  {
+    "case": "scale-3-0-0-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 287768,
+    "bytes": 872,
+    "sha256": "dba43ee8d33b56cf09b2093053880bb119de47ab76638cb7c154fa5907f09985"
+  },
+  {
+    "case": "scale-3-0-0-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 288640,
+    "bytes": 872,
+    "sha256": "dba43ee8d33b56cf09b2093053880bb119de47ab76638cb7c154fa5907f09985"
+  },
+  {
+    "case": "scale-3-0-0-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 289512,
+    "bytes": 872,
+    "sha256": "dba43ee8d33b56cf09b2093053880bb119de47ab76638cb7c154fa5907f09985"
+  },
+  {
+    "case": "scale-3-0-0-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 290384,
+    "bytes": 872,
+    "sha256": "dba43ee8d33b56cf09b2093053880bb119de47ab76638cb7c154fa5907f09985"
+  },
+  {
+    "case": "scale-3-0-0-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 291256,
+    "bytes": 876,
+    "sha256": "5045816490a141a72e8ffd33bf87c9168346c225d729966b45e41cbae828abe5"
+  },
+  {
+    "case": "scale-3-0-0-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 292132,
+    "bytes": 876,
+    "sha256": "1f7603a8a115876b80657f40b05db2511d68e1b2121795d543a2470ee55e8658"
+  },
+  {
+    "case": "scale-3-0-0-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 293008,
+    "bytes": 884,
+    "sha256": "bae58d325312ac3a11b18865fd5e2243e59b73aa3f0afd1331b73b4cabbca635"
+  },
+  {
+    "case": "scale-3-0-0-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 293892,
+    "bytes": 884,
+    "sha256": "2e8d139526badaaf4872679843ab2df7db62a9c238b78315d68c6a530668e4bb"
+  },
+  {
+    "case": "scale-3-0-0-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 294776,
+    "bytes": 888,
+    "sha256": "b57dba1e110a82f5c6e45ec6cb09fcbe9811c58649be91f369a336f1b66b0b16"
+  },
+  {
+    "case": "scale-3-0-0-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 295664,
+    "bytes": 888,
+    "sha256": "a32a2c4352509ad322ab0b7bef8028d8b18964347578b3f08eee20cc8e0b7089"
+  },
+  {
+    "case": "scale-3-0-0-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 296552,
+    "bytes": 1080,
+    "sha256": "b33169258a03dcf560277a722607bf3a2d194b237ccccc60653ab4512b934626"
+  },
+  {
+    "case": "scale-3-0-0-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 150,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 297632,
+    "bytes": 1080,
+    "sha256": "97236a8f18520b94965bbc7387cc784b5f59cce70ebba4b3c1ce3882e7eb6c8e"
+  },
+  {
+    "case": "scale-3-0-1-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 298712,
+    "bytes": 872,
+    "sha256": "d0f93ede7d31f9929b70627edf958661e3ccb8591e2368f1905ddcccb76826b7"
+  },
+  {
+    "case": "scale-3-0-1-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 299584,
+    "bytes": 872,
+    "sha256": "d0f93ede7d31f9929b70627edf958661e3ccb8591e2368f1905ddcccb76826b7"
+  },
+  {
+    "case": "scale-3-0-1-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 300456,
+    "bytes": 876,
+    "sha256": "c735ef365b3d36ea06231eb3ea64cde79f74e1076667774c56a0823ca1d365c0"
+  },
+  {
+    "case": "scale-3-0-1-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 301332,
+    "bytes": 876,
+    "sha256": "3113291c919e6c07bad855acf1a4dedae0fbb2fe5bee6bf1804e00bcace617b0"
+  },
+  {
+    "case": "scale-3-0-1-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 302208,
+    "bytes": 880,
+    "sha256": "5c747122dd3f802e01756aca69c690a80a9483013322ca12923f5cf333fff20e"
+  },
+  {
+    "case": "scale-3-0-1-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 303088,
+    "bytes": 880,
+    "sha256": "62b0d767e5c36bcbdd0b46010e16eeb5fc4c5c7bddb82771b69f7728a7956efd"
+  },
+  {
+    "case": "scale-3-0-1-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 303968,
+    "bytes": 888,
+    "sha256": "d9ad6285a5ca703f10176c79b56be0479a9573026704e2bf0707a4a82bed677b"
+  },
+  {
+    "case": "scale-3-0-1-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 304856,
+    "bytes": 888,
+    "sha256": "fc4fd7434c593aa062f3a1fc83b1f79a456dee02f9aeb4f54839a767288e8364"
+  },
+  {
+    "case": "scale-3-0-1-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 305744,
+    "bytes": 936,
+    "sha256": "1f253e040b8732d57c61d1062c637146946e030a2baa495def30795311b87a6d"
+  },
+  {
+    "case": "scale-3-0-1-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 306680,
+    "bytes": 936,
+    "sha256": "86fe41541874733e5a0a1a65248c3264648cb199e6791bbc2d8c07a0252e86ff"
+  },
+  {
+    "case": "scale-3-0-1-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 307616,
+    "bytes": 960,
+    "sha256": "04d94efac568a9d4eeb9e3d6a7622f2000e676a24a1fc702ac62a9566fddb9ae"
+  },
+  {
+    "case": "scale-3-0-1-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 308576,
+    "bytes": 960,
+    "sha256": "68c28aec3831e6d058db6872fd957fdb9ec0d15bfd70ee33aabcd9690cad710a"
+  },
+  {
+    "case": "scale-3-0-1-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 309536,
+    "bytes": 1728,
+    "sha256": "70519bede49473a60f1e6163faa1691cd27962faa5669da889f2d440468dbc2f"
+  },
+  {
+    "case": "scale-3-0-1-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 0,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 311264,
+    "bytes": 1728,
+    "sha256": "8a26d1fe08afad980c231a5c89040e42a08142868d764c4e0c9329b9b63f95d0"
+  },
+  {
+    "case": "scale-3-1-0-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 312992,
+    "bytes": 858,
+    "sha256": "7b4791dc29e53eccc04306917827005efd910a1519fb1a4a21e897930fb1b1ae"
+  },
+  {
+    "case": "scale-3-1-0-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 313850,
+    "bytes": 858,
+    "sha256": "7b4791dc29e53eccc04306917827005efd910a1519fb1a4a21e897930fb1b1ae"
+  },
+  {
+    "case": "scale-3-1-0-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 314708,
+    "bytes": 862,
+    "sha256": "482a68bf02e094cad04fec7703f3b5fa3941ef295a0562983a120b8505b66f34"
+  },
+  {
+    "case": "scale-3-1-0-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 315570,
+    "bytes": 862,
+    "sha256": "482a68bf02e094cad04fec7703f3b5fa3941ef295a0562983a120b8505b66f34"
+  },
+  {
+    "case": "scale-3-1-0-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 316432,
+    "bytes": 862,
+    "sha256": "482a68bf02e094cad04fec7703f3b5fa3941ef295a0562983a120b8505b66f34"
+  },
+  {
+    "case": "scale-3-1-0-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 317294,
+    "bytes": 862,
+    "sha256": "482a68bf02e094cad04fec7703f3b5fa3941ef295a0562983a120b8505b66f34"
+  },
+  {
+    "case": "scale-3-1-0-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 318156,
+    "bytes": 878,
+    "sha256": "4854fde658e8db2e97222604f13111cee95ee9b97a9ae84eb36108e7d5dbf540"
+  },
+  {
+    "case": "scale-3-1-0-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 319034,
+    "bytes": 878,
+    "sha256": "393992a3c73e0e63d0ce84f2aaadc19dd77712b1613058bc3cdf44a0dd1a0e39"
+  },
+  {
+    "case": "scale-3-1-0-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 319912,
+    "bytes": 914,
+    "sha256": "d5102b01cc9da7ad71b3b659fedbd5ed9d115d48dcc6a1e1dd0f18f6836c53c9"
+  },
+  {
+    "case": "scale-3-1-0-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 320826,
+    "bytes": 914,
+    "sha256": "0165d7d3146fff58068a0d55ce0a3f9503e4c8364222ca12673278e51b4cae35"
+  },
+  {
+    "case": "scale-3-1-0-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 321740,
+    "bytes": 926,
+    "sha256": "dc806e1290c3f1977baa094b17b789eb338d47ea6919bddf637277c231a99894"
+  },
+  {
+    "case": "scale-3-1-0-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 322666,
+    "bytes": 926,
+    "sha256": "5dc1ad0e7023637db8e9fd165a7bd63eafe2869f1864d30ebe2d9a7ac555d52a"
+  },
+  {
+    "case": "scale-3-1-0-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 323592,
+    "bytes": 1502,
+    "sha256": "49d6c3ed6340b18522eeae4c7e8b5f20c3eea8b8180b691d05e88e49011c406a"
+  },
+  {
+    "case": "scale-3-1-0-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 150,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 325094,
+    "bytes": 1502,
+    "sha256": "b6c8a43d4a47639f1b0f652efd71f068e92e359a4b6fa0cf1a5ded9f3737c844"
+  },
+  {
+    "case": "scale-3-1-1-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 326596,
+    "bytes": 862,
+    "sha256": "001b392254fe3534ee836b4cd6b9a65de64f9f62921e4664a11f3fdd29748e81"
+  },
+  {
+    "case": "scale-3-1-1-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 327458,
+    "bytes": 862,
+    "sha256": "001b392254fe3534ee836b4cd6b9a65de64f9f62921e4664a11f3fdd29748e81"
+  },
+  {
+    "case": "scale-3-1-1-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 328320,
+    "bytes": 878,
+    "sha256": "db15f8ab9bd86f3eb58603f1bfe5df8f6bd4b4cf28dc99d3ff01607c9526f021"
+  },
+  {
+    "case": "scale-3-1-1-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 329198,
+    "bytes": 878,
+    "sha256": "532b31b90bdb0ef16952a2ce17114129486ddef729638e89574894eb6412acf6"
+  },
+  {
+    "case": "scale-3-1-1-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 330076,
+    "bytes": 902,
+    "sha256": "4380b33cbc36f182090be2a2b83a15031dd57a8d89e5470a666d3292e1980629"
+  },
+  {
+    "case": "scale-3-1-1-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 330978,
+    "bytes": 902,
+    "sha256": "d5703282066ddb94d7334e117127bd30f1ea9cb8453abeb611e53c16ec77de9f"
+  },
+  {
+    "case": "scale-3-1-1-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 331880,
+    "bytes": 926,
+    "sha256": "4a560b516179441243e3657a540785e35b5555b9915d2ec718aedffbfd8a705b"
+  },
+  {
+    "case": "scale-3-1-1-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 332806,
+    "bytes": 926,
+    "sha256": "08da0eddec7aa15cc893d812b5c83a4d6cf60add9234fc958f0559a99effc96e"
+  },
+  {
+    "case": "scale-3-1-1-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 333732,
+    "bytes": 1034,
+    "sha256": "31d6104c56fdd8737a7ec2b64d1c8b75e2325aa9ad0cc2d832c5a1f6214b878b"
+  },
+  {
+    "case": "scale-3-1-1-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 334766,
+    "bytes": 1034,
+    "sha256": "2f2855ac55b72adeb862e6137bf6b2bc4e25261a0e88dcde77fb9f7bec6fb647"
+  },
+  {
+    "case": "scale-3-1-1-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 335800,
+    "bytes": 1142,
+    "sha256": "5e197bb2e7ce659fc5e0c617ba2f8c2c821410cb4901b3de9685e20ff0ec6617"
+  },
+  {
+    "case": "scale-3-1-1-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 336942,
+    "bytes": 1142,
+    "sha256": "eb69e0b47eaa5f6ca6cdb5ce9ff281702706fe95cadbfa6a1ba19391b857fc58"
+  },
+  {
+    "case": "scale-3-1-1-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 338084,
+    "bytes": 3446,
+    "sha256": "8900384c1ed6fcd3c5b57786200b573e6c627fde604e77131013224e1f02a9a4"
+  },
+  {
+    "case": "scale-3-1-1-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 1,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 341530,
+    "bytes": 3446,
+    "sha256": "f29e7db001afe17b6845bb214cc87466fe1efeb422af7cd5f606f0db4a729a83"
+  },
+  {
+    "case": "scale-3-2-0-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 344976,
+    "bytes": 804,
+    "sha256": "16d72e849d4c7fe93e422357877a69a9e261446f3d04cdaf11479dd2f9918c03"
+  },
+  {
+    "case": "scale-3-2-0-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 345780,
+    "bytes": 804,
+    "sha256": "16d72e849d4c7fe93e422357877a69a9e261446f3d04cdaf11479dd2f9918c03"
+  },
+  {
+    "case": "scale-3-2-0-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 346584,
+    "bytes": 808,
+    "sha256": "3bb6cfa79fba2bcd261f6401baed5cf116360029c2d3762b77510fdb1810319a"
+  },
+  {
+    "case": "scale-3-2-0-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 347392,
+    "bytes": 808,
+    "sha256": "3bb6cfa79fba2bcd261f6401baed5cf116360029c2d3762b77510fdb1810319a"
+  },
+  {
+    "case": "scale-3-2-0-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 348200,
+    "bytes": 808,
+    "sha256": "3bb6cfa79fba2bcd261f6401baed5cf116360029c2d3762b77510fdb1810319a"
+  },
+  {
+    "case": "scale-3-2-0-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 349008,
+    "bytes": 808,
+    "sha256": "3bb6cfa79fba2bcd261f6401baed5cf116360029c2d3762b77510fdb1810319a"
+  },
+  {
+    "case": "scale-3-2-0-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 349816,
+    "bytes": 812,
+    "sha256": "10d9ffd3dbb23c67b0bdbd9901f7486487f0698ecc195f4758fb7412b869a49d"
+  },
+  {
+    "case": "scale-3-2-0-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 350628,
+    "bytes": 812,
+    "sha256": "f20a2c78dd92b0f846979b58c49bce496e1e05975c2b157f15141e9a93b818f3"
+  },
+  {
+    "case": "scale-3-2-0-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 351440,
+    "bytes": 820,
+    "sha256": "e4c950d6da4fde8190e69f9fc671e27bfb35ce322eba010fc65e808946326456"
+  },
+  {
+    "case": "scale-3-2-0-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 352260,
+    "bytes": 820,
+    "sha256": "34ab702fd5e1fa235b79b0ea28e07ac3953adab8b972efca7b2e1531462bb5fe"
+  },
+  {
+    "case": "scale-3-2-0-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 353080,
+    "bytes": 824,
+    "sha256": "8c209e131940660213f9ebac4675f64192b8375f58640c66c07157e80b045bb8"
+  },
+  {
+    "case": "scale-3-2-0-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 353904,
+    "bytes": 824,
+    "sha256": "ce76a27324a778965f4d136cb8194f609a9b8bf7d6b1c339c21d3366f481ff91"
+  },
+  {
+    "case": "scale-3-2-0-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 354728,
+    "bytes": 1016,
+    "sha256": "9cc1f1232ce1a052efa4940d4c99cf8e4c9216a1a6a475c4e9c1b101e9ea6fba"
+  },
+  {
+    "case": "scale-3-2-0-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 150,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 355744,
+    "bytes": 1016,
+    "sha256": "13e69d3160a21780308d241e8da3e5c7b11aa8e8c51c3fbc67c092640323a22e"
+  },
+  {
+    "case": "scale-3-2-1-33-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 356760,
+    "bytes": 808,
+    "sha256": "3bb6cfa79fba2bcd261f6401baed5cf116360029c2d3762b77510fdb1810319a"
+  },
+  {
+    "case": "scale-3-2-1-33-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 33,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 357568,
+    "bytes": 808,
+    "sha256": "3bb6cfa79fba2bcd261f6401baed5cf116360029c2d3762b77510fdb1810319a"
+  },
+  {
+    "case": "scale-3-2-1-50-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 358376,
+    "bytes": 812,
+    "sha256": "10d9ffd3dbb23c67b0bdbd9901f7486487f0698ecc195f4758fb7412b869a49d"
+  },
+  {
+    "case": "scale-3-2-1-50-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 50,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 359188,
+    "bytes": 812,
+    "sha256": "f20a2c78dd92b0f846979b58c49bce496e1e05975c2b157f15141e9a93b818f3"
+  },
+  {
+    "case": "scale-3-2-1-67-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 360000,
+    "bytes": 816,
+    "sha256": "9899b5e735ed4e4961c6cb21efe06a7d6529496ba561371534331ca954fc6783"
+  },
+  {
+    "case": "scale-3-2-1-67-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 67,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 360816,
+    "bytes": 816,
+    "sha256": "73e7c08bd053d594841749b3d673a1aa9af28812042c51311c4f75a94eee3ee8"
+  },
+  {
+    "case": "scale-3-2-1-100-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 361632,
+    "bytes": 824,
+    "sha256": "8c209e131940660213f9ebac4675f64192b8375f58640c66c07157e80b045bb8"
+  },
+  {
+    "case": "scale-3-2-1-100-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 100,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 362456,
+    "bytes": 824,
+    "sha256": "ce76a27324a778965f4d136cb8194f609a9b8bf7d6b1c339c21d3366f481ff91"
+  },
+  {
+    "case": "scale-3-2-1-150-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 363280,
+    "bytes": 872,
+    "sha256": "6f3413667ecad2acb464e19fd20e7ad1a2932c8b4b459421f78d054b75a69586"
+  },
+  {
+    "case": "scale-3-2-1-150-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 150,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 364152,
+    "bytes": 872,
+    "sha256": "e9b115723f8376ed11c680bb7c185cdf188b6bf279c568d43878d8cfb42baeb4"
+  },
+  {
+    "case": "scale-3-2-1-200-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 365024,
+    "bytes": 896,
+    "sha256": "2a220c353a011b50788de6b707a74f5e0a79c7e9510b106835b3b5b376b10247"
+  },
+  {
+    "case": "scale-3-2-1-200-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 200,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 365920,
+    "bytes": 896,
+    "sha256": "e2b64862ca5ad68917c18ab5b364592696873fd2e57a26f6204de156ccd51451"
+  },
+  {
+    "case": "scale-3-2-1-600-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 366816,
+    "bytes": 1664,
+    "sha256": "67ba95a1de68878df681ed90546ed8da2e41c04ea8d1f3c6b49620eac21cb40e"
+  },
+  {
+    "case": "scale-3-2-1-600-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "xfer": 2,
+    "dpi": 2400,
+    "percent": 600,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 368480,
+    "bytes": 1664,
+    "sha256": "d7dd57d51d3d34d050afb193b22ae230935da189f66e4d263899d57a5cfe7584"
+  }
+]

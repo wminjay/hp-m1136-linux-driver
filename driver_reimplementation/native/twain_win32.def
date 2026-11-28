@@ -1,0 +1,3 @@
+LIBRARY m1136_twain_partial
+EXPORTS
+    DS_Entry=_DS_Entry@20 @1

@@ -1,0 +1,58 @@
+[
+  {
+    "case": "ui-dimensions-normal-bw",
+    "snapshots": 2464,
+    "offset": 0,
+    "bytes": 699776,
+    "sha256": "150c1bb76a985ea5fd25ed72f01842fa94a4249926c7c73cc05715619f18605e"
+  },
+  {
+    "case": "ui-dimensions-normal-gray",
+    "snapshots": 2464,
+    "offset": 699776,
+    "bytes": 699776,
+    "sha256": "e569d4c962811680eac0a65e29e215e9d9c01e4e4a09e05002385d82a2848cb6"
+  },
+  {
+    "case": "ui-dimensions-normal-rgb",
+    "snapshots": 2464,
+    "offset": 1399552,
+    "bytes": 699776,
+    "sha256": "b0708f16749e298f532d9f02dd7911fba33e8e58d45321f40b93a75d440f5904"
+  },
+  {
+    "case": "ui-dimensions-normal-indexed",
+    "snapshots": 2464,
+    "offset": 2099328,
+    "bytes": 699776,
+    "sha256": "4d25dcadc751167a792e07bf93132945d9d82f04c567b28e2df65ee2f0de34a3"
+  },
+  {
+    "case": "ui-dimensions-edge-bw",
+    "snapshots": 2464,
+    "offset": 2799104,
+    "bytes": 699776,
+    "sha256": "0d210f685521e8c2e5c214911e5a561270e7efe1212213c9d6ff4190f2cfaa2f"
+  },
+  {
+    "case": "ui-dimensions-edge-gray",
+    "snapshots": 2464,
+    "offset": 3498880,
+    "bytes": 699776,
+    "sha256": "c0cc94d6376227fd34bcad3f68405573983f10486dae9de421735817f5903c22"
+  },
+  {
+    "case": "ui-dimensions-edge-rgb",
+    "snapshots": 2464,
+    "offset": 4198656,
+    "bytes": 699776,
+    "sha256": "a9f9c7e2127f3991cdf8468588df896e33dbd8c1c4c96f7e286de987db23f181"
+  },
+  {
+    "case": "ui-dimensions-edge-indexed",
+    "snapshots": 2464,
+    "offset": 4898432,
+    "bytes": 699776,
+    "sha256": "befb0313233d396c798649b6b6a9dfb0c65fa88514f7a90ae003c1ca426b73a5"
+  }
+]

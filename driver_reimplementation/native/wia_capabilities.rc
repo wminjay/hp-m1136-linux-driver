@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Capability resource IDs and functional labels from the acquired contract.
+LANGUAGE 9, 1
+STRINGTABLE
+BEGIN
+  200 "Device connected"
+  201 "Device disconnected"
+  202 "This event is sent when the device is initially connected to the computer"
+  203 "This event is sent when the device is disconnected from the computer"
+  204 "WIA item tree updated"
+  205 "This event is sent when the WIA item tree is updated by other clients"
+  206 "WIA Synchronize command"
+  207 "This command instrcuts the driver to rebuild its driver item tree"
+END

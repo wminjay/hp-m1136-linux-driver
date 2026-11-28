@@ -1,0 +1,25 @@
+"""Import-free x86/x64 sharpen math PEs, full-width pointers and guarded ABI."""
+from pathlib import Path
+import argparse,datetime,hashlib,importlib.util,json,secrets,struct
+HERE=Path(__file__).resolve().parent
+def pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+def main():
+    parser=argparse.ArgumentParser();parser.add_argument('--host',type=Path,required=True);a=parser.parse_args();host=a.host.absolute();record=json.loads((host/'result.json').read_bytes());assert record['result'].startswith('PASS-');work=HERE/('indexed-PE-'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d-%H%M%S')+'-'+secrets.token_hex(3));work.mkdir(mode=0o700);helper=HERE.parent/'palette-quantize/cpu_indexed.py';spec=importlib.util.spec_from_file_location('sharpen_math_CPU',helper);engine=importlib.util.module_from_spec(spec);spec.loader.exec_module(engine);rawcases=json.loads((HERE/'image-cases.json').read_bytes());rawgold=(HERE/'original-image-vectors.bin').read_bytes();indexed=json.loads((HERE/'indexed-cases.json').read_bytes());indexedgold=(HERE/'original-indexed-vectors.bin').read_bytes();rows=[]
+    for arch in ('x86','x64'):
+        path=host/arch/'m1136_sharpen_partial.dll';assert pin(path.read_bytes())=={k:record['artifacts'][arch][k] for k in ('bytes','sha256')};cpu=engine.CPU(path,arch);m=cpu.mu;A=lambda n:n+(0x123400000000 if arch=='x64' else 0);mask=(1<<(64 if arch=='x64' else 32))-1
+        if arch=='x64':m.mem_map(A(0x20000000),0x800000)
+        page=A(0x20100000);palette=page+128;need_at=page+1280;source=A(0x20200000);dest=A(0x20300000);workspace=A(0x20400000);fmt='<QQ6IH6x' if arch=='x64' else '<II6IH2x';calls=0;wire=bytearray();counts={'raw':0,'indexed':0}
+        def call(name,args):
+            nonlocal calls
+            calls+=1;return cpu.call(name,[v&mask for v in args])
+        suites=[('raw',[r for r in rawcases if r['level'] in (-1000,-999,-683,-1,0,1,683,999,1000)],rawgold),('indexed',[r for r in indexed if r['order']==1 and (r['bits']==8 and (r['w'],r['h'])==(5,4) or r['bits']==1 and (r['w'],r['h'])==(17,3))],indexedgold)]
+        for suite,cases,gold in suites:
+            for r in cases:
+                packed=r['w']*r['components'] if suite=='raw' else (r['w']*r['bits']+7)//8;raw=bytes.fromhex(r['input']);expected=gold[r['offset']:r['offset']+r['bytes']];stride=packed+1;body=b''.join(raw[y*packed:(y+1)*packed]+bytes(((0xe7+y)&255,)) for y in range(r['h']));wanted=b''.join(expected[y*packed:(y+1)*packed]+bytes(((0xe7+y)&255,)) for y in range(r['h']));n=len(body);pixel=(2 if r['components']==3 else 1) if suite=='raw' else r['pixel'];metadata=struct.pack(fmt,source,0,n,r['w'],r['h'],stride,150,150,pixel);m.mem_write(page,metadata);m.mem_write(source,body+b'\xa5'*32);m.mem_write(dest,b'\xa5'*(n+32));m.mem_write(need_at,b'\xa5'*36);pal=bytes.fromhex(r['palette']) if suite=='indexed' else b'';paldata=struct.pack('<I',len(pal)//4)+pal+bytes(1024-len(pal));m.mem_write(palette,paldata)
+                assert not call('sh_workspace' if suite=='raw' else 'shi_workspace',[page,*([palette] if suite=='indexed' else []),r['level'],need_at]);need=struct.unpack('<I',m.mem_read(need_at,4))[0];assert bytes(m.mem_read(need_at+4,32))==b'\xa5'*32;m.mem_write(workspace,b'\xa5'*(need+32))
+                def apply(out):return call('sh_apply' if suite=='raw' else 'shi_apply',[page,*([palette] if suite=='indexed' else []),r['level'],out,n,workspace if need else 0,need])
+                assert not apply(dest);assert bytes(m.mem_read(dest,n+32))==wanted+b'\xa5'*32 and bytes(m.mem_read(source,n+32))==body+b'\xa5'*32;assert bytes(m.mem_read(workspace+need,32))==b'\xa5'*32;m.mem_write(workspace,b'\xa5'*(need+32));assert not apply(source);assert bytes(m.mem_read(source,n+32))==wanted+b'\xa5'*32 and bytes(m.mem_read(workspace+need,32))==b'\xa5'*32;assert bytes(m.mem_read(page,len(metadata)))==metadata and bytes(m.mem_read(palette,1028))==paldata;wire.extend(wanted);counts[suite]+=1
+        impulse=bytes((0,0,0,0,255,0,0,0,0));m.mem_write(source,impulse+b'\xa5'*32);m.mem_write(dest,b'\xa5'*35);assert not call('sh_filter_row',[source,source+3,source+6,3,1,-1000,dest,3]) and bytes(m.mem_read(dest,35))==b'\x1c'*3+b'\xa5'*32;assert call('sh_filter_row',[source,source+3,source+6,3,1,1000,source,3])==10 and bytes(m.mem_read(source,len(impulse)))==impulse
+        (work/(arch+'-vectors.bin')).write_bytes(wire);rows.append(dict(arch=arch,PE=pin(path.read_bytes()),cases=counts,calls=calls,vectors=pin(wire),in_place_and_disjoint=True,full_width_pointers=True,stack_and_nonvolatile_integer_and_XMM_registers_checked=True))
+    result=dict(result='PASS-current-sharpen-math-PEs-and-private-ABI',host=str(host),helper=pin(helper.read_bytes()),rows=rows,calls=sum(r['calls'] for r in rows),CPU_emulation=True,original_SDK_ABI=False,Windows_execution=False,USB_opened=False,driver_wiring_complete=False,driver_complete=False);(work/'result.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2));print(str(work))
+if __name__=='__main__':main()

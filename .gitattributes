@@ -1,0 +1,5 @@
+# Preserve exact source and fixture bytes; verification uses SHA-256 pins.
+# No line-ending conversion or clean/smudge filters are needed in this repo.
+* -text -filter
+*.bin binary -filter
+*.job binary -filter

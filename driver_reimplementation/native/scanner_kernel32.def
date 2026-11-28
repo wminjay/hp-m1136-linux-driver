@@ -1,0 +1,21 @@
+LIBRARY KERNEL32.dll
+EXPORTS
+    GetProcessHeap@0
+    HeapAlloc@12
+    HeapFree@12
+    GetLastError@0
+    GetCurrentThreadId@0
+    GetModuleHandleExW@12
+    FreeLibrary@4
+    CreateFileW@28
+    CreateEventW@16
+    ResetEvent@4
+    SetEvent@4
+    CreateThread@24
+    CloseHandle@4
+    ReadFile@20
+    WriteFile@20
+    DeviceIoControl@32
+    WaitForSingleObject@8
+    GetOverlappedResult@16
+    CancelIo@4

@@ -1,0 +1,3410 @@
+[
+  {
+    "case": "pipe-0-0-0-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 0,
+    "xfer": 0,
+    "high": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 0,
+    "bytes": 860,
+    "sha256": "eedb7d99e97dad6561088aec1c3cfd7ed8ac4adcf1db9084eeb90e6d31bf4b8d"
+  },
+  {
+    "case": "pipe-0-0-0-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 1,
+    "xfer": 0,
+    "high": 0,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 860,
+    "bytes": 860,
+    "sha256": "eedb7d99e97dad6561088aec1c3cfd7ed8ac4adcf1db9084eeb90e6d31bf4b8d"
+  },
+  {
+    "case": "pipe-0-0-0-2",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 2,
+    "xfer": 0,
+    "high": 0,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 1720,
+    "bytes": 860,
+    "sha256": "208b473837ce9173cccb8b3e779f979749934f9101a9ac9f442e0c474cfa4927"
+  },
+  {
+    "case": "pipe-0-0-0-3",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 3,
+    "xfer": 0,
+    "high": 0,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 2580,
+    "bytes": 860,
+    "sha256": "b27cabc5ecc3cb151da8aa9fa97dc99d7418470c8596dcdb66f7483ac33ff3ba"
+  },
+  {
+    "case": "pipe-0-0-1-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 0,
+    "xfer": 0,
+    "high": 1,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 3440,
+    "bytes": 1040,
+    "sha256": "d49de0fefa0419d03b7139809a9f6ed0340c59f943209f35f52f4185d106439c"
+  },
+  {
+    "case": "pipe-0-0-1-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 1,
+    "xfer": 0,
+    "high": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 4480,
+    "bytes": 1040,
+    "sha256": "d49de0fefa0419d03b7139809a9f6ed0340c59f943209f35f52f4185d106439c"
+  },
+  {
+    "case": "pipe-0-0-1-2",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 2,
+    "xfer": 0,
+    "high": 1,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 5520,
+    "bytes": 1040,
+    "sha256": "e0e8219a5e61fa639a668d501a1b046263d3430f5646b109685297e5aca5f79b"
+  },
+  {
+    "case": "pipe-0-0-1-3",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 3,
+    "xfer": 0,
+    "high": 1,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 6560,
+    "bytes": 1040,
+    "sha256": "676ee79405301603d2cf54e90b77b28a35a66b22e82f2e56ea0d1fe86a1d89bf"
+  },
+  {
+    "case": "pipe-0-1-0-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 0,
+    "xfer": 1,
+    "high": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 7600,
+    "bytes": 878,
+    "sha256": "7ce597349544594f69a0370d19331028895b7924d4d222bb474ccece21a22115"
+  },
+  {
+    "case": "pipe-0-1-0-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 1,
+    "xfer": 1,
+    "high": 0,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 8478,
+    "bytes": 878,
+    "sha256": "7ce597349544594f69a0370d19331028895b7924d4d222bb474ccece21a22115"
+  },
+  {
+    "case": "pipe-0-1-0-2",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 2,
+    "xfer": 1,
+    "high": 0,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 9356,
+    "bytes": 878,
+    "sha256": "30369ddb53fdae022fa4756447af764fcc57d60192a8797230121a898469cd9e"
+  },
+  {
+    "case": "pipe-0-1-0-3",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 3,
+    "xfer": 1,
+    "high": 0,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 10234,
+    "bytes": 878,
+    "sha256": "f9c56338b03dcd44a88a817d9b23a85e36098de02750c1470fa3c14f821f64d6"
+  },
+  {
+    "case": "pipe-0-1-1-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 0,
+    "xfer": 1,
+    "high": 1,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 11112,
+    "bytes": 5462,
+    "sha256": "498648fa4ae36de2957b61fc82d960b0e9c6cc641377f9e8953bda4f94533357"
+  },
+  {
+    "case": "pipe-0-1-1-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 1,
+    "xfer": 1,
+    "high": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 16574,
+    "bytes": 5462,
+    "sha256": "498648fa4ae36de2957b61fc82d960b0e9c6cc641377f9e8953bda4f94533357"
+  },
+  {
+    "case": "pipe-0-1-1-2",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 2,
+    "xfer": 1,
+    "high": 1,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 22036,
+    "bytes": 5462,
+    "sha256": "cd0c6fc7580744db7b7b353a2502933180837f9cf46ee9630209e72d8f40cf6f"
+  },
+  {
+    "case": "pipe-0-1-1-3",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 3,
+    "xfer": 1,
+    "high": 1,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 27498,
+    "bytes": 5462,
+    "sha256": "f7a66146c45334f9ff273f4a8c4bc1801b5a96601d3517777c52de2b930df084"
+  },
+  {
+    "case": "pipe-0-2-0-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 0,
+    "xfer": 2,
+    "high": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 32960,
+    "bytes": 812,
+    "sha256": "ff46fbee7e9960704a88a251a23743ceb3956510a49283c14585a8255458797f"
+  },
+  {
+    "case": "pipe-0-2-0-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 1,
+    "xfer": 2,
+    "high": 0,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 33772,
+    "bytes": 812,
+    "sha256": "ff46fbee7e9960704a88a251a23743ceb3956510a49283c14585a8255458797f"
+  },
+  {
+    "case": "pipe-0-2-0-2",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 2,
+    "xfer": 2,
+    "high": 0,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 34584,
+    "bytes": 812,
+    "sha256": "9fc5265cd787b4e32ef8e26e88f8349979fca4cf76a00f6a4cb1ae238cf29f12"
+  },
+  {
+    "case": "pipe-0-2-0-3",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 3,
+    "xfer": 2,
+    "high": 0,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 35396,
+    "bytes": 812,
+    "sha256": "becc34d406645c80d83f54fa9618b239f5babd01df7ab57c6b19a5724feff24a"
+  },
+  {
+    "case": "pipe-0-2-1-0",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 0,
+    "xfer": 2,
+    "high": 1,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 36208,
+    "bytes": 992,
+    "sha256": "a84d622e5a9f6fd093dbfb0029ab137e0206a8ff9c6f4b2f102f1d4fa93a3d16"
+  },
+  {
+    "case": "pipe-0-2-1-1",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 1,
+    "xfer": 2,
+    "high": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 37200,
+    "bytes": 992,
+    "sha256": "a84d622e5a9f6fd093dbfb0029ab137e0206a8ff9c6f4b2f102f1d4fa93a3d16"
+  },
+  {
+    "case": "pipe-0-2-1-2",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 2,
+    "xfer": 2,
+    "high": 1,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 38192,
+    "bytes": 992,
+    "sha256": "2c43ac91fb0c0ab9156d9e2c67c89a815fa4f75fc30d51bec2378cb59fff0954"
+  },
+  {
+    "case": "pipe-0-2-1-3",
+    "mode": "--dump-orientation",
+    "pixel": 0,
+    "order": 3,
+    "xfer": 2,
+    "high": 1,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 39184,
+    "bytes": 992,
+    "sha256": "e9dd6f2f685e0d53bd1a2a9bd43b324fd577128c03a03208cf6eca1308743f2c"
+  },
+  {
+    "case": "pipe-1-0-0-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 0,
+    "xfer": 0,
+    "high": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 40176,
+    "bytes": 1876,
+    "sha256": "82fbb5fea1bf31344e1b27b81f67be9625d77b3296f2ab89fd861fb95e6c827e"
+  },
+  {
+    "case": "pipe-1-0-0-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 1,
+    "xfer": 0,
+    "high": 0,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 42052,
+    "bytes": 1876,
+    "sha256": "8b74f175b166e369df9b2e448d9eabb72b2fe2b57168e2db0e415cc570cb2bf4"
+  },
+  {
+    "case": "pipe-1-0-0-2",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 2,
+    "xfer": 0,
+    "high": 0,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 43928,
+    "bytes": 1876,
+    "sha256": "07a3b188bb9726296eda9ce798e04b0750cd5687e38f474d535c2629d203ee96"
+  },
+  {
+    "case": "pipe-1-0-0-3",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 3,
+    "xfer": 0,
+    "high": 0,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 45804,
+    "bytes": 1876,
+    "sha256": "066a1fdbd0ef37d74e3196982a24770ac5b52312ea5b23b23722a0304c78ae93"
+  },
+  {
+    "case": "pipe-1-0-1-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 0,
+    "xfer": 0,
+    "high": 1,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 47680,
+    "bytes": 3400,
+    "sha256": "608b3dd42436375b5625ae5e46e10310c14a367b781503594094d22c15808f2f"
+  },
+  {
+    "case": "pipe-1-0-1-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 1,
+    "xfer": 0,
+    "high": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 51080,
+    "bytes": 3400,
+    "sha256": "b37af4a28e82501547401e4a50961f1342b07f47423790c73b354d65559ab5d4"
+  },
+  {
+    "case": "pipe-1-0-1-2",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 2,
+    "xfer": 0,
+    "high": 1,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 54480,
+    "bytes": 3400,
+    "sha256": "c25cb79de8d168ee29920d30c076bb6f6386b5c8bf3cc5c417b38b5ba06f5e35"
+  },
+  {
+    "case": "pipe-1-0-1-3",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 3,
+    "xfer": 0,
+    "high": 1,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 57880,
+    "bytes": 3400,
+    "sha256": "da54f9167b68245280f9dadb0110d3dcdc11cf5478044f814d4fc1dc369f6476"
+  },
+  {
+    "case": "pipe-1-1-0-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 0,
+    "xfer": 1,
+    "high": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 61280,
+    "bytes": 878,
+    "sha256": "5ad6a108d827e2fbb2fc3b86415d2c0f051c150d68c571e3fbf052841cd22467"
+  },
+  {
+    "case": "pipe-1-1-0-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 1,
+    "xfer": 1,
+    "high": 0,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 62158,
+    "bytes": 878,
+    "sha256": "1720e66e345cc6c448e737262301fb19d28b93cfbd13d04ecef35a3d23b24db4"
+  },
+  {
+    "case": "pipe-1-1-0-2",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 2,
+    "xfer": 1,
+    "high": 0,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 63036,
+    "bytes": 878,
+    "sha256": "c741fb37056424e67a4f99e640d2efe6c5d4807fc8dfad48f716f57d8e0377e5"
+  },
+  {
+    "case": "pipe-1-1-0-3",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 3,
+    "xfer": 1,
+    "high": 0,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 63914,
+    "bytes": 878,
+    "sha256": "e0472c050b8b9c08d6588bb596b7b2e3d27a3ab5cad839d4c949bf72e6e0913f"
+  },
+  {
+    "case": "pipe-1-1-1-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 0,
+    "xfer": 1,
+    "high": 1,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 64792,
+    "bytes": 5462,
+    "sha256": "bf61a25c485f996308c6c7681c5836806e74f10fdce9ec8b22d608be5ef9743f"
+  },
+  {
+    "case": "pipe-1-1-1-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 1,
+    "xfer": 1,
+    "high": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 70254,
+    "bytes": 5462,
+    "sha256": "733f60a90878ff19ba3bcea8f9451ab3d6d8aff9d67561f7207665089d5fe9e3"
+  },
+  {
+    "case": "pipe-1-1-1-2",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 2,
+    "xfer": 1,
+    "high": 1,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 75716,
+    "bytes": 5462,
+    "sha256": "85058e134df576174d35c602bd6367e71603f1b5fa24b9a68224499e09246711"
+  },
+  {
+    "case": "pipe-1-1-1-3",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 3,
+    "xfer": 1,
+    "high": 1,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 81178,
+    "bytes": 5462,
+    "sha256": "bce07a8575ef231f429efba2556f4523b34ba9fed48eb5c42ef79c466064f060"
+  },
+  {
+    "case": "pipe-1-2-0-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 0,
+    "xfer": 2,
+    "high": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 86640,
+    "bytes": 812,
+    "sha256": "fdbb5cb030649add0d6fc67a384864ff818a143f2657e6ed336587f597227d2b"
+  },
+  {
+    "case": "pipe-1-2-0-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 1,
+    "xfer": 2,
+    "high": 0,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 87452,
+    "bytes": 812,
+    "sha256": "7d8a36c548a6f45d65b472adc82456e3d1b02434ec9ee7d3b7fde3eebfc378e0"
+  },
+  {
+    "case": "pipe-1-2-0-2",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 2,
+    "xfer": 2,
+    "high": 0,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 88264,
+    "bytes": 812,
+    "sha256": "2ee18fcc266516f9762ba804fb994306c909ab3d0e3a11c39b140f37801161be"
+  },
+  {
+    "case": "pipe-1-2-0-3",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 3,
+    "xfer": 2,
+    "high": 0,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 89076,
+    "bytes": 812,
+    "sha256": "5981ec87f04c71e2765880c5f42e5cfecbf87e829bd219c6879a3a4fbd5f2675"
+  },
+  {
+    "case": "pipe-1-2-1-0",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 0,
+    "xfer": 2,
+    "high": 1,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 89888,
+    "bytes": 2336,
+    "sha256": "c8aadd8656eb4ad8eccf89ddb84ab0d2320ce60ee88b024601aca368e0a443f0"
+  },
+  {
+    "case": "pipe-1-2-1-1",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 1,
+    "xfer": 2,
+    "high": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 92224,
+    "bytes": 2336,
+    "sha256": "a29e37e1f285997cea9d28c25e4468b508ff5bc14c1dfd72127165e8e34687bb"
+  },
+  {
+    "case": "pipe-1-2-1-2",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 2,
+    "xfer": 2,
+    "high": 1,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 94560,
+    "bytes": 2336,
+    "sha256": "15ccba31982f785de3d6eef4c7ab3c13b2c09f970e57d7a4a6fe7670b68e7ff2"
+  },
+  {
+    "case": "pipe-1-2-1-3",
+    "mode": "--dump-orientation",
+    "pixel": 1,
+    "order": 3,
+    "xfer": 2,
+    "high": 1,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 96896,
+    "bytes": 2336,
+    "sha256": "fc1aa31cb1ba84596ad4b150804848b59e43c910495f5707436c68e3c6f62f06"
+  },
+  {
+    "case": "pipe-2-0-0-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 0,
+    "xfer": 0,
+    "high": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 99232,
+    "bytes": 864,
+    "sha256": "89be2f803fc0602e32d84416cd3245bdfcf74f6fa6b216a5bd7b09b2acde9d0b"
+  },
+  {
+    "case": "pipe-2-0-0-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 1,
+    "xfer": 0,
+    "high": 0,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 100096,
+    "bytes": 864,
+    "sha256": "d25312ddc69a0404f140d9c8cf1fd323af8e12194f05d3a1eb0a211c3c9424e2"
+  },
+  {
+    "case": "pipe-2-0-0-2",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 2,
+    "xfer": 0,
+    "high": 0,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 100960,
+    "bytes": 864,
+    "sha256": "c2b95b89d3419e9471d5e1f6c4ff115e3330d8cb74fa87e0f3535e63608c833e"
+  },
+  {
+    "case": "pipe-2-0-0-3",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 3,
+    "xfer": 0,
+    "high": 0,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 101824,
+    "bytes": 864,
+    "sha256": "828674ee66e3c48bb2e92b82ca0f0fb471860ca2584d5efd1bb88dde7fc5ebcb"
+  },
+  {
+    "case": "pipe-2-0-1-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 0,
+    "xfer": 0,
+    "high": 1,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 102688,
+    "bytes": 5448,
+    "sha256": "b4291398fd667df4dfcc65515aaf9505579c02adc4e676250364ec5f2c13b07d"
+  },
+  {
+    "case": "pipe-2-0-1-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 1,
+    "xfer": 0,
+    "high": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 108136,
+    "bytes": 5448,
+    "sha256": "e52f7fa4c0009d77fc15d5bf65599b97b96a48bbc4dbb6a10cfe363380f49304"
+  },
+  {
+    "case": "pipe-2-0-1-2",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 2,
+    "xfer": 0,
+    "high": 1,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 113584,
+    "bytes": 5448,
+    "sha256": "f5f38a4d4b5476dbd13035286f083be98679d55b5482284f23c24e711e50916e"
+  },
+  {
+    "case": "pipe-2-0-1-3",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 3,
+    "xfer": 0,
+    "high": 1,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 119032,
+    "bytes": 5448,
+    "sha256": "d20c6584ebf69c5d956727db07a05c949d9eacfeed1b28bccf3ed846ea6286de"
+  },
+  {
+    "case": "pipe-2-1-0-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 0,
+    "xfer": 1,
+    "high": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 124480,
+    "bytes": 878,
+    "sha256": "cb880c643798961aa8c98de5800c090bc882d8dd7bf17c4ecd2eaf6e81d0f955"
+  },
+  {
+    "case": "pipe-2-1-0-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 1,
+    "xfer": 1,
+    "high": 0,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 125358,
+    "bytes": 878,
+    "sha256": "cc166758597a09bf17db700be04adca2c75b42ee6fe8ec6e99fbc3e55812c2c6"
+  },
+  {
+    "case": "pipe-2-1-0-2",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 2,
+    "xfer": 1,
+    "high": 0,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 126236,
+    "bytes": 878,
+    "sha256": "24f3c6a6c5d3b36ba91dd672ec1be92d385630faefd6fc18bff439a6477359df"
+  },
+  {
+    "case": "pipe-2-1-0-3",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 3,
+    "xfer": 1,
+    "high": 0,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 127114,
+    "bytes": 878,
+    "sha256": "fbf2f77f73b1a374d75b45b5e9b6ab1cea28670716ffe68c9b2ecbdfd72a9109"
+  },
+  {
+    "case": "pipe-2-1-1-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 0,
+    "xfer": 1,
+    "high": 1,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 127992,
+    "bytes": 5462,
+    "sha256": "b7ee42fb47e6e38a31ad8cece82c3829a0075b8a30009147978be01183a4ff0d"
+  },
+  {
+    "case": "pipe-2-1-1-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 1,
+    "xfer": 1,
+    "high": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 133454,
+    "bytes": 5462,
+    "sha256": "7c275063fd0a2994bd2dceece9a959db191d3cd2f30114cba7b99618e3baf78a"
+  },
+  {
+    "case": "pipe-2-1-1-2",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 2,
+    "xfer": 1,
+    "high": 1,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 138916,
+    "bytes": 5462,
+    "sha256": "739c067bcf5df52e356b05449e4623e28786f669c601aaea28ce670dc1118e32"
+  },
+  {
+    "case": "pipe-2-1-1-3",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 3,
+    "xfer": 1,
+    "high": 1,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 144378,
+    "bytes": 5462,
+    "sha256": "d38d7c418b4652d86efead4b144166952381791956d1a8429b0d3de29540b5aa"
+  },
+  {
+    "case": "pipe-2-2-0-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 0,
+    "xfer": 2,
+    "high": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 149840,
+    "bytes": 824,
+    "sha256": "855ba624e1b535cad0f0f9ac247c4859519418d681b8a2a4fb3fe7c0b1bbfd6e"
+  },
+  {
+    "case": "pipe-2-2-0-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 1,
+    "xfer": 2,
+    "high": 0,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 150664,
+    "bytes": 824,
+    "sha256": "259c75c672cca7ed0c544f3107e98f1d5ce76ef809bbe0b1d0605761b92f1a73"
+  },
+  {
+    "case": "pipe-2-2-0-2",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 2,
+    "xfer": 2,
+    "high": 0,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 151488,
+    "bytes": 824,
+    "sha256": "b37900d082d86f4e69e4ca29fbc6c3f3601657a5f5c9620fa11e82b639de3c79"
+  },
+  {
+    "case": "pipe-2-2-0-3",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 3,
+    "xfer": 2,
+    "high": 0,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 152312,
+    "bytes": 824,
+    "sha256": "46690f99674525cc9af2e461ee018b2acec46ff9cc992220c1a299554fd2dc89"
+  },
+  {
+    "case": "pipe-2-2-1-0",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 0,
+    "xfer": 2,
+    "high": 1,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 153136,
+    "bytes": 5408,
+    "sha256": "81399f86ad41638a54eb1f3b90c24ec03b72c8b89d0ab65182c73f23000d3288"
+  },
+  {
+    "case": "pipe-2-2-1-1",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 1,
+    "xfer": 2,
+    "high": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 158544,
+    "bytes": 5408,
+    "sha256": "93a05032df004f42e4f8eae8ad1e286193effa64ceb43b6689b17ed5bfae53b1"
+  },
+  {
+    "case": "pipe-2-2-1-2",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 2,
+    "xfer": 2,
+    "high": 1,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 163952,
+    "bytes": 5408,
+    "sha256": "1aa2511b298e06729ee3ac2c88a22c88334c6626d1726317a66d466e1ecd9765"
+  },
+  {
+    "case": "pipe-2-2-1-3",
+    "mode": "--dump-orientation",
+    "pixel": 2,
+    "order": 3,
+    "xfer": 2,
+    "high": 1,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 169360,
+    "bytes": 5408,
+    "sha256": "7b3a92468dc74a942f6faf08794e4d76f613906e8c9ce1ba4d36a270c2c6b881"
+  },
+  {
+    "case": "pipe-3-0-0-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 0,
+    "xfer": 0,
+    "high": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 174768,
+    "bytes": 876,
+    "sha256": "5045816490a141a72e8ffd33bf87c9168346c225d729966b45e41cbae828abe5"
+  },
+  {
+    "case": "pipe-3-0-0-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 1,
+    "xfer": 0,
+    "high": 0,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 175644,
+    "bytes": 876,
+    "sha256": "1f7603a8a115876b80657f40b05db2511d68e1b2121795d543a2470ee55e8658"
+  },
+  {
+    "case": "pipe-3-0-0-2",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 2,
+    "xfer": 0,
+    "high": 0,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 176520,
+    "bytes": 876,
+    "sha256": "efd2ea1695a1ea8096b29bd090437bc98b4846aece1c32ac39f33418531c950c"
+  },
+  {
+    "case": "pipe-3-0-0-3",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 3,
+    "xfer": 0,
+    "high": 0,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 177396,
+    "bytes": 876,
+    "sha256": "d6ff4579e4e8f71bb5727d53cd670be4bd639ac7554e3f226dd18d5c1d6041c9"
+  },
+  {
+    "case": "pipe-3-0-1-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 0,
+    "xfer": 0,
+    "high": 1,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 178272,
+    "bytes": 2400,
+    "sha256": "393bfd94d3ae64451bec108248e8d4bf71b914d6461d16e1682819647484ab71"
+  },
+  {
+    "case": "pipe-3-0-1-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 1,
+    "xfer": 0,
+    "high": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 180672,
+    "bytes": 2400,
+    "sha256": "cef6b2a7a315c6144f9fcbbc72f8ffbf12c0f2c96f4467a6b9a040701ef87766"
+  },
+  {
+    "case": "pipe-3-0-1-2",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 2,
+    "xfer": 0,
+    "high": 1,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 183072,
+    "bytes": 2400,
+    "sha256": "aa30baf607945ebb6179ec85c71ebbd9cdf487b537e4520ca7b91c4f32356aef"
+  },
+  {
+    "case": "pipe-3-0-1-3",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 3,
+    "xfer": 0,
+    "high": 1,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 185472,
+    "bytes": 2400,
+    "sha256": "cec3ecaae5b11bce82e4fd0be8b2a9930bceb431fb0f4915408a17428e168f5c"
+  },
+  {
+    "case": "pipe-3-1-0-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 0,
+    "xfer": 1,
+    "high": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 187872,
+    "bytes": 878,
+    "sha256": "4854fde658e8db2e97222604f13111cee95ee9b97a9ae84eb36108e7d5dbf540"
+  },
+  {
+    "case": "pipe-3-1-0-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 1,
+    "xfer": 1,
+    "high": 0,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 188750,
+    "bytes": 878,
+    "sha256": "393992a3c73e0e63d0ce84f2aaadc19dd77712b1613058bc3cdf44a0dd1a0e39"
+  },
+  {
+    "case": "pipe-3-1-0-2",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 2,
+    "xfer": 1,
+    "high": 0,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 189628,
+    "bytes": 878,
+    "sha256": "0d47d4ad7373b65cb447cd6c9396038e10be1debdd0d1ed307f90fd316307535"
+  },
+  {
+    "case": "pipe-3-1-0-3",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 3,
+    "xfer": 1,
+    "high": 0,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 190506,
+    "bytes": 878,
+    "sha256": "8371484635cdc85c76d00d6ed05620a6f6a7ebc7304da85c8d4b3db87496b88c"
+  },
+  {
+    "case": "pipe-3-1-1-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 0,
+    "xfer": 1,
+    "high": 1,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 191384,
+    "bytes": 5462,
+    "sha256": "1ff849082a7a1c68b9d8bfe59db9799fb5b7ae63d8c9b601371f8ed709de1556"
+  },
+  {
+    "case": "pipe-3-1-1-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 1,
+    "xfer": 1,
+    "high": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 196846,
+    "bytes": 5462,
+    "sha256": "a021a879dbddd408c95ac021835bb00fecfdf7706ed9a107b82d61b0a10f222c"
+  },
+  {
+    "case": "pipe-3-1-1-2",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 2,
+    "xfer": 1,
+    "high": 1,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 202308,
+    "bytes": 5462,
+    "sha256": "e16ed8e4caffbda2aa8f44c5ade2c6e5db38c2fc23c08dc8a1a9d061c94de786"
+  },
+  {
+    "case": "pipe-3-1-1-3",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 3,
+    "xfer": 1,
+    "high": 1,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 207770,
+    "bytes": 5462,
+    "sha256": "f2bb45ab1a287def3665f9fca78828439db95a4e907ec52f7f74aad4741b25cb"
+  },
+  {
+    "case": "pipe-3-2-0-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 0,
+    "xfer": 2,
+    "high": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 213232,
+    "bytes": 812,
+    "sha256": "10d9ffd3dbb23c67b0bdbd9901f7486487f0698ecc195f4758fb7412b869a49d"
+  },
+  {
+    "case": "pipe-3-2-0-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 1,
+    "xfer": 2,
+    "high": 0,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 214044,
+    "bytes": 812,
+    "sha256": "f20a2c78dd92b0f846979b58c49bce496e1e05975c2b157f15141e9a93b818f3"
+  },
+  {
+    "case": "pipe-3-2-0-2",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 2,
+    "xfer": 2,
+    "high": 0,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 214856,
+    "bytes": 812,
+    "sha256": "fb5adfe04ec1fb7dd9500f6ca596c4d8bc7223c4d1eaab558f22cf9ba55fe6fb"
+  },
+  {
+    "case": "pipe-3-2-0-3",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 3,
+    "xfer": 2,
+    "high": 0,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 215668,
+    "bytes": 812,
+    "sha256": "e182ddf6b7b90ef9bc584b9cd11ccfdd0fe0cb20ed1edc5bbeb64db61c7ab288"
+  },
+  {
+    "case": "pipe-3-2-1-0",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 0,
+    "xfer": 2,
+    "high": 1,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 216480,
+    "bytes": 2336,
+    "sha256": "dbb3cc2c0246edf7686e96e070108525c9fe9f5034b2583415e50a7ca59b4a81"
+  },
+  {
+    "case": "pipe-3-2-1-1",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 1,
+    "xfer": 2,
+    "high": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 218816,
+    "bytes": 2336,
+    "sha256": "fb72498c9ebf2940a3fe3a4352e282e17ce40b3dc85b123b0e35abc697e68878"
+  },
+  {
+    "case": "pipe-3-2-1-2",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 2,
+    "xfer": 2,
+    "high": 1,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 221152,
+    "bytes": 2336,
+    "sha256": "bc9b290e12c3577ef98097db93cebf9bbbb711934ca742b008d8818bbe4d9152"
+  },
+  {
+    "case": "pipe-3-2-1-3",
+    "mode": "--dump-orientation",
+    "pixel": 3,
+    "order": 3,
+    "xfer": 2,
+    "high": 1,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 223488,
+    "bytes": 2336,
+    "sha256": "5c26222ede0852ae8a55f93cf6d7087928eb215af0c0d74bab00e639fe231f0e"
+  },
+  {
+    "case": "ui-pipe-0-bw",
+    "mode": "--dump-ui",
+    "pixel": 0,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ]
+    ],
+    "offset": 225824,
+    "bytes": 1448,
+    "sha256": "144d3ada6dc4f63cc6ccf5608fbe2ea4058dacee96b5fd823aa0ac3b46513780"
+  },
+  {
+    "case": "ui-pipe-1-bw",
+    "mode": "--dump-ui",
+    "pixel": 0,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 227272,
+    "bytes": 1448,
+    "sha256": "144d3ada6dc4f63cc6ccf5608fbe2ea4058dacee96b5fd823aa0ac3b46513780"
+  },
+  {
+    "case": "ui-pipe-2-bw",
+    "mode": "--dump-ui",
+    "pixel": 0,
+    "order": 2,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ]
+    ],
+    "offset": 228720,
+    "bytes": 1448,
+    "sha256": "0ea9d4ad8f316273398f512d9d2f84ab578bacfb238f3a38569e0ae73ef050fd"
+  },
+  {
+    "case": "ui-pipe-3-bw",
+    "mode": "--dump-ui",
+    "pixel": 0,
+    "order": 3,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ]
+    ],
+    "offset": 230168,
+    "bytes": 1448,
+    "sha256": "d5139e69dccb8f2e4e1127b2527d493a2ba9342e72dceb3588e6df6c190a614e"
+  },
+  {
+    "case": "ui-pipe-0-gray",
+    "mode": "--dump-ui",
+    "pixel": 1,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ]
+    ],
+    "offset": 231616,
+    "bytes": 1448,
+    "sha256": "407d67157392796799e3381ec93fb7b6877e2a12ec57140ed1c3da520fbcd3c9"
+  },
+  {
+    "case": "ui-pipe-1-gray",
+    "mode": "--dump-ui",
+    "pixel": 1,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 233064,
+    "bytes": 1448,
+    "sha256": "bca67f30ce8d69009f22221dad1364fcd2fe7891331b4af6851474f2f8a49307"
+  },
+  {
+    "case": "ui-pipe-2-gray",
+    "mode": "--dump-ui",
+    "pixel": 1,
+    "order": 2,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ]
+    ],
+    "offset": 234512,
+    "bytes": 1448,
+    "sha256": "3f1686a026c12654a04b8b7c7b4e2271a41731193a17aa7173c62dbd4cb19f2b"
+  },
+  {
+    "case": "ui-pipe-3-gray",
+    "mode": "--dump-ui",
+    "pixel": 1,
+    "order": 3,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ]
+    ],
+    "offset": 235960,
+    "bytes": 1448,
+    "sha256": "9dc6d52bc730bf518ce3cbb4861b3a26656209508439e0a4180fdad52d901e07"
+  },
+  {
+    "case": "ui-pipe-0-rgb",
+    "mode": "--dump-ui",
+    "pixel": 2,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 237408,
+    "bytes": 1192,
+    "sha256": "b4aeef6742f00b1993237a00dc2c0111700c3567b4e321bde84f220580c49903"
+  },
+  {
+    "case": "ui-pipe-1-rgb",
+    "mode": "--dump-ui",
+    "pixel": 2,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 238600,
+    "bytes": 1192,
+    "sha256": "c32c7c8bf203769df6380ea50561ed0fa62643dabaa96f4e18f9df4c80f59be4"
+  },
+  {
+    "case": "ui-pipe-2-rgb",
+    "mode": "--dump-ui",
+    "pixel": 2,
+    "order": 2,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 239792,
+    "bytes": 1192,
+    "sha256": "3104199044b5bd66bcffa2bcb335b1b8d3c43ee2e0086c0260d09953f09134c0"
+  },
+  {
+    "case": "ui-pipe-3-rgb",
+    "mode": "--dump-ui",
+    "pixel": 2,
+    "order": 3,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 240984,
+    "bytes": 1192,
+    "sha256": "28c767d56864c8bee4de713e22d42b77425050d513565cc3ca19a89c4f303522"
+  },
+  {
+    "case": "ui-pipe-0-indexed",
+    "mode": "--dump-ui",
+    "pixel": 3,
+    "order": 0,
+    "records": [
+      [
+        3,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 242176,
+    "bytes": 1192,
+    "sha256": "b4aeef6742f00b1993237a00dc2c0111700c3567b4e321bde84f220580c49903"
+  },
+  {
+    "case": "ui-pipe-1-indexed",
+    "mode": "--dump-ui",
+    "pixel": 3,
+    "order": 1,
+    "records": [
+      [
+        4,
+        -683
+      ],
+      [
+        10,
+        683
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        683
+      ]
+    ],
+    "offset": 243368,
+    "bytes": 1192,
+    "sha256": "c32c7c8bf203769df6380ea50561ed0fa62643dabaa96f4e18f9df4c80f59be4"
+  },
+  {
+    "case": "ui-pipe-2-indexed",
+    "mode": "--dump-ui",
+    "pixel": 3,
+    "order": 2,
+    "records": [
+      [
+        5,
+        9000
+      ],
+      [
+        3,
+        -1000
+      ],
+      [
+        4,
+        1000
+      ],
+      [
+        10,
+        -1000
+      ]
+    ],
+    "offset": 244560,
+    "bytes": 1192,
+    "sha256": "3104199044b5bd66bcffa2bcb335b1b8d3c43ee2e0086c0260d09953f09134c0"
+  },
+  {
+    "case": "ui-pipe-3-indexed",
+    "mode": "--dump-ui",
+    "pixel": 3,
+    "order": 3,
+    "records": [
+      [
+        3,
+        1000
+      ],
+      [
+        4,
+        -683
+      ],
+      [
+        5,
+        -9000
+      ],
+      [
+        10,
+        683
+      ]
+    ],
+    "offset": 245752,
+    "bytes": 1192,
+    "sha256": "28c767d56864c8bee4de713e22d42b77425050d513565cc3ca19a89c4f303522"
+  }
+]

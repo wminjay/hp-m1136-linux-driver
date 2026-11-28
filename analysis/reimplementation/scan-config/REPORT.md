@@ -1,0 +1,45 @@
+# 独立扫描设置、资源锁定与释放的实机验证
+
+2026-11-26。**完整驱动未完成。** 本轮在 Pi/M1136 上完成一次独立 GET→LOCK→SET→RELEASE，补上此前真实通道仅验证 GET 的缺口。配置为 150dpi Gray8、请求区域 0/0/100/100（百分之一英寸）；SET 后调用既有启动前取消路径，未发送 START、未获取图像。
+
+## 新增可运行入口
+
+[scanner_configure.py](../../../driver_reimplementation/scanner_configure.py)包装既有单页 runner，复用状态机、原生 libusb 适配和私有日志。外层只允许已核对的 GET，或 LOCK/SET头/100字节设置/RELEASE 四个 OUT 分段。任一字节/顺序不符即在原生调用前拒绝；短写或异常不推进，不重试。SET 的全部字节返回后，请求既有 session 取消；收到 SET ACK 后直接生成 RELEASE，START 不被提交。
+
+[普通进程 CLI](../../../tools/scan_configure_once.py)有无设备操作的 plan 模式，执行要求现有维护窗口和匹配设备。正常配置流程的 child wait 为 **130**，表示代码明确返回的启动前取消状态；它不是图像完成，也不是把未知退出当成功。[独立核验](../../../tools/scan_configure_verify.py)复用既有原生计数/帧/资源关闭核验，并额外要求命令与回复严格为 0/7/1，没有 START 或图像文件。
+
+[准备入口](../../../tools/scan_pi_configure_prepare.py)、[包核对](../../../tools/scan_configure_package.py)、[封存维护源码](../../../tools/scan_configure_root.py)及[执行入口](../../../tools/scan_pi_configure_execute.py)构成单独的配置包。原有完整图像捕获入口和已准备包没有被替换；真实原稿状态仍待明确。
+
+## 真实 Pi 结果
+
+[只读预检](preflight/20261126-181035-9ffe79/ssh.stdout)确认固定物理端口、03f0:042a、序列号、地址 1/4 和描述符摘要一致；状态接口报告打印无非终态作业、扫描 Idle。随后执行时再次检查空闲状态，暂停原活跃单元并检查设备持有者。这里没有把一次状态观察扩大为持续空闲证明。
+
+[执行结果](execution/20261126-182039-5f9d65/root-result.json)、[SSH 收据](execution/20261126-182039-5f9d65/ssh-result.json)、[独立评估](execution/20261126-182039-5f9d65/assessment.json)记录：child wait130，root/SSH wait0；14 次原生调用均正常返回。两个自有 USB context 都正常释放接口、关闭 handle、退出 context。四个原 active 单元恢复 active/running。
+
+| 本方命令 | OUT 字节 | IN 字节 | 观察结果 |
+|---|---:|---:|---|
+| GET6 | 32 | 132 | 32字节头+100字节设置，与已核对模板一致 |
+| LOCK0 | 32 | 32 | status0、空 payload 的 ACK |
+| SET7 | 32+100 | 32 | status0、空 payload 的 ACK |
+| RELEASE1 | 32 | 32 | status0、空 payload 的 ACK |
+| 合计 | 228 | 228 | 无 START2 或设备 CANCEL3 |
+
+[原始控制记录](execution/20261126-182039-5f9d65/received/output/events.jsonl)与[维护日志](execution/20261126-182039-5f9d65/received/root/events.jsonl)均保留。[评估脚本](assess.py)将原生 IN 字节与保存的帧逐一比对，将实际 OUT 返回计数与计划分段比对，再检查原资源 ACK 和本地 close；这是原生 API 与协议证据，未声称做了全 USB 总线抓包。
+
+维护日志有19项事件。实际显式停止命令为 cups.socket 和 airsaned.service 两次：CUPS 依赖关系使其余相关单元也转为 inactive；恢复有四次 start 调用。不能把“四个单元都已暂停”误写成“四条 stop 命令”。前后原 active 集一致，配置和触发关系保持。
+
+相对真实 GET 模板，仅五个 DWORD 改变：offset12 的 DPI600→150、offset60 的 layout2→6、offset72 的 bottom1100→100、offset76 的 right850→100、offset96 的 color flag1→0。其余字保留。设置请求 SHA256 `8067d60082846cfa1a22f38b447e4221a390d641085ece65ca73d20f0fda57af`。ACK 证明这次设置命令获设备接受，不证明图像尺寸、物理 ROI、色彩或缩放。
+
+[只读取证收据](collection/20261126-182314-5884c3/ssh-result.json)为 wait0；只取回已核验的控制事务文件、root 日志和本项目库，没有重新打开 USB 或更改服务。20项事务文件均为控制/设置数据，没有原稿图像。没有设置读回或持久配置回滚证明；四服务恢复与设备作业参数的持久性是不同验收项。本方子进程未发送 defaults/reset，也没有固件、安装或打印动作。
+
+## 验证与源码包
+
+[本机检查](validation-20261126-182020/result.json)普通/优化模式各323项通过，包含新配置模式、既有设置/帧/状态机/通道/桥接/捕获和结果核验。[Pi 准备结果](preparation/20261126-181836-b1f24f/ssh.stdout)为36项无跳过合成检查通过及真实 CLI plan 通过；该准备阶段没有加载原生库、root、服务或 USB 操作。首次本地测试的非零状态 fixture 参数写法已修正后重测；首次评估对 stop/start 调用数量的假设则以实际日志纠正，没有重跑设备事务。
+
+[libscan_usb_linux.so](execution/20261126-182039-5f9d65/received/libscan_usb_linux.so)为此前独立 C 实现的同一 ARM32 库，12,476字节，SHA256 `ddb4771ddb1c60ce52b22300eb3a47d5b35d5cca92a9b9a02324596cc353b1d3`。本轮没有更改它或 Windows 原生代码，也未加载 HP 插件/HPMUD。同步 timeout 仍非硬进程截止。
+
+[m1136-scan-config-partial.zip](m1136-scan-config-partial.zip) 为 169,634 字节，SHA256 `2f45a229dcb7f871663c56518bbb38439da9d21dff8a6d077030042151ea985e`；59项文件，其中51项位于source/（49项源码输入，另附BUILD/GPL）。包含对应源码、测试依赖、GPL全文和本方ARM库；不含原厂二进制。[构建与执行边界](BUILD.md)说明固定设备、维护窗口、无START模式和未验收范围。
+
+[仅包内源码的Pi复建](source-only-pi/20261126-182808-f84286/ssh.stdout)已通过：全新普通用户目录从ZIP解出source，使用GCC重建12,476字节库，与实机所用库逐字节一致；36项合成检查再通过。该复建没有root、实际库加载、USB或服务修改。[最终核验](final-check.json)还检查94项前序输入、源码包和当前源摘要、全部收据以及报告链接。
+
+本轮只关闭 S02/S04 中这一个配置/锁定/释放的真实链路子门槛。START、图像/行重组、启动后 CANCEL/ABORT、断连/闲置恢复、更多参数与实际像素仍未验收。未知传输/释放状态不会获得恢复分类；当前入口不是通用失败恢复器。Windows TWAIN/WIA/spooler/安装、其余 SDK/UI 与全包变体继续开放，完整驱动目标不缩减。

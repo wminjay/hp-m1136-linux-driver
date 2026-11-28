@@ -1,0 +1,34 @@
+"""Current four-unit display and bound UI regressions, plus private math PEs."""
+from pathlib import Path
+import datetime,hashlib,json,secrets,subprocess,sys
+import pefile
+HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2];sys.path.insert(0,str(ROOT))
+from tools.build_capture_win32 import SOURCES
+from test_capture_win32 import CASES,UI_CASES
+LIBS='/opt/homebrew/Cellar/lld/23.1.6/lib:/opt/homebrew/Cellar/llvm/23.1.6/lib:/opt/homebrew/Cellar/z3/5.4.1/lib:/opt/homebrew/Cellar/xz/5.8.4/lib:/opt/homebrew/Cellar/lz4/1.11.1/lib'
+def pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+def main():
+    work=HERE/('host-'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d-%H%M%S')+'-'+secrets.token_hex(3));work.mkdir(mode=0o700)
+    names=['driver_reimplementation/native/'+n for n in SOURCES]+['test_twain_dimensions.c','test_twain_dimensions.py','test_capture_win32.c','test_capture_win32.py','test_capture_high_dpi_vectors.h','test_capture_contrast_vectors.h','test_capture_indexed_vectors.h','tools/build_capture_win32.py']
+    names += [str((HERE/n).relative_to(ROOT)) for n in ('dimension-cases.json','original-dimension-vectors.bin','format-cases.json','original-format-vectors.bin','UI-cases.json','original-UI-vectors.bin')]
+    pins={n:pin((ROOT/n).read_bytes()) for n in names};commands=[];artifacts={}
+    for n in names:p=work/'sources'/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes((ROOT/n).read_bytes())
+    def run(label,args,cwd=ROOT,env=None):
+        r=subprocess.run(list(map(str,args)),cwd=cwd,env=env,capture_output=True,timeout=420)
+        for n in ('stdout','stderr'):(work/(label+'.'+n)).write_bytes(getattr(r,n))
+        commands.append(dict(label=label,argv=list(map(str,args)),wait=r.returncode,stdout=pin(r.stdout),stderr=pin(r.stderr)))
+        assert not r.returncode,(label,r.stderr[-6000:]);return r
+    tests=run('tests',[sys.executable,'-m','unittest','-v','test_twain_dimensions','test_capture_win32']);assert b'Ran 12 tests' in tests.stderr and b'\nOK\n' in tests.stderr
+    for arch in ('x86','x64'):
+        output=work/arch;output.mkdir(mode=0o700);x86=arch=='x86'
+        for n in ('twain_core.h','twain_dimensions.h','twain_dimensions.c'):(output/n).write_bytes((ROOT/'driver_reimplementation/native'/n).read_bytes())
+        flags=['/opt/homebrew/Cellar/llvm/20.1.2/bin/clang','--target='+('i686-pc-windows-msvc' if x86 else 'x86_64-pc-windows-msvc'),'-std=c11','-Wall','-Wextra','-Werror','-O2','-ffreestanding','-ffp-contract=off','-fno-builtin','-fno-stack-protector','-fno-ident',*(['-mno-sse','-mno-sse2'] if x86 else ['-fasynchronous-unwind-tables']),'-c']
+        assert not run(arch+'-compile',flags+['twain_dimensions.c','-o','dimensions.obj'],output).stderr
+        exports=('td_plan','td_format2','td_prepare');(output/'dimensions.def').write_text('LIBRARY m1136_dimensions_private\nEXPORTS\n'+''.join('    '+n+'\n' for n in exports))
+        env={'PATH':'/usr/bin:/bin','LANG':'C','LC_ALL':'C','DYLD_LIBRARY_PATH':LIBS}
+        assert not run(arch+'-link',['/opt/homebrew/Cellar/lld/23.1.6/bin/lld-link','/dll','/noentry','/nodefaultlib','/machine:'+arch,'/subsystem:windows,'+('5.01' if x86 else '6.00'),*(['/safeseh'] if x86 else ['/highentropyva']),'/dynamicbase','/nxcompat','/Brepro','/opt:ref','/opt:icf','/def:dimensions.def','/out:dimensions_private.dll','/implib:dimensions_private.lib','dimensions.obj'],output,env).stderr
+        raw=(output/'dimensions_private.dll').read_bytes();p=pefile.PE(data=raw);assert not getattr(p,'DIRECTORY_ENTRY_IMPORT',[]) and {e.name.decode() for e in p.DIRECTORY_ENTRY_EXPORT.symbols}==set(exports);artifacts[arch]=dict(**pin(raw),imports=[],machine=hex(p.FILE_HEADER.Machine))
+    assert all(pin((ROOT/n).read_bytes())==p for n,p in pins.items())
+    result=dict(result='PASS-four-unit-dimension-display-host-and-private-math-PEs',source_pins=pins,commands=commands,artifacts=artifacts,host_methods=12,bound_cases_per_optimization=len(CASES),UI_cases=len(UI_CASES),dimension_cases=4096,format_cases=6013,readout_snapshots=19712,Windows_execution=False,USB_opened=False,driver_complete=False)
+    (work/'result.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps({k:v for k,v in result.items() if k not in ('source_pins','commands','artifacts')},indent=2));print(str(work))
+if __name__=='__main__':main()

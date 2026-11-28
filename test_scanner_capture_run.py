@@ -1,0 +1,140 @@
+import contextlib
+import hashlib
+import io
+import json
+from pathlib import Path
+import stat
+import tempfile
+import unittest
+from unittest import mock
+
+from driver_reimplementation.scanner_capture_files import CaptureFiles
+from driver_reimplementation.scanner_capture_run import run
+from driver_reimplementation.scanner_settings import ScanRect
+from driver_reimplementation.scanner_transport import ReadResult
+from driver_reimplementation.scanner_transport_simulation import ScriptedBackend,ManualClock
+from test_scanner_capture import frame,settings,stream
+from tools.scan_capture_once import main
+
+
+TEMPLATE=settings().to_wire()
+RECT=ScanRect(0,0,100,100)
+
+
+class CaptureRun(unittest.TestCase):
+    def setUp(self):
+        self.directory=tempfile.TemporaryDirectory();self.addCleanup(self.directory.cleanup)
+        self.parent=Path(self.directory.name);self.output=self.parent/'attempt'
+        self.clock=ManualClock();self.calls=[]
+
+    def factory(self,query_payload=TEMPLATE,frames=None,query_reads=()):
+        backends=[ScriptedBackend(self.clock,incoming=frame(6,query_payload).to_wire(),reads=query_reads),
+                  ScriptedBackend(self.clock,incoming=b''.join(f.to_wire() for f in (frames or stream((b'abcXde',b'fY')))))]
+        def make():
+            result=backends[len(self.calls)];self.calls.append(result);return result
+        return make
+
+    def perform(self,factory,**kw):
+        return run(self.output,TEMPLATE,RECT,factory,clock=self.clock,expected_width=3,expected_rows=2,**kw)
+
+    def verify(self):
+        self.assertEqual(stat.S_IMODE(self.output.stat().st_mode),0o700)
+        manifest=json.loads((self.output/'manifest.json').read_bytes())
+        for name,fact in manifest['files'].items():
+            path=self.output/name;data=path.read_bytes()
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode),0o600)
+            self.assertEqual(fact,dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest()))
+        events=[json.loads(line) for line in (self.output/'events.jsonl').read_bytes().splitlines()]
+        self.assertEqual([e['sequence'] for e in events],list(range(len(events))))
+        return events
+
+    def test_complete_private_files_raw_frames_and_pgm(self):
+        result=self.perform(self.factory());self.assertEqual(result['result'],'scan-complete-and-closed')
+        self.assertTrue(result['protocol_complete']);self.assertTrue(result['local_closed']);self.assertFalse(result['native_pending'])
+        self.assertEqual((self.output/'image.pgm').read_bytes(),b'P5\n3 2\n255\nabcdef')
+        self.assertEqual((self.output/'device-settings.bin').read_bytes(),TEMPLATE)
+        self.assertEqual((self.output/'query-command.bin').read_bytes(),bytes.fromhex('4153500100000006000000000000000000000000000000000000000000000000'))
+        events=self.verify()
+        self.assertEqual([e['operation'] for e in events if e['event']=='command-intent'],[0,7,2,1])
+        self.assertEqual(len(self.calls),2);self.assertEqual(self.calls[0].events[-1][0],'close')
+        self.assertFalse((self.output/'pixels.partial').exists())
+
+    def test_existing_output_never_reopens_or_retries_a_device(self):
+        factory=self.factory();self.perform(factory);count=len(self.calls)
+        with self.assertRaises(FileExistsError):self.perform(factory)
+        self.assertEqual(len(self.calls),count)
+
+    def test_changed_template_stops_before_scan_and_preserves_actual_reply(self):
+        changed=TEMPLATE[:-1]+bytes([TEMPLATE[-1]^1])
+        result=self.perform(self.factory(query_payload=changed))
+        self.assertEqual(result['result'],'settings-changed-before-lock');self.assertFalse(result['scan_may_have_started'])
+        self.assertTrue(result['local_closed']);self.assertEqual(len(self.calls),1)
+        self.assertEqual((self.output/'device-settings.bin').read_bytes(),changed);self.verify()
+        self.assertFalse((self.output/'image.pgm').exists())
+
+    def test_missing_pixel_bytes_remain_partial_without_a_completed_image(self):
+        result=self.perform(self.factory(frames=stream((b'abcXdef',))))
+        self.assertEqual(result['result'],'scan-not-completed');self.assertEqual(result['protocol_ownership'],'lock-acknowledged-release-unconfirmed')
+        self.assertFalse(result['local_closed']);self.assertEqual((self.output/'pixels.partial').read_bytes(),b'abc')
+        self.assertFalse((self.output/'image.pgm').exists());self.verify()
+
+    def test_unsettled_query_is_not_closed_and_is_reported_pending(self):
+        result=self.perform(self.factory(query_reads=(ReadResult(b'',settled=False),)))
+        self.assertTrue(result['native_pending']);self.assertFalse(result['query_local_closed']);self.assertEqual(len(self.calls),1)
+        self.assertNotIn('close',[e[0] for e in self.calls[0].events]);self.verify()
+
+    def test_cancel_before_open_does_not_create_backend(self):
+        result=self.perform(self.factory(),stop=lambda:True)
+        self.assertEqual(result['result'],'cancelled-before-open');self.assertFalse(self.calls);self.verify()
+
+    def test_cancel_withdraws_unsent_lock_and_closes_local_context(self):
+        n=0
+        def stop():
+            nonlocal n
+            n+=1;return n>=2
+        result=self.perform(self.factory(),stop=stop)
+        self.assertEqual(result['result'],'scan-cancelled-and-closed');self.assertTrue(result['local_closed'])
+        self.assertFalse(result['scan_may_have_started']);self.assertEqual([e[0] for e in self.calls[1].events],['claim','close']);self.verify()
+
+    def test_cancel_drains_later_image_without_adding_it_to_pixels(self):
+        frames=stream((b'abcX',b'defY'))
+        frames=frames[:-1]+[frame(3),frame(1)]
+        n=0
+        def stop():
+            nonlocal n
+            n+=1;return n>=12
+        result=self.perform(self.factory(frames=frames),stop=stop)
+        self.assertEqual(result['result'],'scan-cancelled-and-closed');self.assertTrue(result['local_closed'])
+        self.assertEqual((self.output/'pixels.partial').read_bytes(),b'abc')
+        self.assertFalse((self.output/'image.pgm').exists());events=self.verify()
+        self.assertEqual([e['operation'] for e in events if e['event']=='command-intent'],[0,7,2,3,1])
+
+    def test_failed_file_write_does_not_create_a_success_manifest(self):
+        original=CaptureFiles.put
+        def put(instance,name,data):
+            if name=='frame-000006.bin':raise OSError('injected disk failure')
+            return original(instance,name,data)
+        with mock.patch.object(CaptureFiles,'put',put):
+            with self.assertRaises(OSError):self.perform(self.factory())
+        self.assertFalse((self.output/'manifest.json').exists());self.assertTrue((self.output/'events.jsonl').exists())
+
+    def test_local_short_writes_complete_their_known_suffix(self):
+        import os
+        original=os.write
+        def short(fd,data):return original(fd,data[:max(1,len(data)//2)])
+        with mock.patch('driver_reimplementation.scanner_capture_files.os.write',side_effect=short):
+            result=self.perform(self.factory())
+        self.assertEqual(result['result'],'scan-complete-and-closed');self.verify()
+
+    def test_cli_plan_has_no_library_load_output_creation_or_service_operations(self):
+        source=self.parent/'template.bin';source.write_bytes(TEMPLATE)
+        args=['--template',str(source),'--template-sha256',hashlib.sha256(TEMPLATE).hexdigest(),
+              '--library',str(self.parent/'does-not-exist.so'),'--library-sha256','0'*64,'--address','4',
+              '--roi','0','0','100','100','--output',str(self.output)]
+        out=io.StringIO()
+        with mock.patch('ctypes.CDLL',side_effect=AssertionError('must not load')),mock.patch('tools.scan_capture_once.require_paused',side_effect=AssertionError('must not query')):
+            with contextlib.redirect_stdout(out):self.assertEqual(main(args),0)
+        self.assertEqual(json.loads(out.getvalue())['result'],'scan-plan-only');self.assertFalse(self.output.exists())
+
+
+if __name__=='__main__':unittest.main()

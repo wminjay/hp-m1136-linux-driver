@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Five fixed read requests and strict bounded reply decoding; no I/O."""
+import json
+import re
+from device_protocol import parse_pjl_messages,parse_consumables_xml
+
+UEL=b'\x1b%-12345X'
+PJL_NAMES=('POWERSAVETIME','INACTIVEOFFTIME','STATUS','PAGECOUNT')
+PJL_REQUESTS={name:UEL+('@PJL '+('INQUIRE ' if name in PJL_NAMES[:2] else 'INFO ')+name+'\r\n').encode()+UEL for name in PJL_NAMES}
+CONSUMABLES_REQUEST=(b'GET /DevMgmt/ConsumableConfigDyn.xml HTTP/1.1\r\nHost: localhost:3910\r\n'
+    b'Content-Length: 0\r\nUser-Agent: m1136-readonly-research/1.0\r\nConnection: close\r\n\r\n')
+MAX_RESPONSE=65536
+
+
+def pjl_reply(name,data):
+    if name not in PJL_NAMES or type(data) is not bytes or len(data)>16384:raise ValueError('PJL query/input bound')
+    end=data.rfind(b'\x0c')+1
+    if not end:return None
+    tail=data[end:].strip(b'\r\n\x00 ')
+    if tail and tail!=UEL:
+        if UEL.startswith(tail):return None
+        if tail.startswith(UEL):tail=tail[len(UEL):].lstrip(b'\r\n\x00 ')
+        # A complete push notification can share a USB packet with the start
+        # of the requested reply. Wait for that frame's FF before decoding.
+        if b'@PJL '.startswith(tail) or tail.startswith(b'@PJL '):return None
+        raise ValueError('Unexpected PJL trailing bytes')
+    found=[]
+    for item in parse_pjl_messages(data[:end]):
+        if name in PJL_NAMES[:2] and item['kind']=='setting' and item['name']==name:
+            found.append(dict(value=item['value']))
+        elif name=='PAGECOUNT' and item['kind']=='pagecount':found.append(dict(value=item['value']))
+        elif name=='STATUS' and item['kind']=='status' and item['header']=='@PJL INFO STATUS':
+            found.append(dict(status_code=item['code'],online=item['online'],display=item['display']))
+    if not found:return None
+    if len({json.dumps(v,sort_keys=True) for v in found})!=1:raise ValueError('Conflicting matching PJL replies')
+    return found[0]
+
+
+def http_reply(data):
+    """None is incomplete. No EOF/USB timeout inference, redirects or decoding."""
+    if type(data) is not bytes or len(data)>MAX_RESPONSE:raise ValueError('HTTP response bound')
+    end=data.find(b'\r\n\r\n')
+    if end<0:
+        if len(data)>8192:raise ValueError('HTTP header bound')
+        return None
+    if end>8192:raise ValueError('HTTP header bound')
+    lines=data[:end].split(b'\r\n');match=re.fullmatch(rb'HTTP/1\.[01] ([1-5][0-9]{2}) [\x20-\x7e]{0,128}',lines[0])
+    if not match or len(lines)>65:raise ValueError('HTTP status/header profile')
+    headers={}
+    for line in lines[1:]:
+        key,sep,value=line.partition(b':');key=key.lower()
+        if (not sep or len(line)>2048 or not re.fullmatch(rb"[!#$%&'*+.^_`|~0-9a-z-]+",key) or
+            not re.fullmatch(rb'[\x09\x20-\x7e]*',value)):raise ValueError('HTTP header syntax')
+        if key in headers and key in (b'content-length',b'transfer-encoding',b'content-encoding'):
+            raise ValueError('Duplicate HTTP framing header')
+        headers[key]=value.strip(b' \t')
+    if headers.get(b'content-encoding',b'identity').lower()!=b'identity':raise ValueError('Encoded HTTP body unsupported')
+    offset=end+4;body=data[offset:];length=headers.get(b'content-length');transfer=headers.get(b'transfer-encoding')
+    if transfer is not None:
+        if transfer.lower()!=b'chunked' or length is not None:raise ValueError('Ambiguous/unsupported HTTP framing')
+        position=0;pieces=[]
+        while True:
+            e=body.find(b'\r\n',position)
+            if e<0:return None
+            line=body[position:e];token=line.split(b';',1)[0]
+            if not re.fullmatch(rb'[0-9a-fA-F]{1,8}',token) or len(line)>2048:raise ValueError('HTTP chunk size')
+            size=int(token,16);position=e+2
+            if size>MAX_RESPONSE:raise ValueError('HTTP chunk bound')
+            if size==0:
+                trailers=0
+                while True:
+                    e=body.find(b'\r\n',position)
+                    if e<0:return None
+                    line=body[position:e];position=e+2
+                    if not line:break
+                    trailers+=1;key,sep,value=line.partition(b':')
+                    if not sep or trailers>32 or len(line)>2048 or key.lower() in (b'content-length',b'transfer-encoding'):
+                        raise ValueError('HTTP trailer')
+                if position!=len(body):raise ValueError('Bytes after complete HTTP response')
+                decoded=b''.join(pieces);break
+            if len(body)<position+size+2:return None
+            if body[position+size:position+size+2]!=b'\r\n':raise ValueError('HTTP chunk terminator')
+            pieces.append(body[position:position+size]);position+=size+2
+    else:
+        if length is None or not re.fullmatch(rb'0|[1-9][0-9]{0,4}',length):raise ValueError('Explicit HTTP length required')
+        size=int(length)
+        if size>MAX_RESPONSE:raise ValueError('HTTP body bound')
+        if len(body)<size:return None
+        if len(body)!=size:raise ValueError('Bytes after complete HTTP response')
+        decoded=body
+    return dict(status=int(match[1]),content_type=headers.get(b'content-type',b'').decode('ascii'),body=decoded)
+
+
+def consumables_reply(data):
+    response=http_reply(data)
+    if response is None:return None
+    if response['status']!=200:raise ValueError('Consumable HTTP status is not 200; no follow-up request')
+    if response['content_type'].split(';',1)[0].strip().lower() not in ('text/xml','application/xml'):
+        raise ValueError('Consumable XML media type')
+    items=parse_consumables_xml(response['body'])
+    if not items:raise ValueError('No consumable entries')
+    return dict(http_status=200,consumables=[{key:item[key] for key in ('label','state','brand','product_number','percentage_remaining')} for item in items])

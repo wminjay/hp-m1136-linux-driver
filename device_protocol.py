@@ -1,0 +1,170 @@
+"""Offline parsers for independently documented M1136-family protocol formats.
+
+No device I/O, command transmission, DLL loading or scan control. Power replies,
+INFO STATUS, INFO PAGECOUNT and consumable XML have hardware-captured regression
+fixtures. Scan headers remain synthetic/static-analysis fixtures.
+"""
+from __future__ import annotations
+import argparse
+import json
+from pathlib import Path
+import re
+import struct
+import xml.etree.ElementTree as ET
+
+MAX_INPUT = 1024 * 1024
+MAX_SCAN_PAYLOAD = 16 * 1024 * 1024
+UEL = b'\x1b%-12345X'
+SCAN_MAGIC = 0x41535001  # On the wire: 41 53 50 01, not a little-endian integer.
+SCAN_OPERATIONS = {
+    0: 'lock-resource', 1: 'release-resource', 2: 'start-scan-job',
+    3: 'cancel-scan-job', 4: 'abort-scan-job', 5: 'image-data',
+    6: 'get-job-settings', 7: 'set-job-settings', 8: 'set-default-job-settings',
+    9: 'start-job', 10: 'start-sheet', 11: 'start-page', 12: 'end-job',
+    13: 'end-sheet', 14: 'end-page',
+}
+
+
+def _bounded(data: bytes) -> None:
+    if len(data) > MAX_INPUT:
+        raise ValueError('Input exceeds the 1 MiB offline diagnostic limit')
+
+
+def parse_pjl_messages(data: bytes) -> list[dict]:
+    """Parse complete FF-terminated replies; never treat an echoed query as data.
+
+    Pagecount formats and status header formats are supported by the Windows
+    monitor. Preserve numeric status codes rather than guessing their meanings.
+    """
+    _bounded(data)
+    data = data.replace(UEL, b'')
+    frames = data.split(b'\x0c')
+    if frames[-1].strip(b'\r\n\x00 '):
+        raise ValueError('Incomplete PJL response: missing form-feed delimiter')
+    result = []
+    for raw in frames[:-1]:
+        lines = raw.strip(b'\r\n\x00 ').splitlines()
+        if not lines:
+            continue
+        header = lines[0].decode('ascii', errors='strict').strip()
+        body = []
+        for line in lines[1:]:
+            # The real device emits UTF-8 Chinese DISPLAY text even while
+            # answering an unrelated ASCII query. Keep command/control fields
+            # strict ASCII and decode only this localized display field.
+            localized = (header in ('@PJL INFO STATUS', '@PJL USTATUS DEVICE', '@PJL USTATUS TIMED')
+                         and re.fullmatch(rb'DISPLAY\s*=\s*.*', line.strip()) is not None)
+            body.append(line.decode('utf-8' if localized else 'ascii', errors='strict'))
+        if header == '@PJL INFO PAGECOUNT':
+            match = re.fullmatch(r'(?:PAGECOUNT\s*=\s*)?([0-9]+)', '\n'.join(body).strip())
+            if match:
+                result.append({'kind': 'pagecount', 'value': int(match[1])})
+        elif header in ('@PJL INFO STATUS', '@PJL USTATUS DEVICE', '@PJL USTATUS TIMED'):
+            fields = {}
+            for line in body:
+                match = re.fullmatch(r'([A-Z_]+)\s*=\s*(.*)', line.strip())
+                if match:
+                    key, value = match.groups()
+                    if key in fields and fields[key] != value:
+                        raise ValueError(f'Conflicting PJL field {key}')
+                    fields[key] = value
+            code = fields.get('CODE', '')
+            if re.fullmatch(r'[0-9]+', code):
+                online = {'TRUE': True, 'FALSE': False}.get(fields.get('ONLINE', ''))
+                result.append({'kind': 'status', 'header': header, 'code': int(code),
+                               'online': online, 'display': fields.get('DISPLAY'), 'fields': fields})
+        elif header.startswith('@PJL INQUIRE '):
+            name = header.removeprefix('@PJL INQUIRE ')
+            value = '\n'.join(body).strip()
+            if name in ('POWERSAVETIME', 'INACTIVEOFFTIME') and re.fullmatch(r'[0-9]+', value):
+                result.append({'kind': 'setting', 'name': name, 'value': int(value)})
+            elif name in ('SERVICEID', 'LANG') and value:
+                result.append({'kind': 'setting', 'name': name, 'value': value})
+    return result
+
+
+def _local(tag: str) -> str:
+    return tag.rsplit('}', 1)[-1]
+
+
+def _child(node: ET.Element, name: str) -> ET.Element | None:
+    return next((e for e in node if _local(e.tag) == name), None)
+
+
+def _text(node: ET.Element | None, name: str) -> str | None:
+    if node is None:
+        return None
+    element = _child(node, name)
+    if element is None or element.text is None:
+        return None
+    return element.text.strip()
+
+
+def parse_consumables_xml(data: bytes) -> list[dict]:
+    """Parse an offline UTF-8 ConsumableConfigDyn body, not an HTTP response.
+
+    Missing/negative/out-of-range percentage is unknown, never zero percent.
+    Namespace prefixes may differ; keep state/label strings verbatim.
+    """
+    _bounded(data)
+    text = data.decode('utf-8-sig', errors='strict')
+    if re.search(r'<!\s*(DOCTYPE|ENTITY)\b', text, re.I):
+        raise ValueError('DTD and entity declarations are not permitted')
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError as exc:
+        raise ValueError('Malformed consumable XML') from exc
+    if _local(root.tag) != 'ConsumableConfigDyn':
+        raise ValueError('Not a ConsumableConfigDyn document')
+    result = []
+    for node in root.iter():
+        if _local(node.tag) != 'ConsumableInfo':
+            continue
+        life = _child(node, 'ConsumableLifeState')
+        raw = _text(node, 'ConsumablePercentageLevelRemaining')
+        percent = int(raw) if raw is not None and re.fullmatch(r'-?[0-9]+', raw) else None
+        if percent is not None and not 0 <= percent <= 100:
+            percent = None
+        result.append({'label': _text(node, 'ConsumableLabelCode'),
+                       'state': _text(life, 'ConsumableState'),
+                       'brand': _text(life, 'Brand'),
+                       'product_number': _text(node, 'ProductNumber'),
+                       'serial_number': _text(node, 'SerialNumber'),
+                       'percentage_remaining': percent, 'percentage_raw': raw})
+    return result
+
+
+def parse_scan_header(data: bytes) -> dict:
+    """Decode exactly a 32-byte header; does not start or control scanning."""
+    if len(data) != 32:
+        raise ValueError('Scan header must contain exactly 32 bytes')
+    words = struct.unpack('>8I', data)
+    if words[0] != SCAN_MAGIC:
+        raise ValueError('Invalid scanner signature or wrong byte order')
+    if words[5] > MAX_SCAN_PAYLOAD:
+        raise ValueError('Scanner payload length exceeds the diagnostic limit')
+    return {'signature': '41535001', 'operation': words[1],
+            'operation_name': SCAN_OPERATIONS.get(words[1], 'unknown'),
+            'status': words[4], 'payload_length': words[5],
+            'unknown_words': {'offset_08': words[2], 'offset_0c': words[3],
+                              'offset_18': words[6], 'offset_1c': words[7]}}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('kind', choices=('pjl', 'consumables', 'scan-header'))
+    ap.add_argument('file', type=Path, help='Existing local response/fixture file; no device access')
+    args = ap.parse_args()
+    if not args.file.is_file():
+        ap.error('Input must be an existing regular response/fixture file')
+    with args.file.open('rb') as stream:
+        data = stream.read(MAX_INPUT + 1)
+    _bounded(data)
+    parsers = {'pjl': parse_pjl_messages, 'consumables': parse_consumables_xml,
+               'scan-header': parse_scan_header}
+    print(json.dumps({'mode': 'offline-file-parse', 'source_file': str(args.file),
+                      'result': parsers[args.kind](data)}, ensure_ascii=False, indent=2))
+
+
+if __name__ == '__main__':
+    main()

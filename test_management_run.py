@@ -1,0 +1,92 @@
+"""Fixed query sequencing, failure stop, raw receipts and close verification."""
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from types import SimpleNamespace
+
+from driver_reimplementation.management_run import run,plan,QUERIES
+from driver_reimplementation.scanner_transport import ClaimResult,ReadResult,WriteResult,CloseResult
+from driver_reimplementation.scanner_capture_files import encoded
+from tools.management_verify import verify
+
+ROOT=Path(__file__).resolve().parent
+REPLIES=(b'@PJL INQUIRE POWERSAVETIME\r\n15\r\n\x0c',b'@PJL INQUIRE INACTIVEOFFTIME\r\n0\r\n\x0c',
+    b'@PJL INFO STATUS\r\nCODE=10407\r\nONLINE=TRUE\r\nDISPLAY="Ready"\r\n\x0c',b'@PJL INFO PAGECOUNT\r\n5740\r\n\x0c',
+    (ROOT/'analysis/focused/fixtures/captured-consumables-http.bin').read_bytes())
+
+
+class Fake:
+    def __init__(self,channel,mode='normal'):
+        self.channel=channel;self.mode=mode;self.history=[];self.closed=False;self.possibly_inflight=False
+        self.index=-1 if channel==0 else 3;self.data=b'';self.writes=[]
+    def record(self,op,data=b'',count=0,result=0):
+        facts=dict(result=result,native_rc=0 if result==0 else -7,raw_count=count,count_known=int(op in ('read','write')),
+            claim_attempted=1,claimed=1,release_attempted=int(op=='close'),release_returned=int(op=='close'),
+            release_rc=0,close_returned=int(op=='close'),exit_returned=int(op=='close'))
+        self.history.append(SimpleNamespace(operation=op,result=result,native=facts,data=data))
+    def claim(self,timeout):
+        self.record('open')
+        if self.mode=='open-release':
+            self.closed=True;entry=self.history[-1];entry.result=6
+            entry.native.update(result=6,release_attempted=1,release_returned=1,release_rc=-1,close_returned=1,exit_returned=1)
+            return ClaimResult(None,False,error='failed post-claim check and release')
+        return ClaimResult(self,True)
+    def write(self,handle,data,timeout):
+        self.index+=1;self.writes.append(data);assert data==QUERIES[self.index][2]
+        if self.mode=='short':self.record('write',count=7,result=-1);return WriteResult(7,error='timeout')
+        push=b'@PJL USTATUS DEVICE\r\nCODE=10407\r\nDISPLAY="'+ '文档'.encode()+b'"\r\nONLINE=TRUE\r\n\x0c'
+        self.data=(push if self.index==0 else b'')+REPLIES[self.index]
+        self.record('write',count=len(data));return WriteResult(len(data))
+    def read(self,handle,size,timeout):
+        if self.mode=='lost':self.possibly_inflight=True;raise KeyboardInterrupt('unobserved fake return')
+        if self.mode=='zero':data=b''
+        else:
+            chunk=257 if self.channel==1 else 17
+            data=self.data[:chunk];self.data=self.data[chunk:]
+        self.record('read',data=data,count=len(data));return ReadResult(data)
+    def close(self,handle,timeout):
+        self.closed=True;self.record('close',result=-1 if self.mode=='release' else 0)
+        if self.mode=='release':self.history[-1].native['release_rc']=-1
+        return CloseResult(self.mode!='release')
+
+
+class Runner(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
+        self.output=Path(self.temp.name)/'output';self.backends=[]
+    def perform(self,mode='normal'):
+        def factory(channel):
+            backend=Fake(channel,mode if channel==0 else 'normal');self.backends.append(backend);return backend
+        return run(self.output,factory,clock=lambda:0)
+    def checked(self,result,wait):return verify(self.output,encoded(result),b'',wait,plan(),expected_ids=(os.getuid(),os.getgid()))
+    def test_five_queries_split_replies_and_two_locally_closed_contexts(self):
+        result=self.perform();self.assertEqual(result['queries_completed'],5)
+        self.assertEqual(result['values']['PAGECOUNT'],dict(value=5740))
+        self.assertEqual(result['values']['CONSUMABLES']['consumables'][0]['percentage_remaining'],60)
+        self.assertEqual([len(b.writes) for b in self.backends],[4,1])
+        self.assertEqual(self.checked(result,0)['classification'],'management-normal')
+    def test_short_out_stops_without_resend_but_known_close_is_checkable(self):
+        result=self.perform('short');self.assertEqual(result['queries_completed'],0)
+        self.assertEqual([len(b.writes) for b in self.backends],[1])
+        self.assertEqual(self.checked(result,2)['classification'],'management-incomplete-locally-closed')
+    def test_zero_reads_are_bounded_and_never_become_success(self):
+        result=self.perform('zero');self.assertEqual(result['queries_completed'],0)
+        self.assertEqual(len([e for e in self.backends[0].history if e.operation=='read']),32)
+        self.checked(result,2)
+    def test_lost_return_and_release_error_cannot_pass_restore_check(self):
+        for mode in ('lost','release','open-release'):
+            with self.subTest(mode=mode):
+                self.output=Path(self.temp.name)/mode;self.backends=[];result=self.perform(mode)
+                self.assertEqual(result['result'],'management-incomplete')
+                with self.assertRaises(ValueError):self.checked(result,2)
+                if mode=='lost':self.assertFalse(self.backends[0].closed)
+    def test_changed_artifact_or_wrong_wait_does_not_pass(self):
+        result=self.perform()
+        with self.assertRaises(ValueError):self.checked(result,2)
+        (self.output/'PAGECOUNT.response').write_bytes(b'changed')
+        with self.assertRaises(ValueError):self.checked(result,0)
+
+
+if __name__=='__main__':unittest.main()

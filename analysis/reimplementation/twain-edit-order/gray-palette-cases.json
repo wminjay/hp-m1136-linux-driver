@@ -1,0 +1,1946 @@
+[
+  {
+    "case": "graypal-0-0-0-0",
+    "brightness": 0,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 0,
+    "high": 0,
+    "orientation": 0,
+    "width": 3,
+    "height": 2,
+    "input": "007e80ff81fe",
+    "offset": 0,
+    "bytes": 1872,
+    "sha256": "80786dbc289a6ac809ba66aaabad0dc12584fda80cef5d1bfeef3d728fdaf37d",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ee96c71343efd392bd11a40e97e30a36355737c596a4fa1f513a3b56758ba1f7"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "cc5113d566e067cb06b3fe924fcdad87dbe77375e7da90a45fac623eb816b73a"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "a152642776b7f420b58f4dfdcf0c9dead95ca5594880d63b6363eba741a7794d"
+    }
+  },
+  {
+    "case": "graypal-0-0-0-1",
+    "brightness": -1000,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 0,
+    "high": 0,
+    "orientation": 1,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 1872,
+    "bytes": 1876,
+    "sha256": "709c00fdd774f4c9f3761e1842c7da8c4bb6f9acdf85949d65c4cbe0725566a1",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ddf425a08c376f4f029153292ecd309b6080ba5845f1d904c90d4c6fe3879536"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "bd8dad4694befe2d9714b4a36b8d9efc58d8a99e2e6b8bb1e4682ebed52e58fd"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "d65793286434e9a03bd9fd4499c0649e6bc7743164f70e3204b4057048e888ef"
+    }
+  },
+  {
+    "case": "graypal-0-0-0-2",
+    "brightness": -37,
+    "contrast": -683,
+    "invert": 0,
+    "xfer": 0,
+    "high": 0,
+    "orientation": 5,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 3748,
+    "bytes": 1876,
+    "sha256": "4bd95c3d23128dbacdac5a865ab1728d68254f89f32ecbf57a5e151af25b09a9",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "348e376dc686170d76cdaf860a72ca3a2af5a437437685fc03fcc41749560488"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "b6871806f065f2f75c0f308a6267cf5e6ef54a38e8a43fa1d11fb124bf6b8bb7"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "c3caf9f13b33a3b8f2532c0dcb39de8d82f172f51b7f4835d8439be3a151175d"
+    }
+  },
+  {
+    "case": "graypal-0-0-0-3",
+    "brightness": 1,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 0,
+    "high": 0,
+    "orientation": 0,
+    "width": 3,
+    "height": 2,
+    "input": "007e80ff81fe",
+    "offset": 5624,
+    "bytes": 1872,
+    "sha256": "80786dbc289a6ac809ba66aaabad0dc12584fda80cef5d1bfeef3d728fdaf37d",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ee96c71343efd392bd11a40e97e30a36355737c596a4fa1f513a3b56758ba1f7"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "cc5113d566e067cb06b3fe924fcdad87dbe77375e7da90a45fac623eb816b73a"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "a152642776b7f420b58f4dfdcf0c9dead95ca5594880d63b6363eba741a7794d"
+    }
+  },
+  {
+    "case": "graypal-0-0-0-4",
+    "brightness": 500,
+    "contrast": -683,
+    "invert": 0,
+    "xfer": 0,
+    "high": 0,
+    "orientation": 1,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 7496,
+    "bytes": 1876,
+    "sha256": "d9a167e1a5e6d4063671a9d4fdabd956b6108501767bc830bff8aa220eb30553",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ddf425a08c376f4f029153292ecd309b6080ba5845f1d904c90d4c6fe3879536"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "495f7c78504cded5d077a5e7db9e3203a740d92f2fe109230c73b86117bf069b"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "6005fe78023844233d428303fa6f50d06e588522a8b0a2e1440a5503ba1f5dc4"
+    }
+  },
+  {
+    "case": "graypal-0-0-0-5",
+    "brightness": 1000,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 0,
+    "high": 0,
+    "orientation": 5,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 9372,
+    "bytes": 1876,
+    "sha256": "06a5850f206dcea6b7b7128de2e17f8ffea3dba125ed94622fc6ab01a4a19b17",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "348e376dc686170d76cdaf860a72ca3a2af5a437437685fc03fcc41749560488"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "4ab894760b4d2518a56d7f03e98f1c91ddb01b915a22ef9e09ab3071e1d5cb79"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "6acf95f515743e1c0485d811685cbf247857ba14c40318f2142915fe89a666f6"
+    }
+  },
+  {
+    "case": "graypal-0-0-1-0",
+    "brightness": 0,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 0,
+    "high": 0,
+    "orientation": 0,
+    "width": 3,
+    "height": 2,
+    "input": "007e80ff81fe",
+    "offset": 11248,
+    "bytes": 1872,
+    "sha256": "f89c2122d2f237a2ce6277c9a11bca2e623a377ca4944b3c2effc55e2731803b",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ee96c71343efd392bd11a40e97e30a36355737c596a4fa1f513a3b56758ba1f7"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "8ef39f6b0fae4090ae4f1ee8366004d93c62c4f35f71cdef10a8bff8b8a640dd"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "62e92e6781a177728ede5aa67335f67da7a0588aac8c7ee4d91555d3a2ffdd8a"
+    }
+  },
+  {
+    "case": "graypal-0-0-1-1",
+    "brightness": -1000,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 0,
+    "high": 0,
+    "orientation": 1,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 13120,
+    "bytes": 1876,
+    "sha256": "6a0f101780cbf87eb2913608733b79d05013af07d5f79693d1f7ef91bfaff4ed",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ddf425a08c376f4f029153292ecd309b6080ba5845f1d904c90d4c6fe3879536"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "27d8a2536211418561bbca5bab8dd61cebaeb41cd21a0bf5e3ea96eafa305e21"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "3113aa8789dffcfc8a937ae886344ccab7dd37487ae7ccc56c5692d3c09819cc"
+    }
+  },
+  {
+    "case": "graypal-0-0-1-2",
+    "brightness": -37,
+    "contrast": -683,
+    "invert": 1,
+    "xfer": 0,
+    "high": 0,
+    "orientation": 5,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 14996,
+    "bytes": 1876,
+    "sha256": "c3ce0e1b3539f6a7091101bfd0a8d7d90f0bd7e0dafb1424e70e0980fe8e5f9a",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "348e376dc686170d76cdaf860a72ca3a2af5a437437685fc03fcc41749560488"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "4caf2c17228c2e2d0e18f5b51cd016833e8d194ff908a074e19c99089f01d4fb"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "3eddfb698544ba19c0b4336a2b34abdc5cfd315733216e93a7de5cc6ec2112f3"
+    }
+  },
+  {
+    "case": "graypal-0-0-1-3",
+    "brightness": 1,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 0,
+    "high": 0,
+    "orientation": 0,
+    "width": 3,
+    "height": 2,
+    "input": "007e80ff81fe",
+    "offset": 16872,
+    "bytes": 1872,
+    "sha256": "f89c2122d2f237a2ce6277c9a11bca2e623a377ca4944b3c2effc55e2731803b",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ee96c71343efd392bd11a40e97e30a36355737c596a4fa1f513a3b56758ba1f7"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "8ef39f6b0fae4090ae4f1ee8366004d93c62c4f35f71cdef10a8bff8b8a640dd"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "62e92e6781a177728ede5aa67335f67da7a0588aac8c7ee4d91555d3a2ffdd8a"
+    }
+  },
+  {
+    "case": "graypal-0-0-1-4",
+    "brightness": 500,
+    "contrast": -683,
+    "invert": 1,
+    "xfer": 0,
+    "high": 0,
+    "orientation": 1,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 18744,
+    "bytes": 1876,
+    "sha256": "e7acba4927466c8d2b119d60eece7567f7c8a9595d17db1bd0ca14b00e93266e",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ddf425a08c376f4f029153292ecd309b6080ba5845f1d904c90d4c6fe3879536"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "017b7b34a48b289213b5408c57a175c7f36bb857fd1ad09d87000ba42af581b6"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "4d159b5f059c810a36432a255be5cad9064975f307d1a7fe0005be2b92c799f0"
+    }
+  },
+  {
+    "case": "graypal-0-0-1-5",
+    "brightness": 1000,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 0,
+    "high": 0,
+    "orientation": 5,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 20620,
+    "bytes": 1876,
+    "sha256": "06a5850f206dcea6b7b7128de2e17f8ffea3dba125ed94622fc6ab01a4a19b17",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "348e376dc686170d76cdaf860a72ca3a2af5a437437685fc03fcc41749560488"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "4ab894760b4d2518a56d7f03e98f1c91ddb01b915a22ef9e09ab3071e1d5cb79"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "6acf95f515743e1c0485d811685cbf247857ba14c40318f2142915fe89a666f6"
+    }
+  },
+  {
+    "case": "graypal-0-1-0-0",
+    "brightness": 0,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 0,
+    "high": 1,
+    "orientation": 0,
+    "width": 48,
+    "height": 32,
+    "input": "007e80ff81fe",
+    "offset": 22496,
+    "bytes": 3400,
+    "sha256": "8cbbb626ac9b5532e5fa825f3b98e92e64304ea071e10e1361180bd95653733e",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "f7e44d345011d81a57cf45356880bf5b00fce8dea5a01cab7b454471be306fbf"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "cc5113d566e067cb06b3fe924fcdad87dbe77375e7da90a45fac623eb816b73a"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "80f09a4568877ff892a5ff3c38053cc90a8622fbb4abf68075c2c3ffc92014d4"
+    }
+  },
+  {
+    "case": "graypal-0-1-0-1",
+    "brightness": -1000,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 0,
+    "high": 1,
+    "orientation": 1,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 25896,
+    "bytes": 3400,
+    "sha256": "a05d4b45537ded5e17e5d24b4b9ab80839bedb5d42d1b1c66408c4c865d31365",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "e9a98bf360ea8344efd9550bf31be6e0fe3ee749e1bab2af03c2111fa8bc74a1"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "bd8dad4694befe2d9714b4a36b8d9efc58d8a99e2e6b8bb1e4682ebed52e58fd"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "87b4e6751955c8724432cd2812ef22afba90d8050b0e33433f4a6ae4b0c31024"
+    }
+  },
+  {
+    "case": "graypal-0-1-0-2",
+    "brightness": -37,
+    "contrast": -683,
+    "invert": 0,
+    "xfer": 0,
+    "high": 1,
+    "orientation": 5,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 29296,
+    "bytes": 3400,
+    "sha256": "d4d347e029c852336bdc2c850c5f11b1391384e1d6e09ac65214c72927f6e4eb",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "65757b86a2cf3f2541945b0df60db85c13877aef1ea933a8b374448c926333b6"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "b6871806f065f2f75c0f308a6267cf5e6ef54a38e8a43fa1d11fb124bf6b8bb7"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "cfb71431f63f0757d705aec63500a15f79b9988ec06f71c4ac6ffc971c817f66"
+    }
+  },
+  {
+    "case": "graypal-0-1-0-3",
+    "brightness": 1,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 0,
+    "high": 1,
+    "orientation": 0,
+    "width": 48,
+    "height": 32,
+    "input": "007e80ff81fe",
+    "offset": 32696,
+    "bytes": 3400,
+    "sha256": "8cbbb626ac9b5532e5fa825f3b98e92e64304ea071e10e1361180bd95653733e",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "f7e44d345011d81a57cf45356880bf5b00fce8dea5a01cab7b454471be306fbf"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "cc5113d566e067cb06b3fe924fcdad87dbe77375e7da90a45fac623eb816b73a"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "80f09a4568877ff892a5ff3c38053cc90a8622fbb4abf68075c2c3ffc92014d4"
+    }
+  },
+  {
+    "case": "graypal-0-1-0-4",
+    "brightness": 500,
+    "contrast": -683,
+    "invert": 0,
+    "xfer": 0,
+    "high": 1,
+    "orientation": 1,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 36096,
+    "bytes": 3400,
+    "sha256": "68f21a860e5a961a1909b688f624f42be7ff4ebafd64f26ca172d993d1b5dbd5",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "0d2010659e9a618f69fbe3104b758f9f039ec76847c1a1837efdae41557a2c1e"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "495f7c78504cded5d077a5e7db9e3203a740d92f2fe109230c73b86117bf069b"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "d993bc67e45e874af1d2d0638f522e68873898b077ac8e291d53da81af1fdb71"
+    }
+  },
+  {
+    "case": "graypal-0-1-0-5",
+    "brightness": 1000,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 0,
+    "high": 1,
+    "orientation": 5,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 39496,
+    "bytes": 3400,
+    "sha256": "8d1bc5f22a947b2289cee9e029a73dec474dfa03d93d6ba13eba66ad28f3c8df",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "4ab894760b4d2518a56d7f03e98f1c91ddb01b915a22ef9e09ab3071e1d5cb79"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "d397edef4cf4719aa6670603a4abe242d870f1ac33e619dc894b24dc1eb9b413"
+    }
+  },
+  {
+    "case": "graypal-0-1-1-0",
+    "brightness": 0,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 0,
+    "high": 1,
+    "orientation": 0,
+    "width": 48,
+    "height": 32,
+    "input": "007e80ff81fe",
+    "offset": 42896,
+    "bytes": 3400,
+    "sha256": "e15737088033ab9235090402c3ac07df57a68991d74e2522562e33e45bba19df",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "9f3266881e1c3542c5af184ccba25123d10b5dd54b6ec1bed4776b9ff4e221a2"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "8ef39f6b0fae4090ae4f1ee8366004d93c62c4f35f71cdef10a8bff8b8a640dd"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "82b092401a0d8ffa37c903d3699067029e3bc00bc12368812b5949950768fc3a"
+    }
+  },
+  {
+    "case": "graypal-0-1-1-1",
+    "brightness": -1000,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 0,
+    "high": 1,
+    "orientation": 1,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 46296,
+    "bytes": 3400,
+    "sha256": "415ff56fbe1d618cf6b73f0462908b8674663bee0fc71c51190e4a6481f01112",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "27d8a2536211418561bbca5bab8dd61cebaeb41cd21a0bf5e3ea96eafa305e21"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "a42c9a52e785e7a57d19655fbcac963e2af7f45dfd3ff3e3bad6bc92dbcc6fdd"
+    }
+  },
+  {
+    "case": "graypal-0-1-1-2",
+    "brightness": -37,
+    "contrast": -683,
+    "invert": 1,
+    "xfer": 0,
+    "high": 1,
+    "orientation": 5,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 49696,
+    "bytes": 3400,
+    "sha256": "db58f38bd6c5c567904a5438e58704922ba67972cec5a50664180a643a6e5b3e",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "9291b394448af51f878538f8ca05d687403a5fa45a2241d9aa284c56862de825"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "4caf2c17228c2e2d0e18f5b51cd016833e8d194ff908a074e19c99089f01d4fb"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "7d53a18c3ae74c55e6ebed71aad2883eebe75c0eda15e68d67ec4cd602e118d4"
+    }
+  },
+  {
+    "case": "graypal-0-1-1-3",
+    "brightness": 1,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 0,
+    "high": 1,
+    "orientation": 0,
+    "width": 48,
+    "height": 32,
+    "input": "007e80ff81fe",
+    "offset": 53096,
+    "bytes": 3400,
+    "sha256": "e15737088033ab9235090402c3ac07df57a68991d74e2522562e33e45bba19df",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "9f3266881e1c3542c5af184ccba25123d10b5dd54b6ec1bed4776b9ff4e221a2"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "8ef39f6b0fae4090ae4f1ee8366004d93c62c4f35f71cdef10a8bff8b8a640dd"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "82b092401a0d8ffa37c903d3699067029e3bc00bc12368812b5949950768fc3a"
+    }
+  },
+  {
+    "case": "graypal-0-1-1-4",
+    "brightness": 500,
+    "contrast": -683,
+    "invert": 1,
+    "xfer": 0,
+    "high": 1,
+    "orientation": 1,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 56496,
+    "bytes": 3400,
+    "sha256": "d53724418dc87ba755b2300ce8552d10d44b57d39b09327ac87711450bea2ea4",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "001ce0cd41bf070222c0b863e654e1094ed264a75259c678df0bedd9eee9c7eb"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "017b7b34a48b289213b5408c57a175c7f36bb857fd1ad09d87000ba42af581b6"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "21e8a9e786bc902a031a88b1bf44406a73cfa529c79255971df08e28bf1fd246"
+    }
+  },
+  {
+    "case": "graypal-0-1-1-5",
+    "brightness": 1000,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 0,
+    "high": 1,
+    "orientation": 5,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 59896,
+    "bytes": 3400,
+    "sha256": "8d1bc5f22a947b2289cee9e029a73dec474dfa03d93d6ba13eba66ad28f3c8df",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "4ab894760b4d2518a56d7f03e98f1c91ddb01b915a22ef9e09ab3071e1d5cb79"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "d397edef4cf4719aa6670603a4abe242d870f1ac33e619dc894b24dc1eb9b413"
+    }
+  },
+  {
+    "case": "graypal-1-0-0-0",
+    "brightness": 0,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 1,
+    "high": 0,
+    "orientation": 0,
+    "width": 3,
+    "height": 2,
+    "input": "007e80ff81fe",
+    "offset": 63296,
+    "bytes": 878,
+    "sha256": "6bf3ed27a0f80682c6ab69dd7851af2ddf2776130339007fdd6ff84a29c28cd6",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ee96c71343efd392bd11a40e97e30a36355737c596a4fa1f513a3b56758ba1f7"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "cc5113d566e067cb06b3fe924fcdad87dbe77375e7da90a45fac623eb816b73a"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "a152642776b7f420b58f4dfdcf0c9dead95ca5594880d63b6363eba741a7794d"
+    }
+  },
+  {
+    "case": "graypal-1-0-0-1",
+    "brightness": -1000,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 1,
+    "high": 0,
+    "orientation": 1,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 64174,
+    "bytes": 878,
+    "sha256": "eee83849c11161a18d74565530a38b41d9248102285c7dcfeb39a94d51312aca",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ddf425a08c376f4f029153292ecd309b6080ba5845f1d904c90d4c6fe3879536"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "bd8dad4694befe2d9714b4a36b8d9efc58d8a99e2e6b8bb1e4682ebed52e58fd"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "d65793286434e9a03bd9fd4499c0649e6bc7743164f70e3204b4057048e888ef"
+    }
+  },
+  {
+    "case": "graypal-1-0-0-2",
+    "brightness": -37,
+    "contrast": -683,
+    "invert": 0,
+    "xfer": 1,
+    "high": 0,
+    "orientation": 5,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 65052,
+    "bytes": 878,
+    "sha256": "ca130eea59fb0adc520ae9ca76e2fea87c9529556718605546664a9cfc41795d",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "348e376dc686170d76cdaf860a72ca3a2af5a437437685fc03fcc41749560488"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "b6871806f065f2f75c0f308a6267cf5e6ef54a38e8a43fa1d11fb124bf6b8bb7"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "c3caf9f13b33a3b8f2532c0dcb39de8d82f172f51b7f4835d8439be3a151175d"
+    }
+  },
+  {
+    "case": "graypal-1-0-0-3",
+    "brightness": 1,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 1,
+    "high": 0,
+    "orientation": 0,
+    "width": 3,
+    "height": 2,
+    "input": "007e80ff81fe",
+    "offset": 65930,
+    "bytes": 878,
+    "sha256": "6bf3ed27a0f80682c6ab69dd7851af2ddf2776130339007fdd6ff84a29c28cd6",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ee96c71343efd392bd11a40e97e30a36355737c596a4fa1f513a3b56758ba1f7"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "cc5113d566e067cb06b3fe924fcdad87dbe77375e7da90a45fac623eb816b73a"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "a152642776b7f420b58f4dfdcf0c9dead95ca5594880d63b6363eba741a7794d"
+    }
+  },
+  {
+    "case": "graypal-1-0-0-4",
+    "brightness": 500,
+    "contrast": -683,
+    "invert": 0,
+    "xfer": 1,
+    "high": 0,
+    "orientation": 1,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 66808,
+    "bytes": 878,
+    "sha256": "6249451f165b48bd255eaabbab252d90e58226d26fc19f34fb4e8b4e3ec4d6a0",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ddf425a08c376f4f029153292ecd309b6080ba5845f1d904c90d4c6fe3879536"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "495f7c78504cded5d077a5e7db9e3203a740d92f2fe109230c73b86117bf069b"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "6005fe78023844233d428303fa6f50d06e588522a8b0a2e1440a5503ba1f5dc4"
+    }
+  },
+  {
+    "case": "graypal-1-0-0-5",
+    "brightness": 1000,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 1,
+    "high": 0,
+    "orientation": 5,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 67686,
+    "bytes": 878,
+    "sha256": "b5147e5fd1df7b8fdd573f7b22fcfad9595f2d7f5031763fb0def80ef75c2991",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "348e376dc686170d76cdaf860a72ca3a2af5a437437685fc03fcc41749560488"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "4ab894760b4d2518a56d7f03e98f1c91ddb01b915a22ef9e09ab3071e1d5cb79"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "6acf95f515743e1c0485d811685cbf247857ba14c40318f2142915fe89a666f6"
+    }
+  },
+  {
+    "case": "graypal-1-0-1-0",
+    "brightness": 0,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 1,
+    "high": 0,
+    "orientation": 0,
+    "width": 3,
+    "height": 2,
+    "input": "007e80ff81fe",
+    "offset": 68564,
+    "bytes": 878,
+    "sha256": "85df89661949f7eaf8b149d1f3acfe0c2fe5937ad1ce0eb44f7cf5d053674bd3",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ee96c71343efd392bd11a40e97e30a36355737c596a4fa1f513a3b56758ba1f7"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "8ef39f6b0fae4090ae4f1ee8366004d93c62c4f35f71cdef10a8bff8b8a640dd"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "62e92e6781a177728ede5aa67335f67da7a0588aac8c7ee4d91555d3a2ffdd8a"
+    }
+  },
+  {
+    "case": "graypal-1-0-1-1",
+    "brightness": -1000,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 1,
+    "high": 0,
+    "orientation": 1,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 69442,
+    "bytes": 878,
+    "sha256": "6670b1aea2b89050852dec7b056a9c3dd7163b0b4c5fab0e53df19d74c9b7b06",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ddf425a08c376f4f029153292ecd309b6080ba5845f1d904c90d4c6fe3879536"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "27d8a2536211418561bbca5bab8dd61cebaeb41cd21a0bf5e3ea96eafa305e21"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "3113aa8789dffcfc8a937ae886344ccab7dd37487ae7ccc56c5692d3c09819cc"
+    }
+  },
+  {
+    "case": "graypal-1-0-1-2",
+    "brightness": -37,
+    "contrast": -683,
+    "invert": 1,
+    "xfer": 1,
+    "high": 0,
+    "orientation": 5,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 70320,
+    "bytes": 878,
+    "sha256": "f32e865f87143de97fa6febf3bee6693cb2be7cc1180d1e66fbdbd94ff8018d7",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "348e376dc686170d76cdaf860a72ca3a2af5a437437685fc03fcc41749560488"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "4caf2c17228c2e2d0e18f5b51cd016833e8d194ff908a074e19c99089f01d4fb"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "3eddfb698544ba19c0b4336a2b34abdc5cfd315733216e93a7de5cc6ec2112f3"
+    }
+  },
+  {
+    "case": "graypal-1-0-1-3",
+    "brightness": 1,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 1,
+    "high": 0,
+    "orientation": 0,
+    "width": 3,
+    "height": 2,
+    "input": "007e80ff81fe",
+    "offset": 71198,
+    "bytes": 878,
+    "sha256": "85df89661949f7eaf8b149d1f3acfe0c2fe5937ad1ce0eb44f7cf5d053674bd3",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ee96c71343efd392bd11a40e97e30a36355737c596a4fa1f513a3b56758ba1f7"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "8ef39f6b0fae4090ae4f1ee8366004d93c62c4f35f71cdef10a8bff8b8a640dd"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "62e92e6781a177728ede5aa67335f67da7a0588aac8c7ee4d91555d3a2ffdd8a"
+    }
+  },
+  {
+    "case": "graypal-1-0-1-4",
+    "brightness": 500,
+    "contrast": -683,
+    "invert": 1,
+    "xfer": 1,
+    "high": 0,
+    "orientation": 1,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 72076,
+    "bytes": 878,
+    "sha256": "d8b7b28df8555c1bea1599878f7c3cc1c6cbe98dc512ab22697882ed01aa9aba",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ddf425a08c376f4f029153292ecd309b6080ba5845f1d904c90d4c6fe3879536"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "017b7b34a48b289213b5408c57a175c7f36bb857fd1ad09d87000ba42af581b6"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "4d159b5f059c810a36432a255be5cad9064975f307d1a7fe0005be2b92c799f0"
+    }
+  },
+  {
+    "case": "graypal-1-0-1-5",
+    "brightness": 1000,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 1,
+    "high": 0,
+    "orientation": 5,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 72954,
+    "bytes": 878,
+    "sha256": "b5147e5fd1df7b8fdd573f7b22fcfad9595f2d7f5031763fb0def80ef75c2991",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "348e376dc686170d76cdaf860a72ca3a2af5a437437685fc03fcc41749560488"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "4ab894760b4d2518a56d7f03e98f1c91ddb01b915a22ef9e09ab3071e1d5cb79"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "6acf95f515743e1c0485d811685cbf247857ba14c40318f2142915fe89a666f6"
+    }
+  },
+  {
+    "case": "graypal-1-1-0-0",
+    "brightness": 0,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 1,
+    "high": 1,
+    "orientation": 0,
+    "width": 48,
+    "height": 32,
+    "input": "007e80ff81fe",
+    "offset": 73832,
+    "bytes": 5462,
+    "sha256": "6fb8df0f9d031a77d2d9ab9964564f7a874ad1be8493b16f8516319b404b10d4",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "f7e44d345011d81a57cf45356880bf5b00fce8dea5a01cab7b454471be306fbf"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "cc5113d566e067cb06b3fe924fcdad87dbe77375e7da90a45fac623eb816b73a"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "80f09a4568877ff892a5ff3c38053cc90a8622fbb4abf68075c2c3ffc92014d4"
+    }
+  },
+  {
+    "case": "graypal-1-1-0-1",
+    "brightness": -1000,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 1,
+    "high": 1,
+    "orientation": 1,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 79294,
+    "bytes": 5462,
+    "sha256": "84de3205a102f47c877c1f723063f62453b807344aa8be87d6d1b6c0b1e5687f",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "e9a98bf360ea8344efd9550bf31be6e0fe3ee749e1bab2af03c2111fa8bc74a1"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "bd8dad4694befe2d9714b4a36b8d9efc58d8a99e2e6b8bb1e4682ebed52e58fd"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "87b4e6751955c8724432cd2812ef22afba90d8050b0e33433f4a6ae4b0c31024"
+    }
+  },
+  {
+    "case": "graypal-1-1-0-2",
+    "brightness": -37,
+    "contrast": -683,
+    "invert": 0,
+    "xfer": 1,
+    "high": 1,
+    "orientation": 5,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 84756,
+    "bytes": 5462,
+    "sha256": "dd508b17daa7a2b6dd1de58859bc66b11201114c68d36d01b9d034004202e205",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "65757b86a2cf3f2541945b0df60db85c13877aef1ea933a8b374448c926333b6"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "b6871806f065f2f75c0f308a6267cf5e6ef54a38e8a43fa1d11fb124bf6b8bb7"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "cfb71431f63f0757d705aec63500a15f79b9988ec06f71c4ac6ffc971c817f66"
+    }
+  },
+  {
+    "case": "graypal-1-1-0-3",
+    "brightness": 1,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 1,
+    "high": 1,
+    "orientation": 0,
+    "width": 48,
+    "height": 32,
+    "input": "007e80ff81fe",
+    "offset": 90218,
+    "bytes": 5462,
+    "sha256": "6fb8df0f9d031a77d2d9ab9964564f7a874ad1be8493b16f8516319b404b10d4",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "f7e44d345011d81a57cf45356880bf5b00fce8dea5a01cab7b454471be306fbf"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "cc5113d566e067cb06b3fe924fcdad87dbe77375e7da90a45fac623eb816b73a"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "80f09a4568877ff892a5ff3c38053cc90a8622fbb4abf68075c2c3ffc92014d4"
+    }
+  },
+  {
+    "case": "graypal-1-1-0-4",
+    "brightness": 500,
+    "contrast": -683,
+    "invert": 0,
+    "xfer": 1,
+    "high": 1,
+    "orientation": 1,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 95680,
+    "bytes": 5462,
+    "sha256": "f31996acf86ee81918680d0957d6e1df91348348f6bc087f9a04d9c870e05923",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "0d2010659e9a618f69fbe3104b758f9f039ec76847c1a1837efdae41557a2c1e"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "495f7c78504cded5d077a5e7db9e3203a740d92f2fe109230c73b86117bf069b"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "d993bc67e45e874af1d2d0638f522e68873898b077ac8e291d53da81af1fdb71"
+    }
+  },
+  {
+    "case": "graypal-1-1-0-5",
+    "brightness": 1000,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 1,
+    "high": 1,
+    "orientation": 5,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 101142,
+    "bytes": 5462,
+    "sha256": "0f126d90489e84e472da69fdfa1113058ba80a1766613d292897a317d6871ccd",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "4ab894760b4d2518a56d7f03e98f1c91ddb01b915a22ef9e09ab3071e1d5cb79"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "d397edef4cf4719aa6670603a4abe242d870f1ac33e619dc894b24dc1eb9b413"
+    }
+  },
+  {
+    "case": "graypal-1-1-1-0",
+    "brightness": 0,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 1,
+    "high": 1,
+    "orientation": 0,
+    "width": 48,
+    "height": 32,
+    "input": "007e80ff81fe",
+    "offset": 106604,
+    "bytes": 5462,
+    "sha256": "793a966c992b846a41be4c257cddc764d14b4b938581d26ea6b78f9a76d212c1",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "9f3266881e1c3542c5af184ccba25123d10b5dd54b6ec1bed4776b9ff4e221a2"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "8ef39f6b0fae4090ae4f1ee8366004d93c62c4f35f71cdef10a8bff8b8a640dd"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "82b092401a0d8ffa37c903d3699067029e3bc00bc12368812b5949950768fc3a"
+    }
+  },
+  {
+    "case": "graypal-1-1-1-1",
+    "brightness": -1000,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 1,
+    "high": 1,
+    "orientation": 1,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 112066,
+    "bytes": 5462,
+    "sha256": "6f20bc26328786b338d3170bc5ba070bfaa523aa5fd579dccea73803ab236bf3",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "27d8a2536211418561bbca5bab8dd61cebaeb41cd21a0bf5e3ea96eafa305e21"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "a42c9a52e785e7a57d19655fbcac963e2af7f45dfd3ff3e3bad6bc92dbcc6fdd"
+    }
+  },
+  {
+    "case": "graypal-1-1-1-2",
+    "brightness": -37,
+    "contrast": -683,
+    "invert": 1,
+    "xfer": 1,
+    "high": 1,
+    "orientation": 5,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 117528,
+    "bytes": 5462,
+    "sha256": "d9d0002d43bc717910c580173254850c410a31cacac18dc1d5a5092d07541c02",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "9291b394448af51f878538f8ca05d687403a5fa45a2241d9aa284c56862de825"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "4caf2c17228c2e2d0e18f5b51cd016833e8d194ff908a074e19c99089f01d4fb"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "7d53a18c3ae74c55e6ebed71aad2883eebe75c0eda15e68d67ec4cd602e118d4"
+    }
+  },
+  {
+    "case": "graypal-1-1-1-3",
+    "brightness": 1,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 1,
+    "high": 1,
+    "orientation": 0,
+    "width": 48,
+    "height": 32,
+    "input": "007e80ff81fe",
+    "offset": 122990,
+    "bytes": 5462,
+    "sha256": "793a966c992b846a41be4c257cddc764d14b4b938581d26ea6b78f9a76d212c1",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "9f3266881e1c3542c5af184ccba25123d10b5dd54b6ec1bed4776b9ff4e221a2"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "8ef39f6b0fae4090ae4f1ee8366004d93c62c4f35f71cdef10a8bff8b8a640dd"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "82b092401a0d8ffa37c903d3699067029e3bc00bc12368812b5949950768fc3a"
+    }
+  },
+  {
+    "case": "graypal-1-1-1-4",
+    "brightness": 500,
+    "contrast": -683,
+    "invert": 1,
+    "xfer": 1,
+    "high": 1,
+    "orientation": 1,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 128452,
+    "bytes": 5462,
+    "sha256": "81d231f7c49d04c1218ebebe30340c37be5326c23144092118fc55868332da53",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "001ce0cd41bf070222c0b863e654e1094ed264a75259c678df0bedd9eee9c7eb"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "017b7b34a48b289213b5408c57a175c7f36bb857fd1ad09d87000ba42af581b6"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "21e8a9e786bc902a031a88b1bf44406a73cfa529c79255971df08e28bf1fd246"
+    }
+  },
+  {
+    "case": "graypal-1-1-1-5",
+    "brightness": 1000,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 1,
+    "high": 1,
+    "orientation": 5,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 133914,
+    "bytes": 5462,
+    "sha256": "0f126d90489e84e472da69fdfa1113058ba80a1766613d292897a317d6871ccd",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "80422bc3d307b4a25bdafcc84ac7fb01cb55a09810e8b0f37bb12e0edb5c48ca"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "4ab894760b4d2518a56d7f03e98f1c91ddb01b915a22ef9e09ab3071e1d5cb79"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "d397edef4cf4719aa6670603a4abe242d870f1ac33e619dc894b24dc1eb9b413"
+    }
+  },
+  {
+    "case": "graypal-2-0-0-0",
+    "brightness": 0,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 2,
+    "high": 0,
+    "orientation": 0,
+    "width": 3,
+    "height": 2,
+    "input": "007e80ff81fe",
+    "offset": 139376,
+    "bytes": 808,
+    "sha256": "b474316d183f18c5792e858a0ec97ca1f93155d0c1cd2f6d3f8108ed48896342",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ee96c71343efd392bd11a40e97e30a36355737c596a4fa1f513a3b56758ba1f7"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "cc5113d566e067cb06b3fe924fcdad87dbe77375e7da90a45fac623eb816b73a"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "a152642776b7f420b58f4dfdcf0c9dead95ca5594880d63b6363eba741a7794d"
+    }
+  },
+  {
+    "case": "graypal-2-0-0-1",
+    "brightness": -1000,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 2,
+    "high": 0,
+    "orientation": 1,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 140184,
+    "bytes": 812,
+    "sha256": "0d041e6273ddc38d985d58417562af11f5321bab77dd255b6478d832667d0a73",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "22f48b989a2a33623d8ce01c4f122d13d2ca26038ee4342ebabf34959aa2a49d"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "cc5113d566e067cb06b3fe924fcdad87dbe77375e7da90a45fac623eb816b73a"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "9d2fc9bb1a7f8a7b5c273bf60d253c450acc37db44ba6c2527b59f5b7e132a2b"
+    }
+  },
+  {
+    "case": "graypal-2-0-0-2",
+    "brightness": -37,
+    "contrast": -683,
+    "invert": 0,
+    "xfer": 2,
+    "high": 0,
+    "orientation": 5,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 140996,
+    "bytes": 812,
+    "sha256": "507607387ac5e317de3aa0885eddfac51aa887789b65d4cb649c9b489e36f04a",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "196155c667147ce3c65c5e75c8f6c6494d582689c76160c8109efc8dd5ded058"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "9a678900c81a1025324e42873bee72642d38c6a8f1f78270e8ab9e4542d5b6e1"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "6abbe1ea5dae47674dfa655e7ea5b3728ef55f719a103693850b55338aeb6ac1"
+    }
+  },
+  {
+    "case": "graypal-2-0-0-3",
+    "brightness": 1,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 2,
+    "high": 0,
+    "orientation": 0,
+    "width": 3,
+    "height": 2,
+    "input": "007e80ff81fe",
+    "offset": 141808,
+    "bytes": 808,
+    "sha256": "b474316d183f18c5792e858a0ec97ca1f93155d0c1cd2f6d3f8108ed48896342",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ee96c71343efd392bd11a40e97e30a36355737c596a4fa1f513a3b56758ba1f7"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "cc5113d566e067cb06b3fe924fcdad87dbe77375e7da90a45fac623eb816b73a"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "a152642776b7f420b58f4dfdcf0c9dead95ca5594880d63b6363eba741a7794d"
+    }
+  },
+  {
+    "case": "graypal-2-0-0-4",
+    "brightness": 500,
+    "contrast": -683,
+    "invert": 0,
+    "xfer": 2,
+    "high": 0,
+    "orientation": 1,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 142616,
+    "bytes": 812,
+    "sha256": "d5de28c61c2910339a4dce2e95eabefddaf4128501db2b4a732376ac0c92cf26",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "bbff18d6bf27f81e221c867443ae2c854060fadcb1cac5dfc312e9c74c2086d5"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "9a678900c81a1025324e42873bee72642d38c6a8f1f78270e8ab9e4542d5b6e1"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "6fc1145e086aa0b3c83dee011dbcd8b629bc76c8938b3e6ad16df2e9df6f2643"
+    }
+  },
+  {
+    "case": "graypal-2-0-0-5",
+    "brightness": 1000,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 2,
+    "high": 0,
+    "orientation": 5,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 143428,
+    "bytes": 812,
+    "sha256": "dc2eb8087cfd57a40dda84055ae22d752fe9e928333962e3cc5c75c1dc1ac4fb",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "76e0da6a17a5b5832e14b6fdf849073af1c6b2b90b40f3c73b7afd407ae3654c"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "cc5113d566e067cb06b3fe924fcdad87dbe77375e7da90a45fac623eb816b73a"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "a0a01e88c128598465ed6904c00b3da033ca8231d9bc12dc263a185edd5923d2"
+    }
+  },
+  {
+    "case": "graypal-2-0-1-0",
+    "brightness": 0,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 2,
+    "high": 0,
+    "orientation": 0,
+    "width": 3,
+    "height": 2,
+    "input": "007e80ff81fe",
+    "offset": 144240,
+    "bytes": 808,
+    "sha256": "b474316d183f18c5792e858a0ec97ca1f93155d0c1cd2f6d3f8108ed48896342",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ee96c71343efd392bd11a40e97e30a36355737c596a4fa1f513a3b56758ba1f7"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "8ef39f6b0fae4090ae4f1ee8366004d93c62c4f35f71cdef10a8bff8b8a640dd"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "62e92e6781a177728ede5aa67335f67da7a0588aac8c7ee4d91555d3a2ffdd8a"
+    }
+  },
+  {
+    "case": "graypal-2-0-1-1",
+    "brightness": -1000,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 2,
+    "high": 0,
+    "orientation": 1,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 145048,
+    "bytes": 812,
+    "sha256": "0d041e6273ddc38d985d58417562af11f5321bab77dd255b6478d832667d0a73",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "22f48b989a2a33623d8ce01c4f122d13d2ca26038ee4342ebabf34959aa2a49d"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "8ef39f6b0fae4090ae4f1ee8366004d93c62c4f35f71cdef10a8bff8b8a640dd"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "8184ebab42ca6a78f078e7fae7d23e6b71eed6b81e3cc8319a1c065711dca662"
+    }
+  },
+  {
+    "case": "graypal-2-0-1-2",
+    "brightness": -37,
+    "contrast": -683,
+    "invert": 1,
+    "xfer": 2,
+    "high": 0,
+    "orientation": 5,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 145860,
+    "bytes": 812,
+    "sha256": "507607387ac5e317de3aa0885eddfac51aa887789b65d4cb649c9b489e36f04a",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "196155c667147ce3c65c5e75c8f6c6494d582689c76160c8109efc8dd5ded058"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "5f2b17fe80032b22f857ca90228f930518dc07c0e42a85c8bc4c3e5306595b80"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "040c16baf1172669985ed0d721457bce74e80b5092d7cee6fe96aef4e6860012"
+    }
+  },
+  {
+    "case": "graypal-2-0-1-3",
+    "brightness": 1,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 2,
+    "high": 0,
+    "orientation": 0,
+    "width": 3,
+    "height": 2,
+    "input": "007e80ff81fe",
+    "offset": 146672,
+    "bytes": 808,
+    "sha256": "b474316d183f18c5792e858a0ec97ca1f93155d0c1cd2f6d3f8108ed48896342",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "ee96c71343efd392bd11a40e97e30a36355737c596a4fa1f513a3b56758ba1f7"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "8ef39f6b0fae4090ae4f1ee8366004d93c62c4f35f71cdef10a8bff8b8a640dd"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "62e92e6781a177728ede5aa67335f67da7a0588aac8c7ee4d91555d3a2ffdd8a"
+    }
+  },
+  {
+    "case": "graypal-2-0-1-4",
+    "brightness": 500,
+    "contrast": -683,
+    "invert": 1,
+    "xfer": 2,
+    "high": 0,
+    "orientation": 1,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 147480,
+    "bytes": 812,
+    "sha256": "d5de28c61c2910339a4dce2e95eabefddaf4128501db2b4a732376ac0c92cf26",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "bbff18d6bf27f81e221c867443ae2c854060fadcb1cac5dfc312e9c74c2086d5"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "5f2b17fe80032b22f857ca90228f930518dc07c0e42a85c8bc4c3e5306595b80"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "59e9526519b8f9d94654c614f098be7023379f213a99ccb3a14f13754268ba60"
+    }
+  },
+  {
+    "case": "graypal-2-0-1-5",
+    "brightness": 1000,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 2,
+    "high": 0,
+    "orientation": 5,
+    "width": 2,
+    "height": 3,
+    "input": "007e80ff81fe",
+    "offset": 148292,
+    "bytes": 812,
+    "sha256": "dc2eb8087cfd57a40dda84055ae22d752fe9e928333962e3cc5c75c1dc1ac4fb",
+    "private_indices": {
+      "bytes": 6,
+      "sha256": "76e0da6a17a5b5832e14b6fdf849073af1c6b2b90b40f3c73b7afd407ae3654c"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "8ef39f6b0fae4090ae4f1ee8366004d93c62c4f35f71cdef10a8bff8b8a640dd"
+    },
+    "display_RGB": {
+      "bytes": 18,
+      "sha256": "c60f3827054c5fa528291c6e1475c2a3d26ecbb09ead4023a2d766e94d78c64d"
+    }
+  },
+  {
+    "case": "graypal-2-1-0-0",
+    "brightness": 0,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 2,
+    "high": 1,
+    "orientation": 0,
+    "width": 48,
+    "height": 32,
+    "input": "007e80ff81fe",
+    "offset": 149104,
+    "bytes": 2336,
+    "sha256": "241877e2ac40e1fd6df0fd1e89dd525d440d00368951c522904c69afa4a7c572",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "f7e44d345011d81a57cf45356880bf5b00fce8dea5a01cab7b454471be306fbf"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "cc5113d566e067cb06b3fe924fcdad87dbe77375e7da90a45fac623eb816b73a"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "80f09a4568877ff892a5ff3c38053cc90a8622fbb4abf68075c2c3ffc92014d4"
+    }
+  },
+  {
+    "case": "graypal-2-1-0-1",
+    "brightness": -1000,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 2,
+    "high": 1,
+    "orientation": 1,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 151440,
+    "bytes": 2336,
+    "sha256": "451c13a3b6e8971ac15cc94576b1385208d10f2d94db796b4f6ffd4aeacbe172",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "5f783778b0540a588b90f3639f56165c7522920b61c4002cb3c21e0d72b5c810"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "cc5113d566e067cb06b3fe924fcdad87dbe77375e7da90a45fac623eb816b73a"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "a64bfe65cf163500f069994c7b1a65808bc6e41f2658378319e01d569ed3736c"
+    }
+  },
+  {
+    "case": "graypal-2-1-0-2",
+    "brightness": -37,
+    "contrast": -683,
+    "invert": 0,
+    "xfer": 2,
+    "high": 1,
+    "orientation": 5,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 153776,
+    "bytes": 2336,
+    "sha256": "5f92f1750eac37c0d2a924c67a6bb71abfb09d75bc87b720a96ea1a4c00ec897",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "9fafa65ef8d43d9ee400c5065bc3061274437214e442998e383cd3779b53283f"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "9a678900c81a1025324e42873bee72642d38c6a8f1f78270e8ab9e4542d5b6e1"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "2b1cc92b343870093abb38918fa4ffd63c0e49a0dc30af83ffb402bac0564c17"
+    }
+  },
+  {
+    "case": "graypal-2-1-0-3",
+    "brightness": 1,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 2,
+    "high": 1,
+    "orientation": 0,
+    "width": 48,
+    "height": 32,
+    "input": "007e80ff81fe",
+    "offset": 156112,
+    "bytes": 2336,
+    "sha256": "241877e2ac40e1fd6df0fd1e89dd525d440d00368951c522904c69afa4a7c572",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "f7e44d345011d81a57cf45356880bf5b00fce8dea5a01cab7b454471be306fbf"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "cc5113d566e067cb06b3fe924fcdad87dbe77375e7da90a45fac623eb816b73a"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "80f09a4568877ff892a5ff3c38053cc90a8622fbb4abf68075c2c3ffc92014d4"
+    }
+  },
+  {
+    "case": "graypal-2-1-0-4",
+    "brightness": 500,
+    "contrast": -683,
+    "invert": 0,
+    "xfer": 2,
+    "high": 1,
+    "orientation": 1,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 158448,
+    "bytes": 2336,
+    "sha256": "a317a704b501b9fb05660bf3bde83b680188453c4af2cd610fd1908f4799ddf7",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "55c4420f5b87fa0d364abc9d95a5e3472a585e39aba657eb20aa9add2c806026"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "9a678900c81a1025324e42873bee72642d38c6a8f1f78270e8ab9e4542d5b6e1"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "1cb9b95eb236a9ae7cef297f913d1a1ec5a53e0a592b24493785344b4e0f8639"
+    }
+  },
+  {
+    "case": "graypal-2-1-0-5",
+    "brightness": 1000,
+    "contrast": 0,
+    "invert": 0,
+    "xfer": 2,
+    "high": 1,
+    "orientation": 5,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 160784,
+    "bytes": 2336,
+    "sha256": "4dec2853179003f51a20e6f945e86ec4da8b13aa1a75e84498de5dde373ccdb6",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "0e61e697ffd3f7feb39ea0d4af890b508a03537975fca3938f548c6692d36d85"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "cc5113d566e067cb06b3fe924fcdad87dbe77375e7da90a45fac623eb816b73a"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "1dd83d0974ff187d5710f4524e0e5cd944969810ff3bb8eb89ed55e122aa4ed5"
+    }
+  },
+  {
+    "case": "graypal-2-1-1-0",
+    "brightness": 0,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 2,
+    "high": 1,
+    "orientation": 0,
+    "width": 48,
+    "height": 32,
+    "input": "007e80ff81fe",
+    "offset": 163120,
+    "bytes": 2336,
+    "sha256": "f68f4eedbd9390140f5985905dce62b1b6460b2e14ca190ad273e934680d637b",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "9f3266881e1c3542c5af184ccba25123d10b5dd54b6ec1bed4776b9ff4e221a2"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "8ef39f6b0fae4090ae4f1ee8366004d93c62c4f35f71cdef10a8bff8b8a640dd"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "82b092401a0d8ffa37c903d3699067029e3bc00bc12368812b5949950768fc3a"
+    }
+  },
+  {
+    "case": "graypal-2-1-1-1",
+    "brightness": -1000,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 2,
+    "high": 1,
+    "orientation": 1,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 165456,
+    "bytes": 2336,
+    "sha256": "44a1a8492e08c4ce52a99b1dc5759fe34370be287864ffb99b665bba2abbf2ab",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "02834876e037a43f0bb1f56e22fc932fffd66fe58a4d7ebb07108841e6c8d08f"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "8ef39f6b0fae4090ae4f1ee8366004d93c62c4f35f71cdef10a8bff8b8a640dd"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "21fd6429df802ac55a14fe6a23ebe93f685df09f93f59a477395f83bd539694d"
+    }
+  },
+  {
+    "case": "graypal-2-1-1-2",
+    "brightness": -37,
+    "contrast": -683,
+    "invert": 1,
+    "xfer": 2,
+    "high": 1,
+    "orientation": 5,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 167792,
+    "bytes": 2336,
+    "sha256": "f3c22ce0de90385d66245035347c16bb742964e6541c9a9336d368e75894ed59",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "3a55d9f3e30383fcc4e7f44f6b5b8a21f1a7bec83d3b140e7b6ae97d5afadc7f"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "5f2b17fe80032b22f857ca90228f930518dc07c0e42a85c8bc4c3e5306595b80"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "14c712bd948d36207941f25e492086f729102f3734e9778d347cb2d3b9daffcd"
+    }
+  },
+  {
+    "case": "graypal-2-1-1-3",
+    "brightness": 1,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 2,
+    "high": 1,
+    "orientation": 0,
+    "width": 48,
+    "height": 32,
+    "input": "007e80ff81fe",
+    "offset": 170128,
+    "bytes": 2336,
+    "sha256": "f68f4eedbd9390140f5985905dce62b1b6460b2e14ca190ad273e934680d637b",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "9f3266881e1c3542c5af184ccba25123d10b5dd54b6ec1bed4776b9ff4e221a2"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "8ef39f6b0fae4090ae4f1ee8366004d93c62c4f35f71cdef10a8bff8b8a640dd"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "82b092401a0d8ffa37c903d3699067029e3bc00bc12368812b5949950768fc3a"
+    }
+  },
+  {
+    "case": "graypal-2-1-1-4",
+    "brightness": 500,
+    "contrast": -683,
+    "invert": 1,
+    "xfer": 2,
+    "high": 1,
+    "orientation": 1,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 172464,
+    "bytes": 2336,
+    "sha256": "136cf79b3d5fbe87933ae03e623b60e5c476a6342e4321a64aa8c5d877be7443",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "bae662f0d483f5afc6201dfd29258c30aedf1420273d4937637fc7338f1de05d"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "5f2b17fe80032b22f857ca90228f930518dc07c0e42a85c8bc4c3e5306595b80"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "5fb13cb00b06e52f096217dbdf166e71fa812af43fedcdf5970fa8641c63940f"
+    }
+  },
+  {
+    "case": "graypal-2-1-1-5",
+    "brightness": 1000,
+    "contrast": 0,
+    "invert": 1,
+    "xfer": 2,
+    "high": 1,
+    "orientation": 5,
+    "width": 32,
+    "height": 48,
+    "input": "007e80ff81fe",
+    "offset": 174800,
+    "bytes": 2336,
+    "sha256": "e2ed725693c6976b60f5f7fd56761fac2ba990f67a2c6d241562d32dae35d6f4",
+    "private_indices": {
+      "bytes": 1536,
+      "sha256": "1a2a2c8a95ec8f93ad5dc67521ef3aa4337a172a8959eb8c7a16a8cf794fb1a9"
+    },
+    "private_palette": {
+      "bytes": 1024,
+      "sha256": "8ef39f6b0fae4090ae4f1ee8366004d93c62c4f35f71cdef10a8bff8b8a640dd"
+    },
+    "display_RGB": {
+      "bytes": 4608,
+      "sha256": "0fa1d264b999a89db171e517174ddf51c427c70b446d0d4de41eba7f20c3a7eb"
+    }
+  }
+]

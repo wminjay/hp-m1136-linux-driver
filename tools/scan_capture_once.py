@@ -1,0 +1,83 @@
+"""Plan or perform one private 150dpi Gray8 capture on the fixed Pi.
+
+Execution requires the four coordinated services already inactive. The caller
+must establish the maintenance window and a non-sensitive source first. A new
+output directory is mandatory, even for failures; this tool never retries.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import resource
+import signal
+import stat
+import struct
+
+from driver_reimplementation.scanner_capture_run import plan,run
+from driver_reimplementation.scanner_settings import ScanRect
+
+
+def read_template(path,pin):
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+    try:
+        s=os.fstat(fd)
+        if not stat.S_ISREG(s.st_mode) or s.st_size!=100 or s.st_nlink!=1:raise ValueError('100-byte ordinary settings file required')
+        data=os.pread(fd,101,0)
+        if len(data)!=100 or hashlib.sha256(data).hexdigest()!=pin:raise ValueError('Reviewed settings hash mismatch')
+        return data
+    finally:os.close(fd)
+
+
+def require_paused(address):
+    from tools.print_first_page_issue import unit_states
+    if (os.uname().nodename,os.uname().machine,os.getuid(),os.geteuid(),struct.calcsize('P'))!=('printpi','armv6l',1000,1000,4):
+        raise ValueError('Ordinary fixed Pi process required')
+    if any(row['ActiveState']!='inactive' or row.get('Job') for row in unit_states().values()):
+        raise ValueError('Coordinated service pause required')
+    usb=Path('/sys/bus/usb/devices/1-1.3')
+    for leaf,value in dict(idVendor='03f0',idProduct='042a',serial='000000000QHDAGR6PR1a',busnum='1',devnum=str(address),
+                           bConfigurationValue='1',bNumInterfaces='3').items():
+        if (usb/leaf).read_text().strip()!=value:raise ValueError('Fixed device cache changed')
+    if hashlib.sha256((usb/'descriptors').read_bytes()).hexdigest()!='e4969af455a2367264e76ae2a3ca9d45928224fadd4c54938ffeb212585b1f20':
+        raise ValueError('Device descriptors changed')
+
+
+def main(argv=None):
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--template',type=Path,required=True);parser.add_argument('--template-sha256',required=True)
+    parser.add_argument('--library',type=Path,required=True);parser.add_argument('--library-sha256',required=True)
+    parser.add_argument('--address',type=int,required=True);parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--roi',type=int,nargs=4,metavar=('TOP','LEFT','BOTTOM','RIGHT'),required=True)
+    parser.add_argument('--expected-width',type=int);parser.add_argument('--expected-rows',type=int)
+    parser.add_argument('--source-kind',choices=('non-sensitive','empty'))
+    parser.add_argument('--execute',action='store_true')
+    args=parser.parse_args(argv)
+    data=read_template(args.template,args.template_sha256);rect=ScanRect(*args.roi)
+    preview=plan(data,rect,args.expected_rows,args.expected_width)
+    if not 1<=args.address<=127:raise ValueError('Current device address required')
+    if not args.execute:
+        print(json.dumps(dict(result='scan-plan-only',plan=preview,address=args.address,output=str(args.output),
+            library_sha256=args.library_sha256,native_library_loaded=False,device_opened=False),sort_keys=True));return 0
+    if args.source_kind is None:raise ValueError('Non-sensitive original/empty-glass information required')
+    resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.umask(0o077);require_paused(args.address)
+    stopped=False
+    def stop(signum,frame):
+        nonlocal stopped
+        stopped=True
+    previous={number:signal.signal(number,stop) for number in (signal.SIGINT,signal.SIGTERM)}
+    try:
+        from driver_reimplementation.scanner_linux import Library,LinuxBackend
+        library=Library(args.library.resolve(strict=True),args.library_sha256)
+        result=run(args.output,data,rect,lambda:LinuxBackend(library,args.address),expected_rows=args.expected_rows,
+                   expected_width=args.expected_width,stop=lambda:stopped)
+    finally:
+        for number,handler in previous.items():signal.signal(number,handler)
+    # Image and wire bytes remain in the private directory. The caller receives
+    # only metadata after the writer has closed its known files and directory.
+    print(json.dumps(dict(result,source_kind_declared=args.source_kind),sort_keys=True),flush=True)
+    return 0 if result['result']=='scan-complete-and-closed' else 130 if result['result'] in (
+        'scan-cancelled-and-closed','cancelled-before-open') else 2
+
+
+if __name__=='__main__':raise SystemExit(main())

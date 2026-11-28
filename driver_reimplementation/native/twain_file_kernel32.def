@@ -1,0 +1,5 @@
+LIBRARY KERNEL32.dll
+EXPORTS
+    MultiByteToWideChar@24
+    GetTempPathW@8
+    GetTempFileNameW@16

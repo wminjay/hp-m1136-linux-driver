@@ -1,0 +1,134 @@
+"""Current native settings/paint/worker callback instructions with OS fixtures.
+Acquisition and release are explicit private-function fixtures (no USB). All
+UI preparation, image ownership, DIB, transfer and window instructions execute.
+"""
+from pathlib import Path
+import hashlib,importlib.util,json,struct
+from unicorn import x86_const as X
+HERE=Path(__file__).resolve().parent
+spec=importlib.util.spec_from_file_location('settings_pe_base',HERE/'verify_pe_progress.py');base=importlib.util.module_from_spec(spec);spec.loader.exec_module(base)
+class PE(base.PE):
+ def __init__(self,bits,pixel,flow):
+  super().__init__(bits,0);self.dialog_probed=True;self.pixel=pixel;self.flow=flow;self.main_module=self.handle+8;self.main_window=self.handle+9;self.pane=self.handle+10;self.draw_dc=self.handle+11;self.brush=self.handle+12;self.heap=self.handle+13
+  self.main_ref=self.main_gets=self.main_frees=self.main_callbacks=self.paint_calls=self.rejected=self.acquired=self.released=self.total_closed=0;self.main_alive=False;self.main_entry=None;self.commands=[];self.timer=0;self.action=0;self.owned={};self.cursor=self.data+0x50000;self.dib=None;self.labels={}
+  self.pane_entry=None;self.pane_id=self.pane_data=self.pane_installed=self.pane_removed=self.capture=self.pane_calls=self.focus_rects=0
+  symbols={}
+  for line in (self.path.parent/'private-symbols.map').read_text().splitlines():
+   fields=line.split()
+   if len(fields)>=3 and fields[1].lstrip('_') in ('capture_win32_acquire','capture_win32_release'):symbols[fields[1].lstrip('_')]=int(fields[2],16)
+  assert len(symbols)==2;self.acquire_address=symbols['capture_win32_acquire'];self.release_address=symbols['capture_win32_release']
+ def guard(self,m,address,size,userdata):
+  if address==self.stop+0xe100 and self.gui_pending and self.gui_pending['kind'].startswith('main-'):
+   p=self.gui_pending;assert m.reg_read(self.sp)==p['sp']+(4+4*p['args'] if self.bits==32 else 8);kind=p['kind'];expected=1 if kind in ('main-init','main-source-reentry') else 0
+   mask=65535 if kind=='main-source-reentry' else (1<<self.bits)-1
+   assert m.reg_read(self.ax)&mask==expected,(kind,hex(m.reg_read(self.ax)));self.calls+=1;self.main_callbacks+=kind!='main-source-reentry';self.rejected+=kind=='main-source-reentry'
+   if kind=='main-destroy':self.main_alive=False
+   self.records.append(dict(kind=kind,arguments=p['args'],return_code=expected));m.reg_write(self.sp,p['parent_sp']);self.gui_pending=None
+   if kind=='main-pane-destroy':
+    assert not self.pane_installed and not self.capture;self.nested([self.main_window,0x82,0,0],self.main_entry,'main-destroy',1,4);return
+   self.ret(p['result'],p['pop']);return
+  if address==self.acquire_address:
+   snapshot,page=self.args(2);assert self.in_worker and self.module_ref and snapshot!=page;self.acquired+=1;raw=b'abcdefghijklmnopqr' if self.pixel==2 else b'abc\xe7def\xe7' if self.pixel==1 else bytes(8);source=self.data+0x19000;m.mem_write(source,raw)
+   dpi=150 if self.action==1 else 300;fmt='<II6IH2x' if self.bits==32 else '<QQ6IH6x';m.mem_write(page,struct.pack(fmt,source,self.data+0x1a000,len(raw),3,2,9 if self.pixel==2 else 4,dpi,dpi,self.pixel));self.ret(0,0);return
+  if address==self.release_address:
+   snapshot,page=self.args(2);assert not self.in_worker and not self.module_ref==0 and struct.unpack(self.fmt,m.mem_read(page,self.ptr))[0]==self.data+0x19000;self.released+=1;self.ret(0,0);return
+  if address in self.imports:
+   name=self.imports[address]
+   if name=='GetModuleHandleExW' and not self.main_gets:
+    flags,entry,out=self.args(3);assert flags==4 and entry>self.base;self.main_gets=self.main_ref=1;self.main_entry=entry;m.mem_write(out,struct.pack(self.fmt,self.main_module));self.ret(1,12);return
+   if name=='FreeLibrary' and self.args(1)==(self.main_module,):
+    assert self.main_ref==1 and not self.main_alive and not self.gui_ref and not self.module_ref and not self.owned;self.main_ref=0;self.main_frees+=1;self.ret(1,4);return
+   if name=='CreateDialogIndirectParamW':
+    module,template,parent,entry,init=self.args(5)
+    if module==self.main_module:
+     assert parent==self.parent and entry==self.main_entry and bytes(m.mem_read(template,18))==struct.pack('<II5H',0x80c800c8,0,30,0,0,457,369);self.main_alive=True;self.nested([self.main_window,0x110,0,init],entry,'main-init',self.main_window,20);return
+    saved=self.parent;self.parent=self.main_window;super().guard(m,address,size,userdata);self.parent=saved;return
+   if name=='GetDlgItem':assert self.args(2)==(self.main_window,1019);self.ret(self.pane,8);return
+   if name=='SetWindowSubclass':
+    window,self.pane_entry,self.pane_id,self.pane_data=self.args(4);assert window==self.pane and self.pane_id==0x1136 and self.pane_data>self.base and self.pane_entry>self.base and self.main_ref and not self.pane_installed;self.pane_installed=1;self.ret(1,16);return
+   if name=='RemoveWindowSubclass':assert self.args(3)==(self.pane,self.pane_entry,self.pane_id) and self.main_ref and self.pane_installed;self.pane_installed=0;self.pane_removed+=1;self.ret(1,12);return
+   if name=='DefSubclassProc':assert self.args(4)[0]==self.pane and self.main_ref;self.ret(0,16);return
+   if name=='SetFocus':assert self.args(1)==(self.pane,);self.ret(0,4);return
+   if name=='GetCapture':self.ret(self.capture,0);return
+   if name=='SetCapture':
+    assert self.args(1)==(self.pane,) and self.main_ref;old=self.capture;self.capture=self.pane;self.nested([self.data+0x10000,1,3,0x402,0],self.entry,'main-source-reentry',old,4);return
+   if name=='ReleaseCapture':assert self.capture==self.pane and self.main_ref;self.capture=0;self.ret(1,0);return
+   if name=='LoadCursorW':assert self.args(2)[0]==0 and self.args(2)[1] in (32512,32642,32643,32644,32645,32649);self.ret(self.handle+15,8);return
+   if name=='SetCursor':assert self.args(1)==(self.handle+15,);self.ret(0,4);return
+   if name=='DrawFocusRect':
+    dc,rect=self.args(2);assert dc==self.draw_dc and self.main_ref;self.last_tracker=struct.unpack('<4i',m.mem_read(rect,16));self.focus_rects+=1;self.ret(1,8);return
+   if name=='GetClientRect':window,out=self.args(2);assert window==self.pane;m.mem_write(out,struct.pack('<4i',0,0,34,26));self.ret(1,8);return
+   if name=='GetKeyState':assert self.args(1)[0] in (0xa2,0xa3);self.ret(0,4);return
+   if name=='SetTimer':assert self.args(4)==(self.main_window,0x72be,400,0);self.timer=0x72be;self.ret(self.timer,16);return
+   if name=='KillTimer':assert self.args(2)==(self.main_window,0x72be);self.timer=0;self.ret(1,8);return
+   if name=='ShowWindow' and self.args(2)[0]==self.main_window:assert self.main_alive and self.args(2)[1] in (0,1);self.ret(0,8);return
+   if name=='EnableWindow':assert self.args(2)[0]==self.main_window and self.args(2)[1] in (0,1);self.ret(1,8);return
+   if name=='SendDlgItemMessageW' and self.args(5)[0]==self.main_window:
+    window,ident,msg,w,l=self.args(5)
+    if ident in (1101,1102,1103,1104):assert msg in (0xf0,0xf1);self.ret(int(ident=={2:1101,1:1102,0:1103}[self.pixel]) if msg==0xf0 else 0,20)
+    else:
+     assert ident in (1016,1014) and msg in (0x143,0x147,0x14e)
+     if msg==0x143:assert self.string(l,True)
+     self.ret(4 if ident==1016 and msg==0x147 else 0,20)
+    return
+   if name=='SetDlgItemInt':assert self.args(4)[0]==self.main_window and self.args(4)[1] in (1025,1026) and self.args(4)[3]==1;self.ret(1,16);return
+   if name=='GetDlgItemInt':
+    window,ident,out,sign=self.args(4);assert window==self.main_window and ident in (1025,1026) and sign==1;m.mem_write(out,struct.pack('<I',1));self.ret(0,16);return
+   if name=='SetDlgItemTextW' and self.args(3)[0]==self.main_window:window,ident,string=self.args(3);assert ident in (1012,1110,1111,1112,1113);self.labels[ident]=self.string(string,True);self.ret(1,12);return
+   if name=='GetDlgItemTextW':
+    window,ident,out,n=self.args(4);assert window==self.main_window and ident in (1110,1111,1112,1113) and n==32;raw=self.labels[ident].encode('utf-16le');assert len(raw)<2*n;m.mem_write(out,raw+bytes(2));self.ret(len(raw)//2,16);return
+   if name=='PostMessageW':
+    window,msg,w,l=self.args(4)
+    if window==self.parent and msg in (0x108b,0x108c,0x108d,0x108e):assert not self.in_worker;self.commands.append((msg,w,l));self.ret(1,16);return
+    if window==self.gui_window:assert msg==0x40a;self.gui_posts+=1;self.ret(1,16);return
+   if name=='GetProcessHeap':self.ret(self.heap,0);return
+   if name=='HeapAlloc':
+    heap,flags,n=self.args(3);assert heap==self.heap and not flags and 0<n<200000;out=self.cursor;self.cursor+=(n+31)&~15;self.owned[out]=n;m.mem_write(out,b'\xa5'*n);self.ret(out,12);return
+   if name=='HeapFree':
+    heap,flags,ptr=self.args(3);assert heap==self.heap and not flags and ptr in self.owned;del self.owned[ptr];self.ret(1,12);return
+   if name=='InvalidateRect':assert self.args(3)==(self.pane,0,1) and self.main_alive;self.ret(1,12);return
+   if name=='GetStockObject':assert self.args(1)[0] in (2,4);self.ret(self.brush+(self.args(1)[0]==4),4);return
+   if name=='FillRect':
+    dc,area,brush=self.args(3);rect=struct.unpack('<4i',m.mem_read(area,16));assert dc==self.draw_dc and ((brush==self.brush and rect==(0,0,34,26)) or (brush==self.brush+1 and rect[2]-rect[0]==rect[3]-rect[1]==8));self.ret(1,12);return
+   if name=='StretchDIBits':
+    args=list(self.args(13))
+    for i in (*range(1,9),11,12):args[i]&=0xffffffff
+    dc,x,y,w,h,sx,sy,sw,sh,pixels,info,usage,rop=args;assert dc==self.draw_dc and (x,y,w,h,sx,sy,sw,sh,usage,rop)==(1,2,32,21,0,0,32,21,0,0xcc0020) and info in self.owned and not self.module_ref and not self.in_worker and self.main_ref and self.gui_ref,(self.bits,self.pixel,self.args(13),self.owned,self.module_ref,self.main_ref,self.gui_ref)
+    raw=bytes(m.mem_read(info,self.owned[info]));header=40+4*struct.unpack_from('<I',raw,32)[0];assert pixels==info+header and raw==(HERE/'capture-host'/('ui-'+{0:'bw',1:'gray',2:'rgb'}[self.pixel]+'.stdout')).read_bytes();self.dib=raw;self.paint_calls+=1
+    self.nested([self.data+0x10000,1,3,0x402,0],self.entry,'main-source-reentry',h,52);return
+   if name=='PeekMessageW':assert self.args(5)[1]==self.gui_window;self.ret(0,20);return
+   if name=='DestroyWindow' and self.args(1)==(self.main_window,):assert not self.module_ref and not self.gui_ref and self.main_alive;self.nested([self.pane,0x82,0,0,self.pane_id,self.pane_data],self.pane_entry,'main-pane-destroy',1,4);return
+  super().guard(m,address,size,userdata)
+ def message(self,code,w,l):
+  m=self.mu;address=self.data+0x14000;event=self.data+0x13000;prefix=struct.pack('<II' if self.bits==32 else '<QI',self.parent,code)+(bytes(4) if self.bits==64 else b'');m.mem_write(address,prefix+struct.pack(self.fmt,w)+struct.pack(self.fmt,l));m.mem_write(event,struct.pack(self.fmt,address)+struct.pack('<H',0xa55a));assert self.call([self.data+0x10000,1,2,0x601,event])==5 and bytes(m.mem_read(event+self.ptr,2))==b'\x5a\xa5'
+ def dispatch(self):
+  code,w,l=self.commands.pop(0);self.action=code-0x108a;self.message(code,w,l)
+ def worker(self):
+  assert self.callback_entry and self.module_ref and not self.worker_done;self.in_worker=True;assert not self.call([0],self.callback_entry);self.in_worker=False;self.worker_done=True;self.message(0x108a,*self.tags)
+ def selection(self):
+  assert self.last_tracker==(2,3,32,22) and self.pane_installed
+  if self.bits==64:assert self.pane_data>0xffffffff
+  def pane(msg,w=0,x=0,y=0):
+   self.caller_ref=0;assert not self.call([self.pane,msg,w,(x&65535)|((y&65535)<<16),self.pane_id,self.pane_data],self.pane_entry);self.caller_ref=1;self.pane_calls+=1
+  pane(0x201,1,31,21);assert self.capture==self.pane;pane(0x200,1,25,20);assert len(self.commands)==1;self.dispatch();assert [self.labels[i] for i in range(1110,1114)]==['0.000','0.000','0.016','0.012']
+  pane(0x100,0x1b);assert not self.capture and len(self.commands)==1;self.dispatch();assert [self.labels[i] for i in range(1110,1114)]==['0.000','0.000','8.500','11.690']
+  pane(0x201,1,31,21);pane(0x200,1,25,20);pane(0x202,0,25,20);self.dispatch();assert not self.capture and [self.labels[i] for i in range(1112,1114)]==['0.016','0.012']
+  pane(0x201,1,16,11);pane(0x200,1,19,12);pane(0x202,0,19,12);self.dispatch();assert [self.labels[i] for i in range(1110,1114)]==['0.002','0.001','0.016','0.012']
+ def run(self):
+  m=self.mu;app=self.data+0x10000;identity=self.data+0x11000;out=self.data+0x12000;ui=self.data+0x15000;raw=bytearray((29+i*37)&255 for i in range(156));struct.pack_into('<I',raw,0,42);self.application_identity=bytes(raw);m.mem_write(app,bytes(raw));m.mem_write(identity,struct.pack('<I',77)+bytes(152));assert not self.call([app,1,3,0x401,identity]) and not self.call([app,1,3,1,out]);self.source_identity=bytes(m.mem_read(out,156));m.mem_write(ui,struct.pack('<HH',1,1)+struct.pack(self.fmt,self.parent));assert not self.call([app,1,9,0x502,ui]) and self.main_ref and self.gui_ref and not self.callback_entry and self.timer==0x72be
+  assert self.call([self.main_window,0x113,0x72be,0],self.main_entry)==1 and len(self.commands)==1;self.dispatch();assert self.module_ref;self.worker();assert not self.module_ref and self.released==1 and not self.dsm_messages and len(self.owned)==2 and self.labels[1012]=='Preview ready';assert self.call([app,2,0x101,1,out])==1
+  draw=self.data+0x1b000;fmt='<5I2I4iI' if self.bits==32 else '<5I4x2Q4iQ';m.mem_write(draw,struct.pack(fmt,5,1019,0,0,0,self.pane,self.draw_dc,0,0,34,26,0));self.caller_ref=0;assert self.call([self.main_window,0x2b,1019,draw],self.main_entry)==1;self.caller_ref=1;assert self.dib and self.rejected==1
+  self.selection()
+  if self.flow=='final':
+   assert self.call([self.main_window,0x111,1003,self.main_window],self.main_entry)==1;self.total_closed+=self.thread_closes+self.event_closes;self.thread_closes=self.event_closes=0;self.worker_done=False;self.dispatch();self.worker();assert self.dsm_messages==[0x101] and self.module_ref and not self.owned
+   assert not self.call([app,2,0x101,1,out]);transfer=self.data+0x1c000;buffer=self.data+0x20000;m.mem_write(buffer,b'\xa5'*16384);m.mem_write(transfer,bytes(26)+struct.pack('<II',9,16384)+struct.pack(self.fmt,buffer));assert self.call([app,2,0x103,1,transfer])==6
+   stride=12 if self.pixel==2 else 4;expected=b'abcdefghijklmnopqr' if self.pixel==2 else b'abcdef' if self.pixel==1 else bytes(8);line=9 if self.pixel==2 else 3 if self.pixel==1 else 4;actual=b''.join(bytes(m.mem_read(buffer+y*stride,line)) for y in range(2));assert actual==expected
+   assert not self.call([app,1,5,0x701,out]) and self.dsm_messages==[0x101,0x102] and not self.module_ref and self.released==2
+  else:
+   assert self.call([self.main_window,0x10,0,0],self.main_entry)==1;self.dispatch();assert self.dsm_messages==[0x102] and not self.module_ref
+  assert not self.call([app,1,9,0x501,ui]) and not self.call([app,1,3,0x402,0]) and not self.main_ref and not self.gui_ref and not self.owned;self.total_closed+=self.thread_closes+self.event_closes
+  assert self.pane_removed==1 and not self.pane_installed and not self.capture
+  return dict(bits=self.bits,pixel=self.pixel,flow=self.flow,calls=self.calls,main_callbacks=self.main_callbacks,paint_calls=self.paint_calls,reentries_rejected=self.rejected,pane_callbacks=self.pane_calls,subclass_removed=self.pane_removed,acquisition_fixtures=self.acquired,release_fixtures=self.released,thread_and_event_closes=self.total_closed,main_module_gets=self.main_gets,main_module_frees=self.main_frees,progress_module_gets=self.gui_gets,progress_module_frees=self.gui_frees,worker_module_gets=self.module_gets,worker_module_frees=self.module_frees,preview_bytes=len(self.dib),preview_sha256=hashlib.sha256(self.dib).hexdigest(),PE_sha256=self.sha,caller_reference_dropped_during_paint=True,worker_reference_absent_during_paint=True,full_width_handles_and_callback_arguments=True,nonvolatile_registers_and_stack_guards_passed=True,acquisition_and_release_are_fixtures=True,real_USB_calls=0,Windows_execution=False)
+def main():
+ rows=[PE(bits,pixel,flow).run() for bits in (32,64) for pixel,flow in ((2,'final'),(1,'final'),(0,'final'),(2,'cancel'))];result=dict(result='PASS-current-native-settings-worker-image-render-transfer-and-callback-ABI-instructions',rows=rows,calls=sum(r['calls'] for r in rows),paint_calls=sum(r['paint_calls'] for r in rows),reentries_rejected=sum(r['reentries_rejected'] for r in rows),Windows_execution=False,physical_scan=False,driver_complete=False);(HERE/'PE-settings-results.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps({k:v for k,v in result.items() if k!='rows'}))
+if __name__=='__main__':main()

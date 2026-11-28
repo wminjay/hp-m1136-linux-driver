@@ -1,0 +1,36 @@
+"""Ordinary-user stream/base monitor fixtures and independent PJL vectors."""
+import base64,hashlib,json,os,stat,struct,subprocess,sys
+from pathlib import Path
+assert (os.uname().nodename,os.uname().machine,os.getuid(),os.geteuid(),struct.calcsize('P'))==('printpi','armv6l',1000,1000,4)
+assert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and os.getcwd()=='/'
+parent=Path('/home/jamie/m1136-driver-builds');info=parent.lstat();assert stat.S_ISDIR(info.st_mode) and (info.st_uid,info.st_gid,stat.S_IMODE(info.st_mode))==(1000,1000,0o700)
+work=parent/RUN_NAME;work.mkdir(mode=0o700)
+for name,encoded in FILES.items():
+    data=base64.b64decode(encoded,validate=True);assert hashlib.sha256(data).hexdigest()==PINS[name]
+    path=work/name;path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+    with path.open('xb') as stream:stream.write(data)
+    path.chmod(0o400)
+records=[]
+def run(label,argv):
+    r=subprocess.run(list(map(str,argv)),cwd='/',env={'PATH':'/usr/bin:/bin','LANG':'C','LC_ALL':'C'},stdin=subprocess.DEVNULL,capture_output=True,close_fds=True,timeout=90)
+    (work/(label+'.stdout')).write_bytes(r.stdout);(work/(label+'.stderr')).write_bytes(r.stderr)
+    records.append(dict(label=label,wait=r.returncode,stdout_sha256=hashlib.sha256(r.stdout).hexdigest()));(work/'commands.json').write_text(json.dumps(records,indent=2)+'\n')
+    assert not r.returncode and not r.stderr
+    return r.stdout
+native=work/'driver_reimplementation/native';binary=work/'fixture'
+flags=['/usr/bin/gcc','-std=c11','-Wall','-Wextra','-Werror','-O2','-march=armv6','-marm','-mfpu=vfp','-mfloat-abi=hard','-DLM_TEST_API','-I'+str(native)]
+run('compile-stream',flags+[native/n for n in ('language_monitor_base.c','language_monitor_win32.c','language_monitor_pjl.c','language_monitor_stream.c','language_monitor_stream_win32.c')]+[work/'test_language_monitor_stream.c','-o',binary])
+for case in CASES:
+    assert case.replace('-','').isalnum()
+    assert run('stream-'+case,[binary,case])==(case+' language monitor stream passed; synthetic APIs only\n').encode()
+assert run('prefix-vectors',[binary,'vectors',work/'vectors.bin'])==b'1600 independent PJL vectors passed\n'
+base=work/'base-fixture'
+run('compile-base',flags+[native/'language_monitor_base.c',native/'language_monitor_win32.c',work/'test_language_monitor.c','-o',base])
+for case in BASE_CASES:
+    assert case.replace('-','').isalnum()
+    assert run('base-'+case,[base,case])==(case+' language monitor base passed; synthetic port/spooler only\n').encode()
+blob=binary.read_bytes();assert blob[:5]==b'\x7fELF\x01' and int.from_bytes(blob[18:20],'little')==40
+print(json.dumps(dict(result='ARMv6-language-monitor-stream-and-base-fixtures-passed',directory=str(work),source_pins=PINS,commands=records,
+      stream_scenarios=len(CASES),base_scenarios=len(BASE_CASES),PJL_vectors=1600,pointer_bytes=4,executable=dict(bytes=len(blob),sha256=hashlib.sha256(blob).hexdigest()),synthetic_port_spooler=True,
+      root_invocations=0,usb_opened=False,services_modified=False,queue_modified=False,pe_executions=0,physical_printing=False,
+      original_monitor_exports=False,PJL_startup=True,upper_factory=False,status_workers=False,driver_complete=False),sort_keys=True),flush=True)

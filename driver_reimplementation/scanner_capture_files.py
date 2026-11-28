@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Exclusive private artifacts for one scan attempt; no device operations.
+
+Local short writes may continue with their known suffix. Files are never
+replaced, deleted or reopened for a new attempt. Failed/partial output remains.
+The final manifest is a file receipt, not a device completion or retry grant.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+
+
+def encoded(value):return (json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=True)+'\n').encode()
+
+
+class CaptureFiles:
+    def __init__(self,path):
+        self.path=Path(path);self.fd=None;self.journal=None;self.failed=False;self.sealed=False
+        self.files={};self.total=0;self.events=0
+        self.path.mkdir(mode=0o700,parents=False,exist_ok=False)
+        try:
+            self.fd=os.open(self.path,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
+            s=os.fstat(self.fd)
+            if not(stat.S_ISDIR(s.st_mode) and s.st_uid==os.geteuid() and stat.S_IMODE(s.st_mode)==0o700):
+                raise ValueError('Private output directory required')
+            parent=os.open(self.path.parent,os.O_RDONLY|os.O_DIRECTORY|os.O_CLOEXEC)
+            try:os.fsync(parent)
+            finally:os.close(parent)
+            self.journal=os.open('events.jsonl',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=self.fd)
+            os.fsync(self.fd)
+        except BaseException:
+            self.close();raise
+
+    def __enter__(self):return self
+    def __exit__(self,*args):self.close()
+
+    def close(self):
+        # Drop each known fd before its one close attempt, including exceptions.
+        errors=[]
+        for name in ('journal','fd'):
+            fd=getattr(self,name);setattr(self,name,None)
+            if fd is not None:
+                try:os.close(fd)
+                except BaseException as exc:errors.append(exc)
+        if errors:raise errors[0]
+
+    @staticmethod
+    def _write(fd,data):
+        view=memoryview(data)
+        while view:
+            n=os.write(fd,view)
+            if type(n) is not int or not 0<n<=len(view):raise OSError('Invalid local file write count')
+            view=view[n:]
+
+    def put(self,name,data):
+        if self.failed or self.sealed or self.fd is None:raise RuntimeError('Artifact writer unavailable')
+        if (type(name) is not str or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,100}',name) or
+            name=='events.jsonl' or type(data) is not bytes or len(self.files)>=20000 or
+            len(data)>16*1024*1024 or self.total+len(data)>64*1024*1024):raise ValueError('Artifact name/byte budget')
+        fd=None
+        try:
+            fd=os.open(name,os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=self.fd)
+            self._write(fd,data);os.fsync(fd)
+            s=os.fstat(fd)
+            if not(stat.S_ISREG(s.st_mode) and s.st_uid==os.geteuid() and stat.S_IMODE(s.st_mode)==0o600 and
+                   s.st_nlink==1 and s.st_size==len(data)):raise OSError('Artifact metadata changed')
+            digest=hashlib.sha256();offset=0
+            while offset<len(data):
+                block=os.pread(fd,min(65536,len(data)-offset),offset)
+                if not block:raise OSError('Artifact readback ended early')
+                digest.update(block);offset+=len(block)
+            if digest.digest()!=hashlib.sha256(data).digest():raise OSError('Artifact readback differs')
+            known=fd;fd=None;os.close(known);os.fsync(self.fd)
+            fact=dict(bytes=len(data),sha256=digest.hexdigest());self.files[name]=fact;self.total+=len(data)
+            return fact
+        except BaseException:
+            self.failed=True;raise
+        finally:
+            if fd is not None:os.close(fd)
+
+    def event(self,event,**facts):
+        if self.failed or self.sealed or self.journal is None:raise RuntimeError('Event writer unavailable')
+        data=encoded(dict(sequence=self.events,event=event,**facts))
+        if len(data)>32768 or self.events>=20000 or os.fstat(self.journal).st_size+len(data)>4*1024*1024:
+            raise ValueError('Event budget')
+        try:self._write(self.journal,data);os.fsync(self.journal);self.events+=1
+        except BaseException:self.failed=True;raise
+
+    def finish(self,result):
+        self.event('result-candidate',result=result)
+        size=os.fstat(self.journal).st_size;raw=os.pread(self.journal,size+1,0)
+        if len(raw)!=size:raise OSError('Event journal size changed')
+        known=self.journal;self.journal=None;os.close(known)
+        self.files['events.jsonl']=dict(bytes=size,sha256=hashlib.sha256(raw).hexdigest())
+        self.total+=size
+        self.put('result.json',encoded(result))
+        manifest=encoded(dict(schema='m1136-scan-artifacts-v1',files=self.files,device_completion_inferred=False))
+        receipt=self.put('manifest.json',manifest);self.sealed=True
+        return receipt

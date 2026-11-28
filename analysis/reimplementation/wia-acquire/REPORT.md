@@ -1,0 +1,67 @@
+# WIA2 平板采集、BMP 与应用流接线
+
+2026-11-26。**完整驱动未完成，S07 保持开放。** 本轮将 `drvAcquireItemData` 的受限平板下载路径接到独立采集核心、传输回调及 IStream；此前该 COM 方法全部为 E_NOTIMPL。新路径已编译进 x86/x64 模块，并通过本机/Pi 的合成系统 API 验证；没有执行 Windows PE、打开真实 Windows 端口或进行真实图像扫描。
+
+新增 [wia_acquire.h](../../../driver_reimplementation/native/wia_acquire.h)、[wia_acquire.c](../../../driver_reimplementation/native/wia_acquire.c)、[wia_acquire_win32.h](../../../driver_reimplementation/native/wia_acquire_win32.h) 和 [wia_acquire_win32.c](../../../driver_reimplementation/native/wia_acquire_win32.c)，接到 [COM provider](../../../driver_reimplementation/native/wia_com_win32.c)。[硬件状态](../../../driver_reimplementation/native/wia_hardware.h)增加采集借用标记，最终硬件关闭拒绝仍在采集的句柄。原有采集/USBSCAN 引擎、属性、树、格式和能力核心未修改。
+
+## 原始接口依据
+
+[original-contract.json](original-contract.json)与 [提取脚本](extract_original.py)保存两个原始 DLL 的摘要、四个函数区间、九处选定指令、回调 IID 与九个属性 ID。[x86 采集入口](x86-6cc0-acquire.asm)、[回调查询](x86-aa00-query-transfer-callback.asm)、[原始流采集](x86-5bb0-stream-acquire.asm)和 [x64 入口](x64-83b0-acquire.asm)只作静态分析，没有执行原厂二进制。
+
+| 契约 | 原始依据与当前实现 |
+|---|---|
+| 回调查询 | IID `a9d2ee89-2ce5-4ff0-8adb-c961d1d774ca`；MINIDRV_TRANSFER_CONTEXT callback 偏移 x86 `0x58`、x64 `0x68` |
+| 虚表 | GetNextStream 第 3 槽，SendMessage 第 4 槽，IStream Write 第 4 槽 |
+| 参数快照 | ReadMultiple 九项：XRES/YRES、XPOS/YPOS、XEXTENT/YEXTENT、DATATYPE、BRIGHTNESS、CONTRAST |
+| 设备错误输出 | 参数/类别/回调 QI 失败保持原输出；成功 QI 后清零，与原入口指令一致 |
+| 标志 | 下载 bit2；本轮未实现 upload/file-storage 和其他 acquisition 类别 |
+| 数据输出 | GetNextStream 取得应用流，STATUS 消息携带百分比与实际已写字节，调用结束前释放本方引用 |
+
+布局/原型与微软 [MINIDRV_TRANSFER_CONTEXT 及接口头文件](https://raw.githubusercontent.com/microsoft/win32metadata/main/generation/WinSDK/RecompiledIdlHeaders/um/wiamindr_lh.h)、[WiaTransferParams](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/wia/-wia-wiatransferparams)及 [流传输常量](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/wia-transfer-constants)核对。驱动只发 STATUS；END_OF_STREAM/END_OF_TRANSFER 由 WIA 服务生成，未手工重复发送。没有复制微软示例实现，也没有使用已安装 SDK/WDK 头文件编译。
+
+## 当前采集路径
+
+成功 STI 初始化后，WIA 读取属性和项名/完整名、查询回调并取得 IStream，然后借用现有 file 与第一个专用 event，调用 [已有端口采集核心](../scan-port/REPORT.md)。不会再次发现或独占打开同一设备。GET→LOCK→SET→START→设置/事件/图像→RELEASE 及 Gray/BRG 行重组均由已有独立 C 引擎执行。
+
+当前仅 Flatbed、BMP、TYMED_FILE、DATATYPE 0/2/3（黑白 1 位/灰度 8 位/彩色 24 位）、相同 X/Y 的 75/100/150/200/300/600/1200dpi、rotation 0、brightness/contrast 0。候选分辨率不证明设备能力；大页/高 DPI 仍受整页缓冲区和原引擎预算限制，不能宣称每档都支持满幅。
+
+WIA 像素区域转换为覆盖它的百分之一英寸硬件矩形：left/top 向下取整，right/bottom 向上取整。随后只从已采集到的像素中裁取请求区域；实际数据覆盖不足就失败，不插值、填白或补行。这是新的独立取整/裁剪策略，真实设备坐标原点与边缘仍需实机验证。本轮独立解码中的 crop 场景验证水平裁剪，不扩大为全部区域策略的实测证明。
+
+BMP 使用底朝上的四字节对齐行：1 位 MSB-first、黑白两项 palette；8 位 256 项强度 palette；24 位 RGB→BGR。黑白按 WIA Threshold 0..255 比较，不能据此认定已复刻原 SDK 的全部阈值/渲染曲线。实际像素和 padding 均显式写出，不依赖 GDI+；当前 GDI+/其他 codec/SDK 图像行为继续开放。
+
+采集完整页面后才编码并顺序写入应用流，尺寸和 header 已知，不需要原包的线程式边采边传、seek/补头路径。输出从应用所供流的当前位置开始，不创建隐藏文件或自动 seek/truncate。传输 context 更新为输出尺寸、位深和 BMP 大小；矛盾的 DEPTH 先通过服务写回。清理九项 PROPVARIANT、BSTR 与本方 COM 引用。
+
+## 错误、取消和明确差异
+
+回调 S_FALSE 请求协议取消；负 HRESULT 在结算后原样传播。流写入失败传播 HRESULT；成功返回但计数不足报 STG_E_WRITEFAULT，不重试已写数据，不回滚或重新生成应用流。采集阶段 STATUS 的已传输字节为零，输出阶段只计实际完整写入的字节。
+
+I/O、设备 ownership 或 capture cleanup 未知时，仍释放已知的 BSTR、应用流和回调引用，保留设备借用、工作区和待完成 I/O 缓冲区。采集与硬件都被阻断，COM 处置隔离实例、禁止卸载，不自动重试/恢复。若失败接口输出带有不明所有权指针，则保留该指针；PropVariantClear/堆释放失败也保留未确认状态。调用必须串行、不可递归进入；这里只验证引用计数并发，未证明完整 COM/apartment 或服务并发行为。
+
+新实现加入参数/类型/容量检查、显式未初始化拒绝和已知资源清理，替代原包的若干未检查输出、泄漏/补白/阻塞等待路径；新的内存分配图、整页缓存、状态通知时序、取整和流写入方式均不同，不宣称逐调用或原 allocator 的差分等价。原入口多余的两次标量读取未保留。新代码直接传播 GetNextStream 失败，不把异常一概改为成功或重试。
+
+RAW、Feeder/Film、多页、文件/文件夹 upload/download、非零亮度/对比度/旋转、非对称分辨率、WIA1 与完整取消/断连恢复继续未实现，不以本轮关闭全范围要求。属性写入、删除及未移植方法仍为 E_NOTIMPL。
+
+## 验证与交付
+
+[最终本机记录](validation-20261126-172238/result.json)为四项检查通过：COM 和完整 native stream 链路各有优化/ASan+UBSan 构建。[49 场景 fixture](../../../test_wia_acquire.c)实际链接 WQ→CP→SW→AC，只替换系统 API，覆盖黑白/灰度/彩色、深度修正、裁剪、参数/类别/模式拒绝、VARIANT/服务失败、回调/stream 失败与短写、取消、永久 pending、缺行、六处分配和六处释放失败、脏失败输出等。
+
+[Python 独立解码](../../../test_wia_acquire.py)检查 gray/color/mono/crop/depth 五份合成 BMP 的 header、palette、padding、方向和像素。COM suite 的正向 acquisition 使用 capture 替身，另有 unknown capture→provider 阻断/隔离检查；不将它冒充同一 COM 调用已跑真实设备。独立 stream fixture 则调用真实采集/USB 代码的系统替身链路。
+
+既有各 12 组硬件、item-properties、树/9 字符串故障、能力/25 分配与 25 释放故障、格式、属性/180 次辅助请求和 COM/33 路由/4,000 次引用循环均通过。另验证硬件采集借用未释放时拒绝关闭。旧代码首轮可运行后，复核收紧了未知 I/O 下已知应用引用的释放；早期记录和构建保留，最终版本另行完整验证。
+
+[Pi 最终输出](pi-validation/20261126-172239-224b75/ssh.stdout)记录 ARMv6/32 位下 COM suite、49 stream 场景和五份独立 BMP 解码通过，所有编译/执行 wait0；[SSH 收据](pi-validation/20261126-172239-224b75/ssh-result.json)为 wait0、212.05 秒。只在 uid1000 普通目录构建/替身运行，无 root、实际 USB、服务修改、注册、安装或真实图像采集。
+
+[x86](windows-x86-current/static-verification.json)、[x64](windows-x64-current/static-verification.json)、[55 项布局断言/架构](abi-layout-probe-final/result.json)通过，包括 transfer context 120/144 字节、回调偏移 88/104、24 字节 WiaTransferParams、回调与流槽和借用传输布局。DLL 五个原名/序号导出不变；导入 WIASERVC 23、OLEAUT32 3、KERNEL32 19、USER32 2、ADVAPI32 3、SHLWAPI 1、OLE32 1、SETUPAPI 4 项，无 CRT/厂商 DLL、TLS、延迟导入或可写可执行节。英文资源表仍与原包字节一致。
+
+| 文件 | 字节 | SHA256 |
+|---|---:|---|
+| x86 / m1136_wia2_com_partial.dll | 61440 | `810ffd42c53c543a86e954453cff882adaf5d4a3ffae5b93f176956383ddfcdf` |
+| x86 / test-wia-com.exe | 5120 | `5af5a48d96f0484ecab5a89f79037a64567e30755d9eb5bd43795df9acc8d44b` |
+| x64 / m1136_wia2_com_partial.dll | 67584 | `24fe4d21a5750c31963aed7e3c9eddf30337b52b4f32bdd80c51b6e94dec320f` |
+| x64 / test-wia-com.exe | 5632 | `2639d1d80cee5c8a81b79f33060b5fac50e78a250beb60d5bc3e40fd8587ff05` |
+
+[m1136-wia-acquire-partial.zip](m1136-wia-acquire-partial.zip) 为 208,475 字节，SHA256 `dea8b6c66b3252aa4883383bd1ea2583ea33a80e2dbb406e17783e17a16a0401`，71 文件、52 个 source 文件。含 GPL-2.0-or-later 对应源码、fixtures、构建工具、GPL 全文和 [构建/生命周期说明](package/BUILD.md)，不含原厂可执行代码或二进制。
+
+[独立仅源码验证](independent-source-validation/result.json)从 ZIP 的 source 重建四个 PE，均逐字节一致，包内四项检查也通过；构建不需要原厂材料。Windows 客户端只把 NULL acquisition 的预期改为参数错误，不提供真实服务上下文，也未执行。[最终核验](final-check.json)检查当前摘要、原始属性 ID/回调 IID/指令、资源、布局、源码包和报告链接。
+
+完整 Windows 运行/服务/安装、真实独立图像、剩余采集模式/图像算法与 UI/SDK、全包 x86/x64 和打印/异常恢复范围继续开放。真实图像仍待非敏感/空白原稿状态；本轮不关闭完整驱动目标。

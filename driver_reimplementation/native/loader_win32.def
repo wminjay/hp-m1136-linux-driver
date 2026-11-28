@@ -1,0 +1,5 @@
+LIBRARY m1136_loader_compat
+EXPORTS
+    "?GetLoadedLibraries@LBase@@SAIXZ"=m1136_GetLoadedLibraries @2104
+    "?LoadLibraries@LBase@@SAIII@Z"=m1136_LoadLibraries @2977
+    "?UnloadLibraries@LBase@@SAXII@Z"=m1136_UnloadLibraries @4260

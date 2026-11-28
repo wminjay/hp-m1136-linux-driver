@@ -1,0 +1,6 @@
+LIBRARY m1136_indexed_frame_partial
+EXPORTS
+si_convert_workspace
+si_convert
+si_enlarge_workspace
+si_enlarge

@@ -1,0 +1,11 @@
+LIBRARY m1136_scanner_usb_partial
+EXPORTS
+    sw_find_path @1
+    sw_open @2
+    sw_start @3
+    sw_set_timeouts @4
+    sw_poll @5
+    sw_cancel @6
+    sw_copy_read @7
+    sw_acknowledge @8
+    sw_close @9

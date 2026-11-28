@@ -1,0 +1,94 @@
+"""Synthetic independent native/frame/pixel receipt checks; no root or USB."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from types import SimpleNamespace
+
+from driver_reimplementation.scanner_capture_run import run
+from driver_reimplementation.scanner_capture_files import encoded
+from driver_reimplementation.scanner_settings import ScanRect
+from driver_reimplementation.scanner_transport_simulation import ScriptedBackend,ManualClock
+from test_scanner_capture import frame,settings,stream
+from tools.scan_capture_verify import verify
+
+
+class RecordedBackend(ScriptedBackend):
+    """Fabricated native facts, explicitly confined to this test fixture."""
+    def __init__(self,*a,**kw):super().__init__(*a,**kw);self.history=[]
+    def record(self,operation,count=-1,data=b''):
+        facts=dict(result=0,native_rc=0,raw_count=count,count_known=int(operation in ('read','write')),
+                   claim_attempted=1,claimed=1,release_attempted=int(operation=='close'),release_returned=int(operation=='close'),
+                   release_rc=0,close_returned=int(operation=='close'),exit_returned=int(operation=='close'))
+        self.history.append(SimpleNamespace(operation=operation,result=0,native=facts,data=data))
+    def claim(self,ms):r=super().claim(ms);self.record('open');return r
+    def write(self,h,data,ms):r=super().write(h,data,ms);self.record('write',r.count);return r
+    def read(self,h,n,ms):r=super().read(h,n,ms);self.record('read',len(r.data),r.data);return r
+    def close(self,h,ms):r=super().close(h,ms);self.record('close');return r
+
+
+class Verify(unittest.TestCase):
+    def setUp(self):
+        self.directory=tempfile.TemporaryDirectory();self.addCleanup(self.directory.cleanup)
+        self.output=Path(self.directory.name)/'scan';clock=ManualClock();template=settings().to_wire()
+        self.backends=[RecordedBackend(clock,incoming=frame(6,template).to_wire()),
+                       RecordedBackend(clock,incoming=b''.join(f.to_wire() for f in stream((b'abcXde',b'fY'))))]
+        self.index=0
+        def factory():
+            b=self.backends[self.index];self.index+=1;return b
+        self.external=run(self.output,template,ScanRect(0,0,100,100),factory,clock=clock,expected_width=3,expected_rows=2)
+        self.plan=self.external['plan']
+
+    def assess(self,wait=0,stderr=b''):
+        return verify(self.output,encoded(self.external),stderr,wait,self.plan,expected_ids=(os.geteuid(),os.getegid()))
+
+    def reseal(self):
+        manifest=json.loads((self.output/'manifest.json').read_bytes())
+        for name in manifest['files']:
+            data=(self.output/name).read_bytes();manifest['files'][name]=dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
+        data=encoded(manifest);(self.output/'manifest.json').write_bytes(data)
+        self.external['manifest_sha256']=hashlib.sha256(data).hexdigest()
+
+    def test_normal_raw_counts_frames_and_pixels_agree(self):
+        r=self.assess();self.assertEqual(r['classification'],'known-scan-normal');self.assertEqual((r['width'],r['height']),(3,2))
+        self.assertFalse(r['physical_roi_verified'])
+
+    def test_wrong_wait_or_stderr_does_not_acquire_restore_classification(self):
+        for wait,stderr in ((2,b''),(130,b''),(0,b'error')):
+            with self.assertRaises(ValueError):self.assess(wait,stderr)
+
+    def test_changed_pgm_is_rejected_even_with_rehashed_result_and_manifest(self):
+        data=(self.output/'image.pgm').read_bytes()[:-1]+b'Z';(self.output/'image.pgm').write_bytes(data)
+        result=json.loads((self.output/'result.json').read_bytes());result['pgm_sha256']=hashlib.sha256(data).hexdigest()
+        (self.output/'result.json').write_bytes(encoded(result));self.external.update(result);self.reseal()
+        with self.assertRaisesRegex(ValueError,'PGM'):self.assess()
+
+    def test_native_input_cannot_disagree_with_saved_frames_even_after_rehash(self):
+        path=sorted(self.output.glob('capture-native-*.bin'))[-1];data=path.read_bytes();path.write_bytes(data[:-1]+bytes([data[-1]^1]))
+        self.reseal()
+        with self.assertRaisesRegex(ValueError,'native IN'):self.assess()
+
+    def test_missing_native_close_does_not_become_normal(self):
+        events=[json.loads(line) for line in (self.output/'events.jsonl').read_bytes().splitlines()]
+        events=[e for e in events if not(e['event']=='native-return' and e['context']=='capture' and e['operation']=='close')]
+        for i,e in enumerate(events):e['sequence']=i
+        (self.output/'events.jsonl').write_bytes(b''.join(encoded(e) for e in events));self.reseal()
+        with self.assertRaisesRegex(ValueError,'lifecycle'):self.assess()
+
+    def test_declared_unsettled_state_cannot_be_restored(self):
+        result=json.loads((self.output/'result.json').read_bytes());result['native_pending']=True
+        (self.output/'result.json').write_bytes(encoded(result));self.external.update(result);self.reseal()
+        with self.assertRaisesRegex(ValueError,'closed scan'):self.assess()
+
+    def test_known_complete_settings_change_can_close_without_taking_scan_lock(self):
+        output=self.output.parent/'changed';clock=ManualClock();template=settings().to_wire()
+        changed=template[:-1]+bytes([template[-1]^1]);backend=RecordedBackend(clock,incoming=frame(6,changed).to_wire())
+        result=run(output,template,ScanRect(0,0,100,100),lambda:backend,clock=clock,expected_width=3,expected_rows=2)
+        checked=verify(output,encoded(result),b'',2,result['plan'],expected_ids=(os.geteuid(),os.getegid()))
+        self.assertEqual(checked['classification'],'known-settings-changed-before-lock')
+        self.assertFalse(result['scan_may_have_started']);self.assertNotIn('image.pgm',list(p.name for p in output.iterdir()))
+
+
+if __name__=='__main__':unittest.main()

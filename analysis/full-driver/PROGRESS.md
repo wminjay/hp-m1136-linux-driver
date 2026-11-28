@@ -1,0 +1,79 @@
+# 批量反编译进度
+
+状态：complete；更新时间：2026-11-02T05:06:43.132919-08:00；PID：25026
+
+识别函数数不是原始源码函数总数；exported 也不代表人工理解或功能验证。
+
+| 代码组 | 状态 | 识别函数 | 已生成伪代码 | 失败/预算跳过 |
+|---|---|---:|---:|---:|
+| `HPM1210LM.dll-14c-f6ada9fbe1` | exported | 487 | 468 | 0 |
+| `HPM1210GC.dll-14c-346efc7fba` | partial | 2137 | 2071 | 1 |
+| `HPM1210PP.dll-14c-d42a572d17` | exported | 262 | 250 | 0 |
+| `HPM1210SD.DLL-14c-54d1114392` | exported | 1302 | 1262 | 0 |
+| `HPM1210SM.exe-14c-6473eb186a` | exported | 1685 | 1668 | 0 |
+| `HPM1210SMs.dll-14c-2a62dd5d41` | exported | 122 | 45 | 0 |
+| `HPM1210SU.DLL-14c-f10a693f5f` | exported | 7167 | 7109 | 0 |
+| `HPM1210GC.dll-8664-1f0cdddc46` | exported | 1986 | 1922 | 0 |
+| `HPM1210LM.dll-8664-45b4c73421` | exported | 926 | 907 | 0 |
+| `HPM1210PP.dll-8664-eef0a91aab` | exported | 222 | 210 | 0 |
+| `HPM1210SD.DLL-8664-1103ccf3a6` | exported | 1366 | 1321 | 0 |
+| `HPM1210SM.exe-8664-3a157509c3` | exported | 1720 | 1702 | 0 |
+| `HPM1210SMs.dll-8664-585b2acd5e` | exported | 123 | 43 | 0 |
+| `HPM1210SU.DLL-8664-e91e342a2a` | exported | 8078 | 8015 | 0 |
+| `mvhlewsi.dll-14c-75d3973d1e` | exported | 1220 | 1197 | 0 |
+| `mvusbews.dll-14c-51f8610a56` | exported | 263 | 260 | 0 |
+| `mvusbews.sys-14c-b64244d273` | exported | 39 | 34 | 0 |
+| `mvhlewsi.dll-8664-9990260ebe` | exported | 1142 | 1117 | 0 |
+| `mvusbews.dll-8664-0a140cc35f` | exported | 230 | 226 | 0 |
+| `mvusbews.sys-8664-0e6dfdd66c` | exported | 34 | 32 | 0 |
+| `HPImgFlt.dll-14c-2268f37b5d` | exported | 191 | 143 | 0 |
+| `M1130.ds-14c-da1d5d74d3` | exported | 2348 | 2326 | 0 |
+| `m1130wia.dll-14c-114849ace5` | exported | 548 | 306 | 0 |
+| `m1130wia2.dll-14c-84932a8593` | exported | 307 | 259 | 0 |
+| `M1210.ds-14c-51be262dbb` | exported | 2348 | 2326 | 0 |
+| `m1210nwia.dll-14c-7574f9c423` | exported | 604 | 330 | 0 |
+| `m1210nwia2.dll-14c-430ef85b94` | exported | 336 | 273 | 0 |
+| `m1210wia.dll-14c-379034bd32` | exported | 548 | 306 | 0 |
+| `m1210wia2.dll-14c-a29d90d582` | exported | 307 | 259 | 0 |
+| `HPImgFlt.dll-8664-24bb36e6c9` | exported | 193 | 144 | 0 |
+| `M1130.ds-8664-bac884d28f` | exported | 2403 | 2379 | 0 |
+| `M1130.ds-8664-2cda6e2701` | exported | 2403 | 2379 | 0 |
+| `m1130wia.dll-8664-ce46aaceb4` | exported | 570 | 341 | 0 |
+| `m1130wia2.dll-8664-e80564189e` | exported | 266 | 217 | 0 |
+| `M1210.ds-8664-b302ec1fcf` | exported | 2403 | 2379 | 0 |
+| `M1210.ds-8664-0118cfc162` | exported | 2403 | 2379 | 0 |
+| `m1210nwia.dll-8664-debb3dd423` | exported | 635 | 371 | 0 |
+| `m1210nwia2.dll-8664-70db9b66c6` | exported | 295 | 231 | 0 |
+| `m1210wia.dll-8664-c587059f5f` | exported | 570 | 341 | 0 |
+| `m1210wia2.dll-8664-74e51b0958` | exported | 266 | 217 | 0 |
+| `HPM1210FAX.sys-14c-1b5c2e0f71` | exported | 35 | 29 | 0 |
+| `HPM1210FPSD.dll-14c-5c546b85e3` | exported | 1209 | 1173 | 0 |
+| `HPM1210FPSU.dll-14c-b9d21e9056` | exported | 6707 | 6659 | 0 |
+| `HPM1210FAX.sys-8664-00ce22d3be` | exported | 27 | 23 | 0 |
+| `HPM1210FPSD.dll-8664-9b98237e95` | exported | 1203 | 1158 | 0 |
+| `HPM1210FPSU.dll-8664-8df3e12c80` | exported | 7649 | 7598 | 0 |
+| `Lfbmp15u.dll-14c-c47b56b4ce` | exported | 66 | 38 | 0 |
+| `Lfcmp15u.dll-14c-eeaea73a55` | exported | 613 | 569 | 0 |
+| `Lffax15u.dll-14c-670553837b` | exported | 72 | 40 | 0 |
+| `Lftif15u.dll-14c-1d22f1c877` | exported | 353 | 306 | 0 |
+| `ltclr15u.dll-14c-65a3363884` | exported | 449 | 408 | 0 |
+| `LTCON15u.dll-14c-8cfaa87d6d` | exported | 164 | 133 | 0 |
+| `ltcry15u.dll-14c-caa28d7cc4` | exported | 3499 | 3450 | 0 |
+| `LTDIS15u.dll-14c-3681fab4fe` | exported | 482 | 342 | 0 |
+| `Ltdlgfile15u.dll-14c-f7b08ac9eb` | exported | 3128 | 2494 | 0 |
+| `Ltdlgkrn15u.dll-14c-9417354c3f` | exported | 250 | 165 | 0 |
+| `ltefx15u.dll-14c-2afdf56214` | exported | 322 | 264 | 0 |
+| `ltfil15u.dll-14c-8c49b839f8` | exported | 407 | 309 | 0 |
+| `ltimgclr15u.dll-14c-64d0a6451e` | exported | 446 | 336 | 0 |
+| `ltimgcor15u.dll-14c-3b30620656` | exported | 573 | 430 | 0 |
+| `ltimgefx15u.dll-14c-0a77dd8b00` | exported | 461 | 324 | 0 |
+| `ltimgopt15u.dll-14c-eaa3f250ef` | exported | 162 | 102 | 0 |
+| `ltimgsfx15u.dll-14c-a44631e799` | exported | 594 | 501 | 0 |
+| `Ltimgutl15u.dll-14c-9fef19bfae` | exported | 291 | 223 | 0 |
+| `ltkrn15u.dll-14c-4eed2333be` | exported | 842 | 825 | 0 |
+| `ltpdg15u.dll-14c-9cf74999c7` | exported | 96 | 85 | 0 |
+| `ltpnt15u.dll-14c-6aa54f471c` | exported | 311 | 251 | 0 |
+| `Lttwn15u.dll-14c-0004c35421` | exported | 311 | 257 | 0 |
+| `Ltwvc15u.dll-14c-8a58f8418e` | partial | 3780 | 3728 | 1 |
+| `WdfCoInstaller01009.dll-14c-7a6bf1f950` | partial | 153 | 142 | 1 |
+| `WdfCoInstaller01009.dll-8664-18487b4ff9` | exported | 105 | 94 | 0 |

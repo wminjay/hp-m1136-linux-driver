@@ -1,0 +1,4 @@
+LIBRARY GDI32.dll
+EXPORTS
+    GetDeviceCaps@8
+    GetSystemPaletteEntries@16
