@@ -40,7 +40,8 @@ class Installation(unittest.TestCase):
         for old, new in (('Needs=STI.USBSection.Services', 'Needs=STI.USBSection'),
                 ('Include=sti.inf', 'Include=other.inf'),
                 ('CopyFiles=Scan.Files', 'CopyFiles=Missing.Files'),
-                ('%11%\\m1136_wia2_com_partial.dll', '%11%\\original.dll'),
+                ('%%SystemRoot%%\\System32\\m1136_wia2_com_partial.dll', '%11%\\m1136_wia2_com_partial.dll'),
+                ('0x00020000', '0x00000000'),
                 ('ThreadingModel,,"Both"', 'ThreadingModel,,"Apartment"')):
             with self.subTest(old=old):
                 self.rejected(old, new)

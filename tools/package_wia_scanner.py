@@ -104,7 +104,8 @@ def validate_inf(text, identity):
             ['HKR', '', 'CreateFileName', '', 'AUTO'],
             ['HKR', '', 'USDClass', '', identity], ['HKR', '', 'CLSID', '', identity],
             ['HKCR', 'CLSID\\'+identity, '', '', '%Device%'],
-            ['HKCR', 'CLSID\\'+identity+'\\InProcServer32', '', '', '%11%\\'+DLL],
+            ['HKCR', 'CLSID\\'+identity+'\\InProcServer32', '', '0x00020000',
+             '%%SystemRoot%%\\System32\\'+DLL],
             ['HKCR', 'CLSID\\'+identity+'\\InProcServer32', 'ThreadingModel', '', 'Both']]:
             raise ValueError('COM registration, class, path or registry target mismatch')
         require('DestinationDirs', 'Scan.Files', ['11'])
