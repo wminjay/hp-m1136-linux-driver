@@ -1,0 +1,11 @@
+{
+  "own_live_processes": [],
+  "directories": [
+    "/home/jamie/m1136-driver-builds/twain-live-pi-20261128-121452-fd3d4b",
+    "/home/jamie/m1136-driver-builds/twain-live-pi-20261128-121919-206053"
+  ],
+  "uid": 1000,
+  "USB_opened": false,
+  "scanner_START": false,
+  "services_modified": false
+}

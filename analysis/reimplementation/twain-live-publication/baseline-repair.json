@@ -1,0 +1,12 @@
+{
+  "reason": "Initial asynchronous baseline copy raced early header patch; expected baseline hashes remain unchanged. Preserve captured bytes and recover expected bytes from the immutable preceding source archive.",
+  "source_archive": "analysis/reimplementation/scan-stream-receiver/delivery/m1136-scan-stream-receiver-source.zip",
+  "source_archive_sha256": "60a42620168aca5cede72b1276df97c8e11fc077e017a6854b65dd57759267aa",
+  "repaired": [
+    {
+      "path": "driver_reimplementation/native/twain_core.h",
+      "expected": "16cbbbc5d7d95c7e2fed6d278b5bf59465b7c57af88c7a713d59cf36db6aa835",
+      "actual": "8a931c90e3673b0c20d1eb6ca737300e0a7f54221f2e29296d954380f376f828"
+    }
+  ]
+}

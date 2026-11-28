@@ -1,0 +1,45 @@
+{
+  "status": "OPEN-production-stream-provider-and-whole-driver",
+  "scanned_image_vector_component_implemented": true,
+  "current_flatbed_preview_ownership_connected": true,
+  "remaining": [
+    {
+      "task": "Connect complete multi-image reception, selection and transfer",
+      "detail": "The synchronized completed-page channel, independent lease/palette receipt and application-thread Source transfers/ENDXFER while a synthetic worker is live are implemented. The real Win32 capture still calls ac_begin with one retained page; its async backend and Source frontend do not register the stream interface. Connect per-page production transforms and independent leases, cancellation/progress and queue backpressure under a retained module/device owner, then finish complete multi-image selection/UI/per-image editing. No physical ADF capability has been added."
+    },
+    {
+      "task": "Finish raw receiver errors, resource limits and SDK compatibility",
+      "detail": "The36 normal original loop references use memory transport, receiver callback and WinSock byte-swap fixtures. The independent receiver has borrowed-view/cancel/error semantics distinct from the original SDK callbacks, whose return values were ignored in these references. Strict malformed-event rejection, configured empty-page behavior, formats beyond Gray6/BRG10, original buffer allocation/callback ABI and dynamic limits remain open. The injected4GiB counter tests do not represent transferring4GiB to a device."
+    },
+    {
+      "task": "Match the complete original pending export contract",
+      "detail": "Actual original DS_Entry216 fixtures confirm GET flag1 bypasses helper state checks and ENDXFER at states3/4/5/8 with caller Count1 can succeed into state6. The current core retains its ordinary public state checks. Original RESET helper retains active pointer in the resident fixture, whereas the independent source continues retiring all known leases immediately. These are remaining compatibility differences; the42 native comparisons cover the explicitly selected ordinary finite subset."
+    },
+    {
+      "task": "Original object allocation, destruction and failure ABI",
+      "detail": "Original references reserve64 slots and execute insertion fast path/range erase. Original dynamic vector growth, CScannedImageData constructors/destructors, bitmap ownership and allocator exception unwinding are not verified. Independent capacity exhaustion returns LOWMEMORY, invalid nonempty lookups map the observed C++ throw boundary to BADVALUE, and failed disposal quarantines ownership; these are explicit adapter policies, not full original ABI."
+    },
+    {
+      "task": "Finish original crop, preview and interface behavior",
+      "detail": "Original SetupSelectedImagePreview still ignores CropImage failure before normalization, whereas the current producer terminates on that failure. Full SDK formats/allocator/palette ownership, degenerate viewport behavior, exact original layout/localization/focus/modal errors and remaining capabilities remain open. Only the New Scan flush prefix was traced, not every invalid-input or threading branch of that handler."
+    },
+    {
+      "task": "Finish device limits and raw acquisition adaptation",
+      "detail": "More negative physical endpoints after signed /10 still cannot enter the unsigned acquisition adapter. Full dynamic GET maximum, feeder, overflow/resource policies and actual device behavior remain unverified."
+    },
+    {
+      "task": "Native Windows and real scanning acceptance",
+      "detail": "Current PE CPU/ABI checks and Pi synthetic flows do not execute native Windows/DSM/GDI. Paused-VM and filesystem boundaries remain respected. Confirmation of non-sensitive test paper on the scanner bed remains unanswered; no real scanner START or image acquisition in this phase."
+    },
+    {
+      "task": "Complete every remaining GOAL.md requirement",
+      "detail": "Full WIA/SDK/kernel/remaining printing modes, install/uninstall/rollback, cancellation, recovery, packaging and the complete driver objective remain open. Local Git source control is available and is not evidence of driver completion."
+    }
+  ],
+  "driver_complete": false,
+  "finite_pending_transfer_queue_implemented": true,
+  "raw_stream_page_delivery_implemented": true,
+  "completed_page_channel_implemented": true,
+  "live_Source_transfer_core_implemented": true,
+  "physical_stream_provider_connected": false
+}

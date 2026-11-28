@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**2026-11-28 TWAIN活跃页发布核心：** [独立页lease、同步发布通道与工作线程存活期间的逐页传输](analysis/reimplementation/twain-live-publication/REPORT.md)已接入可注册的核心接口；取消、EndJob与线程结算分别保留。当前验证见报告。实体Win32采集器/异步后端/前端尚未注册该通道，仍使用单页路径；每页生产转换、多图UI/编辑、Windows/非敏感实扫及整个驱动继续开放。
+
 **2026-11-28 扫描流整页接收：** [原页/纸循环、NewPage及整页交付](analysis/reimplementation/scan-stream-receiver/REPORT.md)已实现，绑定采集器保留命令之间的帧尾；当前原参考、本机、双架构、Pi与源码隔离状态见报告。实体TWAIN仍单页，活跃发布通道、独立每页lease、多图UI/编辑及整个驱动继续开放。
 
 **2026-11-28 有限多页待传队列：** [逐页传输、EOJ保留及批次所有权](analysis/reimplementation/scan-pending-transfers/REPORT.md)已接入核心，Preview到Accept保留未知页数。当前普通有限状态原版对照、本机与双架构结果见报告；Pi最终验证与完整发行状态以报告为准。活跃接收、多图界面/每图编辑、原异常状态、Windows/实扫及整个驱动继续开放。
