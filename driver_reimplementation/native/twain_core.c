@@ -21,6 +21,11 @@ static int valid_page(const struct tw_source *);
 static int valid_result(const struct tw_source *);
 static int drop_page(struct tw_source *);
 static uint16_t settings_complete(struct tw_source *,uint16_t);
+static uint16_t collect_stream(struct tw_source *,int);
+static void reset_stream(struct tw_source *s,int active) {
+    s->stream_active=(uint16_t)active;s->stream_revision=s->stream_sequence=s->stream_waiting=0;
+    s->stream_more=s->stream_ended=s->stream_ui_completed=0;zero(&s->stream_update,sizeof(s->stream_update));
+}
 void tw_source_initialize(struct tw_source *s,const struct tw_backend *b,struct tw_profile profile) {
     zero(s,sizeof(*s));if(b)s->backend=*b;s->profile=profile;s->state=3;s->xfer_count=1;s->xfer_mech=2;
     s->identity.version.major=1;s->identity.version.language=13;s->identity.version.country=1;
@@ -52,6 +57,11 @@ int tw_source_enable_async(struct tw_source *s,const struct tw_async_backend *b)
        s->state!=3 || s->owner || s->held || s->uncertain || s->acquiring || s->async_backend.start)return 0;
     s->async_backend=*b;return 1;
 }
+int tw_source_enable_stream(struct tw_source *s,const struct tw_stream_backend *b) {
+    if(!s || !b || !b->receive || !b->discard || !s->async_backend.start || !s->pending_pages ||
+       s->state!=3 || s->owner || s->held || s->uncertain || s->acquiring || s->stream_backend.receive)return 0;
+    s->stream_backend=*b;return 1;
+}
 int tw_source_enable_windows(struct tw_source *s,const struct tw_window_backend *b) {
     if(!s || !b || !b->close || s->state!=3 || s->owner || s->held || s->acquiring || s->uncertain || s->windows.close)return 0;
     s->windows=*b;return 1;
@@ -71,6 +81,7 @@ static int close_windows(struct tw_source *s) {
 uint16_t tw_source_collect_async(struct tw_source *s,int mode) {
     if(!s || mode<0 || mode>2)return TWC_CC_BADVALUE;
     if(s->uncertain)return TWC_CC_OPERATIONERROR;
+    if(s->stream_active)return collect_stream(s,mode);
     if(!s->async_pending)return s->async_error;
     const struct tw_source *snapshot=NULL;uint16_t cc=s->async_backend.collect(s->async_backend.context,mode,&snapshot);
     if(cc==TWC_ASYNC_PENDING)return cc;
@@ -129,7 +140,7 @@ static uint16_t process_event(struct tw_source *s,struct tw_event *e) {
         if(s->async_backend.start) {
             struct message {void *window;uint32_t message;uintptr_t w;intptr_t l;};const struct message *m=e->event;
             if(m->w==s->session_generation && (uintptr_t)m->l==s->async_generation && (s->async_pending || s->async_completed)) {
-                s->async_wake_seen=1;if(s->async_pending)(void)tw_source_collect_async(s,2);async_notify_ready(s);
+                s->async_wake_seen=1;if(s->async_pending || s->stream_active)(void)tw_source_collect_async(s,s->stream_active && s->held?0:2);async_notify_ready(s);
             }
         } else (void)tw_source_notify(s,0x101);
         return TWC_NOTDSEVENT;
@@ -140,9 +151,11 @@ static uint16_t process_event(struct tw_source *s,struct tw_event *e) {
     return TWC_NOTDSEVENT;
 }
 static int retire_page(struct tw_source *s) {
-    if(s->uncertain || s->async_pending)return 0;
+    if(s->uncertain || (s->async_pending && !s->stream_active))return 0;
     if(s->held) {
-        if(!s->backend.release || s->backend.release(s->backend.context,&s->page)!=0) {s->uncertain=1;return 0;}
+        uint16_t busy=s->callback_busy;s->callback_busy=1;
+        int cc=s->backend.release?s->backend.release(s->backend.context,&s->page):-1;s->callback_busy=busy;
+        if(cc) {s->uncertain=1;return 0;}
         s->held=0;zero(&s->page,sizeof(s->page));
     }
     zero(&s->palette,sizeof(s->palette));s->row=0;s->done=0;s->ready_event=0;
@@ -155,12 +168,17 @@ static void promote_page(struct tw_source *s) {
     s->pending_count--;zero(&s->pending_pages[s->pending_count],sizeof(*s->pending_pages));
 }
 static int drop_page(struct tw_source *s) {
+    if(s->stream_active && tw_source_collect_async(s,1)==TWC_ASYNC_PENDING)return 0;
     if(!retire_page(s))return 0;
     while(s->pending_count) {promote_page(s);if(!retire_page(s))return 0;}
-    if(s->async_backend.finish && s->async_backend.finish(s->async_backend.context)) {s->uncertain=1;return 0;}
+    if(s->async_backend.finish) {
+        uint16_t busy=s->callback_busy;s->callback_busy=1;
+        uint16_t cc=s->async_backend.finish(s->async_backend.context);s->callback_busy=busy;
+        if(cc) {s->uncertain=1;return 0;}
+    }
     s->pending_bytes=0;s->pending_unknown=s->pending_preview=0;
     zero(&s->preview_region,sizeof(s->preview_region));s->preview_region_valid=0;
-    s->async_error=s->async_completed=s->async_notified=s->async_wake_seen=0;return 1;
+    s->async_error=s->async_completed=s->async_notified=s->async_wake_seen=0;reset_stream(s,0);return 1;
 }
 uint16_t tw_source_settings_scan(struct tw_source *s,uint16_t job,void *parent) {
     if(!s || (job!=TWC_SETTINGS_PREVIEW && job!=TWC_SETTINGS_ACCEPT))return TWC_CC_BADVALUE;
@@ -177,14 +195,16 @@ uint16_t tw_source_settings_scan(struct tw_source *s,uint16_t job,void *parent) 
     struct tw_scan_request request;uint16_t cc=tw_source_scan_request(s,&request);
     if(!cc) {
         s->settings_job=job;s->settings_cancelled=0;s->async_generation++;s->acquiring=s->async_pending=1;
+        reset_stream(s,job==TWC_SETTINGS_ACCEPT && s->stream_backend.receive);
         cc=s->async_backend.start(s->async_backend.context,s,parent);
+        if(!cc && s->stream_active)s->acquiring=0;
     }
     s->profile=profile;s->scan_roi=roi;s->selected_present=selected;s->orientation=orientation;s->brightness=brightness;s->contrast=contrast;te_copy(&s->edits,&edits);
     if(job==TWC_SETTINGS_PREVIEW)s->profile.y_dpi=s->profile.x_dpi;
     s->callback_busy=0;
     if(cc) {
         if(cc==TWC_ASYNC_UNCERTAIN) {s->uncertain=1;return TWC_CC_OPERATIONERROR;}
-        s->settings_job=s->acquiring=s->async_pending=0;return cc;
+        s->settings_job=s->acquiring=s->async_pending=0;reset_stream(s,0);return cc;
     }
     return 0;
 }
@@ -206,9 +226,11 @@ uint16_t tw_source_settings_cancel(struct tw_source *s) {
     if(!s || !s->settings_active || s->callback_busy || s->uncertain || s->state<5 || s->state>6)return TWC_CC_SEQERROR;
     s->settings_cancelled=1;
     if(s->async_pending) {
+        uint16_t stream=s->stream_active;
         uint16_t cc=tw_source_collect_async(s,1);
         if(cc==TWC_ASYNC_PENDING)return cc;
         if(s->uncertain)return TWC_CC_OPERATIONERROR;
+        if(stream) {(void)settings_complete(s,cc);return s->uncertain?TWC_CC_OPERATIONERROR:0;}
         return 0; /* completion already released/cancelled and asked close */
     }
     if(!drop_page(s))return TWC_CC_OPERATIONERROR;
@@ -217,7 +239,7 @@ uint16_t tw_source_settings_cancel(struct tw_source *s) {
 uint16_t tw_source_set_scan_contrast(struct tw_source *s,int32_t value) {
     if(!s)return TWC_CC_BADVALUE;
     if(!s->configurable)return TWC_CC_CAPUNSUPPORTED;
-    if((s->state!=4 && s->state!=5 && s->state!=6) || s->acquiring || s->held || s->uncertain)return TWC_CC_SEQERROR;
+    if((s->state!=4 && s->state!=5 && s->state!=6) || s->acquiring || s->async_pending || s->held || s->uncertain)return TWC_CC_SEQERROR;
     if(value< -1000 || value>1000)return TWC_CC_BADVALUE;
     return tw_source_set_scan_edit(s,4,value);
 }
@@ -330,7 +352,7 @@ static void palette8_convert(struct tw_palette8 *out,const struct tw_palette *pa
 }
 static uint16_t palette8_metadata_state(const struct tw_source *s) {
     if(!s)return TWC_CC_BADVALUE;
-    return s->state<3 || s->state>7 || s->acquiring || s->uncertain?TWC_CC_SEQERROR:0;
+    return s->state<3 || s->state>7 || s->acquiring || s->async_pending || s->uncertain?TWC_CC_SEQERROR:0;
 }
 static int palette8_input_valid(const struct tw_source *s,const struct tw_palette *palette) {
     if(!palette)return 0;
@@ -370,7 +392,7 @@ uint16_t tw_source_palette8_preview(struct tw_source *s,uint16_t allocated,uint1
 uint16_t tw_source_palette8_selector(struct tw_source *s,uint32_t value) {
     if(!s)return TWC_CC_BADVALUE;
     if(!s->configurable)return TWC_CC_CAPUNSUPPORTED;
-    if((s->state!=4 && s->state!=5 && s->state!=6) || s->acquiring || s->held || s->uncertain)return TWC_CC_SEQERROR;
+    if((s->state!=4 && s->state!=5 && s->state!=6) || s->acquiring || s->async_pending || s->held || s->uncertain)return TWC_CC_SEQERROR;
     s->palette_selector=value;return 0;
 }
 int tw_source_enable_palette8_system(struct tw_source *s,const struct tw_palette_system_backend *backend) {
@@ -380,7 +402,7 @@ int tw_source_enable_palette8_system(struct tw_source *s,const struct tw_palette
 }
 uint16_t tw_source_palette8_initialize(struct tw_source *s) {
     if(!s)return TWC_CC_BADVALUE;
-    if(s->acquiring)return TWC_CC_SEQERROR;
+    if(s->acquiring || s->async_pending)return TWC_CC_SEQERROR;
     struct tw_palette8 *fixed=&s->palette8[TWC_PALETTE_DEFAULT],*web=&s->palette8[TWC_PALETTE_WEB];
     fixed->count=web->count=256;fixed->type=web->type=0;
     for(unsigned i=0;i<256;i++) {
@@ -432,6 +454,102 @@ static int valid_page_parts(const struct tw_profile *profile,const struct tw_pag
 static int valid_page(const struct tw_source *s) {return valid_page_parts(&s->profile,&s->page,&s->palette);}
 static int distinct_pages(const struct tw_page *a,const struct tw_page *b) {
     return a->lease!=b->lease && !overlaps(a->data,a->bytes,b->data,b->bytes);
+}
+static uint16_t stream_uncertain(struct tw_source *s) {
+    s->uncertain=1;s->condition=TWC_CC_OPERATIONERROR;return TWC_CC_OPERATIONERROR;
+}
+static uint16_t stream_receive(struct tw_source *s,int mode) {
+    uint32_t used=s->pending_bytes+(s->held?s->page.bytes:0);
+    if(used>TWC_MAX_PAGE || s->pending_count>s->pending_capacity)return stream_uncertain(s);
+    uint32_t room=s->held && s->pending_count==s->pending_capacity?0:TWC_MAX_PAGE-used;
+    struct tw_stream_update *u=&s->stream_update;zero(u,sizeof(*u));
+    uint16_t busy=s->callback_busy;s->callback_busy=1;
+    uint16_t cc=s->stream_backend.receive(s->stream_backend.context,mode,room,s->stream_revision,u);
+    s->callback_busy=busy;
+    if(cc) {
+        if(cc==TWC_ASYNC_UNCERTAIN || u->has_page || u->image.page.data || u->image.page.lease)return stream_uncertain(s);
+        if(cc!=TWC_ASYNC_PENDING)s->async_error=cc;
+        return cc;
+    }
+    if(u->owner!=s->owner || u->session!=s->session_generation || u->generation!=s->async_generation ||
+       !u->revision || u->revision<s->stream_revision || u->has_page>1 || u->more_pages>1 || u->ended>1 ||
+       (u->ended && u->more_pages) || (s->stream_ended && !u->ended) ||
+       (u->revision==s->stream_revision && (u->more_pages!=s->stream_more || u->ended!=s->stream_ended)) ||
+       u->waiting>65535 || u->blocked_bytes>TWC_MAX_PAGE ||
+       (u->has_page && (!u->image.page.data || !u->image.page.lease || u->blocked_bytes ||
+        u->image_sequence!=s->stream_sequence+1 || u->image_sequence>65535)) ||
+       (!u->has_page && (u->image.page.data || u->image.page.lease || u->image_sequence)) ||
+       u->waiting>65535-(s->stream_sequence+u->has_page) ||
+       (!u->has_page && ((u->blocked_bytes!=0)!=(u->waiting!=0))))return stream_uncertain(s);
+    s->stream_revision=u->revision;s->stream_more=u->more_pages;s->stream_ended=u->ended;s->stream_waiting=u->waiting;
+    if(!u->has_page)return 0;
+    struct tw_page *p=&u->image.page;
+    /* A malformed/aliased lease is retained, never guessed to be releasable. */
+    if(overlaps(p->data,p->bytes,s,sizeof(*s)) ||
+       overlaps(p->data,p->bytes,s->pending_pages,(size_t)s->pending_capacity*sizeof(*s->pending_pages)) ||
+       (s->held && !distinct_pages(&s->page,p)))return stream_uncertain(s);
+    for(uint32_t i=0;i<s->pending_count;i++)if(!distinct_pages(&s->pending_pages[i].page,p))return stream_uncertain(s);
+    if(!valid_page_parts(&s->profile,p,&u->image.palette) || p->bytes>room) {
+        busy=s->callback_busy;s->callback_busy=1;
+        int released=s->backend.release?s->backend.release(s->backend.context,p):-1;s->callback_busy=busy;
+        if(released)return stream_uncertain(s);
+        zero(&u->image,sizeof(u->image));u->has_page=0;s->stream_sequence=u->image_sequence;s->async_error=TWC_CC_BADVALUE;
+        return TWC_CC_BADVALUE;
+    }
+    if(!s->held) {
+        copy(&s->page,p,sizeof(*p));copy(&s->palette,&u->image.palette,sizeof(s->palette));
+        s->held=1;s->row=s->done=0;s->ready_event=s->async_completed=1;
+    } else {
+        copy(&s->pending_pages[s->pending_count],&u->image,sizeof(u->image));s->pending_count++;s->pending_bytes+=p->bytes;
+    }
+    s->stream_sequence=u->image_sequence;zero(&u->image,sizeof(u->image));u->has_page=0;return 0;
+}
+static uint16_t collect_stream(struct tw_source *s,int mode) {
+    uint16_t received=0;
+    if(mode!=1) {
+        received=stream_receive(s,mode);
+        if(s->uncertain)return TWC_CC_OPERATIONERROR;
+    }
+    if(s->async_pending) {
+        const struct tw_source *snapshot=NULL;uint16_t busy=s->callback_busy;s->callback_busy=1;
+        uint16_t cc=s->async_backend.collect(s->async_backend.context,mode==1?1:0,&snapshot);s->callback_busy=busy;
+        if(cc==TWC_ASYNC_PENDING) {
+            if(snapshot)return stream_uncertain(s);
+            if(mode==1)return cc;
+        } else {
+            if(cc==TWC_ASYNC_UNCERTAIN || !snapshot || snapshot==s || snapshot->owner!=s->owner ||
+               snapshot->session_generation!=s->session_generation || snapshot->async_generation!=s->async_generation ||
+               snapshot->pending_pages!=s->pending_pages || snapshot->pending_capacity!=s->pending_capacity ||
+               snapshot->held || snapshot->page.data || snapshot->page.lease || snapshot->pending_count || snapshot->pending_bytes)
+                return stream_uncertain(s);
+            s->async_pending=s->acquiring=0;
+            s->preview_region=snapshot->preview_region;s->preview_region_valid=snapshot->preview_region_valid;
+            copy(s->palette8,snapshot->palette8,sizeof(s->palette8));
+            /* EndJob can race the receipt made before joining. Refresh the
+             * coherent channel snapshot after the producer is known settled. */
+            if(mode!=1) {
+                received=stream_receive(s,0);
+                if(s->uncertain)return TWC_CC_OPERATIONERROR;
+            }
+            if(cc)s->async_error=cc;
+            else if(mode!=1 && !s->stream_ended)s->async_error=TWC_CC_BADVALUE;
+        }
+    }
+    if(mode==1) {
+        uint16_t busy=s->callback_busy;s->callback_busy=1;
+        uint16_t cc=s->stream_backend.discard(s->stream_backend.context);s->callback_busy=busy;
+        if(cc)return stream_uncertain(s);
+        s->stream_waiting=s->stream_more=0;s->stream_ended=1;return s->async_error;
+    }
+    if(s->held || !s->async_pending) {
+        s->async_completed=1;s->ready_event=1;
+        if(!s->held && !s->stream_waiting && !s->async_error)s->async_error=TWC_ACQUIRE_CANCEL;
+        if(s->settings_active && s->settings_job && !s->stream_ui_completed) {
+            s->stream_ui_completed=1;return settings_complete(s,s->async_error);
+        }
+    }
+    if(s->async_error)s->condition=s->async_error==TWC_ACQUIRE_CANCEL?0:s->async_error;
+    return s->held?0:s->async_error?s->async_error:s->async_pending?TWC_ASYNC_PENDING:received;
 }
 uint16_t tw_source_enqueue_page(struct tw_source *s,const struct tw_page *p,const struct tw_palette *palette) {
     if(!s || !p)return TWC_CC_BADVALUE;
@@ -662,7 +780,7 @@ uint16_t tw_source_entry(struct tw_source *s,const struct tw_identity *origin,ui
     if(s->owner && (!origin || origin->id!=s->owner))return TWC_FAILURE;
     if(s->callback_busy)return TWC_FAILURE;
     uint32_t generation=s->session_generation;
-    if(s->async_pending && !s->uncertain)(void)tw_source_collect_async(s,0);
+    if((s->async_pending || s->stream_active) && !s->uncertain)(void)tw_source_collect_async(s,0);
     async_notify_ready(s);
     if(generation!=s->session_generation)return msg==TWC_PROCESSEVENT?TWC_NOTDSEVENT:TWC_FAILURE;
     if(msg==TWC_PROCESSEVENT && s->event_backend.notify)return process_event(s,data);
@@ -672,9 +790,13 @@ uint16_t tw_source_entry(struct tw_source *s,const struct tw_identity *origin,ui
         struct tw_status *status=data;status->condition=s->condition;status->reserved=0;s->condition=0;return TWC_SUCCESS;
     }
     s->condition=0;
+    if(dg==TWC_IMAGE && msg==TWC_GET && s->stream_active && !s->held && (s->state==6 || s->state==7) &&
+       (dat==TWC_IMAGE_INFO || dat==TWC_IMAGE_MEMORY || dat==TWC_IMAGE_NATIVE || dat==TWC_IMAGE_FILE)) {
+        if(tw_source_collect_async(s,2)==TWC_ASYNC_PENDING)return fail(s,TWC_CC_OPERATIONERROR);
+    }
     if(dg==TWC_IMAGE && msg==TWC_GET && (dat==TWC_IMAGE_MEMORY || dat==TWC_IMAGE_NATIVE || dat==TWC_IMAGE_FILE)) {
-        if(s->async_pending)return fail(s,s->uncertain?TWC_CC_OPERATIONERROR:TWC_CC_SEQERROR);
-        if(s->async_error && !s->uncertain) {(void)tw_source_notify(s,0x102);return TWC_CANCEL;}
+        if(s->async_pending && !s->stream_active)return fail(s,s->uncertain?TWC_CC_OPERATIONERROR:TWC_CC_SEQERROR);
+        if(s->async_error && !s->uncertain && !s->held) {(void)tw_source_notify(s,0x102);return TWC_CANCEL;}
     }
     if(dg==TWC_IMAGE && dat==TWC_PALETTE8)return image_palette8(s,msg,data);
     if(dg==TWC_IMAGE && dat==TWC_IMAGE_MEMORY && msg==TWC_GET) {
@@ -732,11 +854,13 @@ uint16_t tw_source_entry(struct tw_source *s,const struct tw_identity *origin,ui
                 zero(&s->page,sizeof(s->page));zero(&s->palette,sizeof(s->palette));s->row=0;s->done=0;
                 s->async_completed=s->async_notified=s->async_wake_seen=s->async_error=s->ready_event=0;
                 s->pending_unknown=1;s->pending_preview=0;s->async_generation++;s->acquiring=1;s->async_pending=1;ui->modal_ui=0;
+                reset_stream(s,s->stream_backend.receive!=NULL);
                 cc=s->async_backend.start(s->async_backend.context,s,ui->parent);
                 if(cc) {
                     if(cc==TWC_ASYNC_UNCERTAIN) {s->uncertain=1;return fail(s,TWC_CC_OPERATIONERROR);}
-                    s->acquiring=0;s->async_pending=0;return fail(s,cc);
+                    s->acquiring=0;s->async_pending=0;reset_stream(s,0);return fail(s,cc);
                 }
+                if(s->stream_active)s->acquiring=0;
                 s->state=6;return TWC_SUCCESS;
             }
             zero(&s->page,sizeof(s->page));zero(&s->palette,sizeof(s->palette));s->pending_unknown=1;s->pending_preview=0;s->acquiring=1;
@@ -772,13 +896,23 @@ uint16_t tw_source_entry(struct tw_source *s,const struct tw_identity *origin,ui
             if(!data)return fail(s,TWC_CC_BADVALUE);
             struct tw_pending *p=data;
             if(msg==TWC_GET) {
-                if(s->async_pending && tw_source_collect_async(s,2)==TWC_ASYNC_PENDING)return fail(s,TWC_CC_OPERATIONERROR);
+                uint32_t available=s->pending_count+(s->held && s->state!=7)+s->stream_waiting;
+                if(s->async_pending && (!s->stream_active || !available) && tw_source_collect_async(s,2)==TWC_ASYNC_PENDING)return fail(s,TWC_CC_OPERATIONERROR);
                 if(s->uncertain)return fail(s,TWC_CC_OPERATIONERROR);
-                uint32_t count=s->pending_count+(s->held && s->state!=7)+(s->state==5?s->pending_preview:0);
+                uint32_t count=s->pending_count+(s->held && s->state!=7)+s->stream_waiting+(s->state==5?s->pending_preview:0);
                 p->count=(uint16_t)(count && s->pending_unknown?65535:count);return TWC_SUCCESS;
             }
             if(msg==TWC_ENDXFER || msg==TWC_RESET) {
                 if(s->state!=6 && s->state!=7)return fail(s,TWC_CC_SEQERROR);
+                if(msg==TWC_ENDXFER && s->state==7 && s->stream_active && (s->stream_more || s->pending_count || s->stream_waiting)) {
+                    if(!retire_page(s))return fail(s,TWC_CC_OPERATIONERROR);
+                    if(s->pending_count)promote_page(s);
+                    s->state=6;
+                    (void)tw_source_collect_async(s,0);
+                    if(s->uncertain)return fail(s,TWC_CC_OPERATIONERROR);
+                    uint32_t count=s->pending_count+s->held+s->stream_waiting;
+                    p->count=(uint16_t)(s->stream_more?65535:count);return TWC_SUCCESS;
+                }
                 if(s->async_pending && tw_source_collect_async(s,1)==TWC_ASYNC_PENDING)return fail(s,TWC_CC_OPERATIONERROR);
                 if(msg==TWC_ENDXFER && s->state==7 && s->pending_count) {
                     uint16_t count=(uint16_t)s->pending_count;

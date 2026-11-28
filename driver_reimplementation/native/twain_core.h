@@ -138,6 +138,27 @@ struct tw_async_backend {
     uint16_t (*collect)(void *,int mode,const struct tw_source **);
     uint16_t (*finish)(void *);
 };
+/* Serialized application-side receipt of independently owned worker pages.
+ * receive mode0 polls; mode2 may wait boundedly for a page/metadata change.
+ * byte_room0 requests metadata only. SUCCESS transfers at most one page,
+ * fitting byte_room; waiting counts pages still owned by the backend. Images
+ * have consecutive sequences starting1. revision is monotonic metadata and
+ * may repeat with identical flags. ended is the protocol EndJob flag, separate
+ * from the worker join performed by async.collect. PENDING transfers nothing.
+ * discard runs only after worker settlement, retires backend-owned queued
+ * pages and retains unknown releases without retry. No Source reentry.
+ * Streaming async.collect snapshots must have no page or finite pending list;
+ * those leases cross this receipt interface exactly once instead. */
+struct tw_stream_update {
+    struct tw_page_slot image;
+    uint32_t owner,session,generation,revision,image_sequence,waiting,blocked_bytes;
+    uint16_t has_page,more_pages,ended;
+};
+struct tw_stream_backend {
+    void *context;
+    uint16_t (*receive)(void *,int mode,uint32_t byte_room,uint32_t after_revision,struct tw_stream_update *);
+    uint16_t (*discard)(void *);
+};
 struct tw_acquire_control {
     void *context;int (*cancelled)(void *);
     /* Optional worker-safe progress sink with its own immutable context.
@@ -255,6 +276,10 @@ struct tw_source {
     struct tw_page_slot *pending_pages;
     uint32_t pending_capacity,pending_count,pending_bytes;
     uint16_t pending_unknown,pending_preview;
+    struct tw_stream_backend stream_backend;
+    struct tw_stream_update stream_update;
+    uint32_t stream_revision,stream_sequence,stream_waiting;
+    uint16_t stream_active,stream_more,stream_ended,stream_ui_completed;
 };
 
 /* Fresh storage only; caller serializes calls. Callbacks must return normally
@@ -305,6 +330,11 @@ int tw_source_notify(struct tw_source *,uint16_t);
  * messages carry session_generation/async_generation in wParam/lParam.
  * Source must stay alive and loaded until worker ownership is settled. */
 int tw_source_enable_async(struct tw_source *,const struct tw_async_backend *);
+/* Fresh configurable state3, after async and page-queue registration. Preview
+ * retains the settled snapshot path; NoUI/Accept can consume complete pages
+ * while the worker runs. The producer must not write the application's finite
+ * pending slots. This does not add an ADF capability or allocate storage. */
+int tw_source_enable_stream(struct tw_source *,const struct tw_stream_backend *);
 int tw_source_enable_windows(struct tw_source *,const struct tw_window_backend *);
 uint16_t tw_source_collect_async(struct tw_source *,int mode);
 int tw_source_enable_settings(struct tw_source *,const struct tw_settings_backend *);
