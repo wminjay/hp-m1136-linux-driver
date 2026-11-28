@@ -51,6 +51,11 @@
 !/analysis/reimplementation/*/*.py
 !/analysis/reimplementation/*/*.md
 
+# Reviewed synthetic private-DEVMODE fixture and original instruction observations.
+!/analysis/reimplementation/print-ddi-device/original-01/
+!/analysis/reimplementation/print-ddi-device/original-01/cases.bin
+!/analysis/reimplementation/print-ddi-device/original-01/validation.json
+
 # Never add credentials or local caches via the broad source rules above.
 **/__pycache__/
 **/.DS_Store

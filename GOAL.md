@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**最新打印设备DDI增量：** [私有DEVMODE、能力表及PDEV/位图生命周期](analysis/reimplementation/print-ddi-device/REPORT.md)新增独立C实现和六项设备/表面DDI。160份原SD32指令观察在本机优化/ASan+UBSan、Pi32位O0/O2和WinPE x64的资源模型通过，另有113项边界/失败场景；双架构各198项SDK布局断言通过。WinPE实际完成80个PDEV、480个真实图案位图及560次已退休句柄检查，像素读回不可用，不能算原生像素验证。仅设备基础，尚未接StartDoc/SendPage、原渲染或spooler；主表面关联只通过模型，完整DDI/DEVMODE/Windows安装和整个驱动仍开放。
+
 **最新GC差异定位：** [原厂RBX改写、初次算术分支与条带边界](analysis/reimplementation/print-jbig-row-context/REPORT.md)已取得WinPE26场景、52次RBX改写及19份完整流摘要对应。调用保护已修复；9个摘要对应原流解码失败或像素不同，另7个原生流无解码依据。无TP宽64/128/256仅清除首像素的三个配对项实际通过；七个小宽/窄TX原指令样本随合成分配初值改变输出。当前正确候选26幅均解码还原，生产代码未改；不把原厂故障定位说成驱动已修完。SD/DDI/DEVMODE/原渲染及完整驱动继续开放。
 
 **最新原厂原生对照：** [GC x64在WinPE的22场景调查](analysis/reimplementation/print-jbig-native-reference/REPORT.md)已完成标准加载器直接调用：7项字节/回调一致，15项仍不同，22项均返回End并卸载。差异包含当前受限接口接受的无典型预测和32像素宽度，不能只归为已拒绝的三行/窄TX；生产实现未改、缺口未关闭。22个候选经公开解码还原，15个不同原流尚未独立解码；r1/r2退出255根因仍开放。Git已本地管理，未设置远端。整个驱动未完成。
