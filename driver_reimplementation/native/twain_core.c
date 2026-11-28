@@ -209,7 +209,8 @@ uint16_t tw_source_settings_scan(struct tw_source *s,uint16_t job,void *parent) 
     struct tw_profile profile=s->profile;struct tw_rect_mils roi=s->scan_roi;uint16_t selected=s->selected_present,orientation=s->orientation;int16_t brightness=s->brightness;int32_t contrast=s->contrast;struct te_list edits;te_copy(&edits,&s->edits);
     s->callback_busy=1;
     if(job==TWC_SETTINGS_PREVIEW) {
-        s->profile.x_dpi=s->profile.y_dpi=150;s->profile.pixel_type=profile.pixel_type<=1?1:2;
+        s->profile.x_dpi=s->profile.y_dpi=s->settings_shared_source && s->settings_paper_preview?300:150;
+        s->profile.pixel_type=profile.pixel_type<=1?1:2;
         s->scan_roi=(struct tw_rect_mils){0,0,8500,11690};s->selected_present=0;s->orientation=0;s->brightness=0;s->contrast=0;te_reset(&s->edits);
     }
     struct tw_scan_request request;uint16_t cc=tw_source_scan_request(s,&request);
@@ -264,6 +265,12 @@ uint16_t tw_source_accept_preview(struct tw_source *s) {
     if(cc) {if(cc==TWC_ASYNC_UNCERTAIN)s->uncertain=1;return cc;}
     s->preview_active=1;s->settings_job=TWC_SETTINGS_ACCEPT;s->row=0;s->done=0;
     (void)tw_source_notify(s,TWC_XFERREADY);return 0;
+}
+uint16_t tw_source_set_settings_mode(struct tw_source *s,uint16_t shared,uint16_t paper) {
+    if(!s || shared>1 || paper>1)return TWC_CC_BADVALUE;
+    if(!s->configurable || (s->state!=4 && s->state!=5) || s->callback_busy || s->acquiring ||
+       s->async_pending || s->held || s->pending_count || s->uncertain)return TWC_CC_SEQERROR;
+    s->settings_shared_source=shared;s->settings_paper_preview=paper;return 0;
 }
 uint16_t tw_source_set_scan_contrast(struct tw_source *s,int32_t value) {
     if(!s)return TWC_CC_BADVALUE;
@@ -857,6 +864,7 @@ uint16_t tw_source_entry(struct tw_source *s,const struct tw_identity *origin,ui
             if(s->state!=3)return fail(s,TWC_CC_SEQERROR);
             if(!origin || !origin->id || !data)return fail(s,TWC_CC_BADVALUE);
             s->owner=origin->id;s->identity.id=((struct tw_identity *)data)->id;s->xfer_count=1;
+            s->settings_shared_source=s->settings_paper_preview=0;
             copy(&s->application,origin,sizeof(s->application));s->session_generation++;s->close_requested=0;
             if(s->configurable) {const struct tw_rect_mils full={0,0,8500,11690};s->profile=s->defaults;s->scan_roi=full;(void)tw_source_clear_selected(s);s->xfer_mech=0;s->units=0;s->bit_depth=s->profile.pixel_type==0?1:s->profile.pixel_type==2?24:8;s->brightness=0;s->contrast=0;s->orientation=0;te_reset(&s->edits);s->xfer_count=-1;tw_scan_refresh_physical(s);}
             if(s->file_enabled) {for(unsigned i=0;i<260;i++)s->file_path[i]=0;s->file_setup_format=2;}

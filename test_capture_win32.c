@@ -41,6 +41,8 @@ static struct {
     unsigned settings_owned,settings_alive,settings_gets,settings_frees,settings_creates,settings_destroys,settings_show,settings_enabled;
     unsigned ui_pixel,ui_dpi,ui_palette,ui_timer,ui_posts,ui_action,ui_drawn,ui_reentries,ui_alloc_fail,ui_free_fail,ui_dump,ui_dib_bytes;
     unsigned ui_paint_frees,ui_wrong_thread,ui_keep_ratio,ui_scale,ui_dimension_unit;int32_t ui_sharpen;
+    unsigned ui_contrast_enabled,ui_sharpen_enabled,ui_message_calls;int ui_message_reply;
+    void (*ui_message_hook)(void);
     uint16_t ui_size_text[2][64];
     uint16_t ui_size_fields[2][512];unsigned ui_size_focus,ui_size_select,ui_size_limits,ui_size_unicode,ui_size_long,ui_size_dump;
     unsigned ui_dimension_dump,ui_large_image,ui_crop_pane;
@@ -424,9 +426,13 @@ int SetDlgItemTextW(void *window,int id,const uint16_t *value) {
 int PeekMessageW(struct tw_win32_message *message,void *window,uint32_t min,uint32_t max,uint32_t remove) {assert(message && window==opaque(141) && !min && !max && remove==1 && !f.in_worker);return 0;}
 int TranslateMessage(const struct tw_win32_message *message) {(void)message;abort();}
 intptr_t DispatchMessageW(const struct tw_win32_message *message) {(void)message;abort();}
-void *GetDlgItem(void *window,int id) {assert(window==opaque(151) && (id==1019 || id==1007 || id==1008 || id==1067 || id==1068 || id==1069 || id==1071 || (id>=1140 && id<=1144)) && f.settings_alive);return opaque(id==1019?152:id==1007?180:id==1008?181:id==1067?190:id==1068?191:id==1069?192:id==1071?193:160+(uintptr_t)(id-1140));}
+void *GetDlgItem(void *window,int id) {assert(window==opaque(151) && (id==1019 || id==1007 || id==1008 || id==1026 || id==1067 || id==1068 || id==1069 || id==1071 || (id>=1140 && id<=1144)) && f.settings_alive);return opaque(id==1019?152:id==1007?180:id==1008?181:id==1026?195:id==1067?190:id==1068?191:id==1069?192:id==1071?193:160+(uintptr_t)(id-1140));}
 int GetClientRect(void *window,struct ts_rect *area) {assert(window==opaque(152) && area);if(f.ui_bad_viewport)return 0;*area=(struct ts_rect){0,0,f.ui_thin?4:f.ui_crop_pane?340:34,f.ui_thin?40:f.ui_crop_pane?260:26};return 1;}
-int EnableWindow(void *window,int enabled) {assert(f.settings_alive);for(unsigned i=0;i<4;i++)if(window==opaque(160+i)) {f.ui_channels_enabled[i]=(unsigned)!!enabled;return 1;}assert(window==opaque(151));f.settings_enabled=(unsigned)!!enabled;return 1;}
+int EnableWindow(void *window,int enabled) {assert(f.settings_alive);for(unsigned i=0;i<4;i++)if(window==opaque(160+i)) {f.ui_channels_enabled[i]=(unsigned)!!enabled;return 1;}if(window==opaque(164)) {f.ui_sharpen_enabled=(unsigned)!!enabled;return 1;}if(window==opaque(195)) {f.ui_contrast_enabled=(unsigned)!!enabled;return 1;}assert(window==opaque(151));f.settings_enabled=(unsigned)!!enabled;return 1;}
+int MessageBoxW(void *window,const uint16_t *text,const uint16_t *caption,uint32_t flags) {
+    assert(window==opaque(151) && text && text[0] && caption && caption[0] && flags==0x31 && f.settings_owned && !f.worker_active && !f.in_worker);
+    f.ui_message_calls++;if(f.ui_message_hook)f.ui_message_hook();return f.ui_message_reply;
+}
 uintptr_t SetTimer(void *window,uintptr_t id,uint32_t ms,ts_timer_procedure proc) {assert(window==opaque(151) && id==0x72be && ms==400 && !proc);f.ui_timer=1;return id;}
 int KillTimer(void *window,uintptr_t id) {assert(window==opaque(151) && id==0x72be);f.ui_timer=0;return 1;}
 int16_t GetKeyState(int key) {assert(key==0xa2 || key==0xa3);return strstr(f.ui_mode,"ctrl")?(int16_t)-32768:0;}
@@ -842,7 +848,7 @@ static void ui_pipeline(const char *name,unsigned pixel) {
         ui_sharp_change(683);ui_dispatch();ui_draw();assert(f.ui_sharpen==683 && f.starts==1 && f.live==2);
         if(reset) {ui_sharp_change(0);ui_dispatch();ui_draw();assert(f.ui_dib_bytes==n && !memcmp(f.ui_dib,original,n));return;}
         if(invalid) {n=f.ui_dib_bytes;memcpy(original,f.ui_dib,n);ui_sharp_change(1001);ui_dispatch();ui_draw();assert(f.ui_dib_bytes==n && !memcmp(f.ui_dib,original,n));ui_sharp_change(683);ui_dispatch();return;}
-        ui_button(1102);ui_dispatch();assert(f.ui_sharpen==683);ui_button(1103);ui_dispatch();assert(f.ui_sharpen==683);ui_button(1101);ui_dispatch();assert(f.ui_sharpen==683);return;
+        ui_button(1102);ui_dispatch();assert(f.ui_sharpen==683);ui_button(1103);ui_dispatch();assert(!f.ui_sharpen && !f.ui_sharpen_enabled);ui_button(1101);ui_dispatch();assert(!f.ui_sharpen && f.ui_sharpen_enabled);return;
     }
     if(order==0 || order==3)ui_sharp_change(order==0?683:1000);
     if(order==1) {ui_live_change(0,-683);if(pixel>=2)ui_sat_change(683);}
@@ -875,7 +881,7 @@ static void ui_dimensions(const char *name,unsigned pixel) {
     }
     uint16_t before[2][64];memcpy(before,f.ui_size_text,sizeof(before));f.ui_dimension_unit=4;
     assert(f.settings_dialog(opaque(151),0x111,1150u|1u<<16,0)==1 && !f.ui_action && !memcmp(before,f.ui_size_text,sizeof(before)));f.ui_dimension_unit=3;
-    f.ui_dpi=11;assert(f.settings_dialog(opaque(151),0x111,1016u|1u<<16,0)==1);ui_dispatch();assert(!memcmp(before,f.ui_size_text,sizeof(before)));f.ui_dpi=10;
+    f.ui_dpi=11;assert(f.settings_dialog(opaque(151),0x111,1016u|1u<<16,0)==1);if(f.ui_action)ui_dispatch();assert(!memcmp(before,f.ui_size_text,sizeof(before)));f.ui_dpi=10;
     f.ui_scale=7;assert(f.settings_dialog(opaque(151),0x111,1020u|1u<<16,0)==1);ui_dispatch();assert(!memcmp(before,f.ui_size_text,sizeof(before)));
     ui_assert_roi(edge?0:1000,edge?0:2000,edge?8470:3000,edge?11660:5000);
     f.ui_dpi=2;f.ui_scale=1;assert(f.settings_dialog(opaque(151),0x111,1016u|1u<<16,0)==1);ui_dispatch();

@@ -2,9 +2,11 @@
 #ifndef M1136_TWAIN_SETTINGS_WIN32_H
 #define M1136_TWAIN_SETTINGS_WIN32_H
 #include "twain_core.h"
-/* Independent flatbed settings and bounded multi-image preview adapter. Native procedures only
- * queue generation-bound commands to the application. Source/DSM work runs
- * inside DS entry, whose normal module owner spans synchronous reentry.
+/* Independent flatbed settings and bounded multi-image preview adapter.
+ * Native configuration handlers may update idle settings/cache metadata and
+ * UI-owned masters under callback_busy and the counted window reference.
+ * Acquisition, Source transfer leases and DSM work remain generation-bound
+ * commands inside DS entry. Native procedures never destroy their windows.
  * A separate counted reference protects the modeless window, retained masters,
  * taken transfer page and display. Unknown cleanup retains it. close follows worker/page settlement.
  */

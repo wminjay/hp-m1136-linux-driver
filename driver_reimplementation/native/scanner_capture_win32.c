@@ -227,7 +227,7 @@ uint16_t capture_win32_render_retained(struct tw_source *owner,const struct tw_p
     const struct tw_rect_mils *roi,struct tw_page *page,struct tw_palette *palette) {
     if(!owner || !input || !roi || !page || !palette || !capture_win32_idle())return TWC_CC_SEQERROR;
     if(input->pixel_type!=1 && input->pixel_type!=2)return TWC_CC_BADVALUE;
-    if(owner->profile.pixel_type>3 || (owner->profile.pixel_type<=1)!=(input->pixel_type==1) ||
+    if(owner->profile.pixel_type>3 ||
        !input->x_dpi || input->x_dpi!=input->y_dpi || owner->profile.x_dpi!=owner->profile.y_dpi ||
        !owner->profile.x_dpi || owner->profile.x_dpi>32767)return TWC_CC_BADVALUE;
     struct sc_crop_rect region={(int32_t)roi->left,(int32_t)roi->top,(int32_t)roi->right,(int32_t)roi->bottom};
@@ -246,6 +246,10 @@ uint16_t capture_win32_render_retained(struct tw_source *owner,const struct tw_p
     }
     request.source_capacity=bytes;
     request.pixel_capacity=crop.bytes;
+    uint32_t raw_stride,raw_bytes;
+    cc=ss_output(crop.width,crop.height,request.pixel_type<=1?1:2,&raw_stride,&raw_bytes);if(cc)return cc;
+    if(raw_stride>TWC_MIN_BUFFER)return TWC_CC_LOWMEMORY;
+    if(raw_bytes>request.pixel_capacity)request.pixel_capacity=raw_bytes;
     if(request.pixel_type==0) {
         uint32_t packed_stride,packed_bytes;cc=ss_output(crop.width,crop.height,0,&packed_stride,&packed_bytes);if(cc)return cc;
         if(packed_bytes>request.pixel_capacity)request.pixel_capacity=packed_bytes;
@@ -269,9 +273,28 @@ uint16_t capture_win32_render_retained(struct tw_source *owner,const struct tw_p
     if(!buffers->pixels || (scaled.resize && !buffers->source) || (request.frame_capacity && !buffers->frame))cc=TWC_CC_LOWMEMORY;
     struct tw_page cropped;
     if(!cc)cc=sc_crop_mils(input,&region,buffers->pixels,request.pixel_capacity,&cropped);
+    if(!cc && input->pixel_type==1 && request.pixel_type>=2) {
+        /* Expand from the last row; the acquired row converter permits exact
+         * in-place expansion and otherwise disjoint row ranges. */
+        for(uint32_t y=crop.height;y && !cc;y--)cc=tw_color_gray_to_bgr24(buffers->pixels+(size_t)(y-1)*crop.stride,
+            crop.width,buffers->pixels+(size_t)(y-1)*raw_stride,request.pixel_capacity-(y-1)*raw_stride);
+    } else if(!cc && input->pixel_type==2 && request.pixel_type<=1) {
+        /* Original final Apply negates the RGB bitmap before grayscale/BW
+         * conversion. Its final BW branch does not negate the threshold
+         * palette again. Only this private execution copy loses the record. */
+        if(te_get(&edits,0,0)==1) {
+            const struct ce_levels inverse={1,0,0,0};cc=ce_apply_rgb(&cropped,&inverse,buffers->pixels,request.pixel_capacity);
+            if(!cc)cc=te_clear(&owner->edits,0);
+        }
+        for(uint32_t y=0;y<crop.height && !cc;y++) {
+            unsigned char *row=buffers->pixels+(size_t)y*crop.stride;
+            cc=tw_color_swap24(row,crop.width,row,request.pixel_capacity-y*crop.stride);
+            if(!cc)cc=tw_color_bgr_to_gray8(row,crop.width,buffers->pixels+(size_t)y*raw_stride,request.pixel_capacity-y*raw_stride);
+        }
+    }
     owner->settings_job=TWC_SETTINGS_ACCEPT;owner->state=4;owner->acquiring=1;owner->held=0;
     zero(&owner->page,sizeof(owner->page));zero(&owner->acquire_control,sizeof(owner->acquire_control));zero(&owner->palette,sizeof(owner->palette));
-    if(!cc)cc=render_page(buffers,owner,&request,&owner->page,crop.width,crop.height,crop.stride,crop.bytes);
+    if(!cc)cc=render_page(buffers,owner,&request,&owner->page,crop.width,crop.height,raw_stride,raw_bytes);
     if(cc) {
         if(!capture.quarantined)(void)free_buffers();
         if(capture.quarantined) {page->lease=&capture;return TWC_ASYNC_UNCERTAIN;}

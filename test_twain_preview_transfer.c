@@ -28,7 +28,10 @@ static void emit_transfer(unsigned method,const struct tw_image_info *info) {
     assert(fwrite(fields,sizeof(fields),1,stdout)==1 && fwrite(data,1,bytes,stdout)==bytes);
     if(handle) {GlobalUnlock(handle);GlobalFree(handle);}
 }
-int main(int argc,char **argv) {
+#ifndef PREVIEW_TRANSFER_TEST_ENTRY
+#define PREVIEW_TRANSFER_TEST_ENTRY main
+#endif
+int PREVIEW_TRANSFER_TEST_ENTRY(int argc,char **argv) {
     if(argc>=3 && !strcmp(argv[1],"multi"))return multi_preview_fixture_main(argc-1,argv+1);
     assert(argc==4);const char *mode=argv[1];unsigned pixel=(unsigned)atoi(argv[2]),method=(unsigned)atoi(argv[3]);assert(pixel<4 && method<3);
     f.ui_mode=!strcmp(mode,"master-free")?"ui-list-preview-transfer":"ui-preview-transfer";

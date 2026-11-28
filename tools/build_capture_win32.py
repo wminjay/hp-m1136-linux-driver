@@ -30,6 +30,7 @@ SOURCES += ('twain_size_edit.h','twain_size_edit.c','twain_number.h','twain_numb
 SOURCES += ('scan_crop.h','scan_crop.c')
 SOURCES += ('scan_image_list.h','scan_image_list.c')
 SOURCES += ('scan_image_edits.h','scan_image_edits.c')
+SOURCES += ('twain_settings_transition.h',)
 SOURCES += ('twain_resample.h', 'twain_resample.c', 'twain_color.h', 'twain_color.c', 'scan_contrast.h', 'scan_contrast.c', 'twain_palette.h', 'twain_palette_win32.h', 'twain_palette_win32.c', 'twain_palette_gdi32.def')
 
 
@@ -103,6 +104,7 @@ def main():
     user += ('GetDlgItem@8','GetClientRect@8','EnableWindow@8','SetTimer@16','KillTimer@8','GetKeyState@4','InvalidateRect@12','GetDlgItemInt@16','SetDlgItemInt@16','FillRect@12')
     user += ('SetCapture@4','GetCapture@0','ReleaseCapture@0','GetDlgItemTextW@16','DrawFocusRect@8','LoadCursorW@8','SetCursor@4','SetFocus@4')
     user += ('GetWindowTextLengthW@4',)
+    user += ('MessageBoxW@16',)
     if not x86:user=tuple(name.split('@')[0] for name in user)
     (work/'capture-user.def').write_text('LIBRARY USER32.dll\nEXPORTS\n'+''.join('    '+name+'\n' for name in user))
     common=('InitCommonControlsEx@4','SetWindowSubclass@16','RemoveWindowSubclass@12','DefSubclassProc@16')

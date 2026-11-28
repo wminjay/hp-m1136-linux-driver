@@ -1,0 +1,228 @@
+{
+  "result": "PASS-original-shared-paper-300dpi-instruction-region",
+  "cases": 24,
+  "DS_sha256": "da1d5d74d3bde07df85f4fe6792520712b8414766aed06e982914663d4671253",
+  "rows": [
+    {
+      "shared": 0,
+      "paper_query_fixture": 0,
+      "input_dpi": 75,
+      "x_dpi": 75,
+      "y_dpi": 75,
+      "paper_flag": 0,
+      "paper_queries": 0
+    },
+    {
+      "shared": 0,
+      "paper_query_fixture": 0,
+      "input_dpi": 150,
+      "x_dpi": 150,
+      "y_dpi": 150,
+      "paper_flag": 0,
+      "paper_queries": 0
+    },
+    {
+      "shared": 0,
+      "paper_query_fixture": 0,
+      "input_dpi": 300,
+      "x_dpi": 300,
+      "y_dpi": 300,
+      "paper_flag": 0,
+      "paper_queries": 0
+    },
+    {
+      "shared": 0,
+      "paper_query_fixture": 0,
+      "input_dpi": 600,
+      "x_dpi": 600,
+      "y_dpi": 600,
+      "paper_flag": 0,
+      "paper_queries": 0
+    },
+    {
+      "shared": 0,
+      "paper_query_fixture": 0,
+      "input_dpi": 2400,
+      "x_dpi": 2400,
+      "y_dpi": 2400,
+      "paper_flag": 0,
+      "paper_queries": 0
+    },
+    {
+      "shared": 0,
+      "paper_query_fixture": 0,
+      "input_dpi": 19200,
+      "x_dpi": 19200,
+      "y_dpi": 19200,
+      "paper_flag": 0,
+      "paper_queries": 0
+    },
+    {
+      "shared": 0,
+      "paper_query_fixture": 1,
+      "input_dpi": 75,
+      "x_dpi": 75,
+      "y_dpi": 75,
+      "paper_flag": 0,
+      "paper_queries": 0
+    },
+    {
+      "shared": 0,
+      "paper_query_fixture": 1,
+      "input_dpi": 150,
+      "x_dpi": 150,
+      "y_dpi": 150,
+      "paper_flag": 0,
+      "paper_queries": 0
+    },
+    {
+      "shared": 0,
+      "paper_query_fixture": 1,
+      "input_dpi": 300,
+      "x_dpi": 300,
+      "y_dpi": 300,
+      "paper_flag": 0,
+      "paper_queries": 0
+    },
+    {
+      "shared": 0,
+      "paper_query_fixture": 1,
+      "input_dpi": 600,
+      "x_dpi": 600,
+      "y_dpi": 600,
+      "paper_flag": 0,
+      "paper_queries": 0
+    },
+    {
+      "shared": 0,
+      "paper_query_fixture": 1,
+      "input_dpi": 2400,
+      "x_dpi": 2400,
+      "y_dpi": 2400,
+      "paper_flag": 0,
+      "paper_queries": 0
+    },
+    {
+      "shared": 0,
+      "paper_query_fixture": 1,
+      "input_dpi": 19200,
+      "x_dpi": 19200,
+      "y_dpi": 19200,
+      "paper_flag": 0,
+      "paper_queries": 0
+    },
+    {
+      "shared": 1,
+      "paper_query_fixture": 0,
+      "input_dpi": 75,
+      "x_dpi": 75,
+      "y_dpi": 75,
+      "paper_flag": 0,
+      "paper_queries": 1
+    },
+    {
+      "shared": 1,
+      "paper_query_fixture": 0,
+      "input_dpi": 150,
+      "x_dpi": 150,
+      "y_dpi": 150,
+      "paper_flag": 0,
+      "paper_queries": 1
+    },
+    {
+      "shared": 1,
+      "paper_query_fixture": 0,
+      "input_dpi": 300,
+      "x_dpi": 300,
+      "y_dpi": 300,
+      "paper_flag": 0,
+      "paper_queries": 1
+    },
+    {
+      "shared": 1,
+      "paper_query_fixture": 0,
+      "input_dpi": 600,
+      "x_dpi": 600,
+      "y_dpi": 600,
+      "paper_flag": 0,
+      "paper_queries": 1
+    },
+    {
+      "shared": 1,
+      "paper_query_fixture": 0,
+      "input_dpi": 2400,
+      "x_dpi": 2400,
+      "y_dpi": 2400,
+      "paper_flag": 0,
+      "paper_queries": 1
+    },
+    {
+      "shared": 1,
+      "paper_query_fixture": 0,
+      "input_dpi": 19200,
+      "x_dpi": 19200,
+      "y_dpi": 19200,
+      "paper_flag": 0,
+      "paper_queries": 1
+    },
+    {
+      "shared": 1,
+      "paper_query_fixture": 1,
+      "input_dpi": 75,
+      "x_dpi": 300,
+      "y_dpi": 300,
+      "paper_flag": 1,
+      "paper_queries": 1
+    },
+    {
+      "shared": 1,
+      "paper_query_fixture": 1,
+      "input_dpi": 150,
+      "x_dpi": 300,
+      "y_dpi": 300,
+      "paper_flag": 1,
+      "paper_queries": 1
+    },
+    {
+      "shared": 1,
+      "paper_query_fixture": 1,
+      "input_dpi": 300,
+      "x_dpi": 300,
+      "y_dpi": 300,
+      "paper_flag": 1,
+      "paper_queries": 1
+    },
+    {
+      "shared": 1,
+      "paper_query_fixture": 1,
+      "input_dpi": 600,
+      "x_dpi": 300,
+      "y_dpi": 300,
+      "paper_flag": 1,
+      "paper_queries": 1
+    },
+    {
+      "shared": 1,
+      "paper_query_fixture": 1,
+      "input_dpi": 2400,
+      "x_dpi": 300,
+      "y_dpi": 300,
+      "paper_flag": 1,
+      "paper_queries": 1
+    },
+    {
+      "shared": 1,
+      "paper_query_fixture": 1,
+      "input_dpi": 19200,
+      "x_dpi": 300,
+      "y_dpi": 300,
+      "paper_flag": 1,
+      "paper_queries": 1
+    }
+  ],
+  "complete_acquisition_executed": false,
+  "paper_query_and_logging_are_fixtures": true,
+  "USB_opened": false,
+  "Windows_execution": false,
+  "driver_complete": false
+}

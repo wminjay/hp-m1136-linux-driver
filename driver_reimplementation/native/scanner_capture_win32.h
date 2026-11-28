@@ -13,8 +13,9 @@ int capture_win32_release(void *,const struct tw_page *);
 /* Serialized, device-free final rendering of a retained unedited Gray/RGB
  * master. Uses the same conversion/scale/ordered-edit path as acquisition.
  * owner is a private Source copy with that image's edits and requested output
- * profile. Same Gray/BW or RGB/index family only; format-change rescan prompts
- * remain a UI responsibility. Success returns one capture-owned lease and
+ * profile. Raw Gray/RGB families convert before the existing final path;
+ * RGB negation precedes grayscale/BW conversion as in original final Apply.
+ * Format-change rescan decisions remain a UI responsibility. Success returns one capture-owned lease and
  * independent palette; release through capture_win32_release before another
  * render/acquisition. Unknown cleanup returns ASYNC_UNCERTAIN, never retries. */
 uint16_t capture_win32_render_retained(struct tw_source *,const struct tw_page *,const struct tw_rect_mils *,struct tw_page *,struct tw_palette *);
@@ -49,4 +50,7 @@ uint16_t twain_capture_set_contrast(int32_t);
 uint16_t twain_capture_set_palette_selector(uint32_t);
 uint16_t twain_capture_set_orientation(uint16_t);
 uint16_t twain_capture_set_edit(uint32_t,int32_t);
+/* Private shared-family software context. The M1136 frontend defaults to0/0;
+ * this setter is not device discovery, a DS export or an ADF capability. */
+uint16_t twain_capture_set_settings_mode(uint16_t,uint16_t);
 #endif

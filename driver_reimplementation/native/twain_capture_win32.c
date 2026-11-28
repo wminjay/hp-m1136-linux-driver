@@ -48,6 +48,9 @@ uint16_t twain_capture_set_orientation(uint16_t value) {
 uint16_t twain_capture_set_edit(uint32_t kind,int32_t value) {
     return initialized?tw_source_set_scan_edit(&source,kind,value):TWC_CC_SEQERROR;
 }
+uint16_t twain_capture_set_settings_mode(uint16_t shared,uint16_t paper) {
+    return initialized?tw_source_set_settings_mode(&source,shared,paper):TWC_CC_SEQERROR;
+}
 uint16_t SW_CALL DS_Entry(const struct tw_identity *origin,uint32_t dg,uint16_t dat,uint16_t msg,void *data) {
     if(!initialized) {
         const struct tw_backend backend={&source,capture_win32_acquire,tw_bound_release,NULL,allocate,lock,unlock,free_memory};

@@ -1,5 +1,7 @@
 # Windows驱动功能复刻：独立核心
 
+**最新共享设置流程：** [格式/分辨率提示、面板编辑重置与保留页Accept](../analysis/reimplementation/twain-setting-transitions/REPORT.md)已接入实际窗口，支持取消回退、确认后清空、共享上下文300dpi预览及逐页格式转换。M1136平板上下文不宣称ADF，仍150dpi预览并在Accept重扫；完整SDK/UI、共享ADF硬件来源、Windows原生、非敏感实扫及整个驱动仍未完成。
+
 **最新预览传输接线：** [保留预览图像到 pending 与逐页传输的桥接](../analysis/reimplementation/twain-preview-transfer/REPORT.md)将每页编辑/ROI交给实际最终转换，并处理 ENDXFER、RESET 和取消时的已知所有权。平板正常 Accept 继续重扫；完整原共享ADF、异常/SDK/UI、Windows原生、非敏感实扫与整个驱动仍未完成。
 
 **最新扫描图像列表接线：** [追加、当前索引、弹出、释放及New Scan清空](../analysis/reimplementation/scan-image-list/REPORT.md)新增独立无分配列表核心，并接入当前平板预览所有权。3070步原指令参考包含NULL项、非尾选择、头部弹出和清空；释放未知时隔离且不重试。共享多图UI/传输、每图编辑、原分配器/完整ABI、Windows原生/实扫及整个驱动仍未完成。

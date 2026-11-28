@@ -1,0 +1,75 @@
+{
+  "status": "OPEN-shared-settings-transitions-and-retained-Accept-wired-NOT-full-driver",
+  "scanned_image_vector_component_implemented": true,
+  "current_flatbed_preview_ownership_connected": true,
+  "remaining": [
+    {
+      "task": "Connect complete multi-image reception, selection and transfer",
+      "detail": "The bound UI now routes shared-source/paper-context Accept to retained per-image public transfers; normal M1136 flatbed Accept rescans. Format/DPI transitions, per-mode edit resets and300dpi shared preview facts are connected. Actual source/paper discovery, complete shared-family resource geometry and all SDK/failure branches remain open."
+    },
+    {
+      "task": "Unify original preview vector, pending/export and shared ADF edited transfer",
+      "detail": "The finite joined UI vector, pending counts and retained-mode Accept share master ownership through independent output leases. Worker-time preview editing/export, physical shared-source/paper probing, full original vector/bitmap allocator and failed-pop timing remain open; no ADF hardware is advertised for M1136."
+    },
+    {
+      "task": "Finish the complete per-image UI and control contract",
+      "detail": "Original format/resolution guard, panel-reset and flush flows now have1692 actual instruction observations and native UI integration; shared300dpi branch24 and final Apply order32 also execute. Original full layout/localization/menu/keyboard/focus, all image actions/deletion, modal OS error/destruction ABI and every invalid/coalesced control branch remain open."
+    },
+    {
+      "task": "Complete retained-image format changes and rendering limits",
+      "detail": "Retained Gray/RGB masters now convert to the requested family before the established final pipeline, with actual original final-operation order and SDK row/DS-threshold component evidence. The new normal format/Accept matrix covers all four types and three transfers;64MiB/16KiB-stride/16MiB-workspace bounds remain independent policy. Original dynamic resource checks, every high-DPI/large/signed-ROI case and complete SDK failure timing are not closed."
+    },
+    {
+      "task": "Finish raw receiver errors, resource limits and SDK compatibility",
+      "detail": "The36 normal original loop references use memory transport, receiver callback and WinSock byte-swap fixtures. The independent receiver has borrowed-view/cancel/error semantics distinct from the original SDK callbacks, whose return values were ignored in these references. Strict malformed-event rejection, configured empty-page behavior, formats beyond Gray6/BRG10, original buffer allocation/callback ABI and dynamic limits remain open. The injected4GiB counter tests do not represent transferring4GiB to a device."
+    },
+    {
+      "task": "Match the complete original pending export contract",
+      "detail": "The13 selected original DS_Entry observations cover retained-preview GET/EOJ, state5 ENDXFER Count0/1 and ordinary END/RESET states6/7. Other original abnormal entry states3/4/8 and nonzero caller Count branches remain outside the qualified subset. RESET immediately retires known active leases; the original resident fixture retains its active bitmap pointer. This policy difference remains open."
+    },
+    {
+      "task": "Original object allocation, destruction and failure ABI",
+      "detail": "Original references reserve64 slots and execute insertion fast path/range erase. Original dynamic vector growth, CScannedImageData constructors/destructors, bitmap ownership and allocator exception unwinding are not verified. Independent capacity exhaustion returns LOWMEMORY, invalid nonempty lookups map the observed C++ throw boundary to BADVALUE, and failed disposal quarantines ownership; these are explicit adapter policies, not full original ABI."
+    },
+    {
+      "task": "Finish original crop, preview and interface behavior",
+      "detail": "Original SetupSelectedImagePreview still ignores CropImage failure before normalization, whereas the current producer terminates on that failure. Full SDK formats/allocator/palette ownership, degenerate viewport behavior, exact original layout/localization/focus/modal errors and remaining capabilities remain open. Only the New Scan flush prefix was traced, not every invalid-input or threading branch of that handler."
+    },
+    {
+      "task": "Finish device limits and raw acquisition adaptation",
+      "detail": "More negative physical endpoints after signed /10 still cannot enter the unsigned acquisition adapter. Full dynamic GET maximum, feeder, overflow/resource policies and actual device behavior remain unverified."
+    },
+    {
+      "task": "Native Windows and real scanning acceptance",
+      "detail": "Current PE CPU/ABI checks and Pi synthetic flows do not execute native Windows/DSM/GDI. Paused-VM and filesystem boundaries remain respected. Confirmation of non-sensitive test paper on the scanner bed remains unanswered; no real scanner START or image acquisition in this phase."
+    },
+    {
+      "task": "Complete every remaining GOAL.md requirement",
+      "detail": "Full WIA/SDK/kernel/remaining printing modes, install/uninstall/rollback, cancellation, recovery, packaging and the complete driver objective remain open. Local Git source control is available and is not evidence of driver completion."
+    }
+  ],
+  "driver_complete": false,
+  "finite_pending_transfer_queue_implemented": true,
+  "raw_stream_page_delivery_implemented": true,
+  "completed_page_channel_implemented": true,
+  "live_Source_transfer_core_implemented": true,
+  "physical_stream_provider_connected": true,
+  "Win32_stream_source_registered": true,
+  "per_page_production_transforms_connected": true,
+  "per_image_scalar_routing_component_implemented": true,
+  "original_navigation_selection_component_implemented": true,
+  "multi_image_UI_connected": true,
+  "bounded_multi_preview_UI_connected": true,
+  "per_page_pixel_edits_ROI_owned": true,
+  "retained_preview_pending_bridge_implemented": true,
+  "retained_per_image_public_transfer_implemented": true,
+  "retained_mode_private_accept_helper_implemented": true,
+  "observed_state5_nonzero_END_vector_path_connected": true,
+  "physical_flatbed_Accept_rescans": true,
+  "shared_ADF_edited_transfer_complete": false,
+  "shared_source_UI_Accept_wired": true,
+  "format_resolution_prompt_cancel_flush_wired": true,
+  "per_mode_panel_record_resets_wired": true,
+  "shared_paper_preview_300dpi_wired": true,
+  "retained_cross_family_conversion_wired": true
+}

@@ -109,7 +109,9 @@ struct tw_source;
 enum { TWC_SETTINGS_PREVIEW=1,TWC_SETTINGS_ACCEPT=2,TWC_SETTINGS_CANCEL=3,TWC_SETTINGS_REGION=4,TWC_SETTINGS_EDIT=5,TWC_SETTINGS_SELECT=6 };
 /* Private modeless settings adapter. Callbacks run under the application's
  * normal DS entry/module lifetime. open/complete reject public reentry. Native
- * procedures queue commands; they must never call DSM or destroy themselves.
+ * procedures may update documented idle settings metadata under callback_busy;
+ * acquisition/transfer/DSM actions queue commands. They must never call DSM
+ * or destroy themselves from a native procedure.
  * command invokes serialized adapter actions and guards any OS dispatch.
  * complete borrows the held result and any finite pending pages only for the
  * callback; preview copies retained pixels/palettes before returning. It must
@@ -283,6 +285,9 @@ struct tw_source {
     struct tw_settings_backend settings_backend;
     uint32_t settings_generation;
     uint16_t settings_active,settings_job,settings_cancelled;
+    /* Observed shared-source/paper-preview branch facts, supplied only by a
+     * serialized adapter. They do not change advertised feeder capabilities. */
+    uint16_t settings_shared_source,settings_paper_preview;
     struct tw_preview_backend preview_backend;
     uint16_t preview_active,preview_held;
     /* Private quarter turns0..3 plus source-X mirror mask0x4. Selection stays in
@@ -364,6 +369,7 @@ int tw_source_enable_preview(struct tw_source *,const struct tw_preview_backend 
 /* An adapter whose source mode accepts retained pages may invoke this after
  * Preview settles. The physical M1136 flatbed Accept continues to rescan. */
 uint16_t tw_source_accept_preview(struct tw_source *);
+uint16_t tw_source_set_settings_mode(struct tw_source *,uint16_t shared_source,uint16_t paper_preview);
 /* Serialized adapter-only actions. Preview uses full flatbed150dpi in the
  * worker snapshot, restores the selected ROI and original equal-X/Y restore
  * quirk, and remains state5 without XFERREADY. Accept starts a selected final

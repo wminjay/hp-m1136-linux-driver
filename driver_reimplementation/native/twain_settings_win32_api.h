@@ -9,6 +9,7 @@ typedef void (SW_CALL *ts_timer_procedure)(void *,uint32_t,uintptr_t,uint32_t);
 SW_IMPORT void *SW_CALL GetDlgItem(void *,int);
 SW_IMPORT int SW_CALL GetClientRect(void *,struct ts_rect *);
 SW_IMPORT int SW_CALL EnableWindow(void *,int);
+SW_IMPORT int SW_CALL MessageBoxW(void *,const uint16_t *,const uint16_t *,uint32_t);
 SW_IMPORT uintptr_t SW_CALL SetTimer(void *,uintptr_t,uint32_t,ts_timer_procedure);
 SW_IMPORT int SW_CALL KillTimer(void *,uintptr_t);
 SW_IMPORT int16_t SW_CALL GetKeyState(int);
