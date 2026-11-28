@@ -719,6 +719,10 @@ static intptr_t procedure(void *window,uint32_t message,uintptr_t w,intptr_t l) 
                 for(unsigned i=0;i<8;i++) {struct ts_rect handle;if(!ts_handle(&view.tracker,i,&handle))(void)FillRect(item->dc,&handle,GetStockObject(4));}
             }
         }
+        /* DLGPROC's TRUE signals handling; DWLP_MSGRESULT supplies the
+         * WM_DRAWITEM result returned by the dialog manager to its sender.
+         * Set it last: nested GDI/dialog messages may reset the slot. */
+        (void)ts_set_window_long(window,0,1);
         return 1;
     }
     return 0;

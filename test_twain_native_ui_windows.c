@@ -26,6 +26,7 @@ SW_IMPORT int SW_CALL UpdateWindow(void *);
 SW_IMPORT void *SW_CALL GetDC(void *);
 SW_IMPORT int SW_CALL ReleaseDC(void *,void *);
 SW_IMPORT uint32_t SW_CALL GetPixel(void *,int,int);
+SW_IMPORT uint32_t SW_CALL SetPixel(void *,int,int,uint32_t);
 SW_IMPORT void *SW_CALL CreateCompatibleDC(void *);
 SW_IMPORT void *SW_CALL CreateCompatibleBitmap(void *,int,int);
 SW_IMPORT void *SW_CALL SelectObject(void *,void *);
@@ -112,7 +113,8 @@ static void check_dib(unsigned page,const unsigned char *p,uint32_t n) {
     expect(n>=40,"native DIB minimum length");
     unsigned bits=p[14]|(unsigned)p[15]<<8,count=bits<=8?1u<<bits:0;
     expect(n>=40 && word(p)==40 && word(p+4)==300 && word(p+8)==300 && p[12]==1 && !p[13],"native DIB header");
-    expect(bits==(current_pixel==0?1:current_pixel==2?24:8),"native DIB bits");
+    /* Established FILE backend expands every source format to BMP24. */
+    expect(bits==(current_method==1?24:current_pixel==0?1:current_pixel==2?24:8),"native DIB bits");
     uint32_t stride=((300*bits+31)/32)*4,offset=40+count*4;
     expect(n>=offset+stride*300,"native DIB length");
     for(unsigned y=0;y<300;y++)for(unsigned x=0;x<300;x++)check_color(page,x,y,p+offset+(299-y)*stride,bits==24?2:bits==1?0:3,count?p+40:NULL,1);
@@ -120,11 +122,11 @@ static void check_dib(unsigned page,const unsigned char *p,uint32_t n) {
 static void transfer(unsigned page) {
     if(current_method==2) {
         uint32_t rows=0;uint16_t rc;
+        if(current_pixel==3)expect(!call(2,TWC_PALETTE8,TWC_GET,&palette) && palette.count==256,"indexed output palette before transfer");
         do {
             for(unsigned i=0;i<sizeof(buffer);i++)buffer[i]=0xa5;
             struct tw_image_memory x={0};x.memory=(struct tw_memory){8,65536,buffer+16};rc=call(2,TWC_IMAGE_MEMORY,TWC_GET,&x);
             expect((rc==0 || rc==TWC_XFERDONE) && x.y_offset==rows && x.columns==300 && x.rows && rows+x.rows<=300 && x.bytes_written==x.rows*x.bytes_per_row,"memory transfer rows");
-            if(current_pixel==3)expect(!call(2,TWC_PALETTE8,TWC_GET,&palette) && palette.count==256,"indexed output palette");
             for(unsigned y=0;y<x.rows;y++)for(unsigned col=0;col<300;col++)check_color(page,col,rows+y,buffer+16+y*x.bytes_per_row,current_pixel,NULL,0);
             for(unsigned i=0;i<16;i++)expect(buffer[i]==0xa5 && buffer[65552+i]==0xa5,"memory canaries");
             rows+=x.rows;pump();
@@ -165,6 +167,7 @@ static void run_case(void) {
     void *dc=CreateCompatibleDC(compatible),*bitmap=CreateCompatibleBitmap(compatible,area.right,area.bottom);
     expect(dc && bitmap && ReleaseDC(NULL,compatible),"create private preview bitmap");
     void *previous=SelectObject(dc,bitmap);expect(previous && previous!=(void *)(intptr_t)-1,"select private bitmap");
+    expect(SetPixel(dc,area.right/2,area.bottom/2,0x00ff00u)==0x00ff00u,"private preview sentinel");
     struct ts_draw_item item={.type=5,.id=1019,.action=1,.window=pane,.dc=dc,.area=area};
     expect(SendMessageW(dialog,0x2b,1019,(intptr_t)&item)==1,"native preview draw callback");
     uint32_t color=GetPixel(dc,area.right/2,area.bottom/2);

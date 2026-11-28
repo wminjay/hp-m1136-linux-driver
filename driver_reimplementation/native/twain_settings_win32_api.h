@@ -32,6 +32,13 @@ SW_IMPORT void *SW_CALL LoadCursorW(void *,const uint16_t *);
 SW_IMPORT void *SW_CALL SetCursor(void *);
 SW_IMPORT void *SW_CALL SetFocus(void *);
 SW_IMPORT int SW_CALL GetWindowTextLengthW(void *);
+#if defined(_WIN32) && !defined(_WIN64)
+SW_IMPORT intptr_t SW_CALL SetWindowLongW(void *,int,intptr_t);
+#define ts_set_window_long SetWindowLongW
+#else
+SW_IMPORT intptr_t SW_CALL SetWindowLongPtrW(void *,int,intptr_t);
+#define ts_set_window_long SetWindowLongPtrW
+#endif
 SW_IMPORT int SW_CALL GetStringTypeW(uint32_t,const uint16_t *,int,uint16_t *);
 intptr_t SW_CALL tw_settings_win32_procedure(void *,uint32_t,uintptr_t,intptr_t);
 intptr_t SW_CALL tw_settings_win32_pane_procedure(void *,uint32_t,uintptr_t,intptr_t,uintptr_t,uintptr_t);

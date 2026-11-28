@@ -87,9 +87,10 @@ def main():
         'DrawFocusRect@8', 'LoadCursorW@8', 'SetCursor@4', 'SetFocus@4',
         'GetWindowTextLengthW@4', 'MessageBoxW@16', 'CreateWindowExW@48',
         'EnumThreadWindows@12', 'GetWindow@8', 'SendMessageW@16', 'UpdateWindow@4',
-        'GetProcessWindowStation@0', 'GetUserObjectInformationW@20')
+        'GetProcessWindowStation@0', 'GetUserObjectInformationW@20',
+        'SetWindowLongW@12' if x86 else 'SetWindowLongPtrW@12')
     gdi = ('GetDeviceCaps@8', 'GetSystemPaletteEntries@16', 'GetStockObject@4',
-        'StretchDIBits@52', 'GetPixel@12', 'CreateCompatibleDC@4',
+        'StretchDIBits@52', 'GetPixel@12', 'SetPixel@16', 'CreateCompatibleDC@4',
         'CreateCompatibleBitmap@12', 'SelectObject@8', 'DeleteObject@4', 'DeleteDC@4')
     comctl = ('InitCommonControlsEx@4', 'SetWindowSubclass@16',
               'RemoveWindowSubclass@12', 'DefSubclassProc@16')

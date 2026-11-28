@@ -105,6 +105,7 @@ def main():
     user += ('SetCapture@4','GetCapture@0','ReleaseCapture@0','GetDlgItemTextW@16','DrawFocusRect@8','LoadCursorW@8','SetCursor@4','SetFocus@4')
     user += ('GetWindowTextLengthW@4',)
     user += ('MessageBoxW@16',)
+    user += (('SetWindowLongW@12' if x86 else 'SetWindowLongPtrW@12'),)
     if not x86:user=tuple(name.split('@')[0] for name in user)
     (work/'capture-user.def').write_text('LIBRARY USER32.dll\nEXPORTS\n'+''.join('    '+name+'\n' for name in user))
     common=('InitCommonControlsEx@4','SetWindowSubclass@16','RemoveWindowSubclass@12','DefSubclassProc@16')

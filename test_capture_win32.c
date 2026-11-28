@@ -439,7 +439,9 @@ int16_t GetKeyState(int key) {assert(key==0xa2 || key==0xa3);return strstr(f.ui_
 int InvalidateRect(void *window,const struct ts_rect *area,int erase) {assert(window==opaque(152) && f.settings_alive && !area && (erase==0 || erase==1));return 1;}
 uint32_t GetDlgItemInt(void *window,int id,int *good,int sign) {assert(window==opaque(151) && good && sign==1 && (id==1025 || id==1026 || (id>=1140 && id<=1144)));*good=!strstr(f.ui_mode,"invalid-settings");return (uint32_t)(id==1025?f.ui_brightness:id==1026?f.ui_contrast:id==1144?f.ui_sharpen:f.ui_rgb[id-1140]);}
 int SetDlgItemInt(void *window,int id,uint32_t value,int sign) {if(id==1068 || id==1069) {assert(window==opaque(151) && !sign && value<=8);if(id==1068)f.ui_nav_current=value;else f.ui_nav_total=value;return 1;}assert(window==opaque(151) && sign==1 && (id==1025 || id==1026 || (id>=1140 && id<=1144)));if(id==1025)f.ui_brightness=(int32_t)value;else if(id==1026)f.ui_contrast=(int32_t)value;else if(id==1144)f.ui_sharpen=(int32_t)value;else f.ui_rgb[id-1140]=(int32_t)value;return 1;}
-int FillRect(void *dc,const struct ts_rect *area,void *brush) {assert(dc==opaque(153) && area && (brush==opaque(154) || brush==opaque(158)));return 1;}
+static intptr_t native_dialog_result;
+intptr_t SetWindowLongPtrW(void *window,int index,intptr_t value) {assert(window==opaque(151) && !index && value==1);intptr_t old=native_dialog_result;native_dialog_result=value;return old;}
+int FillRect(void *dc,const struct ts_rect *area,void *brush) {assert(dc==opaque(153) && area && (brush==opaque(154) || brush==opaque(158)));native_dialog_result=0;return 1;}
 void *GetStockObject(int index) {assert(index==2 || index==4);return opaque(index==2?154:158);}
 uint32_t GetDlgItemTextW(void *window,int id,uint16_t *text,int capacity) {
     if(id==1007 || id==1008) {
@@ -642,7 +644,7 @@ static void ui_event(uint32_t message,uintptr_t session,intptr_t generation) {
 }
 static void ui_dispatch(void) {unsigned message=f.ui_action;f.ui_action=0;assert(message>=0x108b && message<=0x1090);ui_event(message,f.ui_session,f.ui_generation);}
 static void ui_button(unsigned id) {if(id==1123)f.ui_keep_ratio=!f.ui_keep_ratio;if(id>=1101 && id<=1104)f.ui_pixel=id-1101;assert(f.settings_dialog(opaque(151),0x111,id,(intptr_t)opaque(159))==1);}
-static void ui_draw(void) {assert(!f.worker_active && !f.module_owned);struct ts_draw_item item={.type=5,.id=1019,.window=opaque(152),.dc=opaque(153),.area={0,0,f.ui_thin?4:f.ui_crop_pane?340:34,f.ui_thin?40:f.ui_crop_pane?260:26}};assert(f.settings_dialog(opaque(151),0x2b,1019,(intptr_t)&item)==1);}
+static void ui_draw(void) {assert(!f.worker_active && !f.module_owned);native_dialog_result=0;struct ts_draw_item item={.type=5,.id=1019,.window=opaque(152),.dc=opaque(153),.area={0,0,f.ui_thin?4:f.ui_crop_pane?340:34,f.ui_thin?40:f.ui_crop_pane?260:26}};assert(f.settings_dialog(opaque(151),0x2b,1019,(intptr_t)&item)==1 && native_dialog_result==1);}
 static void ui_text(unsigned field,const char *value) {unsigned i=0;assert(field<4);do {assert(i<39);f.ui_dimensions[field][i]=(unsigned char)value[i];}while(value[i++]);}
 static void ui_assert_roi(unsigned left,unsigned top,unsigned right,unsigned bottom) {
     struct tw_image_layout layout={0};assert(!call(2,TWC_IMAGE_LAYOUT,TWC_GET,&layout));struct tw_fix coordinates[4];memcpy(coordinates,&layout.frame,sizeof(coordinates));
