@@ -16,6 +16,10 @@ UTM CLI 确认旧机 `BDC3CA04-069D-4028-8525-97170877F939` 仍暂停，来源�
 
 ## 一张介质运行打印、WIA 和 TWAIN 验收
 
+新版介质加入离线证据导出脚本。为外置来宾准备了独立的 128 MiB MBR/FAT32 原始磁盘。导出脚本核对卷标和一次性分配的标记，将选定的原始打印数据、日志和回执复制进新目录，并记录缺失项及 SHA-256。Mac 可只读挂载该磁盘，由验证工具核对完整清单。磁盘及本次标记留在项目私有目录。[导出操作说明](../print-signing/WINDOWS-LAB.md) · [Mac 核验工具](../../../tools/verify_windows_evidence.py) · [Microsoft Get-Volume 说明](https://learn.microsoft.com/en-us/powershell/module/storage/get-volume)
+
+Mac PowerShell 在磁盘副本上完成合成二进制和日志导出。排除 Mac 写入模拟产生的 AppleDouble 元数据后，重新只读挂载，两份输出与原文件逐字节相同。错误标记、旧目录、修改数据、额外文件和重复清单项分别被拒绝。新增导出入口后的 ISO 有 77 个文件，解包均匹配，SHA-256 为 `966f825f6c2b85339b9bcd7eee58c23f0a30b16913db89fbc696482c94213b30`。外置来宾尚未连接导出盘，原生 Windows 写盘仍待验收。[现行 ISO](../../../toolchain/windows-driver-lab/windows-export-media.PcEBhi/guest/m1136-windows-acceptance.iso) · [模拟回执](../../../toolchain/windows-driver-lab/windows-export.Fk12MC/roundtrip-receipt.json)
+
 现行介质加入 WIA 安装、平板属性及回滚验收脚本。新版 ISO 解包核对全部 76 个文件，大小 16670720 字节，SHA-256 为 `1dc1a33352a1c5d8e7a1fa9867a8d62e1369f4c8d7094b69c3177863dd62ae4f`。来宾手册的四个命令块通过语法解析。[现行 ISO](../../../toolchain/windows-driver-lab/windows-wia-binding-media.pLNoBW/guest/m1136-windows-acceptance.iso) · [WIA 验收](../wia-client-probe/REPORT.md)
 
 合并已核验的打印签名与文件端口测试介质、WIA 签名与属性探针介质，以及现行 x86/x64 TWAIN 数据源。两架构的 TWAIN 探针旁均放置同架构的官方 DSM 2.5.1，并保留许可文本及 TWAIN 候选源码 ZIP。构建入口核对两个原始 ISO、TWAIN ZIP、DSM 和所用 DLL 的固定摘要。使用坏 ZIP 时，构建在创建输出目录前拒绝。[构建入口](../print-signing/build_acceptance_media.py) · [来宾操作说明](../print-signing/WINDOWS-LAB.md)

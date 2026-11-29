@@ -49,3 +49,24 @@ foreach ($arch in @('x86', 'x64')) {
 ```
 
 On an x86 guest, use `@('x86')`. The probe enumerates the data source and checks `CAP_XFERCOUNT`. The `twain` directory contains the candidate source ZIP and the DSM license. Real WIA and TWAIN image transfer requires a connected scanner and a non-sensitive test page.
+
+## Export test evidence
+
+With the guest off, attach the prepared `m1136-evidence.raw` as a separate writable disk. After boot, identify its `M1136LOG` FAT32 volume and assign its drive root to `$destination`. Set `$token` to the export token supplied by the host. Use a fresh run name and select the files produced in this run.
+
+```powershell
+$files = @{
+    'print-capture.zjs' = 'C:\M1136-GDI-Lab\collated.zjs'
+    'print-trace.log' = 'C:\M1136-GDI-Lab\gdi.log'
+    'print-acceptance.json' = 'C:\M1136-GDI-Lab\acceptance.json'
+    'print-signing.json' = 'C:\M1136-SignedPrint\verified-catalog.json'
+    'wia-signing.json' = 'C:\M1136-SignedWia\verified-catalog.json'
+    'wia-acceptance.json' = 'C:\M1136-Wia-Test\wia-acceptance.json'
+    'wia-pnp-add.log' = 'C:\M1136-Wia-Test\pnputil-add.log'
+    'wia-pnp-delete.log' = 'C:\M1136-Wia-Test\pnputil-delete.log'
+    'setupapi-dev.log' = "$env:SystemRoot\INF\setupapi.dev.log"
+}
+& D:\export_acceptance.ps1 -Destination $destination -Token $token -RunId 'lt-sc-01' -Files $files
+```
+
+The export manifest records missing inputs alongside hashes of copied files. Shut down the guest before opening the disk on the Mac. Read the disk there using a read-only mount, then run `python3 -m tools.verify_windows_evidence <mounted-run-directory> --token <assigned-token>` from the repository. Keep the original export and use its verified print capture and trace for offline ZJS and JBIG checks.
