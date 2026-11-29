@@ -8,6 +8,12 @@ Mac 上通过 42 项相关回归。Pi 以实际 CUPS 账号 `lp` 使用候选包
 
 ARM 安装包 SHA-256 为 `c60ab8a3c91570a0c8511ed10d80cc1c257d95a6f196fb70cf6a5c7b0d0a6a90`。对应源码归档 SHA-256 为 `2669c70503947735e2adb83e357138f211252aa4bbed8bcdd5060d44d298920a`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-cups-usblp.IeiFi5/m1136-independent_0.1.0~lab27_armhf.deb) · [源码归档](../../../toolchain/windows-driver-lab/pi-cups-usblp.IeiFi5/m1136-independent_0.1.0~lab27_source.tar.gz)
 
+## 同一张测试页的 eSCL 扫描准备
+
+单次验收脚本核对 M1136 身份、队列和共享 USB 占用，经本地 eSCL 请求一页 150 dpi A4 灰度图。保留 HTTP 回执和扫描文件，并核对服务本次生成的唯一采集目录。验收器读取 USB 采集与关闭回执，核对 PGM 摘要，再将 eSCL PNG 解码后的像素与 PGM 逐字节比对。Mac 与 Pi 的合成图像验证覆盖匹配页及六种失败，包括像素不同、损坏的 PGM 和 USB 未确认释放。[单次采集脚本](scan-one-sheet.sh) · [像素验收器](verify-gray-scan.py) · [Pi 结果与脚本摘要](../../../toolchain/windows-driver-lab/pi-physical-recovery.81zLw2/pi-gray-verification.txt)
+
+Pi 私有模拟服务核对了 A4 请求、HTTP 201/200、唯一的取图请求、合成像素及重复运行的拒绝。实体页放置确认后才运行扫描。[Pi 单次性演练](../../../toolchain/windows-driver-lab/pi-physical-recovery.81zLw2/pi-gray-escl-rehearsal.txt)
+
 ## lab26 实体打印
 
 Pi 内核记录到固定端口上地址 4 的打印机断开，并识别同一设备以地址 5 接回。重连工具核对原扫描回执、设备身份和队列，随后清空待恢复的扫描占用，启动独立 CUPS 与 AirSane。实际 CUPS 显示 `M1136Independent`，本地 eSCL 公布 `BlackAndWhite1`。[重连预检](../../../toolchain/windows-driver-lab/pi-physical-recovery.81zLw2/preflight.txt) · [恢复回执](../../../toolchain/windows-driver-lab/pi-physical-recovery.81zLw2/restored.txt)
