@@ -127,6 +127,9 @@ function Confirm-DriverBinding([string] $Target, [string] $Inf) {
 
     $dll = 'm1136_wia2_com_partial.dll'
     $classId = '{E58A949C-F7CB-4450-8420-B3FBF851060A}'
+    $filterDll = 'm1136_image_filter_partial.dll'
+    $manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'driver-manifest.json') -Raw | ConvertFrom-Json
+    $withFilter = $null -ne $manifest.PSObject.Properties['filter_DLLs']
     $os64 = [Environment]::Is64BitOperatingSystem
     $view = if ($os64) { 'Registry64' } else { 'Registry32' }
     $registry = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', $view)
@@ -144,26 +147,48 @@ function Confirm-DriverBinding([string] $Target, [string] $Inf) {
                 throw 'Unexpected native WIA COM server registration.'
             }
         } finally { $server.Dispose() }
+        if ($withFilter) {
+            $filterId = $manifest.declarations.filter_CLSID
+            $uiId = $manifest.declarations.UI_CLSID
+            $extension = $registry.OpenSubKey("SOFTWARE\Classes\CLSID\$uiId\shellex\ImageProcessingFilter\$filterId")
+            if ($null -eq $extension) { throw 'Missing WIA image filter extension registration.' }
+            $extension.Dispose()
+            $server = $registry.OpenSubKey("SOFTWARE\Classes\CLSID\$filterId\InProcServer32")
+            if ($null -eq $server) { throw 'Missing native WIA image filter COM registration.' }
+            try {
+                $expectedServer = Join-Path $env:SystemRoot "System32\$filterDll"
+                if ($server.GetValue('') -ne $expectedServer -or $server.GetValue('ThreadingModel') -ne 'Apartment') {
+                    throw 'Unexpected native WIA image filter COM server registration.'
+                }
+            } finally { $server.Dispose() }
+        }
     } finally { $registry.Dispose() }
 
     $arch = if ($os64) { 'x64' } else { 'x86' }
     $systemDirectory = if ($os64 -and -not [Environment]::Is64BitProcess) { 'Sysnative' } else { 'System32' }
     $installed = Join-Path $env:SystemRoot "$systemDirectory\$dll"
-    $manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'driver-manifest.json') -Raw | ConvertFrom-Json
     $member = $manifest.files.PSObject.Properties["$arch/$dll"]
     if ($null -eq $member) { throw 'Expected the unsigned candidate build manifest on the test media.' }
     $hash = (Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash
     if ($hash -ne $member.Value.sha256) { throw 'Installed WIA DLL differs from the candidate.' }
-    return $hash
+    $binding = @{ native_dll_sha256 = $hash }
+    if ($withFilter) {
+        $member = $manifest.files.PSObject.Properties["$arch/$filterDll"]
+        if ($null -eq $member) { throw 'Missing the native WIA image filter manifest entry.' }
+        $hash = (Get-FileHash -LiteralPath (Join-Path $env:SystemRoot "$systemDirectory\$filterDll") -Algorithm SHA256).Hash
+        if ($hash -ne $member.Value.sha256) { throw 'Installed WIA image filter differs from the candidate.' }
+        $binding['native_filter_dll_sha256'] = $hash
+    }
+    return $binding
 }
 
 if ($MyInvocation.InvocationName -ne '.') {
-    $installedHash = Confirm-DriverBinding $InstanceId $PublishedInf
+    $binding = Confirm-DriverBinding $InstanceId $PublishedInf
     $manager = New-Object -ComObject 'WIA.DeviceManager'
     $properties = Get-FlatbedProperties $manager $InstanceId $CaptureTestPagePath $CaptureAsymmetricDpi.IsPresent $CaptureRaw.IsPresent
     $properties['instance_id'] = $InstanceId
     $properties['published_inf'] = $PublishedInf
-    $properties['native_dll_sha256'] = $installedHash
+    foreach ($key in $binding.Keys) { $properties[$key] = $binding[$key] }
     $properties['client_bitness'] = [IntPtr]::Size * 8
     $properties['result'] = 'wia-flatbed-enumerated'
     $properties | ConvertTo-Json -Depth 5

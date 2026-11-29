@@ -6,7 +6,7 @@ Signature="$WINDOWS NT$"
 Class=Image
 ClassGUID={6BDD1FC6-810F-11D0-BEC7-08002BE2092F}
 Provider=%Provider%
-DriverVer=11/28/2026,0.2.0.0
+DriverVer=11/28/2026,0.2.0.1
 CatalogFile=m1136wia.cat
 PnpLockdown=1
 
@@ -41,6 +41,7 @@ Server=Local
 ADF=No
 ScrollFeederOnly=No
 Resolutions="75, 100, 150, 200, 300, 600, 1200"
+UI Class ID={00B742F5-6492-4CA3-89AB-533103ED2103}
 
 [Scan.Events]
 ; No push-button event or external application is registered.
@@ -53,6 +54,10 @@ HKR,,CLSID,,"{E58A949C-F7CB-4450-8420-B3FBF851060A}"
 HKCR,CLSID\{E58A949C-F7CB-4450-8420-B3FBF851060A},,,%Device%
 HKCR,CLSID\{E58A949C-F7CB-4450-8420-B3FBF851060A}\InProcServer32,,0x00020000,"%%SystemRoot%%\System32\m1136_wia2_com_partial.dll"
 HKCR,CLSID\{E58A949C-F7CB-4450-8420-B3FBF851060A}\InProcServer32,ThreadingModel,,"Both"
+HKCR,CLSID\{00B742F5-6492-4CA3-89AB-533103ED2103}\shellex\ImageProcessingFilter\{0820FCB8-4B73-4D18-B73C-C62F6B5410EC}
+HKCR,CLSID\{0820FCB8-4B73-4D18-B73C-C62F6B5410EC},,,%ImageFilter%
+HKCR,CLSID\{0820FCB8-4B73-4D18-B73C-C62F6B5410EC}\InProcServer32,,0x00020000,"%%SystemRoot%%\System32\m1136_image_filter_partial.dll"
+HKCR,CLSID\{0820FCB8-4B73-4D18-B73C-C62F6B5410EC}\InProcServer32,ThreadingModel,,"Apartment"
 
 [DestinationDirs]
 Scan.Files=11
@@ -62,14 +67,18 @@ Scan.Files=11
 
 [SourceDisksFiles.x86]
 m1136_wia2_com_partial.dll=1,x86
+m1136_image_filter_partial.dll=1,x86
 
 [SourceDisksFiles.amd64]
 m1136_wia2_com_partial.dll=1,x64
+m1136_image_filter_partial.dll=1,x64
 
 [Scan.Files]
 m1136_wia2_com_partial.dll
+m1136_image_filter_partial.dll
 
 [Strings]
 Provider="M1136 Independent Driver Research"
 Device="M1136 Independent WIA2 Evaluation Scanner"
+ImageFilter="M1136 Independent WIA Image Processing Filter"
 Media="Independent WIA2 evaluation files"

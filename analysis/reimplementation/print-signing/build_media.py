@@ -27,6 +27,7 @@ SIGNTOOL = (
 WIA_MEMBERS = (
     'm1136wia.inf', 'x86/m1136_wia2_com_partial.dll', 'x64/m1136_wia2_com_partial.dll',
 )
+WIA_FILTER_MEMBERS = ('x86/m1136_image_filter_partial.dll', 'x64/m1136_image_filter_partial.dll')
 
 
 def sha256(path):
@@ -63,15 +64,16 @@ def main():
             parser.error('--wia-candidate already contains PACKAGE.json')
         manifest_path = args.wia_candidate / 'PACKAGE.json'
         manifest = json.loads(manifest_path.read_bytes())
+        wia_members = WIA_MEMBERS + (WIA_FILTER_MEMBERS if 'filter_DLLs' in manifest else ())
         if (manifest['result'] != 'unsigned-desktop-WIA-candidate-not-installed'
                 or manifest['catalog_present'] is not False or manifest['signed'] is not False
-                or set(manifest['files']) != set(WIA_MEMBERS) | {'COPYING', 'README.md'}):
+                or set(manifest['files']) != set(wia_members) | {'COPYING', 'README.md'}):
             parser.error('expected the unsigned WIA packaging candidate')
         expected = {name: entry['sha256'] for name, entry in manifest['files'].items()}
         package_hashes = expected | {'PACKAGE.json': sha256(manifest_path)}
         if tree_hashes(args.wia_candidate) != package_hashes:
             parser.error('the WIA candidate must match its package manifest')
-        driver_hashes = {name: expected[name] for name in WIA_MEMBERS}
+        driver_hashes = {name: expected[name] for name in wia_members}
         label, volume = 'wia', 'M1136WIASIGN'
     else:
         if not args.driver_manifest:
@@ -88,7 +90,7 @@ def main():
     media = output / 'media'
     if args.wia_candidate:
         (media / 'tools').mkdir(parents=True)
-        for name in WIA_MEMBERS:
+        for name in wia_members:
             target = media / 'driver' / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(args.wia_candidate / name, target)

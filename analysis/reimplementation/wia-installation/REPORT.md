@@ -1,5 +1,13 @@
 # 独立 WIA 扫描器安装候选
 
+## 0.2.0.1 接入独立图像滤镜
+
+Windows 10 x86 和 amd64 候选将微型驱动和滤镜一起放入本机 System32。INF 用独立 UI 类连接滤镜 CLSID，并声明 Apartment 线程模型。两架构滤镜 DLL 与此前通过 WinPE 像素验收的版本逐字节一致。签名介质收录两份滤镜 DLL，签名脚本检查目录对两个文件的覆盖，安装探针核查滤镜注册、文件摘要和卸载后残留。[INF](../../../driver_reimplementation/native/m1136wia.inf) · [微软滤镜注册](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/installing-an-image-processing-filter) · [微软 WIA 跨架构说明](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/32-bit-and-64-bit-wia-interoperability)
+
+x64 WinPE 的 WDK 10.0.26100.6584 InfVerif 对新 INF 运行 /info 和 /h /v，均返回零。工具识别 x86、amd64、最低系统 10.0 和 MI_02，报告空 Scan.Events 的 2083 警告。无效 ClassGUID 对照返回 1627，报 1010。主机 16 项回归通过，两次重打包 ZIP 逐字节一致，打包器拒绝交换两架构滤镜。新旧签名 ISO 分别读回 30 和 28 个文件。PowerShell 脚本通过语法检查，替身签名工具验证新包五个驱动成员，缺少滤镜的回执被拒绝。[控制台抄录](../../../toolchain/windows-driver-lab/wia-filter-install.xpfIrl/infverif-console-transcription.txt) · [签名脚本测试](../../../toolchain/windows-driver-lab/wia-filter-install.xpfIrl/powershell-result.txt) · [未签名候选包](../../../toolchain/windows-driver-lab/wia-filter-install.xpfIrl/package/m1136-wia-scanner-unsigned.zip)
+
+新版候选的实际目录生成、签名、完整 Windows 安装、WIA 下载自动加载和实扫待验收。
+
 本轮新增扫描器的实际安装接线与可重建候选包。**完整驱动仍未完成，新增Windows安装/卸载次数为0。** 当前包未生成CAT、未签名、未通过WDK InfVerif，不能称为可部署发行物。
 
 ## 可运行功能与接线变化

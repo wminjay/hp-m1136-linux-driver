@@ -15,6 +15,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 NATIVE = ROOT/'driver_reimplementation/native'
 DLL = 'm1136_wia2_com_partial.dll'
+FILTER_DLL = 'm1136_image_filter_partial.dll'
+FILTER_HEADER = 'image_filter_identity.h'
+UI_CLSID = '{00B742F5-6492-4CA3-89AB-533103ED2103}'
 HARDWARE = r'USB\VID_03F0&PID_042A&MI_02'
 
 
@@ -22,9 +25,9 @@ def pin(data):
     return dict(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
 
 
-def class_identity(header):
-    text = re.search(r'^#define WC_CLASS_ID "([^"]+)"$', header, re.M)
-    fields = re.search(r'^#define WC_CLASS_INITIALIZER (.+)$', header, re.M)
+def class_identity(header, prefix='WC_CLASS'):
+    text = re.search(rf'^#define {prefix}_ID "([^"]+)"$', header, re.M)
+    fields = re.search(rf'^#define {prefix}_INITIALIZER (.+)$', header, re.M)
     if not text or not fields:
         raise ValueError('Missing WIA class identity')
     identity = uuid.UUID(text[1])
@@ -32,7 +35,8 @@ def class_identity(header):
     expected = [identity.fields[0], identity.fields[1], identity.fields[2], *identity.bytes[8:]]
     if numbers != expected:
         raise ValueError('WIA string and C initializer disagree')
-    if str(identity) == '73611158-2eb8-42cc-9f6d-32e27f15f5c9':
+    if str(identity) in ('73611158-2eb8-42cc-9f6d-32e27f15f5c9',
+                         'ae169625-6478-4a84-a425-71521609ec5b'):
         raise ValueError('Independent package must not register the vendor COM class')
     return '{'+str(identity).upper()+'}'
 
@@ -41,7 +45,9 @@ def tokens(text):
     return [v.strip() for v in next(csv.reader([text], skipinitialspace=True, strict=True))]
 
 
-def validate_inf(text, identity):
+def validate_inf(text, identity, filter_identity):
+    if len({identity, filter_identity, UI_CLSID}) != 3:
+        raise ValueError('Minidriver, filter and UI identifiers must be distinct')
     sections = {}
     current = None
     for line in text.splitlines():
@@ -96,7 +102,8 @@ def validate_inf(text, identity):
         if sections['scan.events']:
             raise ValueError('Unexpected event application')
         if entries('Scan.DeviceData') != {'server': ['Local'], 'adf': ['No'],
-                'scrollfeederonly': ['No'], 'resolutions': ['75, 100, 150, 200, 300, 600, 1200']}:
+                'scrollfeederonly': ['No'], 'resolutions': ['75, 100, 150, 200, 300, 600, 1200'],
+                'ui class id': [UI_CLSID]}:
             raise ValueError('Incorrect flatbed device data')
         registration = [tokens(line) for line in sections['scan.registration']]
         if registration != [
@@ -106,19 +113,25 @@ def validate_inf(text, identity):
             ['HKCR', 'CLSID\\'+identity, '', '', '%Device%'],
             ['HKCR', 'CLSID\\'+identity+'\\InProcServer32', '', '0x00020000',
              '%%SystemRoot%%\\System32\\'+DLL],
-            ['HKCR', 'CLSID\\'+identity+'\\InProcServer32', 'ThreadingModel', '', 'Both']]:
+            ['HKCR', 'CLSID\\'+identity+'\\InProcServer32', 'ThreadingModel', '', 'Both'],
+            ['HKCR', 'CLSID\\'+UI_CLSID+'\\shellex\\ImageProcessingFilter\\'+filter_identity],
+            ['HKCR', 'CLSID\\'+filter_identity, '', '', '%ImageFilter%'],
+            ['HKCR', 'CLSID\\'+filter_identity+'\\InProcServer32', '', '0x00020000',
+             '%%SystemRoot%%\\System32\\'+FILTER_DLL],
+            ['HKCR', 'CLSID\\'+filter_identity+'\\InProcServer32', 'ThreadingModel', '', 'Apartment']]:
             raise ValueError('COM registration, class, path or registry target mismatch')
         require('DestinationDirs', 'Scan.Files', ['11'])
-        if sections['scan.files'] != [DLL]:
+        if sections['scan.files'] != [DLL, FILTER_DLL]:
             raise ValueError('Unexpected copy file')
-        paths = {}
+        paths, filter_paths = {}, {}
         for arch, folder in (('x86', 'x86'), ('amd64', 'x64')):
-            if entries('SourceDisksFiles.'+arch) != {DLL: ['1', folder]}:
+            if entries('SourceDisksFiles.'+arch) != {DLL: ['1', folder], FILTER_DLL: ['1', folder]}:
                 raise ValueError('Source architecture path mismatch')
             paths[arch] = folder+'/'+DLL
+            filter_paths[arch] = folder+'/'+FILTER_DLL
         require('SourceDisksNames', '1', ['%Media%', '', '', ''])
         string_names = entries('Strings')
-        if set(string_names) != {'provider', 'device', 'media'}:
+        if set(string_names) != {'provider', 'device', 'media', 'imagefilter'}:
             raise ValueError('Incorrect INF strings')
         allowed = {'version', 'manufacturer', 'models.ntx86.10.0', 'models.ntamd64.10.0',
             'scan.install.nt', 'scan.install.nt.services', 'scan.devicedata', 'scan.events',
@@ -129,10 +142,11 @@ def validate_inf(text, identity):
     except (KeyError, csv.Error) as error:
         raise ValueError('Malformed candidate INF') from error
     return dict(CLSID=identity, hardware_id=HARDWARE, source_paths=paths,
+                filter_CLSID=filter_identity, UI_CLSID=UI_CLSID, filter_source_paths=filter_paths,
                 kernel_provider='Windows sti.inf/STI.USBSection', INF_WDK_verified=False)
 
 
-def inspect_dll(data, arch, identity):
+def inspect_dll(data, arch, identity, *, image_filter=False):
     import pefile
     pe = pefile.PE(data=data)
     if pe.FILE_HEADER.Machine != {'x86': 0x14c, 'x64': 0x8664}[arch]:
@@ -140,12 +154,35 @@ def inspect_dll(data, arch, identity):
     if not pe.FILE_HEADER.Characteristics & 0x2000:
         raise ValueError('Expected a DLL')
     exports = {s.name.decode(): s.ordinal for s in pe.DIRECTORY_ENTRY_EXPORT.symbols}
-    if any(exports.get(k) != v for k, v in {'DllCanUnloadNow': 1, 'DllGetClassObject': 2,
-            'DllRegisterServer': 4, 'DllUnregisterServer': 5}.items()):
+    expected = {'DllCanUnloadNow': 1, 'DllGetClassObject': 2,
+                'DllRegisterServer': 3 if image_filter else 4,
+                'DllUnregisterServer': 4 if image_filter else 5}
+    if any(exports.get(k) != v for k, v in expected.items()):
         raise ValueError('Missing COM exports')
     if uuid.UUID(identity).bytes_le not in data:
         raise ValueError('Independent class ID absent from DLL')
     return dict(machine=pe.FILE_HEADER.Machine, exports=exports, **pin(data))
+
+
+def checked_build(work, arch, name, identity):
+    result = json.loads((work/'build-result.json').read_text())
+    image_filter = name == FILTER_DLL
+    probe = 'test_image_filter_default_windows.c' if image_filter else 'test_wia_com_windows.c'
+    identity_header = FILTER_HEADER if image_filter else 'wia_identity.h'
+    sources = result['sources']
+    if result['arch'] != arch or result['pe_executions'] != 0 or not {probe, identity_header} <= sources.keys():
+        raise ValueError('Incorrect cross-build receipt for '+name)
+    for source_name, digest in sources.items():
+        if Path(source_name).name != source_name:
+            raise ValueError('Invalid build source name: '+source_name)
+        source = (ROOT if source_name == probe else NATIVE)/source_name
+        staged = (work/source_name).read_bytes()
+        if hashlib.sha256(staged).hexdigest() != digest or source.read_bytes() != staged:
+            raise ValueError('Stale or modified build source: '+source_name)
+    data = (work/name).read_bytes()
+    if pin(data) != result['artifacts'][name]:
+        raise ValueError('DLL build receipt mismatch: '+name)
+    return data, inspect_dll(data, arch, identity, image_filter=image_filter)
 
 
 def main():
@@ -153,28 +190,24 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--x86-build', type=Path, required=True)
     parser.add_argument('--x64-build', type=Path, required=True)
+    parser.add_argument('--x86-filter-build', type=Path, required=True)
+    parser.add_argument('--x64-filter-build', type=Path, required=True)
     args = parser.parse_args()
     identity = class_identity((NATIVE/'wia_identity.h').read_text())
+    filter_identity = class_identity((NATIVE/FILTER_HEADER).read_text(), 'IFC_SCAN_CLASS')
     inf = (NATIVE/'m1136wia.inf').read_bytes()
-    declarations = validate_inf(inf.decode('utf-8'), identity)
+    declarations = validate_inf(inf.decode('utf-8'), identity, filter_identity)
     files = {'m1136wia.inf': inf, 'README.md': (ROOT/'driver_reimplementation/WINDOWS-SCANNER.md').read_bytes(),
              'COPYING': (ROOT/'driver_reimplementation/licenses/JBIG-GPL-2.0.txt').read_bytes()}
-    artifacts = {}
-    for arch, work in (('x86', args.x86_build), ('x64', args.x64_build)):
-        result = json.loads((work/'build-result.json').read_text())
-        if result['arch'] != arch or result['pe_executions'] != 0:
-            raise ValueError('Incorrect cross-build receipt')
-        for name, digest in result['sources'].items():
-            source = ROOT/name if name == 'test_wia_com_windows.c' else NATIVE/name
-            if hashlib.sha256((work/name).read_bytes()).hexdigest() != digest or source.read_bytes() != (work/name).read_bytes():
-                raise ValueError('Stale or modified build source: '+name)
-        data = (work/DLL).read_bytes()
-        if pin(data) != result['artifacts'][DLL]:
-            raise ValueError('DLL build receipt mismatch')
-        artifacts[arch] = inspect_dll(data, arch, identity)
+    artifacts, filters = {}, {}
+    for arch, work, filter_work in (('x86', args.x86_build, args.x86_filter_build),
+                                    ('x64', args.x64_build, args.x64_filter_build)):
+        data, artifacts[arch] = checked_build(work, arch, DLL, identity)
         files[arch+'/'+DLL] = data
+        data, filters[arch] = checked_build(filter_work, arch, FILTER_DLL, filter_identity)
+        files[arch+'/'+FILTER_DLL] = data
     manifest = dict(result='unsigned-desktop-WIA-candidate-not-installed', declarations=declarations,
-        files={n: pin(b) for n, b in files.items()}, DLLs=artifacts, catalog_present=False,
+        files={n: pin(b) for n, b in files.items()}, DLLs=artifacts, filter_DLLs=filters, catalog_present=False,
         signed=False, Windows_installs=0, Windows_uninstalls=0, driver_complete=False)
     files['PACKAGE.json'] = (json.dumps(manifest, indent=2)+'\n').encode()
     work = args.output.absolute()

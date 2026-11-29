@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 ROOT=Path(__file__).resolve().parents[1]
 SOURCES=('image_filter.h','image_filter.c','image_filter_win32.h','image_filter_win32.c','image_filter_api.h','image_filter_com.h','image_filter_com.c','image_filter_raw.h','image_filter_raw_header.c','image_filter_raw.c','image_filter_com_win32.h','image_filter_com_win32.c')
+SOURCES+=('image_filter_identity.h',)
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for n in ('output','clang','dlltool','linker'):p.add_argument('--'+n,type=Path,required=True)

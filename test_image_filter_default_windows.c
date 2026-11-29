@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later. Native ABI and synthetic RAW images. */
 #include "image_filter_com_win32.h"
 #include "image_filter_api.h"
+#include "image_filter_identity.h"
 __declspec(dllimport) void *IMF_CALL LoadLibraryW(const uint16_t *);
 __declspec(dllimport) void *IMF_CALL GetProcAddress(void *,const char *);
 __declspec(dllimport) int IMF_CALL FreeLibrary(void *);
@@ -10,7 +11,7 @@ __declspec(dllimport) int IMF_CALL WriteFile(void *,const void *,uint32_t,uint32
 typedef int32_t (IMF_CALL *get_entry)(const struct ifc_guid *,const struct ifc_guid *,void **);
 typedef int32_t (IMF_CALL *empty_entry)(void);
 static const struct ifc_guid clsid={0xae169625,0x6478,0x4a84,{0xa4,0x25,0x71,0x52,0x16,0x09,0xec,0x5b}};
-static const struct ifc_guid scan_clsid={0x0820fcb8,0x4b73,0x4d18,{0xb7,0x3c,0xc6,0x2f,0x6b,0x54,0x10,0xec}};
+static const struct ifc_guid scan_clsid=IFC_SCAN_CLASS_INITIALIZER;
 static const struct ifc_guid factory_iid={1,0,0,{0xc0,0,0,0,0,0,0,0x46}};
 static const struct ifc_guid filter_iid={0xa8a79ffa,0x450b,0x41f1,{0x8f,0x87,0x84,0x9c,0xcd,0x94,0xeb,0xf6}};
 static const struct ifc_guid callback_iid={0x27d4eaaf,0x28a6,0x4ca5,{0x9a,0xab,0xe6,0x78,0x16,0x8b,0x95,0x27}};

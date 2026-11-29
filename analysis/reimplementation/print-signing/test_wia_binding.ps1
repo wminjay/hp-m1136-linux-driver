@@ -18,6 +18,9 @@ function Read-SignedWia([string] $Directory, [string] $Media) {
     $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
     $receipt = Get-Content -LiteralPath (Join-Path $Directory 'verified-catalog.json') -Raw | ConvertFrom-Json
     $members = @('m1136wia.inf', 'x86/m1136_wia2_com_partial.dll', 'x64/m1136_wia2_com_partial.dll')
+    if ($null -ne $manifest.PSObject.Properties['filter_DLLs']) {
+        $members += @('x86/m1136_image_filter_partial.dll', 'x64/m1136_image_filter_partial.dll')
+    }
     if ($manifest.result -ne 'unsigned-desktop-WIA-candidate-not-installed' -or
         $receipt.catalog -ne 'm1136wia.cat' -or
         $receipt.source_manifest_sha256 -ne (Get-FileHash -LiteralPath $manifestPath).Hash -or
@@ -87,7 +90,10 @@ function Invoke-WiaPnP([string] $Log, [string[]] $Arguments) {
 
 function Test-WiaRemnants {
     (Test-Path -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CLSID\{E58A949C-F7CB-4450-8420-B3FBF851060A}') -or
-    (Test-Path -LiteralPath (Join-Path $env:SystemRoot 'System32\m1136_wia2_com_partial.dll'))
+    (Test-Path -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CLSID\{0820FCB8-4B73-4D18-B73C-C62F6B5410EC}') -or
+    (Test-Path -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CLSID\{00B742F5-6492-4CA3-89AB-533103ED2103}\shellex\ImageProcessingFilter\{0820FCB8-4B73-4D18-B73C-C62F6B5410EC}') -or
+    (Test-Path -LiteralPath (Join-Path $env:SystemRoot 'System32\m1136_wia2_com_partial.dll')) -or
+    (Test-Path -LiteralPath (Join-Path $env:SystemRoot 'System32\m1136_image_filter_partial.dll'))
 }
 
 function Invoke-WiaProbe([string] $Media, [string] $Target, [string] $Inf, [string] $CapturePath, [bool] $Asymmetric,
@@ -106,6 +112,12 @@ function Invoke-WiaProbe([string] $Media, [string] $Target, [string] $Inf, [stri
         $wow64 = $response | ConvertFrom-Json
         if ($native.client_bitness -ne 64 -or $wow64.client_bitness -ne 32 -or
             $native.native_dll_sha256 -ne $wow64.native_dll_sha256) { throw 'The WIA probe architectures or hashes differ.' }
+        $nativeFilter = $native.PSObject.Properties['native_filter_dll_sha256']
+        $wow64Filter = $wow64.PSObject.Properties['native_filter_dll_sha256']
+        if (($null -eq $nativeFilter) -ne ($null -eq $wow64Filter) -or
+            ($null -ne $nativeFilter -and $nativeFilter.Value -ne $wow64Filter.Value)) {
+            throw 'The WIA probes reported different native image filters.'
+        }
         $results += $wow64
     }
     foreach ($result in $results) {

@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "image_filter_com.h"
+#include "image_filter_identity.h"
 #include <stdatomic.h>
 const struct ifc_guid ifc_clsid={0xae169625,0x6478,0x4a84,{0xa4,0x25,0x71,0x52,0x16,0x09,0xec,0x5b}};
-const struct ifc_guid ifc_scan_clsid={0x0820fcb8,0x4b73,0x4d18,{0xb7,0x3c,0xc6,0x2f,0x6b,0x54,0x10,0xec}};
+const struct ifc_guid ifc_scan_clsid=IFC_SCAN_CLASS_INITIALIZER;
 const struct ifc_guid ifc_iid_unknown={0,0,0,{0xc0,0,0,0,0,0,0,0x46}};
 const struct ifc_guid ifc_iid_factory={1,0,0,{0xc0,0,0,0,0,0,0,0x46}};
 const struct ifc_guid ifc_iid_stream={12,0,0,{0xc0,0,0,0,0,0,0,0x46}};

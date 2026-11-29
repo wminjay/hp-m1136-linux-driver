@@ -34,6 +34,9 @@ if ($null -ne $manifest.PSObject.Properties['driver'] -and
     $manifest.catalog_present -eq $false -and $manifest.signed -eq $false) {
     $catalog = 'm1136wia.cat'
     $members = @('m1136wia.inf', 'x86/m1136_wia2_com_partial.dll', 'x64/m1136_wia2_com_partial.dll')
+    if ($null -ne $manifest.PSObject.Properties['filter_DLLs']) {
+        $members += @('x86/m1136_image_filter_partial.dll', 'x64/m1136_image_filter_partial.dll')
+    }
     $manifestEntries = $members + @('COPYING', 'README.md')
     $architectures = @('x86', 'x64')
 } else {

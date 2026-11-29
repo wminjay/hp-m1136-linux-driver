@@ -10,7 +10,7 @@ Pi ARMv6 通过 73 个默认适配场景、61 个既有 COM 场景和 14,404 项
 
 x86 和 x64 WinPE 均加载 DLL 并核对两个 COM 类工厂。探针将同版实现链接到测试程序，使用系统 GDI+ 核对 8 位灰度亮度及调色板、九像素一位线稿反序调色板及填充、24 位 BGR 像素及两轴密度。原 RAW 场景也全部通过，两次探针退出码为零。ISO 的五个文件通过读回比对，测试来宾均已关闭，原介质和配置的摘要复核通过。[x86 控制台抄录](../../../toolchain/windows-driver-lab/wia-filter-bmp.q4C0HX/x86-console-transcription.txt) · [x64 控制台抄录](../../../toolchain/windows-driver-lab/wia-filter-bmp.q4C0HX/x64-console-transcription.txt) · [介质摘要](../../../toolchain/windows-driver-lab/wia-filter-bmp.q4C0HX/media.sha256) · [恢复记录](../../../toolchain/windows-driver-lab/wia-filter-bmp.q4C0HX/restored-vm-files.txt)
 
-独立 CLSID 的 INF 注册、完整 Windows 中的 WIA 扩展加载和实体 USB 扫描仍待验收。微软的 INF 接线通过 WIA 的 UI 类 ID 关联滤镜，WIA 预览和下载均使用该扩展。[微软滤镜注册](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/installing-an-image-processing-filter) · [微软滤镜加载](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/introduction-to-image-processing-filters)
+独立 CLSID 已写入 0.2.0.1 候选 INF 并通过原生 InfVerif，完整 Windows 中的 WIA 扩展加载和实体 USB 扫描待验收。微软的 INF 接线通过 WIA 的 UI 类 ID 关联滤镜，WIA 预览和下载均使用该扩展。[微软滤镜注册](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/installing-an-image-processing-filter) · [微软滤镜加载](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/introduction-to-image-processing-filters)
 
 ## 独立扫描器的灰度和线稿 RAW 流
 
