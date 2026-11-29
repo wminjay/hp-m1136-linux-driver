@@ -1,5 +1,11 @@
 # Pi 独立 AirSane 服务协调
 
+## 系统安装件与实际未确认占用
+
+Pi 系统安装的 lab18 独立 CUPS 和 AirSane 同时运行在本地 Unix socket。保留首次实扫失败留下的实际 `scan` 占用，并在试验期间持有原扫描窗口恢复锁。对隔离打印队列的单页 A4 PDF 暂挂后恢复一次，独立后端报告上次 USB 操作尚待核对并返回 HOLD，CUPS 将同一作业无限期暂挂。在该作业保持暂挂时，本地 eSCL 提交灰度扫描请求返回 201，取图返回 HTTP 503、响应体为零字节。没有创建扫描采集目录或新的打印传输记录。[系统服务验收](../../../toolchain/windows-driver-lab/pi-lab18-live-lease.C4PobU/pi-smoke-v2.txt)
+
+首轮脚本选择了 Pi journalctl 拒绝的时间格式。核对该轮打印已被 HOLD，清理后用接受的时间格式复验。复验中取消了打印与 eSCL 作业，停止两项独立服务，核对原服务状态、监听、队列配置、扫描占用和打印记录均一致。Mac 通过 33 项打印、扫描、重连和网络回归。设备仍使用故障时的 USB 地址 6，本轮用纸 0 张，真实重连与作业仍待验收。[首轮记录](../../../toolchain/windows-driver-lab/pi-lab18-live-lease.C4PobU/pi-smoke.txt)
+
 基线为 `de59ab9`。lab12 提供单独的 `m1136-airsaned.service` 和仅加载 `m1136` 的私有 SANE 配置。独立服务由 `saned` 运行，附加 `lp` 组用于现有共享 USB 锁，图像存放在该服务独占的状态目录。包内服务入口绑定私有 Unix socket。旧 AirSane 和三个旧 CUPS 单元与独立服务有冲突及顺序关系，从而协调这些服务的切换。采集程序取得同一个 USB 锁后，再核对旧服务都已停止及当前 USB 身份。独立服务本身不在暂停集合内。[服务文件](../../../driver_reimplementation/systemd/m1136-airsaned.service) · [采集进程](../../../tools/scan_sane_worker.py) · [systemd 单元语义](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit)
 
 新扫描入口检查固定 Pi、普通服务账号及专用 systemd cgroup。脱离专用服务的 `saned` 会被拒绝，原 uid 1000 的维护扫描入口仍按既有协调路径执行。设备忙、未确认的旧操作及活跃的旧服务阻止进入采集。每次捕获使用单独的叶目录，启动前的拒绝不会留下空目录。

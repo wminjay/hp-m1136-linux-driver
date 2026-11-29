@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S04/S05/U01/P04 的 Pi 系统安装 lab18 实测首次实扫留下的未确认占用。独立 CUPS 后端返回 HOLD，AirSane 取图返回 503 且无输出，保持生产占用和持久记录。实体恢复及完成作业仍待重连。[实际占用验收](../reimplementation/linux-airsane-service/REPORT.md)
+
 P04/U01 的 Pi lab18 在 PWG 和 Apple Raster 转换前核对每页像素行和已声明页数。三个截断样本在实际 CUPS 文件端口产生零字节，完整样本仍通过独立解码。[光栅预检验收](../reimplementation/linux-cups-service/REPORT.md)
 
 P01/P04 的现行 lab17 已在 Pi 文件端口完成 PWG Raster 和 Apple Raster 的 150 dpi A4 灰度输入。两份 600 dpi A4 输出经独立解码核对，逐字节一致。真实 USB 与纸面仍待验收。[光栅输入验收](../reimplementation/linux-cups-service/REPORT.md)
