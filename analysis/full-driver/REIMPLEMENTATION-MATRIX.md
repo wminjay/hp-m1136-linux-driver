@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P04/S04/G04 的 lab15 已安装在 Pi 系统。打印描述文件及普通用户的扫描、管理计划通过，保留了原扫描占用和队列。原服务仍等待实体 USB 重连；独立服务上线和实体打印、完整扫描待验收。[Pi 系统升级](../reimplementation/linux-deb-deploy/REPORT.md)
+
 G04 的 Pi lab15 已交付对应源码及构建说明，从源码归档在实际 ARMv6 Pi 重建的 Debian 安装包与候选件逐字节一致。完整 Windows 发行与签名仍待验收。[Pi 源码发行](../reimplementation/linux-deb/REPORT.md)
 
 P04/S02/S03/S04/S06/G03 的 Pi lab15 支持 300 dpi 整页彩色。Mac“预览”原生打印菜单发现独立队列，“图像捕捉”以默认参数保存合成 Letter 彩色 JPEG。Pi 回归覆盖 A4 原始源行和无损 PPM。生产网络启用、实体出纸与扫描及完整 Windows 仍待验收。[Mac 图形应用验收](../reimplementation/mac-native-graphics/REPORT.md)

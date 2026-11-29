@@ -1,5 +1,13 @@
 # Pi 独立驱动系统部署
 
+## lab15 系统升级
+
+在 Pi 上将系统安装从 lab9 升级到 `m1136-independent 0.1.0~lab15`。候选来自对应源码包的 ARMv6 重建，SHA-256 为 `00f1f235fe01e01700fb0f571f2f0a68c6796aa9f0cc5af6deca9e49317e8484`。升级前验证两个版本的软件包摘要，并在 Pi 的私有部署记录中保留两者。`dpkg -V` 和 `cupstestppd` 均通过。普通用户用已安装入口生成了 A4 整页 300 dpi 彩色计划和五项管理读取计划，两次均未加载原生库、打开 USB 或创建采集目录。[部署记录](../../../toolchain/windows-driver-lab/linux-deb-production.ibRTTm/pi-production-install.txt) · [对应源码](../linux-deb/REPORT.md)
+
+升级期间持有共享文件锁。升级前后，待恢复的 `scan` 标记、锁文件 inode 和权限、独立打印持久记录、原 CUPS 队列配置和四项原服务的状态及调用 ID 均一致。两个新服务单元已安装，尚未启动。未配置 LAN 共享。安装后以原始实扫收据运行只读重连检查，设备仍为故障时的地址 6，恢复未执行。本轮用纸 0 张。[重连检查](../../../toolchain/windows-driver-lab/linux-deb-production.ibRTTm/pi-reconnect-preflight.txt)
+
+## 早期 lab2 部署
+
 基线为 `f032620`。独立 CUPS 后端发现现在读取 sysfs，并按总线、端口、产品 ID、序列号和设备地址确认配置的 M1136。两次设备地址读取必须一致。离线时发现入口正常退出且不发布 URI。已配置队列的作业若遇到设备离线则进入 HOLD，发生在装载原生库及写入尝试记录之前。原生库在打开接口时仍检查设备身份。
 
 ## 构建和隔离验收
