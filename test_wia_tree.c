@@ -79,44 +79,63 @@ int main(void) {
     struct tx_item *root=out;assert(root->refs==1 && root->children_count==1 && tx_same(root->children[0]->full,"dev\\Root\\Flatbed"));
     assert(tx_initialize(&s,&out)==0 && out==root && tx.attempts==6 && atomic_load(&s.clients)==2);
     assert(wt_uninitialize(&s,NULL)==WA_INVALIDARG && atomic_load(&s.clients)==2);
-    assert(wt_uninitialize(&s,(void *)10)==WA_INVALIDARG && s.root && wt_uninitialize(&s,(void *)10)==WA_INVALIDARG && !s.root && !tx.items && !wt_close(&s) && !tx.strings);groups++;
+    assert(wt_uninitialize(&s,(void *)10)==0 && s.root==root && s.sti==(void *)55 && atomic_load(&s.clients)==1);
+    assert(wt_uninitialize(&s,(void *)10)==0 && !s.root && !tx.items && !tx.strings && !s.sti && !atomic_load(&s.clients));
+    assert(wt_command(&s,tx.driver,(void *)10,&wcap_synchronize)==WA_INVALIDARG && !tx.items);
+    const uint16_t reopened_id[]={'n','e','w',0},reopened_root[]={'n','e','w','\\','R','o','o','t',0};
+    assert(wt_initialize(&s,tx.driver,(void *)10,reopened_id,reopened_root,(void *)56,&out,&inner,&error)==0 && out==s.root && s.sti==(void *)56);
+    root=out;
+    assert(tx_same(s.device_id,"new") && tx_same(root->children[0]->full,"new\\Root\\Flatbed"));
+    assert(wt_uninitialize(&s,(void *)10)==0 && !tx.items && !tx.strings && !wt_close(&s));groups++;
     s=tx_fresh();s.feeder=1;assert(tx_initialize(&s,&out)==0 && tx.items==3 && tx.attempts==9);root=out;
     assert(root->children_count==2 && tx_same(root->children[1]->full,"dev\\Root\\Feeder") && !wt_close(&s) && !tx.items && !tx.strings);groups++;
     s=tx_fresh();assert(tx_initialize(&s,&out)==0);assert(wt_command(&s,tx.driver,(void *)10,&wcap_connected)==WC_NOTIMPL);
+    assert(wt_command(&s,tx.driver,NULL,&wcap_synchronize)==WA_INVALIDARG && tx.counts[TX_CREATE]==2 && tx.items==2);
     assert(wt_command(&s,tx.driver,(void *)10,&wcap_synchronize)==0 && tx.counts[TX_CREATE]==4 && tx.counts[TX_NOTIFY]==1 && tx.items==2);
     tx.fail_kind=TX_NOTIFY;tx.fail_n=2;assert(wt_command(&s,tx.driver,(void *)10,&wcap_synchronize)==0 && tx.counts[TX_NOTIFY]==2 && !wt_close(&s));groups++;
     for(unsigned fail=1;fail<=9;fail++) {
         s=tx_fresh();s.feeder=1;tx.fail_string=fail;out=(void *)1;assert(tx_initialize(&s,&out)==WA_OUTOFMEMORY && !out && !s.blocked);
-        unsigned created=tx.counts[TX_CREATE];int cached=s.root!=NULL;tx.fail_string=0;assert(tx_initialize(&s,&out)==0 && (cached?tx.counts[TX_CREATE]==created:tx.items==3));assert(!wt_close(&s) && !tx.items && !tx.strings);
+        assert(!s.root && !s.sti && !tx.items && !tx.strings && !atomic_load(&s.clients));
+        tx.fail_string=0;assert(tx_initialize(&s,&out)==0 && tx.items==3 && ((struct tx_item *)out)->children_count==2);assert(!wt_close(&s) && !tx.items && !tx.strings);
     }groups++;
     for(unsigned kind=TX_CREATE;kind<=TX_ADD;kind++) {
         for(unsigned fail=1;fail<=(kind==TX_CREATE?3u:2u);fail++) {
-            s=tx_fresh();s.feeder=1;tx.fail_kind=kind;tx.fail_n=fail;assert(tx_initialize(&s,&out)==TX_BAD && !out && !s.blocked);tx.fail_kind=99;assert(!wt_close(&s) && !tx.items && !tx.strings);
+            s=tx_fresh();s.feeder=1;tx.fail_kind=kind;tx.fail_n=fail;assert(tx_initialize(&s,&out)==TX_BAD && !out && !s.blocked && !s.root && !tx.items && !tx.strings);
+            tx.fail_kind=99;assert(tx_initialize(&s,&out)==0 && ((struct tx_item *)out)->children_count==2);
+            assert(!wt_close(&s) && !tx.items && !tx.strings);
         }
     }
     groups++;
     for(unsigned fail=1;fail<=2;fail++) {
         s=tx_fresh();tx.fail_kind=TX_CREATE;tx.fail_n=fail;tx.dirty=1;assert(tx_initialize(&s,&out)==TX_BAD && s.blocked);
         unsigned calls=tx.counts[TX_CREATE];assert(wt_command(&s,tx.driver,(void *)10,&wcap_synchronize)==WA_UNEXPECTED && wt_close(&s)==1 && calls==tx.counts[TX_CREATE]);tx_known_cleanup(&s);
-    }groups++;
+    }
+    s=tx_fresh();tx.fail_string=4;tx.fail_kind=TX_UNLINK;tx.fail_n=1;
+    assert(tx_initialize(&s,&out)==WA_OUTOFMEMORY && !out && s.blocked && s.root && s.sti==(void *)55);
+    assert(tx.items==1 && tx.strings==2 && tx.counts[TX_RELEASE]==0 && wt_close(&s)==1);
+    tx_known_cleanup(&s);groups++;
     for(unsigned fail=1;fail<=3;fail++) {
         s=tx_fresh();s.feeder=1;tx.fail_kind=TX_RELEASE;tx.fail_n=fail;int32_t hr=tx_initialize(&s,&out);
-        if(fail<=2)assert(hr==WA_UNEXPECTED && s.blocked);else assert(hr==0 && wt_close(&s)==1 && s.blocked);
+        if(fail<=2)assert(hr==WA_UNEXPECTED && s.blocked);else assert(hr==0 && wt_uninitialize(&s,(void *)10)==WA_UNEXPECTED && s.blocked && atomic_load(&s.clients)==1);
         unsigned calls=tx.counts[TX_RELEASE];assert(wt_close(&s)==1 && wt_uninitialize(&s,(void *)10)==WA_UNEXPECTED && calls==tx.counts[TX_RELEASE]);tx_known_cleanup(&s);
     }groups++;
     for(unsigned action=0;action<3;action++) {
         s=tx_fresh();assert(tx_initialize(&s,&out)==0);tx.fail_kind=TX_UNLINK;tx.fail_n=1;
         if(action==0)assert(wt_command(&s,tx.driver,(void *)10,&wcap_synchronize)==TX_BAD);
-        else if(action==1)assert(wt_uninitialize(&s,(void *)10)==WA_INVALIDARG);else assert(wt_close(&s)==1);
+        else if(action==1)assert(wt_uninitialize(&s,(void *)10)==TX_BAD && atomic_load(&s.clients)==1);else assert(wt_close(&s)==1);
         assert(s.blocked && s.root && tx.items==2 && wt_close(&s)==1);tx_known_cleanup(&s);
     }groups++;
     s=tx_fresh();assert(tx_initialize(&s,&out)==0);tx.fail_kind=TX_CREATE;tx.fail_n=4;
-    assert(wt_command(&s,tx.driver,(void *)10,&wcap_synchronize)==TX_BAD && tx.counts[TX_NOTIFY]==1 && tx.items==1 && !wt_close(&s));groups++;
-    s=tx_fresh();struct wt_item_context context={0};context.filename=tx_duplicate(&tx,tx_id);assert(wt_free_context(&s,&context)==0 && !context.filename && wt_free_context(&s,NULL)==0);
+    assert(wt_command(&s,tx.driver,(void *)10,&wcap_synchronize)==TX_BAD && tx.counts[TX_NOTIFY]==1 && !tx.items && !s.root && atomic_load(&s.clients)==1 && s.sti==(void *)55);
+    assert(wt_command(&s,tx.driver,(void *)10,&wcap_synchronize)==0 && tx.counts[TX_NOTIFY]==2 && tx.items==2 && ((struct tx_item *)s.root)->children_count==1);
+    assert(wt_uninitialize(&s,(void *)10)==0 && !tx.items && !tx.strings);groups++;
+    s=tx_fresh();error=123;struct wt_item_context context={0};context.filename=tx_duplicate(&tx,tx_id);assert(wt_free_context(&s,&context)==0 && !context.filename && wt_free_context(&s,NULL)==0);
     assert(wt_lock(&s,(void *)10,&error,1)==0 && !tx.counts[TX_LOCK]);s.sti=(void *)55;assert(wt_lock(&s,(void *)10,&error,1)==0 && wt_lock(&s,(void *)10,&error,0)==0 && error==123);
     tx.fail_kind=TX_LOCK;tx.fail_n=2;assert(wt_lock(&s,(void *)10,&error,1)==TX_BAD && error==123 && wt_lock(&s,NULL,&error,1)==WA_INVALIDARG && !wt_close(&s));groups++;
-    s=tx_fresh();assert(tx_initialize(&s,&out)==0);atomic_store(&s.clients,UINT32_MAX);assert(tx_initialize(&s,&out)==0 && !atomic_load(&s.clients));
-    assert(wt_uninitialize(&s,(void *)10)==WA_INVALIDARG && !atomic_load(&s.clients) && !s.root);atomic_store(&s.clients,0x80000000u);
-    assert(wt_uninitialize(&s,(void *)10)==WA_INVALIDARG && atomic_load(&s.clients)==0x7fffffffu && !wt_close(&s) && !tx.strings && !tx.items);groups++;
+    s=tx_fresh();assert(tx_initialize(&s,&out)==0);atomic_store(&s.clients,UINT32_MAX);
+    assert(tx_initialize(&s,&out)==WA_UNEXPECTED && !out && atomic_load(&s.clients)==UINT32_MAX);
+    assert(wt_uninitialize(&s,(void *)10)==0 && atomic_load(&s.clients)==UINT32_MAX-1 && tx.items==2);
+    atomic_store(&s.clients,1);assert(wt_uninitialize(&s,(void *)10)==0);
+    assert(wt_uninitialize(&s,(void *)10)==WA_INVALIDARG && !atomic_load(&s.clients) && !s.root && !tx.strings && !tx.items);groups++;
     assert(groups==12);printf("12 WIA tree groups passed; 9 string faults; synthetic services only\n");return 0;
 }

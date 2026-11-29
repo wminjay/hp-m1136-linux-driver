@@ -20,7 +20,7 @@ struct wt_services {
     int32_t (*unlock)(void *,void *);
 };
 /* Fresh state, serialized calls, no recursive tree operations. Borrowed STI
- * and driver identities must outlive this state. Root outputs are borrowed;
+ * and driver identities must remain live until the tree is discarded. Root outputs are borrowed;
  * no AddRef is performed, matching the studied minidriver. */
 struct wt_state {
     struct wt_services services;atomic_uint_least32_t clients;

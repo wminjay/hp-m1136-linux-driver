@@ -311,7 +311,7 @@ int main(void) {
     for(unsigned fault=1;fault<=4;fault++) {tx.notify_fail=fault;tx.notify_steps=0;assert(wia->vt->command(wia,(void *)10,0,&wcap_synchronize,&command_out,&device_error)==0 && tx.notify_steps==fault && tx.strings==2);}
     tx.notify_fail=0;struct wt_item_context item_context={0};item_context.filename=tx_duplicate(&tx,tx_id);
     assert(wia->vt->free_context(wia,0,&item_context,&device_error)==0 && !item_context.filename);
-    assert(wia->vt->uninitialize(wia,(void *)10)==WA_INVALIDARG && !tx.items && tx.strings==2);
+    assert(wia->vt->uninitialize(wia,(void *)10)==0 && !tx.items && !tx.strings);
     tree_strings=tree_events=0;device_error=0x12345678;
     initialize(&wa_category_flatbed);assert(wia->vt->validate(wia,(void *)10,0,1,&specification,&device_error)==0 && device_error==0x12345678 && f.pc_created==f.pc_freed);
     initialize(&wa_category_flatbed);f.item_type=1;nested_formats=1;assert(wia->vt->validate(wia,(void *)10,0,1,&specification,&device_error)==0 && !f.live_pc && f.written_extension[0]=='B');
@@ -382,7 +382,7 @@ int main(void) {
     mx_fresh();mx.delete_result=0;assert(wia->vt->delete_item(wia,(void *)10,0,&device_error)==0 && mx.deletes==1 && mx.notices==1 && !mx.refs && !mx.string_count);
     mx_fresh();mx.category=wa_category_flatbed;assert(wia->vt->delete_item(wia,(void *)10,0,&device_error)==0 && !mx.deletes && !mx.get_calls && mx.notices==1 && !mx.string_count);
     item_actions_mode=0;
-    assert(wia->vt->uninitialize(wia,(void *)10)==WA_INVALIDARG && !tx.items);tree_strings=0;
+    assert(wia->vt->uninitialize(wia,(void *)10)==0 && !tx.items && !tx.strings);tree_strings=0;
     sti->vt->release(sti);wia->vt->release(wia);fct->vt->release(fct);assert(!mem.live && !hh.live && !tx.strings);groups++;
     fct=factory(1);mem.fail_init=mem.dirty_init=1;assert(fct->vt->create(fct,NULL,&wc_iid_unknown,&out)==FAILED_HR && !out);mem.fail_init=mem.dirty_init=0;
     u=create(fct);mem.fail_dispose=1;assert(u->vt->release(u)==0);mem.fail_dispose=0;

@@ -9,6 +9,14 @@ void wt_configure(struct wt_state *s,const struct wt_services *services) {s->ser
 static void free_temporary(struct wt_state *s) {
     for(unsigned i=0;i<4;i++)if(s->temporary[i]) {s->services.free_string(s->services.context,s->temporary[i]);s->temporary[i]=NULL;}
 }
+static void clear_session(struct wt_state *s) {
+    free_temporary(s);
+    if(s->device_id)s->services.free_string(s->services.context,s->device_id);
+    if(s->root_name)s->services.free_string(s->services.context,s->root_name);
+    s->device_id=s->root_name=NULL;
+    s->sti=NULL;
+    atomic_store_explicit(&s->clients,0,memory_order_seq_cst);
+}
 static int release(struct wt_state *s,void *item) {
     if(item && s->services.release(s->services.context,item)) {s->blocked=1;return 1;}
     return 0;
@@ -58,19 +66,27 @@ static int32_t build(struct wt_state *s,void *driver) {
     if(!s->root)return WA_UNEXPECTED;
     hr=child(s,driver,flatbed,0x82007,&wa_category_flatbed);
     if(hr>=0 && s->feeder)hr=child(s,driver,feeder,0x82003,&wa_category_feeder);
+    if(hr<0 && !s->blocked)(void)discard_root(s);
     return hr;
 }
 int32_t wt_initialize(struct wt_state *s,void *driver,void *item,const uint16_t *id,const uint16_t *name,void *sti,void **root,void **inner,int32_t *error) {
     (void)inner;
     if(!valid(s) || !driver || !item || !root || !error)return WA_INVALIDARG;
     if(s->blocked)return WA_UNEXPECTED;
-    *root=NULL;*error=0;int32_t hr=0;
-    if(!s->device_id) {s->device_id=s->services.duplicate(s->services.context,id);if(!s->device_id)hr=WA_OUTOFMEMORY;}
+    *root=NULL;*error=0;
+    uint32_t clients=atomic_load_explicit(&s->clients,memory_order_seq_cst);
+    if(clients==UINT32_MAX)return WA_UNEXPECTED;
+    if(!s->device_id)s->device_id=s->services.duplicate(s->services.context,id);
+    if(s->device_id && !s->root_name)s->root_name=s->services.duplicate(s->services.context,name);
     if(!s->sti)s->sti=sti;
-    if(!s->root_name) {s->root_name=s->services.duplicate(s->services.context,name);if(!s->root_name)return WA_OUTOFMEMORY;}
-    if(hr<0)return hr;
-    hr=build(s,driver);if(hr<0)return hr;
-    *root=s->root;(void)atomic_fetch_add_explicit(&s->clients,1,memory_order_seq_cst);return hr;
+    int32_t hr=s->root_name && s->device_id?build(s,driver):WA_OUTOFMEMORY;
+    if(hr<0) {
+        if(!clients && !s->blocked)clear_session(s);
+        return hr;
+    }
+    *root=s->root;
+    atomic_store_explicit(&s->clients,clients+1,memory_order_seq_cst);
+    return hr;
 }
 int32_t wt_command(struct wt_state *s,void *driver,void *item,const struct wa_guid *command) {
     if(!valid(s) || !driver)return WA_INVALIDARG;
@@ -78,20 +94,25 @@ int32_t wt_command(struct wt_state *s,void *driver,void *item,const struct wa_gu
     if(!command)return WT_NOTIMPL;
     const unsigned char *a=(const void *)command,*b=(const void *)&wcap_synchronize;
     for(unsigned i=0;i<16;i++)if(a[i]!=b[i])return WT_NOTIMPL;
+    if(!item || !atomic_load_explicit(&s->clients,memory_order_seq_cst))return WA_INVALIDARG;
     int32_t hr=discard_root(s);if(hr<0)return hr;
     hr=build(s,driver);
     if(!s->blocked)(void)s->services.notify(s->services.context,item,&wcap_tree_updated);
     return hr;
 }
 int32_t wt_uninitialize(struct wt_state *s,void *item) {
-    if(!valid(s))return WA_INVALIDARG;
+    if(!valid(s) || !item)return WA_INVALIDARG;
     if(s->blocked)return WA_UNEXPECTED;
-    if(item) {
-        uint32_t n=(uint32_t)atomic_fetch_sub_explicit(&s->clients,1,memory_order_seq_cst)-1u;
-        if((int32_t)n<0) {atomic_store_explicit(&s->clients,0,memory_order_seq_cst);n=0;}
-        if(!n)(void)discard_root(s);
+    uint32_t clients=atomic_load_explicit(&s->clients,memory_order_seq_cst);
+    if(!clients)return WA_INVALIDARG;
+    if(clients>1) {
+        atomic_store_explicit(&s->clients,clients-1,memory_order_seq_cst);
+        return 0;
     }
-    return WA_INVALIDARG;
+    int32_t hr=discard_root(s);
+    if(hr<0)return hr;
+    clear_session(s);
+    return 0;
 }
 int32_t wt_lock(struct wt_state *s,void *item,int32_t *error,int lock) {
     if(!valid(s) || !item || !error)return WA_INVALIDARG;
@@ -108,8 +129,6 @@ int32_t wt_free_context(struct wt_state *s,struct wt_item_context *context) {
 int wt_close(struct wt_state *s) {
     if(!valid(s) || s->blocked)return 1;
     if(discard_root(s)<0)return 1;
-    free_temporary(s);
-    if(s->device_id)s->services.free_string(s->services.context,s->device_id);
-    if(s->root_name)s->services.free_string(s->services.context,s->root_name);
-    s->device_id=s->root_name=NULL;s->sti=NULL;atomic_store_explicit(&s->clients,0,memory_order_seq_cst);return 0;
+    clear_session(s);
+    return 0;
 }

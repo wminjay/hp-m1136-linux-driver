@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+WIA 0.2.0.7 修复了扫描会话关闭的返回值和资源释放，以及构树失败后重开缺少扫描项的问题。主机通过多客户端关闭、重新打开和同步重试的合成测试，双架构候选已重建。完整 Windows 的关闭和重开待验收。[WIA 会话生命周期](analysis/reimplementation/wia-tree/REPORT.md#wia-会话关闭与重新打开)
+
 WIA 0.2.0.6 会在同一驱动对象忙时拒绝其他线程的调用，并阻止采集回调重入。主机确认原采集完成、后续采集可用，且属性校验仍能同步查询格式。双架构候选已重建，实际 Windows 并发待验收。[WIA 并发调用](analysis/reimplementation/wia-com/REPORT.md#wia-并发调用与采集重入)
 
 Windows 验收介质已包含 WIA 0.2.0.5 的 x86/x64 COM ABI 探针，可在签名安装前单独运行，导出带候选摘要和清理结果的回执。完整 Windows 的原生运行待验收。[独立 WIA COM 验收](analysis/reimplementation/windows-lab-external/REPORT.md#wia-com-独立验收入口)

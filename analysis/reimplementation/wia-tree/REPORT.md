@@ -1,5 +1,17 @@
 # WIA2 基础设备树、初始化与同步
 
+## WIA 会话关闭与重新打开
+
+`0.2.0.7` 的 `drvUnInitializeWia` 在正常关闭时返回 `S_OK`。多个客户端共享一棵树，最后一个客户端关闭后才拆树、释放设备 ID 和根项名缓存，并清除借用的 STI 接口指针。重开会重新接收这些参数。解除父子链接失败时返回服务错误，引用释放无法确认时返回 `E_UNEXPECTED`，两种情况下都保留未确认状态供隔离。[解初始化契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wiamindr_lh/nf-wiamindr_lh-iwiaminidrv-drvuninitializewia) · [多客户端连接](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/initializing-the-wia-minidriver)
+
+初次打开或同步时若子项构造失败且树可安全拆除，就移除部分树。初次打开失败也释放本次缓存。同步失败后保持现有会话以供重试。没有活跃会话或没有 WIA 项上下文的同步请求返回 `E_INVALIDARG`。旧版复现关闭返回 `E_INVALIDARG`。修复后主机 29 项相关测试通过，包括 ASan/UBSan、两客户端先后退出、使用新身份重开、扫描项构造失败后的重试和拆树错误。完整 Windows WIA 服务中的生命周期待验收。[旧版复现](../../../toolchain/windows-driver-lab/wia-tree-lifecycle-final.Tn9FOJ/baseline-regression.txt) · [主机回归](../../../toolchain/windows-driver-lab/wia-tree-lifecycle-final.Tn9FOJ/host-tests.txt)
+
+x86 和 x64 的未签名候选已重建。签名工具与合并验收 ISO 分别通过 30 和 87 个文件的读回核对，合并 ISO SHA-256 为 `f4b6a2293c63bdd8734a313e60d600d322a187131bfe3178357b7e34da546afd`。[候选 ZIP](../../../toolchain/windows-driver-lab/wia-tree-lifecycle-final.Tn9FOJ/package/m1136-wia-scanner-unsigned.zip) · [验收 ISO](../../../toolchain/windows-driver-lab/wia-tree-lifecycle-final.Tn9FOJ/acceptance/m1136-windows-acceptance.iso)
+
+Pi ARMv6 32 位通过 12 组优化版设备树合成测试。实体设备仍在原 USB 地址 6，扫描占用仍为 5 字节，整机断电后的恢复和扫描待验收。[Pi 测试](../../../toolchain/windows-driver-lab/wia-tree-lifecycle-final.Tn9FOJ/pi-tree-armv6.txt) · [设备状态](../../../toolchain/windows-driver-lab/wia-tree-lifecycle-final.Tn9FOJ/pi-device-state.txt)
+
+## 初版部署记录
+
 2026-11-26。**完整驱动未完成，S07 不关闭。** 本轮将基础 Root/Flatbed 树、条件 Feeder、WIA Initialize/Uninitialize、Synchronize、事件排队、STI 锁转发及私有上下文释放接到 COM。它创建软件树，尚未初始化扫描属性或硬件，也没有执行 Windows PE、真实扫描或系统安装。
 
 新增 [wia_tree.h](../../../driver_reimplementation/native/wia_tree.h)、[wia_tree.c](../../../driver_reimplementation/native/wia_tree.c)、[wia_tree_win32.h](../../../driver_reimplementation/native/wia_tree_win32.h) 和 [wia_tree_win32.c](../../../driver_reimplementation/native/wia_tree_win32.c)，并修改 [默认 COM 适配](../../../driver_reimplementation/native/wia_com_win32.c)。既有属性、格式、能力和独立 COM 引用核心未修改。
@@ -15,7 +27,7 @@
 | Initialize | 复制首次设备 ID/根完整名，借用首次非空 STI 控制指针；有效调用清空 root/error，保留 inner 输出；返回根指针不额外 AddRef，递增 32 位客户端计数 |
 | 部分树 | 子项失败后原包保留非空根；下次 Initialize 复用部分树，不补齐子项，本轮保留并测试这一行为 |
 | Synchronize | 只接受原同步 GUID；断开旧树、释放本方根引用、重建，随后尝试 TREE_UPDATED；已知构树失败也尝试通知，通知失败不改变命令 HRESULT |
-| Uninitialize | 非空上下文使计数减一，负数钳制为零，零时断开并释放根；**始终返回 E_INVALIDARG**，包括清理成功时 |
+| Uninitialize | 原厂和初版以非空上下文使计数减一，负数钳制为零，零时断开并释放根，清理成功也返回 `E_INVALIDARG` |
 | Lock/Unlock | 有借用 STI 时转发到 IStiDevice 第 10/11 槽，锁超时 1000ms；无 STI 时有效参数返回成功，保留原始行为，不代表真实锁定 |
 | FreeDrvItemContext | 只释放并清空非空 filename BSTR；不释放服务拥有的上下文存储；正常返回 S_OK |
 
