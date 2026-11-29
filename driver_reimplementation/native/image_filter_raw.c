@@ -87,19 +87,43 @@ static int32_t validate(const struct ifc_services *s,struct ifc_job *j,const str
     *limit=s->max_bytes<r->max_output_bytes?s->max_bytes:r->max_output_bytes;return *limit<54?IMF_INVALIDARG:0;
 }
 static void begin_job(struct ifc_job *j,struct imf_stream *in) {j->busy=1;j->written=0;j->input=in;in->vt->add_ref(in);}
-static int32_t prepare_raw(const struct ifc_services *s,struct ifc_job *j,uint32_t limit,struct ifr_scan_layout *scan) {
-    struct imf_stream *in=j->input;unsigned char raw[80],bmp[54];uint64_t count=0;
-    if(limit<80 || !in->vt->read || !in->vt->seek)return IMF_INVALIDARG;
+static unsigned char gray_entry(uint32_t index,uint32_t bytes,unsigned invert) {
+    return (unsigned char)((bytes==8?index*255:index)^(invert?255:0));
+}
+static void gray_palette(unsigned char *palette,uint32_t bytes,unsigned invert) {
+    for(uint32_t offset=0;offset<bytes;offset+=4) {
+        unsigned char value=gray_entry(offset/4,bytes,invert);
+        palette[offset]=palette[offset+1]=palette[offset+2]=value;
+        palette[offset+3]=0;
+    }
+}
+static int32_t prepare_image(const struct ifc_services *s,struct ifc_job *j,uint32_t limit,int raw_format,
+    struct ifr_scan_layout *scan) {
+    struct imf_stream *in=j->input;unsigned char header[80],bmp[54];uint64_t count=0;
+    uint32_t offset=raw_format?80:IFR_BMP_HEADER;
+    if(limit<offset || !in->vt->read || !in->vt->seek)return IMF_INVALIDARG;
     int32_t hr=in->vt->seek(in,0,0,NULL);if(hr<0)return hr;
-    hr=read_exact(in,raw,80);if(hr<0)return hr;
+    hr=read_exact(in,header,offset);if(hr<0)return hr;
     if(scan) {
-        hr=ifr_scan_to_bmp(raw,bmp,scan);if(hr<0)return hr;
-        if(scan->size>limit-80)return IMF_NOMEM;
+        hr=raw_format?ifr_scan_to_bmp(header,bmp,scan):ifr_scan_read_bmp(header,scan);if(hr<0)return hr;
+        offset+=scan->palette_size;
+        if(offset>limit || scan->size>limit-offset)return IMF_NOMEM;
         uint64_t size=0;hr=in->vt->seek(in,0,2,&size);if(hr<0)return hr;
-        if(size!=80u+scan->size)return IMF_INVALIDARG;
-        hr=in->vt->seek(in,80,0,NULL);
+        if(size!=offset+scan->size)return IMF_INVALIDARG;
+        hr=in->vt->seek(in,offset-scan->palette_size,0,NULL);if(hr<0)return hr;
+        if(scan->palette_size) {
+            unsigned char palette[IFR_BMP_MAX_PALETTE];
+            hr=read_exact(in,palette,scan->palette_size);if(hr<0)return hr;
+            scan->photo=palette[0]==255;
+            for(uint32_t i=0;i<scan->palette_size;i+=4) {
+                unsigned char value=gray_entry(i/4,scan->palette_size,scan->photo);
+                if(palette[i]!=value || palette[i+1]!=value || palette[i+2]!=value || palette[i+3])
+                    return IMF_INVALIDARG;
+            }
+        }
+        if(!raw_format)ifr_scan_encode_bmp(scan,bmp,1);
         limit=54+scan->bmp_size;
-    } else hr=ifr_header(sizeof(void *)==4?IMF_X86:IMF_X64,IFR_RAW_TO_BMP,raw,bmp);
+    } else hr=ifr_header(sizeof(void *)==4?IMF_X86:IMF_X64,IFR_RAW_TO_BMP,header,bmp);
     if(hr<0)return hr;
     hr=stream_new(s,j,&j->temporary_input,&j->input_temporary_owned);if(hr<0)return hr;
     j->buffer=s->allocate(s->context,IFR_SCAN_MAX_ROW);if(!j->buffer)return IMF_NOMEM;
@@ -113,30 +137,39 @@ static int32_t prepare_raw(const struct ifc_services *s,struct ifc_job *j,uint32
 static int32_t render(const struct ifc_services *s,struct ifc_job *j,const struct imf_request *r,uint32_t limit,int raw_format,
     const struct ifr_scan_layout *scan) {
     struct imf_request request=*r;request.max_output_bytes=limit;
-    if(!raw_format) {
+    if(!raw_format && !scan) {
         int32_t hr=imf_process(&j->engine,&request,j->input,j->output,&j->written);j->output_uncertain=j->engine.output_uncertain;return hr;
     }
-    if(!j->output->vt->write)return IMF_INVALIDARG;
+    if(!j->output->vt->write || (!raw_format && !j->output->vt->seek))return IMF_INVALIDARG;
     int32_t hr=stream_new(s,j,&j->temporary_output,&j->output_temporary_owned);if(hr<0)return hr;
     request.max_output_bytes=limit-26;
+    uint32_t offset=raw_format?80:IFR_BMP_HEADER+scan->palette_size;
     if(scan) {
-        uint64_t intermediate_limit=54u+(uint64_t)(limit-80)*(24u/scan->depth);
+        uint64_t intermediate_limit=54u+(uint64_t)(limit-offset)*(24u/scan->depth);
         request.max_output_bytes=intermediate_limit>INT32_MAX?INT32_MAX:(uint32_t)intermediate_limit;
     }
     uint64_t engine_written=0;
     hr=imf_process(&j->engine,&request,j->temporary_input,j->temporary_output,&engine_written);if(hr<0 || j->engine.blocked)return hr;
     hr=j->temporary_output->vt->seek(j->temporary_output,0,0,NULL);if(hr<0)return hr;
-    unsigned char raw[80],bmp[54];hr=read_exact(j->temporary_output,bmp,14);if(hr<0)return hr;
+    unsigned char header[80],bmp[54];hr=read_exact(j->temporary_output,bmp,14);if(hr<0)return hr;
     hr=read_exact(j->temporary_output,bmp+14,40);if(hr<0)return hr;
     struct ifr_scan_layout output;
     if(scan) {
-        hr=ifr_scan_from_bmp(bmp,scan,r->rotation,raw,&output);if(hr<0)return hr;
+        output=*scan;
+        hr=ifr_scan_rendered(bmp,&output,r->rotation);if(hr<0)return hr;
         if(engine_written!=54u+output.bmp_size)return IMF_UNEXPECTED;
-        if(output.size>limit-80)return IMF_NOMEM;
+        if(output.size>limit-offset)return IMF_NOMEM;
+        if(raw_format)ifr_scan_encode_raw(&output,header);
+        else ifr_scan_encode_bmp(&output,header,0);
     } else {
-        hr=ifr_header(sizeof(void *)==4?IMF_X86:IMF_X64,IFR_BMP_TO_RAW,bmp,raw);if(hr<0)return hr;
+        hr=ifr_header(sizeof(void *)==4?IMF_X86:IMF_X64,IFR_BMP_TO_RAW,bmp,header);if(hr<0)return hr;
     }
-    hr=write_bytes(j,j->output,raw,80,&j->written,limit,1);if(hr<0)return hr;
+    if(!raw_format) {hr=j->output->vt->seek(j->output,0,2,NULL);if(hr<0)return hr;}
+    hr=write_bytes(j,j->output,header,raw_format?80:IFR_BMP_HEADER,&j->written,limit,1);if(hr<0)return hr;
+    if(!raw_format && output.palette_size) {
+        gray_palette(j->buffer,output.palette_size,output.photo);
+        hr=write_bytes(j,j->output,j->buffer,output.palette_size,&j->written,limit,1);if(hr<0)return hr;
+    }
     return scan?copy_scan_rows(j,j->temporary_output,j->output,&output,&j->written,limit,1):
         copy_tail(j,j->temporary_output,j->output,&j->written,limit,1);
 }
@@ -144,16 +177,16 @@ int32_t ifc_process_job(const struct ifc_services *s,struct ifc_job *j,const str
     uint32_t limit=0;int32_t hr=validate(s,j,r,format,in,&limit);if(hr<0)return hr;
     if(!out||!out->vt||!out->vt->add_ref||!out->vt->release)return IMF_INVALIDARG;
     begin_job(j,in);j->output=out;out->vt->add_ref(out);int raw_format=equal(format,&ifc_format_raw);
-    struct ifr_scan_layout layout,*scan=raw_format && s->scan_raw?&layout:NULL;
-    if(raw_format) {hr=prepare_raw(s,j,limit,scan);if(hr<0)return finish(s,j,hr);}
+    struct ifr_scan_layout layout,*scan=s->scan_formats && (raw_format || equal(format,&ifc_format_bmp))?&layout:NULL;
+    if(raw_format || scan) {hr=prepare_image(s,j,limit,raw_format,scan);if(hr<0)return finish(s,j,hr);}
     return finish(s,j,render(s,j,r,limit,raw_format,scan));
 }
 int32_t ifc_process_preview(const struct ifc_services *s,struct ifc_job *j,const struct imf_request *r,const struct ifc_guid *format,struct imf_stream *in,struct ifc_callback *app,const uint16_t *name,const uint16_t *full) {
     uint32_t limit=0;int32_t hr=validate(s,j,r,format,in,&limit);if(hr<0)return hr;
     if(!app||!app->vt||!app->vt->next||!name||!full)return IMF_INVALIDARG;
     begin_job(j,in);int raw_format=equal(format,&ifc_format_raw);
-    struct ifr_scan_layout layout,*scan=raw_format && s->scan_raw?&layout:NULL;
-    if(raw_format) {hr=prepare_raw(s,j,limit,scan);if(hr<0)return finish(s,j,hr);}
+    struct ifr_scan_layout layout,*scan=s->scan_formats && (raw_format || equal(format,&ifc_format_bmp))?&layout:NULL;
+    if(raw_format || scan) {hr=prepare_image(s,j,limit,raw_format,scan);if(hr<0)return finish(s,j,hr);}
     hr=app->vt->next(app,0,name,full,&j->output);
     if(hr<0) {if(j->output)j->blocked=1;return finish(s,j,hr);}
     if(!j->output)return finish(s,j,IMF_UNEXPECTED);

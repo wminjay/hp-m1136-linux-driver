@@ -15,6 +15,7 @@ static const struct ifc_guid factory_iid={1,0,0,{0xc0,0,0,0,0,0,0,0x46}};
 static const struct ifc_guid filter_iid={0xa8a79ffa,0x450b,0x41f1,{0x8f,0x87,0x84,0x9c,0xcd,0x94,0xeb,0xf6}};
 static const struct ifc_guid callback_iid={0x27d4eaaf,0x28a6,0x4ca5,{0x9a,0xab,0xe6,0x78,0x16,0x8b,0x95,0x27}};
 static const struct ifc_guid unknown_iid={0,0,0,{0xc0,0,0,0,0,0,0,0x46}};
+const struct ifc_guid ifc_format_bmp={0xb96b3cab,0x0728,0x11d3,{0x9d,0x7b,0,0,0xf8,0x1e,0xf3,0x2e}};
 const struct ifc_guid ifc_format_raw={0x6f120719,0xf1a8,0x4e07,{0x9a,0xde,0x9b,0x64,0xc6,0x3a,0x3d,0xcc}};
 
 static void clear(void *value,size_t n) {
@@ -36,18 +37,30 @@ static int32_t stream_new(void *context,struct imf_stream **out) {
 static unsigned gray_sample(unsigned depth,unsigned x,unsigned y) {
     return depth==1?255u*((x+2*y)%3==0):31+y*23+x*25;
 }
-static int raw_pixels(unsigned datatype,unsigned line_order,unsigned depth,unsigned photo,int brightness) {
-    unsigned char source[104],output[105];
+static int scan_pixels(int raw,unsigned datatype,unsigned line_order,unsigned depth,unsigned photo,int brightness) {
+    unsigned char source[1102],output[1103];
     unsigned width=depth==24?3:9;
     unsigned stride=((width*depth+31)/32)*4;
-    unsigned used=(width*depth+7)/8,size=80+2*stride;
+    unsigned colors=!raw && depth<24?1u<<depth:0;
+    unsigned offset=raw?80:54+4*colors,used=(width*depth+7)/8,size=offset+2*stride;
     clear(source,sizeof(source));
-    put32(source,0x57415257);put32(source+4,0x10000);put32(source+8,80);put32(source+12,300);put32(source+16,150);
-    put32(source+20,width);put32(source+24,2);put32(source+28,stride);put32(source+32,depth);put32(source+36,depth==24?3:1);
-    put32(source+40,datatype);put32(source+44,depth==24?0x00080808:depth);put32(source+56,photo);
-    put32(source+60,line_order);put32(source+64,80);put32(source+68,2*stride);
+    if(raw) {
+        put32(source,0x57415257);put32(source+4,0x10000);put32(source+8,80);
+        put32(source+12,300);put32(source+16,150);
+        put32(source+20,width);put32(source+24,2);put32(source+28,stride);put32(source+32,depth);
+        put32(source+36,depth==24?3:1);put32(source+40,datatype);
+        put32(source+44,depth==24?0x00080808:depth);put32(source+56,photo);
+        put32(source+60,line_order);put32(source+64,80);put32(source+68,2*stride);
+    } else {
+        source[0]='B';source[1]='M';put32(source+2,size);put32(source+10,offset);put32(source+14,40);
+        put32(source+18,width);put32(source+22,line_order==1?0u-2:2);
+        source[26]=1;source[28]=(unsigned char)depth;put32(source+34,2*stride);
+        put32(source+38,11811);put32(source+42,5905);put32(source+46,colors);
+        for(unsigned i=0;i<colors;i++)
+            source[54+i*4]=source[55+i*4]=source[56+i*4]=(unsigned char)((depth==1?i*255:i)^(photo?255:0));
+    }
     for(unsigned y=0;y<2;y++) {
-        unsigned char *row=source+80+y*stride;
+        unsigned char *row=source+offset+y*stride;
         if(depth==24)for(unsigned x=0;x<9;x++)row[x]=(unsigned char)(31+y*23+x*9);
         if(depth==8)for(unsigned x=0;x<width;x++)row[x]=(unsigned char)(gray_sample(8,x,y)^(photo?255:0));
         if(depth==1) {
@@ -57,7 +70,7 @@ static int raw_pixels(unsigned datatype,unsigned line_order,unsigned depth,unsig
         row[used]=0xb7;
     }
     struct ifc_services services={.context=GetProcessHeap(),.max_bytes=size,.allocate=allocate,
-        .deallocate=deallocate,.new_stream=stream_new,.scan_raw=1};
+        .deallocate=deallocate,.new_stream=stream_new,.scan_formats=1};
     struct ifc_job job;clear(&job,sizeof(job));
     struct imf_request request={.brightness=brightness,.max_output_bytes=size};
     struct imf_stream *in=NULL,*out=NULL;
@@ -66,17 +79,17 @@ static int raw_pixels(unsigned datatype,unsigned line_order,unsigned depth,unsig
     if(hr==0)hr=stream_new(NULL,&out);
     if(hr==0)hr=in->vt->write(in,source,size,&count);
     if(hr==0 && count!=size)hr=IMF_UNEXPECTED;
-    if(hr==0)hr=ifc_process_job(&services,&job,&request,&ifc_format_raw,in,out);
+    if(hr==0)hr=ifc_process_job(&services,&job,&request,raw?&ifc_format_raw:&ifc_format_bmp,in,out);
     if(hr==0)hr=out->vt->seek(out,0,0,NULL);
     if(hr==0) {hr=out->vt->read(out,output,sizeof(output),&count);if(hr==1)hr=0;}
     if(in)in->vt->release(in);
     if(out)out->vt->release(out);
     if(hr || job.blocked || job.written!=size || count!=size)return 0;
-    for(unsigned i=0;i<80;i++)if(output[i]!=source[i])return 0;
+    for(unsigned i=0;i<offset;i++)if(output[i]!=source[i])return 0;
     for(unsigned y=0;y<2;y++) {
-        unsigned char *row=output+80+y*stride;
+        unsigned char *row=output+offset+y*stride;
         for(unsigned x=0;x<used;x++) {
-            unsigned expected=source[80+y*stride+x];
+            unsigned expected=source[offset+y*stride+x];
             if(depth==1 && x==1)expected&=0x80;
             if(depth==8 && brightness) {
                 unsigned lit=gray_sample(8,x,y)+64;
@@ -124,11 +137,16 @@ void ifw_probe_main(void) {
     if(!FreeLibrary(module)) {ExitProcess(3);return;}
     if(!pass) {ExitProcess(1);return;}
     log_text("PASS default and scan filter COM classes\r\n");
-    int rgb=raw_pixels(6,1,24,0,0),bgr=raw_pixels(7,2,24,0,0);
-    int gray=raw_pixels(2,2,8,1,500),mono=raw_pixels(2,1,1,0,0) && raw_pixels(2,2,1,1,0);
+    int rgb=scan_pixels(1,6,1,24,0,0),bgr=scan_pixels(1,7,2,24,0,0);
+    int gray=scan_pixels(1,2,2,8,1,500),mono=scan_pixels(1,2,1,1,0,0) && scan_pixels(1,2,2,1,1,0);
     log_text(rgb?"PASS RGB RAW top-down, 300x150 DPI\r\n":"FAIL RGB RAW top-down, 300x150 DPI\r\n");
     log_text(bgr?"PASS BGR RAW bottom-up, 300x150 DPI\r\n":"FAIL BGR RAW bottom-up, 300x150 DPI\r\n");
     log_text(gray?"PASS Gray8 white-zero brightness\r\n":"FAIL Gray8 white-zero brightness\r\n");
     log_text(mono?"PASS mono 9 pixels, both polarities\r\n":"FAIL mono 9 pixels, both polarities\r\n");
-    ExitProcess(rgb && bgr && gray && mono?0:5);
+    int bmp_gray=scan_pixels(0,2,2,8,0,500),bmp_mono=scan_pixels(0,2,1,1,1,0);
+    int bmp_color=scan_pixels(0,7,2,24,0,0);
+    log_text(bmp_gray?"PASS BMP Gray8 brightness, palette and density\r\n":"FAIL BMP Gray8 brightness, palette and density\r\n");
+    log_text(bmp_mono?"PASS BMP mono inverse palette and padding\r\n":"FAIL BMP mono inverse palette and padding\r\n");
+    log_text(bmp_color?"PASS BMP BGR24 pixels and density\r\n":"FAIL BMP BGR24 pixels and density\r\n");
+    ExitProcess(rgb && bgr && gray && mono && bmp_gray && bmp_mono && bmp_color?0:5);
 }

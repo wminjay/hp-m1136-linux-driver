@@ -8,6 +8,9 @@ CASES=('bmp','raw','preview-bmp','preview-raw','preview-raw-invalid','preview-ra
        'scan-raw-rgb','scan-raw-bottom','scan-raw-rotate','preview-scan-raw-rgb-rotate',
        'scan-raw-gray8','scan-raw-gray8-inverted-bottom','scan-raw-mono','preview-scan-raw-mono-inverted-rotate',
        'preview-scan-raw-gray8-invalid-photo','preview-scan-raw-mono-invalid-bits',
+       'scan-bmp-gray8-bottom-rotate','scan-bmp-gray8-inverted','scan-bmp-bgr-bottom-output-offset',
+       'preview-scan-bmp-mono-inverted-rotate','preview-scan-bmp-gray8-invalid-palette',
+       'preview-scan-bmp-mono-invalid-bmp-size',
        *('preview-scan-raw-invalid-'+field for field in ('stride','offset','order','dpi','gray','tail','short')),
        'preview-string-fail','preview-clear-string-fail','raw-cache-read-fail','raw-temp-write-fail','raw-output-fail','raw-output-tail-fail','raw-output-short','raw-output-over','raw-free-fail','read-false','read-empty-dirty','guid-null',
        *('read-fail-'+str(i) for i in range(1,11)),*('raw-new-fail-'+str(i) for i in range(1,4)),*('raw-new-dirty-'+str(i) for i in range(1,4)),*('raw-heap-fail-'+str(i) for i in range(1,5)))

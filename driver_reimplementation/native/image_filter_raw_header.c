@@ -47,9 +47,40 @@ static int32_t scan_dimensions(struct ifr_scan_layout *layout) {
     if(!layout->width || layout->width>IFR_SCAN_MAX_ROW/3 || !layout->height)return IMF_INVALIDARG;
     layout->stride=((layout->width*layout->depth+31)/32)*4;
     layout->bmp_stride=(layout->width*3+3)&~3u;
-    if(layout->height>(INT32_MAX-80u)/layout->bmp_stride)return IMF_INVALIDARG;
+    uint32_t header=layout->palette_size?IFR_BMP_HEADER+layout->palette_size:80;
+    if(layout->height>(INT32_MAX-IFR_BMP_HEADER)/layout->bmp_stride ||
+        layout->height>(INT32_MAX-header)/layout->stride)return IMF_INVALIDARG;
     layout->size=layout->height*layout->stride;
     layout->bmp_size=layout->height*layout->bmp_stride;
+    return 0;
+}
+
+void ifr_scan_encode_bmp(const struct ifr_scan_layout *layout,unsigned char *bmp,int intermediate) {
+    uint32_t offset=IFR_BMP_HEADER+(intermediate?0:layout->palette_size);
+    uint32_t size=intermediate?layout->bmp_size:layout->size;
+    zero(bmp,IFR_BMP_HEADER);
+    bmp[0]='B';bmp[1]='M';put(bmp+2,offset+size);put(bmp+10,offset);put(bmp+14,40);
+    put(bmp+18,layout->width);
+    put(bmp+22,layout->line_order==1?(uint32_t)-(int32_t)layout->height:layout->height);
+    bmp[26]=1;bmp[28]=intermediate?24:(unsigned char)layout->depth;put(bmp+34,size);
+    put(bmp+38,layout->x_ppm);put(bmp+42,layout->y_ppm);put(bmp+46,(offset-IFR_BMP_HEADER)/4);
+}
+
+int32_t ifr_scan_read_bmp(const unsigned char *bmp,struct ifr_scan_layout *out) {
+    int32_t height=(int32_t)u32(bmp+22);
+    uint32_t depth=bmp[28],colors=u32(bmp+46);
+    if(bmp[0]!='B'||bmp[1]!='M'||u32(bmp+6)||u32(bmp+14)!=40||height==INT32_MIN||
+        bmp[26]!=1||bmp[27]||bmp[29]||u32(bmp+30)||(depth!=24 && depth!=8 && depth!=1))
+        return IMF_INVALIDARG;
+    uint32_t entries=depth==24?0:1u<<depth;
+    if((colors && colors!=entries)||u32(bmp+50)>entries)return IMF_INVALIDARG;
+    struct ifr_scan_layout layout={.width=u32(bmp+18),.height=(uint32_t)(height<0?-height:height),
+        .datatype=depth==24?7:2,.line_order=height<0?1:2,.depth=depth,
+        .x_ppm=u32(bmp+38),.y_ppm=u32(bmp+42),.palette_size=4*entries};
+    if(scan_dimensions(&layout)<0||u32(bmp+10)!=IFR_BMP_HEADER+layout.palette_size||
+        u32(bmp+2)!=IFR_BMP_HEADER+layout.palette_size+layout.size||
+        (u32(bmp+34) && u32(bmp+34)!=layout.size))return IMF_INVALIDARG;
+    *out=layout;
     return 0;
 }
 
@@ -70,32 +101,35 @@ int32_t ifr_scan_to_bmp(const unsigned char *raw,unsigned char *bmp,struct ifr_s
         layout.photo=0;
     }
     if(scan_dimensions(&layout)<0 || u32(raw+28)!=layout.stride || u32(raw+68)!=layout.size)return IMF_INVALIDARG;
-    zero(bmp,54);
-    bmp[0]='B';bmp[1]='M';put(bmp+2,54+layout.bmp_size);put(bmp+10,54);put(bmp+14,40);
-    put(bmp+18,layout.width);put(bmp+22,layout.line_order==1?(uint32_t)-(int32_t)layout.height:layout.height);
-    bmp[26]=1;bmp[28]=24;put(bmp+34,layout.bmp_size);
-    put(bmp+38,(layout.x_dpi*10000+127)/254);put(bmp+42,(layout.y_dpi*10000+127)/254);
+    layout.x_ppm=(layout.x_dpi*10000+127)/254;
+    layout.y_ppm=(layout.y_dpi*10000+127)/254;
+    ifr_scan_encode_bmp(&layout,bmp,1);
     *out=layout;
     return 0;
 }
 
-int32_t ifr_scan_from_bmp(const unsigned char *bmp,const struct ifr_scan_layout *input,int32_t rotation,
-    unsigned char *raw,struct ifr_scan_layout *out) {
-    if(!bmp || !input || !raw || !out || rotation<0 || rotation>3)return IMF_INVALIDARG;
-    struct ifr_scan_layout layout=*input;
-    layout.width=u32(bmp+18);layout.height=u32(bmp+22);
+int32_t ifr_scan_rendered(const unsigned char *bmp,struct ifr_scan_layout *layout,int32_t rotation) {
+    if(rotation<0 || rotation>3)return IMF_INVALIDARG;
+    layout->width=u32(bmp+18);layout->height=u32(bmp+22);
     if(bmp[0]!='B' || bmp[1]!='M' || u32(bmp+10)!=54 || u32(bmp+14)!=40 ||
         bmp[26]!=1 || bmp[27] || bmp[28]!=24 || bmp[29] || u32(bmp+30) ||
-        scan_dimensions(&layout)<0 || u32(bmp+2)!=54+layout.bmp_size || u32(bmp+34)!=layout.bmp_size)
+        layout->height>INT32_MAX || scan_dimensions(layout)<0 ||
+        u32(bmp+2)!=54+layout->bmp_size || u32(bmp+34)!=layout->bmp_size)
         return IMF_INVALIDARG;
-    if(rotation&1) {layout.x_dpi=input->y_dpi;layout.y_dpi=input->x_dpi;}
+    if(rotation&1) {
+        uint32_t dpi=layout->x_dpi,ppm=layout->x_ppm;
+        layout->x_dpi=layout->y_dpi;layout->y_dpi=dpi;
+        layout->x_ppm=layout->y_ppm;layout->y_ppm=ppm;
+    }
+    return 0;
+}
+
+void ifr_scan_encode_raw(const struct ifr_scan_layout *layout,unsigned char *raw) {
     zero(raw,80);
     put(raw,0x57415257);put(raw+4,0x10000);put(raw+8,80);
-    put(raw+12,layout.x_dpi);put(raw+16,layout.y_dpi);put(raw+20,layout.width);put(raw+24,layout.height);
-    int gray=layout.datatype==2;
-    put(raw+28,layout.stride);put(raw+32,layout.depth);put(raw+36,gray?1:3);
-    put(raw+40,layout.datatype);put(raw+44,gray?layout.depth:0x00080808);
-    put(raw+56,layout.photo);put(raw+60,layout.line_order);put(raw+64,80);put(raw+68,layout.size);
-    *out=layout;
-    return 0;
+    put(raw+12,layout->x_dpi);put(raw+16,layout->y_dpi);put(raw+20,layout->width);put(raw+24,layout->height);
+    int gray=layout->datatype==2;
+    put(raw+28,layout->stride);put(raw+32,layout->depth);put(raw+36,gray?1:3);
+    put(raw+40,layout->datatype);put(raw+44,gray?layout->depth:0x00080808);
+    put(raw+56,layout->photo);put(raw+60,layout->line_order);put(raw+64,80);put(raw+68,layout->size);
 }

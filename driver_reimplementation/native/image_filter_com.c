@@ -12,6 +12,7 @@ const struct ifc_guid ifc_iid_properties={0x98b5e8a0,0x29cc,0x491a,{0xaa,0xc0,0x
 const struct ifc_guid ifc_category_file={0xff2b77ca,0xcf84,0x432b,{0xa7,0x35,0x3a,0x13,0x0d,0xde,0x2a,0x88}};
 const struct ifc_guid ifc_category_folder={0xc692a446,0x6f5a,0x481d,{0x85,0xbb,0x92,0xe2,0xe8,0x6f,0xd3,0x0a}};
 const struct ifc_guid ifc_category_root={0xf193526f,0x59b8,0x4a26,{0x98,0x88,0xe1,0x6e,0x4f,0x97,0xce,0x10}};
+const struct ifc_guid ifc_format_bmp={0xb96b3cab,0x0728,0x11d3,{0x9d,0x7b,0,0,0xf8,0x1e,0xf3,0x2e}};
 const struct ifc_guid ifc_format_raw={0x6f120719,0xf1a8,0x4e07,{0x9a,0xde,0x9b,0x64,0xc6,0x3a,0x3d,0xcc}};
 struct record {
     atomic_uint_least32_t refs;uint32_t busy,blocked,retained;
@@ -218,8 +219,8 @@ static int32_t IMF_CALL next(void *self,int32_t flags,const uint16_t *name,const
     if(hr>=0)hr=read_guid(f,item,0x100a,&format);
     int bypass=hr>=0 && (same(&category,&ifc_category_file)||same(&category,&ifc_category_folder));
     if(hr>=0 && !bypass)hr=read_tone(f,item,&request);
-    /* Independent RAW downloads already carry the minidriver's rotation. */
-    if(hr>=0 && s->scan_raw && same(&format,&ifc_format_raw))request.rotation=0;
+    /* Independent flatbed downloads already carry the minidriver's rotation. */
+    if(hr>=0 && s->scan_formats && (same(&format,&ifc_format_raw)||same(&format,&ifc_format_bmp)))request.rotation=0;
     int32_t unused;
     const uint32_t ids[]={0x1807,0x1808,0x1008};
     for(unsigned i=0;i<3 && hr>=0 && !bypass;i++)hr=read_long(f,item,ids[i],&unused);
@@ -334,6 +335,6 @@ void ifc_factory_initialize(struct ifc_factory *f,const struct ifc_services *s) 
 int32_t ifc_get_class_object(struct ifc_factory *f,const struct ifc_guid *clsid,const struct ifc_guid *iid,void **out) {
     if(!out)return IFC_POINTER;
     *out=NULL;if(!f||!clsid||!iid)return IMF_INVALIDARG;
-    if(!same(clsid,f->services && f->services->scan_raw?&ifc_scan_clsid:&ifc_clsid))return IFC_NOCLASS;
+    if(!same(clsid,f->services && f->services->scan_formats?&ifc_scan_clsid:&ifc_clsid))return IFC_NOCLASS;
     return factory_query(f,iid,out);
 }

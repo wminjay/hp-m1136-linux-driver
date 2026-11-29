@@ -61,7 +61,7 @@ static int32_t process(void *context,struct ifc_job *job,const struct imf_reques
 static int32_t process_preview(void *context,struct ifc_job *job,const struct imf_request *r,const struct ifc_guid *format,struct imf_stream *in,struct ifc_callback *app,const uint16_t *name,const uint16_t *full) {
     return ifc_process_preview(context?context:&ifc_default_services,job,r,format,in,app,name,full);
 }
-#define FILTER_SERVICES(context,scan_raw) {context,64u*1024*1024,allocate,deallocate,new_stream,category,find,read_long,read_guid,read_string,free_string,apply,process,process_preview,scan_raw}
+#define FILTER_SERVICES(context,scan_formats) {context,64u*1024*1024,allocate,deallocate,new_stream,category,find,read_long,read_guid,read_string,free_string,apply,process,process_preview,scan_formats}
 const struct ifc_services ifc_default_services=FILTER_SERVICES(NULL,0);
 static const struct ifc_services scan_services=FILTER_SERVICES((void *)&scan_services,1);
 static struct ifc_factory factory,scan_factory;

@@ -66,10 +66,10 @@ struct ifc_services {
     int32_t (*filter)(void *,struct ifc_job *,const struct imf_request *,const struct ifc_guid *,struct imf_stream *,struct imf_stream *);
     /* Optional preview driver: prepares RAW before requesting application output. */
     int32_t (*preview)(void *,struct ifc_job *,const struct imf_request *,const struct ifc_guid *,struct imf_stream *,struct ifc_callback *,const uint16_t *,const uint16_t *);
-    uint32_t scan_raw;
+    uint32_t scan_formats;
 };
 extern const struct ifc_guid ifc_clsid,ifc_scan_clsid,ifc_iid_unknown,ifc_iid_factory,ifc_iid_filter,ifc_iid_callback,ifc_iid_stream,ifc_iid_properties;
-extern const struct ifc_guid ifc_category_file,ifc_category_folder,ifc_category_root,ifc_format_raw;
+extern const struct ifc_guid ifc_category_file,ifc_category_folder,ifc_category_root,ifc_format_raw,ifc_format_bmp;
 void ifc_factory_initialize(struct ifc_factory *,const struct ifc_services *);
 int32_t ifc_get_class_object(struct ifc_factory *,const struct ifc_guid *,const struct ifc_guid *,void **);
 int32_t ifc_can_unload(void);

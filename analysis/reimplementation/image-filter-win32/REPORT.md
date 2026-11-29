@@ -1,5 +1,17 @@
 # HPImgFlt默认Windows接线、RAW与原名导出
 
+## 独立扫描器的 BMP 滤镜
+
+基线为 `3f8e0cb`。独立 COM 类将采集器输出的 BGR24、Gray8 和一位线稿 BMP 送入同一 GDI+ 处理链，再按输入位深、行序和两轴像素密度写回。灰度支持正序和反序调色板。一位线稿以 128 为阈值转回黑白，行填充和末字节的闲置位归零。普通下载使用采集器已经应用的旋转，预览旋转 90 或 270 度后交换两轴密度。BMP 写入从应用流末尾开始，处理前检查输入长度、像素偏移、调色板及最终输出预算。[格式头](../../../driver_reimplementation/native/image_filter_raw_header.c) · [流处理](../../../driver_reimplementation/native/image_filter_raw.c) · [WIA 回调](../../../driver_reimplementation/native/image_filter_com.c)
+
+主机 15 项回归通过。现有采集器生成的 28 份 BMP 经独立像素解码，滤镜解析后按原尺寸重建的 54 字节 BMP 头逐字节一致，覆盖不同位深、四向旋转、裁剪和非对称分辨率。合成 COM 样本另外核对了 BMP 末尾追加、预览交换密度和无效调色板的拒绝。[采集器对照](../../../toolchain/windows-driver-lab/wia-filter-bmp.q4C0HX/acquisition-contract.json)
+
+Pi ARMv6 通过 73 个默认适配场景、61 个既有 COM 场景和 14,404 项原厂头检查。回执中的源码摘要与当前文件一致。[Pi 回执](pi-validation/20261129-210927-b48818/ssh.stdout)
+
+x86 和 x64 WinPE 均加载 DLL 并核对两个 COM 类工厂。探针将同版实现链接到测试程序，使用系统 GDI+ 核对 8 位灰度亮度及调色板、九像素一位线稿反序调色板及填充、24 位 BGR 像素及两轴密度。原 RAW 场景也全部通过，两次探针退出码为零。ISO 的五个文件通过读回比对，测试来宾均已关闭，原介质和配置的摘要复核通过。[x86 控制台抄录](../../../toolchain/windows-driver-lab/wia-filter-bmp.q4C0HX/x86-console-transcription.txt) · [x64 控制台抄录](../../../toolchain/windows-driver-lab/wia-filter-bmp.q4C0HX/x64-console-transcription.txt) · [介质摘要](../../../toolchain/windows-driver-lab/wia-filter-bmp.q4C0HX/media.sha256) · [恢复记录](../../../toolchain/windows-driver-lab/wia-filter-bmp.q4C0HX/restored-vm-files.txt)
+
+独立 CLSID 的 INF 注册、完整 Windows 中的 WIA 扩展加载和实体 USB 扫描仍待验收。微软的 INF 接线通过 WIA 的 UI 类 ID 关联滤镜，WIA 预览和下载均使用该扩展。[微软滤镜注册](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/installing-an-image-processing-filter) · [微软滤镜加载](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/introduction-to-image-processing-filters)
+
 ## 独立扫描器的灰度和线稿 RAW 流
 
 基线为 `6a5c4d7`。独立 COM 类接受 8 位灰度和 1 位线稿 RAW，两种黑白极性均受支持。滤镜按原始行序将灰度样本展开到 24 位 BMP，再交给 GDI+ 处理。输出恢复输入的通道位深和极性，并保留 DPI、行序与 DWORD 对齐。线稿按最高有效位优先打包，处理后的灰度以 128 为阈值转回黑白，末字节的闲置位和行填充归零。暂存 BMP 和应用 RAW 分别计算大小，应用的字节预算照常约束最终写入。[RAW 流处理](../../../driver_reimplementation/native/image_filter_raw.c) · [WIA RAW 格式头](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/wia-raw-data-header) · [WIA 黑白极性](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/wia-ips-photometric-interp)
@@ -7,8 +19,6 @@
 主机 15 项回归通过。现有采集器生成的 11 份灰度和线稿 RAW 各自通过独立像素解码与滤镜格式头校验，覆盖四向旋转、裁剪、单像素选区和九像素跨字节行。Pi ARMv6 通过 67 个默认适配场景、61 个既有 COM 场景和 14,404 项原厂头检查。新增场景核对两种灰度极性及行序、线稿预览旋转和无效位深或极性。[采集器接口对照](../../../toolchain/windows-driver-lab/wia-filter-gray.2dG5y5/acquisition-contract.json) · [Pi 回执](pi-validation/20261129-210126-532813/ssh.stdout)
 
 x86 和 x64 WinPE 均加载 DLL 并检查两个 COM 类工厂。探针将同一版滤镜实现链接到测试程序，使用系统 GDI+ 核对 Gray8 白为零时的亮度输出、九像素线稿的两种极性和零填充，以及既有 RGB／BGR 图像往返。两套探针均返回零。五个 ISO 文件通过读回比对，整张 ISO 的 SHA-256 为 `64f4e413ef4df4955a03558ea6c72af0106d012553efca9db64d52097d89b27d`。两台来宾已关机，原光盘和配置的摘要复核通过。[验证 ISO](../../../toolchain/windows-driver-lab/wia-filter-gray.2dG5y5/m1136-gray-filter.iso) · [x86 控制台抄录](../../../toolchain/windows-driver-lab/wia-filter-gray.2dG5y5/x86-console-transcription.txt) · [x64 控制台抄录](../../../toolchain/windows-driver-lab/wia-filter-gray.2dG5y5/x64-console-transcription.txt) · [恢复记录](../../../toolchain/windows-driver-lab/wia-filter-gray.2dG5y5/restored-vm-files.txt)
-
-BMP 输出保留灰度位深及扫描元数据、独立 CLSID 的 INF 注册、完整 Windows 的 WIA 服务加载和实体 USB 扫描仍待验收。
 
 ## 独立扫描器的彩色 RAW 流
 
