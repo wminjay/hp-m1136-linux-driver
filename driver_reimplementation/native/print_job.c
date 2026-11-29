@@ -216,19 +216,24 @@ uint32_t pj_stage_begin(unsigned char *work,uint32_t cap,uint32_t *position) {
     return PJ_OK;
 }
 
-uint32_t pj_stage_page(unsigned char *work,uint32_t cap,uint32_t *position,const struct pj_page *p,uint32_t copies) {
+uint32_t pj_stage_page(unsigned char *work,uint32_t cap,uint32_t *position,const struct pj_page *p,uint32_t copies,
+                       uint32_t ret_enabled) {
     uint32_t rc=page_valid(p);if(rc)return rc;
-    if(cap-*position<284+16)return PJ_LIMIT;
+    const uint32_t attrs[]={4,copies,6,p->media,3,p->paper,5,p->source,7,1,8,p->resolution_x,9,p->resolution_y,
+        12,p->bitmap.width,13,p->bitmap.height,16,1,17,p->bitmap.width,18,p->bitmap.height,
+        ret_enabled?22:23,ret_enabled?1:p->toner_save,23,p->toner_save};
+    uint32_t attr_count=ret_enabled?14:13;
+    /* Start page, BIH, final HID header, end plane and end page. */
+    uint32_t fixed=16+12*attr_count+36+16+16+16;
+    if(cap-*position<fixed+32)return PJ_LIMIT;
     uint32_t remaining=cap-*position-16;
-    uint32_t budget=remaining-248;if(budget>PJ_MAX_OUTPUT-4096)budget=PJ_MAX_OUTPUT-4096;
+    uint32_t budget=remaining-(fixed-20);if(budget>PJ_MAX_OUTPUT-4096)budget=PJ_MAX_OUTPUT-4096;
     unsigned char *encoded=work+cap;
     uint32_t n=0;rc=encode(&p->bitmap,encoded,budget,&n);if(rc)return rc;
     uint32_t body=n-20,full=body/65536,padding=(16-body%16)%16;
-    if(184+36+(full+1)*16+body+padding+16+16>remaining)return PJ_LIMIT;
+    if(fixed+full*16+body+padding>remaining)return PJ_LIMIT;
     struct writer w={work,*position,cap,0};
-    const uint32_t attrs[]={4,copies,6,p->media,3,p->paper,5,p->source,7,1,8,p->resolution_x,9,p->resolution_y,
-        12,p->bitmap.width,13,p->bitmap.height,16,1,17,p->bitmap.width,18,p->bitmap.height,22,1,23,p->toner_save};
-    chunk(&w,2,attrs,14,NULL,0);chunk(&w,4,NULL,0,encoded,20);
+    chunk(&w,2,attrs,attr_count,NULL,0);chunk(&w,4,NULL,0,encoded,20);
     for(uint32_t j=0;j<full;j++)chunk(&w,5,NULL,0,encoded+20+j*65536,65536);
     uint32_t last=body-full*65536;unsigned char pad[16]={0};
     /* Final HID exists even when the compressed body is an exact64KiB multiple. */
@@ -270,7 +275,7 @@ uint32_t pj_build_job(const struct pj_page *pages,uint32_t count,uint32_t copies
     cc=pj_stage_begin(work,cap,&position);if(cc)return cc;
     if(cap-position<284*count+16)return PJ_LIMIT;
     for(uint32_t i=0;i<count;i++) {
-        cc=pj_stage_page(work,cap,&position,&pages[i],copies);if(cc)return cc;
+        cc=pj_stage_page(work,cap,&position,&pages[i],copies,1);if(cc)return cc;
     }
     cc=pj_stage_end(work,cap,&position);if(cc)return cc;
     copy(out,work,position);*used=position;return PJ_OK;

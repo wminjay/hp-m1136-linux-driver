@@ -16,7 +16,7 @@ struct job_reader {
     enum job_phase phase;
     uint32_t expected_pages, page_count, bit_bytes, error, copies;
     uint32_t capacity, workspace, position;
-    uint32_t row, column, channel, luma, raster_active, landscape;
+    uint32_t row, column, channel, luma, raster_active, landscape, ret_enabled;
 };
 
 static int range(const void *p, uint32_t n) {
@@ -133,6 +133,7 @@ static uint32_t m1136_page(struct job_reader *job, const struct pz_tag *mode) {
         page->source = source == 4 ? 2 : 7;
         page->media = media == 1 ? 0 : media; /* Keep the device-tested PPD plain code. */
         page->toner_save = (private_mode[0x180] >> 3) & 1;
+        job->ret_enabled = (private_mode[0x180] >> 2) & 1;
         job->copies = copies;
         job->landscape = orientation == 2 ? (private_mode[0x180] & 2 ? 90 : 270) : 0;
         return 1;
@@ -228,7 +229,8 @@ static uint32_t stage_page(struct job_reader *job) {
         rc = pj_stage_begin(job->scratch, job->capacity, &job->position);
     }
     if (!rc)
-        rc = pj_stage_page(job->scratch, job->capacity, &job->position, &job->page, job->copies);
+        rc = pj_stage_page(job->scratch, job->capacity, &job->position, &job->page, job->copies,
+            job->settings || job->ret_enabled);
     if (rc) return reject(job, rc == PJ_ARGUMENT ? PZ_ARGUMENT : PZ_LIMIT);
     job->allocator->release(job->allocator->context, job->bits);
     job->bits = NULL;

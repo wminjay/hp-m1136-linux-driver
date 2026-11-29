@@ -660,15 +660,15 @@ int32_t PQ_CALL DrvDocumentProperties(void *window, void *handle, uint16_t *devi
             result = default_mode(&queue, NULL, output, (uint32_t)capacity);
         if (capacity > 0 && mode == (PQ_DM_OUT_BUFFER | PQ_DM_IN_BUFFER)) {
             unsigned char *working = HeapAlloc(GetProcessHeap(), 0, (uint32_t)capacity);
-            uint32_t input_size = input[68] + ((uint32_t)input[69] << 8) +
-                                  input[70] + ((uint32_t)input[71] << 8);
-            if (working &&
-                default_mode(&queue, NULL, working, (uint32_t)capacity) == 1 &&
-                gm_merge_public_w(working, (uint32_t)capacity, input, input_size,
-                                  &queue.config.validation)) {
-                for (int32_t i = 0; i < capacity; ++i)
-                    output[i] = working[i];
-                result = 1;
+            if (working && default_mode(&queue, NULL, working, (uint32_t)capacity) == 1) {
+                uint32_t public_size = little(input + 68, 2), extra = little(input + 70, 2);
+                migrate_private(working, input, public_size, extra);
+                if (gm_merge_public_w(working, (uint32_t)capacity, input, public_size + extra,
+                                      &queue.config.validation)) {
+                    for (int32_t i = 0; i < capacity; ++i)
+                        output[i] = working[i];
+                    result = 1;
+                }
             }
             if (working)
                 (void)HeapFree(GetProcessHeap(), 0, working);

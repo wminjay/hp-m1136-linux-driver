@@ -434,7 +434,7 @@ static intptr_t PQ_CALL add_page(void *handle, uint32_t operation, intptr_t data
     }
     sheet_page = (void *)data;
     assert(sheet_page && sheet_page->size == sizeof(*sheet_page));
-    assert(sheet_page->instance && sheet_page->items && (sheet_page->count == 5 || sheet_page->count == 6));
+    assert(sheet_page->instance && sheet_page->items && (sheet_page->count == 6 || sheet_page->count == 7));
     assert(sheet_page->pages == (void *)(uintptr_t)4);
     *added = 1;
     return 3;
@@ -481,11 +481,12 @@ static void check_sheets(void) {
     assert(items[2].type->kind == 2 && items[2].type->choices[1].parameter == 999);
     assert(items[3].selected.index == 1);
     assert(items[4].type->count == 2 && items[4].selected.index == 0);
-    assert(sheet_page->count == 5 + media_supported);
+    assert(items[5].type->count == 2 && items[5].selected.index == 1);
+    assert(sheet_page->count == 6 + media_supported);
     if (media_supported) {
-        assert(items[5].type->count == 12 && !items[5].selected.index);
-        assert(label_is(items[5].type->choices[3].name, "Heavy (111-130 g/m2)", 64));
-        items[5].selected.index = 3;
+        assert(items[6].type->count == 12 && !items[6].selected.index);
+        assert(label_is(items[6].type->choices[3].name, "Heavy (111-130 g/m2)", 64));
+        items[6].selected.index = 3;
     }
 
     memset(mode, 0x5a, MODE_BYTES);
@@ -494,6 +495,7 @@ static void check_sheets(void) {
     items[2].selected.index = 0;
     items[3].selected.index = 1;
     items[4].selected.index = 1;
+    items[5].selected.index = 0;
     struct pui_callback event = {.size = sizeof(event), .reason = 6,
         .items = items, .count = sheet_page->count, .data = sheet_page->data};
     assert(sheet_page->callback(&event) == 3 && messages == 1 && mode[0] == 0x5a);
@@ -506,9 +508,15 @@ static void check_sheets(void) {
     assert(DrvDocumentPropertySheets(&info, (intptr_t)&result) == 1 && info.result == 1);
     assert(word(mode + 76) == 2 && word(mode + 78) == 1 &&
         word(mode + 80) == 2794 && word(mode + 82) == 2159);
-    assert(word(mode + 86) == 7 && word(mode + 88) == 4 && (mode[220 + 0x180] & 8));
+    assert(word(mode + 86) == 7 && word(mode + 88) == 4 && (mode[220 + 0x180] & 12) == 8);
     if (media_supported) assert(word(mode + 196) == 262 && !word(mode + 198));
     assert(gm_confirm(mode, sizeof(mode), PP_UNICODE));
+    unsigned char merged[MODE_BYTES];
+    assert(DrvDocumentProperties(NULL, &printer, NULL, merged, mode, 10) == 1);
+    assert((merged[220 + 0x180] & 12) == 8 && gm_confirm(merged, sizeof(merged), PP_UNICODE));
+    merged[220 + 0x170] ^= 1;
+    assert(DrvDocumentProperties(NULL, &printer, NULL, merged, merged, 10) == 1);
+    assert((merged[220 + 0x180] & 4) && gm_confirm(merged, sizeof(merged), PP_UNICODE));
     struct pm_create_dc create = {.mode = mode};
     unsigned char *packed = NULL;
     assert(DrvDocumentEvent(&printer, NULL, PM_CREATE_DC_PRE, sizeof(create), &create, 0, &packed));
@@ -517,7 +525,7 @@ static void check_sheets(void) {
     assert(config.copies == 7 && word(packed + 78) == 1 && word(packed + 88) == 4);
     assert(word(packed + 76) == 2 && config.width > config.height);
     if (media_supported) assert(word(packed + 196) == 262 && !word(packed + 198));
-    assert(packed[220 + 0x180] & 8);
+    assert((packed[220 + 0x180] & 12) == 8);
     assert(DrvDocumentEvent(NULL, NULL, PM_CREATE_DC_POST, sizeof(packed), &packed, 0, NULL));
     info.reason = 2;
     assert(DrvDocumentPropertySheets(&info, 0) == 1 && !info.data && !allocations);

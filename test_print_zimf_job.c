@@ -118,6 +118,30 @@ static void mixed_patch(unsigned char *pixels, unsigned char *bits,
     }
 }
 
+static uint32_t big_word(const unsigned char *p) {
+    return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
+}
+
+static uint32_t drop_reference_ret(uint32_t bytes, uint32_t page_index) {
+    uint32_t at = sizeof("\033E\033%-12345X@PJL ENTER LANGUAGE=ZJS\nJZJZ") - 1;
+    while (at + 16 <= bytes) {
+        uint32_t length = big_word(expected + at);
+        assert(length >= 16 && length <= bytes - at);
+        if (big_word(expected + at + 4) == 2 && page_index-- == 0) {
+            assert(length == 184 && big_word(expected + at + 8) == 14);
+            uint32_t item = at + 16 + 12 * 12;
+            assert(expected[item + 5] == 22 && big_word(expected + item + 8) == 1);
+            memmove(expected + item, expected + item + 12, bytes - item - 12);
+            expected[at + 3] -= 12;
+            expected[at + 11]--;
+            expected[at + 13] -= 12;
+            return bytes - 12;
+        }
+        at += length;
+    }
+    abort();
+}
+
 int main(void) {
     enum {PUBLIC = 220, PRIVATE = 0x334};
     unsigned char mode[PUBLIC + PRIVATE] = {0};
@@ -134,6 +158,7 @@ int main(void) {
     put32(mode + 196, 1);
     put32(mode + PUBLIC, 0x4d444453);
     put32(mode + PUBLIC + 0x174, PRIVATE);
+    mode[PUBLIC + 0x180] = 4;
     struct pd_services services = {.allocate = allocate, .release = release, .write = write_wire};
     struct pd_surface surface = {0};
     struct pd_document *document = pd_doc_start(&services, NULL, mode, sizeof(mode), NULL, NULL, &surface);
@@ -169,7 +194,7 @@ int main(void) {
         if (!i) {
             put16(mode + 78, 1);
             put16(mode + 88, 4);
-            mode[PUBLIC + 0x180] = 8;
+            mode[PUBLIC + 0x180] = 12;
             assert(pd_doc_reset(document, mode, sizeof(mode)));
         }
     }
@@ -285,6 +310,15 @@ int main(void) {
     pages[1].media = 265;
     puts("11 media IDs matched per-page ZJS, field-absent fallback kept plain");
 
+    mode2[PUBLIC + 0x180] &= (unsigned char)~4u;
+    assert(pj_build_job(pages, 2, 2, expected, sizeof(expected),
+        &expected_bytes, scratch, sizeof(scratch)) == PJ_OK);
+    expected_bytes = drop_reference_ret(expected_bytes, 1);
+    assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, expected_bytes, &used) == PZ_OK);
+    assert(used == expected_bytes && !memcmp(output, expected, used) && !outstanding);
+    mode2[PUBLIC + 0x180] |= 4;
+    puts("RET item preserved on page 1 and omitted on page 2 at exact output capacity");
+
     mixed_patch(first + 228, packed[0], height, strides[0], pages[0].bitmap.width / 8, 0);
     mixed_patch(second + 228, packed[1], height, strides[1], pages[1].bitmap.width / 8, 1);
     check_failure(wire_bytes, 2, sizeof(output), PZ_UNSUPPORTED);
@@ -307,7 +341,7 @@ int main(void) {
     pages[1].bitmap.height = width;
     pages[1].bitmap.bytes = ROTATED_STRIDE * width;
     for (uint32_t reverse = 0; reverse < 2; reverse++) {
-        mode2[PUBLIC + 0x180] = (unsigned char)(8u | reverse * 2);
+        mode2[PUBLIC + 0x180] = (unsigned char)(12u | reverse * 2);
         memset(rotated, 0, sizeof(rotated));
         for (uint32_t y = 0; y < width; y++) {
             for (uint32_t x = 0; x < height; x++) {

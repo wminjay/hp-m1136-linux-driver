@@ -1,4 +1,4 @@
-"""Observe the original SD's media property and ZJS scalar table entry."""
+"""Observe the original SD's media property and ZJS media and RET table entries."""
 import configparser
 import hashlib
 from pathlib import Path
@@ -98,6 +98,8 @@ def observe(pe, codes):
     run(0x1000c0b0, prop_map, 0, 0)
     media = entries["mediaType"]
     assert (get(media), get(media + 4)) == (6, 1)
+    ret = entries["ret"]
+    assert (get(ret), get(ret + 4)) == (22, 1)
 
 
 def main():
@@ -108,6 +110,7 @@ def main():
     types = [int(code) for code in ini["DefaultPrinter"]["Media"].split(",")]
     observe(pefile.PE(str(SD)), types)
     print(f"{2 * len(types)} original page-property cases passed; mediaType maps to ZJS item 6, UINT32")
+    print("RET maps to ZJS item 22, UINT32")
 
 
 if __name__ == "__main__":
