@@ -27,3 +27,18 @@ python3 tools/build_m1136_linux_deb.py \
 ## 安装与退出测试配置
 
 使用 `apt install ./m1136-independent_0.1.0~lab1_armhf.deb` 安装程序。需要测试队列时，使用新的队列名和 `/usr/share/ppd/m1136-independent/m1136.ppd`，设备 URI 为 `m1136usb:/printer`，错误策略设为 `abort-job` 并关闭封面。撤离测试配置时，先删除本次创建的测试队列，再用 `apt remove m1136-independent` 移除程序。共享锁状态及发送回执保留。当前设备身份及 USB 位置仍绑定已验证的 Pi 配置。[原生直连测试](../print-cups-direct-usb/REPORT.md) [共享 USB 锁](../usb-shared-lease/REPORT.md)
+
+## lab27 源码重建与安装完整性
+
+在 Pi ARMv6 的新目录中解包对应源码，使用 GCC 12.2.0、libusb 1.0.26、SANE 1.2.1、CUPS 2.4.2-3+deb12u9 头文件和 `dpkg-deb` 1.22.22-6-g7962 重建。生成包与实际部署候选逐字节一致，发行包的文件摘要清单也与已安装清单一致。Pi 对已安装文件执行了 `dpkg -V`，未报告差异。[源码与安装包](../linux-print-held-one-sheet/REPORT.md) · [重建记录](../../../toolchain/windows-driver-lab/pi-cups-usblp.IeiFi5/pi-rebuilt.txt)
+
+将两个 CUPS 开发包解包到私有 SDK 目录后，在对应源码归档的解包根目录执行以下命令。
+
+```sh
+python3 tools/build_m1136_linux_deb.py \
+  --epoch 1795956000 --version '0.1.0~lab27' \
+  --cups-include /path/to/sdk/usr/include \
+  --output './m1136-independent_0.1.0~lab27_armhf.deb'
+```
+
+在 Pi 的隔离 dpkg 根目录完成 lab26 安装、lab27 升级、lab26 回滚、lab27 再升级以及卸载。每次安装均核对全部 65 个包文件，使用 `lp` 装载独立 USB 库并核对 CUPS 入口是否随版本正确切换。模拟 USB 占用的 inode 与内容、模拟打印回执全程保留。卸载移除了后端和旧服务的保护配置。生产快照核对两项独立服务和四项旧服务的状态及调用 ID、空闲打印队列、共享占用和原实体打印回执。隔离安装过程没有申请 USB 接口。[生命周期记录](../../../toolchain/windows-driver-lab/pi-cups-usblp.IeiFi5/pi-package-lifecycle-lab27.txt)
