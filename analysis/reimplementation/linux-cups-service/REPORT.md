@@ -1,5 +1,11 @@
 # Pi 独立 CUPS 服务
 
+## PWG Raster 和 Apple Raster 输入
+
+在 Pi 用 libcups 从同一幅 150 dpi A4 灰度测试图生成 PWG Raster 和 Apple Raster。隔离队列从现行 lab17 解出 PPD 和私有筛选器目录。CUPS 日志确认以 `image/pwg-raster` 和 `image/urf` 排队，均经过 `rastertopdf` 和独立 `rastertom1136` 到达文件端口。该路径使用现有 lab17 组件。[Pi 文件端口测试](../../../toolchain/windows-driver-lab/pi-cups-raster.IjYWx6/pi-fileport.txt)
+
+两份完整 ZJS 的 SHA-256 均为 `28fea2752ebcb966ccf195c67fb79394d28b38f2e865c196ec4db3bab0e641a0`。独立 JBIG 解码确认 A4、600 dpi、4800×6827 和四条测试图案的几何与顺序。隔离 CUPS 已停止，Pi 原生产快照保持一致，实体出纸仍待重连。本轮用纸 0 张。[解码记录](../../../toolchain/windows-driver-lab/pi-cups-raster.IjYWx6/verified.txt)
+
 ## JPEG 和 PNG 输入
 
 lab17 在私有 CUPS 筛选器目录接入系统 `cups-filters-core-drivers` 的 `imagetopdf`。Pi ARMv6 用 lab17 包内 PPD、筛选器和独立 CUPS 配置，在两个私有文件端口完成一份 PNG 和一份 JPEG。两张测试图解码后的源像素相同。CUPS 日志确认以两种图像 MIME 类型排队，并实际运行 `imagetopdf` 和 `rastertom1136`。[文件端口测试](../../../toolchain/windows-driver-lab/pi-cups-images.4EgcsM/pi-fileport.txt)

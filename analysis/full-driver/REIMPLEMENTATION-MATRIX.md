@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P01/P04 的现行 lab17 已在 Pi 文件端口完成 PWG Raster 和 Apple Raster 的 150 dpi A4 灰度输入。两份 600 dpi A4 输出经独立解码核对，逐字节一致。真实 USB 与纸面仍待验收。[光栅输入验收](../reimplementation/linux-cups-service/REPORT.md)
+
 P01/P04 的 Pi lab17 在独立 CUPS 接通 JPEG 和 PNG。实际文件端口完成两份同像素输入，600 dpi A4 输出逐字节一致，并经独立 JBIG 解码核对图案。lab17 已安装，实体出纸仍待重连。[图像输入验收](../reimplementation/linux-cups-service/REPORT.md)
 
 P04/S04/S08 的 Pi 系统已安装服务通过本地启动。独立 CUPS 接收并取消一份暂挂的单页 PDF，独立 AirSane 返回扫描能力。原 USB 占用保持，验收后两服务停止。实物输出与采集仍待重连。[Pi 服务验收](../reimplementation/linux-deb-deploy/REPORT.md)
