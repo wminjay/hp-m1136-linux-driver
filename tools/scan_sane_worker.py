@@ -4,22 +4,46 @@ import argparse
 import hashlib
 import os
 from pathlib import Path
+import pwd
 import re
+from secrets import token_hex
 import stat
 import struct
 import sys
-from tempfile import mkdtemp
 
 from driver_reimplementation.print_cups_usb import device_address
 from driver_reimplementation.scanner_capture import PROFILES, RESOLUTIONS
 from driver_reimplementation.scanner_capture_run import plan
 from driver_reimplementation.scanner_settings import ScanRect
 from driver_reimplementation.usb_lease import UsbUnavailable
-from tools.scan_capture_once import CANCELLED, ScanWindowBusy, execute_capture, read_template
+from tools.scan_capture_once import (CANCELLED, ScanWindowBusy, execute_capture, read_template,
+                                     require_legacy_idle, require_pi_account, require_scanner_identity)
 
 CONFIG = Path('/etc/m1136-independent')
 STATE = Path('/var/lib/m1136-independent/sane')
+SERVICE_STATE = Path('/var/lib/m1136-independent-airsane')
+MAINTENANCE_UID = 1000
+CGROUP_FILE = Path('/proc/self/cgroup')
+SERVICE_CGROUP = '0::/system.slice/m1136-airsaned.service'
 IO_ERROR, BUSY, ACCESS, INVALID, CANCEL = 2, 3, 4, 5, 130
+
+
+def require_scan_service():
+    try:
+        account = pwd.getpwnam('saned')
+    except KeyError as exc:
+        raise PermissionError('SANE service account is not installed') from exc
+    require_pi_account(account.pw_uid)
+    if os.getgid() != account.pw_gid or os.getegid() != account.pw_gid:
+        raise PermissionError('SANE service group required')
+    if SERVICE_CGROUP not in CGROUP_FILE.read_text(encoding='ascii').splitlines():
+        raise PermissionError('Dedicated M1136 AirSane system service required')
+
+
+def admit_service(address):
+    require_scan_service()
+    require_legacy_idle()
+    require_scanner_identity(address)
 
 
 def configured_pin(directory):
@@ -74,13 +98,17 @@ def main(argv=None):
     except OSError:
         return IO_ERROR
     try:
-        info = STATE.lstat()
+        service = os.geteuid() != MAINTENANCE_UID
+        if service:
+            require_scan_service()
+        state = SERVICE_STATE if service else STATE
+        info = state.lstat()
         if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700):
             return ACCESS
         address = device_address()
-        output = Path(mkdtemp(prefix='scan-', dir=STATE)) / 'capture'
+        output = state / f'capture-{token_hex(16)}'
         receipt = execute_capture(output, data, rect, address, args.library, args.library_sha256, args.device_lock,
-                                  mode=args.mode, dpi=args.dpi)
+                                  mode=args.mode, dpi=args.dpi, admit=admit_service if service else None)
         if receipt['result'] in CANCELLED:
             return CANCEL
         if receipt['result'] != 'scan-complete-and-closed':

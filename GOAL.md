@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Pi 的 lab12 候选提供独立 AirSane systemd 服务，以 `saned` 共享打印后端的 USB 锁。Pi 的真实 UID/cgroup、CUPS HOLD 和 eSCL HTTP 503 忙态演练通过。生产仍运行 lab9，实机和网络发现仍待验收。[独立服务协调](analysis/reimplementation/linux-airsane-service/REPORT.md)
+
 Pi 的 lab11 候选加入独立 SANE 后端。ARMv6 的 `scanimage` 和隔离 AirSane eSCL 通过合成输入、参数与像素核验。生产仍运行 lab9，实机扫描和常驻 AirSane 协调待验收。[SANE 接口验收](analysis/reimplementation/linux-sane-backend/REPORT.md)
 
 Pi 使用 lab9 的独立 CUPS 队列演练了同一张低覆盖率 A4 样张。手工暂挂期间未启动筛选器或后端。显式恢复后只生成一份已核对的样张流，模拟扫描占用使后端返回 HOLD，随后确认取消。生产默认队列仍处于原 HPLIP 路径，实际独立打印待重连。[单页暂挂演练](analysis/reimplementation/linux-print-held-one-sheet/REPORT.md)

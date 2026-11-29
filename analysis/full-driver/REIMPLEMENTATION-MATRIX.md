@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S04/S05/U01/G03 的 Pi lab12 候选接通独立 AirSane 服务账号、SANE 入口及共享锁。Pi 用真实 `saned` 与 `lp` 进程验证锁争用，从私有套接字验证 eSCL 忙态返回 503。实体 USB 并行、生产切换和 Mac 发现继续开放。[独立服务协调](../reimplementation/linux-airsane-service/REPORT.md)
+
 S02/S03/S04/S05/G03 的 Pi lab11 新增独立 SANE 后端。Pi 的 `scanimage` 通过合成灰度、彩色和失败/取消流程，隔离 AirSane eSCL 的 PNG 像素及单页生命周期通过。实体扫描、常驻 AirSane USB 协调及客户端发现仍待验收。[SANE 接口验收](../reimplementation/linux-sane-backend/REPORT.md)
 
 P04/U01/U02 用已安装的 lab9 组件在隔离 CUPS 验证一份已知低覆盖率 A4 作业的手工暂挂、显式恢复、后端 HOLD 和取消。筛选流与已验证样张一致，模拟占用清除后没有自动重新提交。生产服务和队列配置通过前后核对，纸面仍待重连后确认。[单页暂挂演练](../reimplementation/linux-print-held-one-sheet/REPORT.md)

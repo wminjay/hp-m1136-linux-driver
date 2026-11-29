@@ -74,6 +74,11 @@ def build(stage, output, version, arch, cc, cups_headers, epoch):
         copy(ROOT / 'tools' / f'{name}.py', runtime / 'tools' / f'{name}.py')
     copy(ROOT / 'device_protocol.py', runtime / 'device_protocol.py')
     copy(NATIVE / 'm1136-cups.ppd', stage / f'usr/share/ppd/{PACKAGE}/m1136.ppd')
+    copy(NATIVE.parent / 'systemd/m1136-airsaned.service', stage / 'lib/systemd/system/m1136-airsaned.service')
+    sane_conf = stage / f'usr/share/{PACKAGE}/sane'
+    generate(sane_conf / 'dll.conf', 'm1136\n')
+    for name in ('options.conf', 'ignore.conf'):
+        generate(sane_conf / name, '')
     copy(ROOT / 'driver_reimplementation/licenses/JBIG-GPL-2.0.txt',
          stage / f'usr/share/doc/{PACKAGE}/JBIG-GPL-2.0.txt')
 
@@ -148,7 +153,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--epoch', type=int, required=True)
-    parser.add_argument('--version', default='0.1.0~lab11')
+    parser.add_argument('--version', default='0.1.0~lab12')
     parser.add_argument('--cc', default='cc')
     parser.add_argument('--cups-include', type=Path)
     args = parser.parse_args()

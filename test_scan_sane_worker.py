@@ -1,12 +1,13 @@
 """SANE worker frame and receipt tests with a synthetic scan provider."""
 import hashlib
 from io import BytesIO
+import os
 from pathlib import Path
 import struct
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from driver_reimplementation.usb_lease import UsbUnavailable
 from test_scanner_capture import settings
@@ -58,6 +59,7 @@ class SaneWorkerTest(unittest.TestCase):
                     (output/'image.ppm').write_bytes(pnm)
                     return dict(outcome,width=3,height=2,ppm_sha256=hashlib.sha256(pnm).hexdigest())
                 with self.subTest(outcome=outcome), patch.object(worker,'STATE',root), \
+                        patch.object(worker,'MAINTENANCE_UID',os.geteuid()), \
                         patch.object(worker,'configured_pin',return_value='1'*64), \
                         patch.object(worker,'read_template',return_value=template), \
                         patch.object(worker,'device_address',return_value=6), \
@@ -68,6 +70,40 @@ class SaneWorkerTest(unittest.TestCase):
                     self.assertEqual(args[1:2], (template,))
                     self.assertEqual((args[2].top,args[2].left,args[2].bottom,args[2].right), (20,10,70,110))
                     self.assertEqual((args[3],args[4],args[6]), (6,Path('/pinned.so'),Path('/lease')))
-                    self.assertEqual(kwargs, {'mode':'RGB8','dpi':300})
+                    self.assertEqual(kwargs, {'mode':'RGB8','dpi':300,'admit':None})
                     output = struct.pack('>4sIII', b'M113', 3, 2, 3) + bytes(range(18)) if expected == 0 else b''
                     self.assertEqual(worker.sys.stdout.buffer.getvalue(), output)
+
+    def test_network_account_is_bound_to_the_service_group_and_cgroup(self):
+        with TemporaryDirectory() as directory:
+            cgroup = Path(directory) / 'cgroup'
+            check = Mock()
+            with patch.object(worker,'CGROUP_FILE',cgroup), patch.object(worker,'require_pi_account',check), \
+                    patch.object(worker.pwd,'getpwnam',return_value=SimpleNamespace(pw_uid=106,pw_gid=114)), \
+                    patch.object(worker.os,'getgid',return_value=114), patch.object(worker.os,'getegid',return_value=114):
+                cgroup.write_text('0::/system.slice/airsaned.service\n')
+                with self.assertRaises(PermissionError):
+                    worker.require_scan_service()
+                cgroup.write_text(worker.SERVICE_CGROUP+'\n')
+                worker.require_scan_service()
+                check.assert_called_with(106)
+                with patch.object(worker.os,'getegid',return_value=7), self.assertRaises(PermissionError):
+                    worker.require_scan_service()
+
+    def test_service_holds_legacy_boundary_inside_capture_path_without_creating_busy_directories(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch.object(worker,'SERVICE_STATE',root), patch.object(worker,'MAINTENANCE_UID',-1), \
+                    patch.object(worker,'require_scan_service'), patch.object(worker,'configured_pin',return_value='1'*64), \
+                    patch.object(worker,'read_template',return_value=settings().to_wire()), \
+                    patch.object(worker,'device_address',return_value=6), \
+                    patch.object(worker,'execute_capture',side_effect=worker.ScanWindowBusy('legacy active')) as capture:
+                self.assertEqual(worker.main(self.service_args()),worker.BUSY)
+                self.assertIs(capture.call_args.kwargs['admit'],worker.admit_service)
+                self.assertFalse(capture.call_args.args[0].exists())
+                self.assertEqual(list(root.iterdir()),[])
+
+    @staticmethod
+    def service_args():
+        return ['Gray8','150','0','0','100','100','--library','/pinned.so',
+                '--library-sha256','0'*64,'--device-lock','/lease']

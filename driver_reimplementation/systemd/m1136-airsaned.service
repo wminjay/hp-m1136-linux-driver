@@ -1,0 +1,25 @@
+[Unit]
+Description=Independent HP M1136 AirSane service
+Conflicts=airsaned.service cups.service cups.socket cups.path
+After=airsaned.service cups.service cups.socket cups.path
+ConditionPathExists=/etc/m1136-independent/sane-template.bin
+ConditionPathExists=/etc/m1136-independent/sane-template.sha256
+
+[Service]
+Type=exec
+User=saned
+Group=saned
+SupplementaryGroups=lp scanner
+Environment=SANE_CONFIG_DIR=/usr/share/m1136-independent/sane
+Environment=HOME=/var/lib/m1136-independent-airsane
+StateDirectory=m1136-independent-airsane
+StateDirectoryMode=0700
+RuntimeDirectory=m1136-independent-airsane
+RuntimeDirectoryMode=0700
+ExecStart=/usr/local/bin/airsaned --unix-socket=/run/m1136-independent-airsane/eSCL.sock --local-scanners-only=true --mdns-announce=false --web-interface=false --reset-option=false --hotplug=false --network-hotplug=false --options-file=/usr/share/m1136-independent/sane/options.conf --ignore-list=/usr/share/m1136-independent/sane/ignore.conf
+TimeoutStopSec=240s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/m1136-independent

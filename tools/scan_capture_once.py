@@ -38,12 +38,13 @@ def read_template(path,pin):
     finally:os.close(fd)
 
 
-def require_paused(address):
+def require_legacy_idle():
     from tools.print_first_page_issue import unit_states
-    if (os.uname().nodename,os.uname().machine,os.getuid(),os.geteuid(),struct.calcsize('P'))!=('printpi','armv6l',1000,1000,4):
-        raise ValueError('Ordinary fixed Pi process required')
     if any(row['ActiveState']!='inactive' or row.get('Job') for row in unit_states().values()):
         raise ScanWindowBusy('Coordinated service pause required')
+
+
+def require_scanner_identity(address):
     usb=Path('/sys/bus/usb/devices/1-1.3')
     for leaf,value in dict(idVendor='03f0',idProduct='042a',serial='000000000QHDAGR6PR1a',busnum='1',devnum=str(address),
                            bConfigurationValue='1',bNumInterfaces='3').items():
@@ -52,8 +53,20 @@ def require_paused(address):
         raise ValueError('Device descriptors changed')
 
 
+def require_pi_account(uid):
+    host = os.uname()
+    if (host.nodename,host.machine,os.getuid(),os.geteuid(),struct.calcsize('P'))!=('printpi','armv6l',uid,uid,4):
+        raise PermissionError('Expected ordinary account on the fixed Pi')
+
+
+def require_paused(address):
+    require_pi_account(1000)
+    require_legacy_idle()
+    require_scanner_identity(address)
+
+
 def execute_capture(output, data, rect, address, library_path, library_pin, device_lock, *,
-                    mode, dpi, expected_width=None, expected_rows=None):
+                    mode, dpi, expected_width=None, expected_rows=None, admit=None):
     resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.umask(0o077)
     stopped=False
     def stop(signum,frame):
@@ -62,7 +75,7 @@ def execute_capture(output, data, rect, address, library_path, library_pin, devi
     previous={number:signal.signal(number,stop) for number in (signal.SIGINT,signal.SIGTERM)}
     try:
         with usb_lease(device_lock) as lease:
-            require_paused(address)
+            (require_paused if admit is None else admit)(address)
             from driver_reimplementation.scanner_linux import Library,LinuxBackend
             library=Library(library_path.resolve(strict=True),library_pin)
             lease.begin('scan')
