@@ -4,13 +4,13 @@
 
 Windows x64 打印处理器的同步 API 已在 WinPE 原生通过。探针验证 `KERNEL32` 静态导入和 `l1-2-0` 动态加载，相关系统库及 API set 表与完整安装镜像逐字节相同。Spooler 加载和队列仍待完整系统验收。[同步 API 验收](analysis/reimplementation/print-sync-winpe/REPORT.md)
 
-已核对 Windows LTSC 2021 安装镜像中的 x64 WIA 和打印候选依赖。完整系统镜像具备 113 条直接导入所对应的导出，WinPE 缺少 `wiaservc.dll` 和 `spoolss.dll`。系统实际加载、安装及 x86 原生目标仍待验收。[Windows 依赖核对](analysis/reimplementation/windows-system-imports/REPORT.md)
+已核对 Windows LTSC 2021 安装镜像中的 x64 和 x86 WIA 及打印候选依赖。两种架构的完整系统映像分别具备 113 和 114 条直接导入对应的导出。WinPE 缺少 `wiaservc.dll` 和 `spoolss.dll`，实际服务加载和安装仍待验收。[x64 依赖核对](analysis/reimplementation/windows-system-imports/REPORT.md) · [x86 依赖核对](analysis/reimplementation/windows-x86-driver-lab/REPORT.md)
 
 Pi 的扫描异常重连恢复支持安全重试。已完成的恢复可按原收据复核，部分完成时仅重启尚未恢复的服务，并拒绝沿用旧收据清除新扫描的锁。实机仍等待设备重新枚举。[重连重试验收](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md)
 
 Pi 上安装的 `0.1.0~lab5` 已通过单页 A4 PDF 的隔离 CUPS 文件端口验收。作业为单面一页一份，独立 JBIG 解码与 Pi 的光栅逐字节相同。实体打印等待 USB 重连和服务恢复。[单页验收报告](analysis/reimplementation/print-cups-single-sheet/REPORT.md)
 
-Windows TWAIN x64 绑定数据源已在隔离 WinPE 通过官方 DSM 的枚举、打开、`CAP_XFERCOUNT` 读取和关闭验收。x86 已构建，实际 DSM 运行、完整 Windows 安装与物理扫描仍待验收。[WinPE 验收报告](analysis/reimplementation/twain-production-winpe/REPORT.md)
+Windows TWAIN x64 和 x86 绑定数据源均已在同架构 WinPE 通过官方 DSM 的枚举、打开、`CAP_XFERCOUNT` 读取和关闭验收。完整 Windows 安装、USBSCAN 绑定及物理扫描仍待验收。[x64 验收](analysis/reimplementation/twain-production-winpe/REPORT.md) · [x86 验收](analysis/reimplementation/windows-x86-driver-lab/REPORT.md)
 
 Pi 扫描的远程入口现在保留实际验收结果。成功退出要求完整图像通过独立检查并恢复服务，取消、图像拒绝与设置变化各自保有原退出状态。实机重连仍待完成。[扫描退出状态验收](analysis/reimplementation/linux-scan-exit-status/REPORT.md)
 
