@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P01/P04 的 Pi lab17 在独立 CUPS 接通 JPEG 和 PNG。实际文件端口完成两份同像素输入，600 dpi A4 输出逐字节一致，并经独立 JBIG 解码核对图案。lab17 已安装，实体出纸仍待重连。[图像输入验收](../reimplementation/linux-cups-service/REPORT.md)
+
 P04/S04/S08 的 Pi 系统已安装服务通过本地启动。独立 CUPS 接收并取消一份暂挂的单页 PDF，独立 AirSane 返回扫描能力。原 USB 占用保持，验收后两服务停止。实物输出与采集仍待重连。[Pi 服务验收](../reimplementation/linux-deb-deploy/REPORT.md)
 
 S04/S05 的 lab16 修复了前端屏蔽 SIGTERM 导致采集进程无法处理取消的问题。Pi 原生回归验证同句柄可继续取得完整合成图像。系统升级保留待恢复占用。真实 USB 取消仍待验收。[SANE 原生回归与升级](../reimplementation/linux-sane-backend/REPORT.md)

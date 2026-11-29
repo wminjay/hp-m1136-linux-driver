@@ -1,5 +1,15 @@
 # Pi 独立 CUPS 服务
 
+## JPEG 和 PNG 输入
+
+lab17 在私有 CUPS 筛选器目录接入系统 `cups-filters-core-drivers` 的 `imagetopdf`。Pi ARMv6 用 lab17 包内 PPD、筛选器和独立 CUPS 配置，在两个私有文件端口完成一份 PNG 和一份 JPEG。两张测试图解码后的源像素相同。CUPS 日志确认以两种图像 MIME 类型排队，并实际运行 `imagetopdf` 和 `rastertom1136`。[文件端口测试](../../../toolchain/windows-driver-lab/pi-cups-images.4EgcsM/pi-fileport.txt)
+
+两次输出的完整 ZJS 逐字节相同，独立 JBIG 解码验证了 A4、单面一份、600 dpi、4800×6827 和四条测试图案的顺序及宽度。Mac 另外通过 72 项打印、网络和 ZJS 回归。隔离队列已停止，生产快照一致。本轮用纸 0 张。[图像及打印流核验](../../../toolchain/windows-driver-lab/pi-cups-images.4EgcsM/verified.txt)
+
+lab17 已从对应源码归档在 Pi 构建并安装，安装包 SHA-256 为 `c677c9a80b71c637ed47459afcbd0915e8f4b9a0d53fbd4db809e5aad83ccf87`。系统检查保留原服务状态、打印记录和扫描占用。实体出纸仍待 USB 重连。[对应源码](../../../toolchain/windows-driver-lab/pi-cups-images.4EgcsM/m1136-independent_0.1.0~lab17_source.tar.gz) · [系统升级](../../../toolchain/windows-driver-lab/pi-cups-images.4EgcsM/pi-production-install.txt)
+
+## 独立服务与打印队列
+
 基线为 `a7f530e`。lab13 新增 `m1136-cupsd.service`，与独立 AirSane 使用同一个 USB 锁。CUPS 使用单独的本地套接字、打印状态、配置和作业目录。随包提供的配置仅运行独立 `m1136usb` 后端，PDF 经过 `pdftopdf`、`gstoraster` 和独立的 `rastertom1136`。第一次正常启动创建 `M1136Independent` 和与已安装版本一致的 PPD。以后启动沿用原本的队列配置和作业状态。包没有启用或启动任何服务。[CUPS 服务配置](../../../driver_reimplementation/systemd/m1136-cupsd.service) · [队列初始化](../../../tools/m1136_cups_prepare.sh) · [CUPS 路径说明](https://openprinting.github.io/cups/doc/man-cups-files.conf.html)
 
 已通过 Mac 58 项、Pi ARMv6 34 项相关回归。Pi 两次原生构建得到逐字节相同的 104,030 字节 armhf 安装包，SHA-256 为 `630ff3d4b7fdac45afc5195d8f6fe9e2bd28e99ce60c6e4fb1deaee59360fa61`。Pi 用 CUPS 配置测试和 systemd 语法检查核对包内服务，连续执行两次初始化后队列文件与 PPD 摘要一致。[安装包](../../../toolchain/windows-driver-lab/linux-cups-service.5Bt2uK/m1136-independent_0.1.0~lab13_armhf.deb) · [构建记录](../../../toolchain/windows-driver-lab/linux-cups-service.5Bt2uK/pi-build.txt)

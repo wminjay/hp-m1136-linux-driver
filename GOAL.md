@@ -2,7 +2,9 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
-Pi 系统已安装 lab16，可计划 300 dpi 整页彩色扫描。SANE 采集进程的取消信号修复通过 Pi 原生回归。原扫描占用和服务状态均通过升级前后核对。Mac“预览”列出独立打印队列，“图像捕捉”通过临时服务保存了 2550×3294 的合成彩色图像。实体 USB 与完整 Windows 验收待完成。[Pi SANE 回归与升级](analysis/reimplementation/linux-sane-backend/REPORT.md) · [Mac 图形应用验收](analysis/reimplementation/mac-native-graphics/REPORT.md)
+Pi 系统已安装 lab17。独立 CUPS 在 Pi 的文件端口完成 JPEG 和 PNG 输入，两份输出经独立解码核对。实体 USB 与完整 Windows 验收待完成。[Pi 图像输入验收](analysis/reimplementation/linux-cups-service/REPORT.md)
+
+lab16 可计划 300 dpi 整页彩色扫描，SANE 采集进程的取消信号修复通过 Pi 原生回归。原扫描占用和服务状态均通过升级前后核对。Mac“预览”列出独立打印队列，“图像捕捉”通过临时服务保存了 2550×3294 的合成彩色图像。[Pi SANE 回归与升级](analysis/reimplementation/linux-sane-backend/REPORT.md) · [Mac 图形应用验收](analysis/reimplementation/mac-native-graphics/REPORT.md)
 
 lab16 安装后的实际独立 CUPS 和 AirSane 已在 Pi 通过本地服务验收。原样张 PDF 暂挂后取消，eSCL 返回扫描能力。独立 CUPS 队列已初始化，扫描模板已就位，原扫描占用保留，两个独立服务现已停止。[Pi 服务验收](analysis/reimplementation/linux-deb-deploy/REPORT.md)
 
