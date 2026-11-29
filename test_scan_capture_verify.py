@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import struct
 import tempfile
 import unittest
 from types import SimpleNamespace
@@ -219,6 +220,64 @@ class Verify(unittest.TestCase):
         self.reseal()
         with self.assertRaisesRegex(ValueError,'cancel after known settings close'):
             self.assess(130)
+
+    def test_active_cancel_requires_ack_or_abort_before_release(self):
+        for response in (3,4):
+            with self.subTest(response=response):
+                self.output=self.output.parent/f'cancel-active-{response}'
+                clock=ManualClock()
+                template=settings().to_wire()
+                scanning=stream(())[:6]
+                frames=scanning+[frame(response),frame(1)]
+                scan_offset=sum(len(entry.to_wire()) for entry in scanning)
+                backend=RecordedBackend(clock,incoming=b''.join(entry.to_wire() for entry in frames))
+                backends=iter((RecordedBackend(clock,incoming=frame(6,template).to_wire()),backend))
+                self.external=run(self.output,template,ScanRect(0,0,100,100),lambda:next(backends),
+                                  clock=clock,stop=lambda:backend.offset>=scan_offset)
+                self.plan=self.external['plan']
+                self.assertEqual(self.assess(130)['classification'],'known-scan-cancelled')
+                # Preserve matching native and framed streams, but remove the device's cancellation reply.
+                original=frame(response).to_wire()
+                replacement=frame(12).to_wire()
+                for prefix in ('capture-native-','frame-'):
+                    leaf,=(path for path in self.output.glob(prefix+'*.bin') if path.read_bytes()==original)
+                    leaf.write_bytes(replacement)
+                self.reseal()
+                with self.assertRaisesRegex(ValueError,'active cancellation lacks device confirmation'):
+                    self.assess(130)
+
+    def test_cancel_while_start_ack_is_pending_can_use_terminal_event(self):
+        for terminal in (4,12):
+            with self.subTest(terminal=terminal):
+                output=self.output.parent/f'late-start-ack-{terminal}'
+                clock=ManualClock()
+                template=settings().to_wire()
+                frames=[frame(op) for op in (0,7,terminal,2,1)]
+                backend=RecordedBackend(clock,incoming=b''.join(entry.to_wire() for entry in frames))
+                backends=iter((RecordedBackend(clock,incoming=frame(6,template).to_wire()),backend))
+                start=struct.pack('>8I',0x41535001,2,0,0,0,0,0,0)
+                result=run(output,template,ScanRect(0,0,100,100),lambda:next(backends),clock=clock,
+                           stop=lambda:any(event[:2]==('write',start) for event in backend.events))
+                ids=(os.geteuid(),os.getegid())
+                self.assertEqual(verify(output,encoded(result),b'',130,result['plan'],expected_ids=ids)
+                                 ['classification'],'known-scan-cancelled')
+
+    def test_early_scan_cancellation_preserves_known_release_paths(self):
+        for controls in ((),(0,1),(0,7,1)):
+            with self.subTest(controls=controls):
+                output=self.output.parent/f'early-cancel-{len(controls)}'
+                clock=ManualClock()
+                template=settings().to_wire()
+                frames=[frame(op) for op in controls]
+                backend=RecordedBackend(clock,incoming=b''.join(entry.to_wire() for entry in frames))
+                backends=iter((RecordedBackend(clock,incoming=frame(6,template).to_wire()),backend))
+                writes=0 if not controls else 1 if len(controls)==2 else 3
+                result=run(output,template,ScanRect(0,0,100,100),lambda:next(backends),clock=clock,
+                           stop=lambda:bool(backend.events) and
+                           sum(event[0]=='write' for event in backend.events)>=writes)
+                ids=(os.geteuid(),os.getegid())
+                self.assertEqual(verify(output,encoded(result),b'',130,result['plan'],expected_ids=ids)
+                                 ['classification'],'known-scan-cancelled')
 
     def test_rejected_image_requires_a_confirmed_cancel_and_release(self):
         for response,released in ((3,True),(4,True),(3,False),(None,False)):

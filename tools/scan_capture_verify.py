@@ -190,8 +190,22 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
                  result['state']['phase']=='done' and result['protocol_complete'] is False,
                  'rejected scan lacks confirmed cancellation and release')
         else:
-            need(result['protocol_complete'] is False,'cancel is not a completed image')
-            if operations:need(operations[0]==0 and operations[-1]==1 and parsed[-1]==(1,b''),'cancelled release')
+            need(result['protocol_complete'] is False and result.get('cancel_requested') is True and
+                 [event['accepted'] for event in events if event['event']=='cancel-request-return']==[True],
+                 'accepted cancellation without a completed image')
+            control_frames = [(op, payload) for op, payload in parsed if op in (0,1,2,3,4,7)]
+            need(not any(payload for _, payload in control_frames), 'cancel control frame payload')
+            controls = [op for op, _ in control_frames]
+            if operations == [0,7,2,3,1]:
+                need(controls in ([0,7,2,3,1],[0,7,2,4,1]) and parsed[-1]==(1,b''),
+                     'active cancellation lacks device confirmation')
+            elif operations == [0,7,2,1]:
+                ended = controls == [0,7,2,1] and (12,b'') in parsed
+                aborted = controls in ([0,7,2,4,1],[0,7,4,2,1])
+                need((ended or aborted) and parsed[-1]==(1,b''), 'cancelled start lacks terminal device event')
+            else:
+                need(operations in ([],[0,1],[0,7,1]) and operations==controls and
+                     (not operations or parsed[-1]==(1,b'')), 'cancelled release')
     classification = {'scan-complete-and-closed':'known-scan-normal',
                       'settings-changed-before-lock':'known-settings-changed-before-lock',
                       'scan-rejected-and-closed':'known-scan-rejected'}

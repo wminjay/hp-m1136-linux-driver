@@ -1,5 +1,9 @@
 # Pi 独立扫描的 300 dpi 支持
 
+## lab32 整页灰度实体扫描
+
+Pi ARMv6 的 lab32 和 AirSane `0.4.16+lineart3` 通过私有 eSCL 套接字完成 300 dpi A4 Gray8 整页。设备回报 `[0,0,1169,827]` 百分之一英寸与 2480 × 3506 像素。独立验收从 234 个 USB 图像帧恢复 8,694,880 个源像素，逐字节匹配 PGM 和 8 位灰度 PNG。eSCL 同一次取图先返回两次 102，随后返回 200，后续再取返回 404。设备协议和 USB 接口均已释放，原打印队列恢复空闲。[实体扫描与回执](../../../toolchain/windows-driver-lab/pi-gray300-full.bP8tu5/pi-scan.txt) · [独立验收器](../../../toolchain/windows-driver-lab/pi-gray300-full.bP8tu5/verify-gray-roi.py)
+
 ## lab31 整页彩色实体扫描
 
 在 Pi ARMv6 上运行已安装的 lab31、独立 SANE 后端和 AirSane。沿用已确认的非敏感测试页及系统扫描模板，通过私有 eSCL 套接字提交一次 300 dpi A4 RGB24 作业。设备报告的区域为 `[0,0,1169,827]` 百分之一英寸，图像尺寸为 2480 × 3506。
