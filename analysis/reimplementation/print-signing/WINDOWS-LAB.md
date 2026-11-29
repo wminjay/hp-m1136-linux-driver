@@ -25,6 +25,12 @@ The script checks that `M1136Imf` starts unregistered and validates the native p
 
 ## WIA
 
+If the medium includes `D:\wia\com-probe`, run the standalone ABI probe from native Windows PowerShell before signing or connecting the scanner. It uses the system WIA dependencies, loads the matching candidate from a temporary directory, and checks class factory locks, interface lifetimes and unload decisions. The script leaves a receipt and logs in the new output directory. Export `wia-com-abi.json` and `wia-com.log`, then verify with `--wia-com-manifest "$media/wia/com-probe/probe-manifest.json"`. This test can run without a signed driver installation. [COM unload contract](https://learn.microsoft.com/en-us/windows/win32/api/combaseapi/nf-combaseapi-dllcanunloadnow)
+
+```powershell
+& D:\wia\com-probe\test_wia_com_abi.ps1 -OutputDirectory C:\M1136-Wia-Com
+```
+
 To check whether WDK Inf2Cat can generate the WIA catalog before provisioning a signing certificate, use `-CatalogOnly` with a fresh directory. The output contains the unsigned catalog and `unsigned-catalog.json` alongside the tool logs. The receipt records the input manifest, target list, staged members and catalog hash. Use the signed workflow for installation. [Microsoft Inf2Cat](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/inf2cat)
 
 ```powershell

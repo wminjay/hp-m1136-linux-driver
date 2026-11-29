@@ -1,5 +1,15 @@
 # 外置盘上的完整 Windows 验收环境
 
+## WIA COM 独立验收入口
+
+合并介质打包了 WIA 0.2.0.5 两架构的直接调用探针。构建时核对探针的 PE 架构、当前探针源码摘要，以及与探针一同构建的微型驱动与候选的摘要。来宾入口从只读介质将本机架构的两个二进制暂存到新目录，核对摘要后运行。探针直接检查类工厂锁、接口存活期间的卸载判断及释放后的卸载。脚本保留退出码、日志与暂存文件清理回执。主机通过 `--wia-com-manifest` 核对介质、实际二进制和导出回执。这个阶段可以在签名、安装及实体设备测试之前运行。[Windows 验收命令](../print-signing/WINDOWS-LAB.md) · [COM 卸载契约](https://learn.microsoft.com/en-us/windows/win32/api/combaseapi/nf-combaseapi-dllcanunloadnow)
+
+ISO 读回核对 87 个文件，SHA-256 为 `4f9e28d0f2c7b2eb2f6511ea6bcc67a90c2312873f898c4e70728664b9c2fa72`。PowerShell 模型覆盖 x86/x64 成功、缺失依赖、错误日志、超时和二进制篡改。构建拒绝错配架构。模型中的退出结果来自替身，完整 Windows 的实际运行待确认。[启动脚本模型](../../../toolchain/windows-driver-lab/wia-com-acceptance.fTMBpi/launcher-model.txt) · [架构错配记录](../../../toolchain/windows-driver-lab/wia-com-acceptance.fTMBpi/swapped.txt) · [新版 ISO](../../../toolchain/windows-driver-lab/wia-com-acceptance.fTMBpi/acceptance/m1136-windows-acceptance.iso)
+
+主机 25 项相关回归通过。两架构的合成证据经介质导出后通过主机核验，缺失依赖、错误日志和超时三份导出被拒绝。Pi 上的实体打印机仍显示先前 USB 地址，扫描占用仍在。[x86 核验](../../../toolchain/windows-driver-lab/wia-com-acceptance.fTMBpi/verify-x86.txt) · [x64 核验](../../../toolchain/windows-driver-lab/wia-com-acceptance.fTMBpi/verify-x64.txt)
+
+## 创建外置副本
+
 基线为 `fda418a`。Mac 系统数据卷只有 11 GiB 可用，项目所在外置卷有 552 GiB 可用。使用 UTM 4.7.5 的本地导出，将关机状态下的 `M1136 Driver Lab Fresh x64` 复制到项目的 `toolchain/windows-driver-lab/M1136 Driver Lab External x64.utm`。在首次注册前，为副本赋予新的配置名称和 UUID `A4835053-A6BF-4AE5-BF95-F5F609DBA7CC`。UTM 的 File → Open 将它注册为指向外置盘的快捷项。[UTM 导出和迁移说明](https://docs.getutm.app/basics/actions/)
 
 UTM CLI 确认旧机 `BDC3CA04-069D-4028-8525-97170877F939` 仍暂停，来源测试机 `BB16D57D-EDD3-4CC4-BFEB-16CC5A46B71A` 仍关机。外置副本继承 x86-64 Q35、2 核、4 GiB 内存、64 GiB 虚拟盘和 UEFI。复制的磁盘文件初始占用 1.9 GiB。已读取副本配置，确认没有虚拟网卡、主机目录、剪贴板或主机 USB 共享。

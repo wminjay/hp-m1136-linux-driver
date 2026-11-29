@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from tools.verify_windows_evidence import (TWAIN_IMAGE_PASS, TWAIN_PASS, verify_print_binding, verify_print_processor,
-                                           verify_twain, verify_wia_image, verify_wia_raw_image, verify_wia_usbscan,
+                                           verify_twain, verify_wia_com_abi, verify_wia_image, verify_wia_raw_image, verify_wia_usbscan,
                                            wia_baseline_restored)
 
 
@@ -41,6 +41,42 @@ class PrintBindingTests(unittest.TestCase):
                        dict(binding, datatype='RAW'), dict(binding, local=1), dict(binding, shared=True)):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 verify_print_binding(acceptance | dict(binding_after=change), signing, logs)
+
+
+class WiaComEvidenceTests(unittest.TestCase):
+    def test_checks_probe_artifacts_result_and_cleanup(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            wia = root / 'wia'
+            dll = 'x64/m1136_wia2_com_partial.dll'
+            artifacts = {'driver_sha256': wia / 'driver' / dll,
+                         'probe_sha256': wia / 'com-probe/x64/test-wia-com.exe'}
+            hashes = {}
+            for key, path in artifacts.items():
+                path.parent.mkdir(parents=True)
+                path.write_bytes(key.encode())
+                hashes[key] = hashlib.sha256(path.read_bytes()).hexdigest()
+            driver = json.dumps({'files': {dll: {'sha256': hashes['driver_sha256']}}}).encode()
+            (wia / 'driver-manifest.json').write_bytes(driver)
+            manifest = json.dumps(dict(schema='m1136-wia-com-probe-v1', probes={'x64': hashes},
+                                       source_manifest_sha256=hashlib.sha256(driver).hexdigest())).encode()
+            manifest_path = wia / 'com-probe/probe-manifest.json'
+            manifest_path.write_bytes(manifest)
+            (root / 'wia-com.log').write_bytes(b'{"result":"passed","profile":"partial-wia-com-abi"}\r\n')
+            receipt_path = root / 'wia-com-abi.json'
+            receipt = dict(result='wia-com-abi-verified', architecture='x64', exit_code=0, cleanup_complete=True,
+                           manifest_sha256=hashlib.sha256(manifest).hexdigest(), **hashes)
+            export = {'files': [{'name': name} for name in ('wia-com-abi.json', 'wia-com.log')]}
+            receipt_path.write_text(json.dumps(receipt))
+            self.assertEqual(verify_wia_com_abi(root, export, manifest_path)['architecture'], 'x64')
+            for change in (dict(cleanup_complete=False), dict(exit_code=False), dict(probe_sha256='00' * 32)):
+                with self.subTest(change=change), self.assertRaises(ValueError):
+                    receipt_path.write_text(json.dumps(receipt | change))
+                    verify_wia_com_abi(root, export, manifest_path)
+            receipt_path.write_text(json.dumps(receipt))
+            artifacts['driver_sha256'].write_bytes(b'different driver')
+            with self.assertRaisesRegex(ValueError, 'binaries differ'):
+                verify_wia_com_abi(root, export, manifest_path)
 
 
 class WiaBaselineTests(unittest.TestCase):

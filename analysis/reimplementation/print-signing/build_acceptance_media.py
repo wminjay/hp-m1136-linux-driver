@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 from zipfile import ZipFile
 
@@ -70,12 +71,49 @@ def stage_twain(args, media):
     shutil.copyfile(args.twain, target / 'm1136-twain-dsm-lab.zip')
 
 
+def stage_wia_com_probes(wia, builds):
+    driver_manifest = wia / 'driver-manifest.json'
+    members = json.loads(driver_manifest.read_bytes())['files']
+    target = wia / 'com-probe'
+    source = Path(__file__).resolve().parents[3] / 'test_wia_com_windows.c'
+    source_hash = sha256(source)
+    probes = {}
+    for arch, machine in (('x86', 0x14c), ('x64', 0x8664)):
+        directory = builds[arch]
+        receipt = json.loads((directory / 'build-result.json').read_bytes())
+        name = 'm1136_wia2_com_partial.dll'
+        if (receipt['result'] != 'partial-wia-com-cross-built-not-executed' or receipt['arch'] != arch
+                or receipt['artifacts'][name] != members[f'{arch}/{name}']
+                or receipt['sources'][source.name] != source_hash):
+            raise ValueError(f'{arch} WIA COM probe build does not match the candidate and current source')
+        check_digest(directory / name, members[f'{arch}/{name}']['sha256'])
+        client = directory / 'test-wia-com.exe'
+        data = client.read_bytes()
+        artifact = receipt['artifacts'][client.name]
+        if (len(data) != artifact['bytes'] or not 64 <= len(data) <= 1024 * 1024
+                or hashlib.sha256(data).hexdigest() != artifact['sha256'] or data[:2] != b'MZ'):
+            raise ValueError(f'{arch} WIA COM probe bytes differ from the build receipt')
+        pe = struct.unpack_from('<I', data, 0x3c)[0]
+        if data[pe:pe + 6] != b'PE\0\0' + struct.pack('<H', machine):
+            raise ValueError(f'{arch} WIA COM probe has the wrong PE architecture')
+        (target / arch).mkdir(parents=True)
+        (target / arch / client.name).write_bytes(data)
+        probes[arch] = {'driver_sha256': members[f'{arch}/{name}']['sha256'], 'probe_sha256': artifact['sha256']}
+    manifest = {'schema': 'm1136-wia-com-probe-v1', 'source_manifest_sha256': sha256(driver_manifest), 'probes': probes}
+    (target / 'probe-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='ascii')
+    shutil.copyfile(Path(__file__).with_name('test_wia_com_abi.ps1'), target / 'test_wia_com_abi.ps1')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ('print', 'wia', 'twain', 'dsm', 'dsm-license', 'seven-zip', 'output'):
         parser.add_argument(f'--{option}', type=Path, required=True)
     parser.add_argument('--wia-signing-sha256', help='reviewed digest for a newer WIA signing ISO')
+    for arch in ('x86', 'x64'):
+        parser.add_argument(f'--wia-com-build-{arch}', type=Path, help=f'{arch} build directory for the WIA COM ABI probe')
     args = parser.parse_args()
+    if bool(args.wia_com_build_x86) != bool(args.wia_com_build_x64):
+        parser.error('both architecture-specific WIA COM probe builds are required')
     signing_hashes = SIGNING_ISOS.copy()
     if args.wia_signing_sha256:
         if not re.fullmatch(r'[0-9a-fA-F]{64}', args.wia_signing_sha256):
@@ -94,6 +132,8 @@ def main():
     for kind, expected in signing_hashes.items():
         stage_signing(args, media, kind, expected)
     stage_twain(args, media)
+    if args.wia_com_build_x86:
+        stage_wia_com_probes(media / 'wia', {'x86': args.wia_com_build_x86, 'x64': args.wia_com_build_x64})
     shutil.copyfile(Path(__file__).with_name('test_gdi_queue.ps1'), media / 'print' / 'test_gdi_queue.ps1')
     shutil.copyfile(Path(__file__).with_name('PrintProcessorProbe.cs'), media / 'print' / 'PrintProcessorProbe.cs')
     shutil.copyfile(Path(__file__).with_name('probe_wia.ps1'), media / 'wia' / 'probe_wia.ps1')

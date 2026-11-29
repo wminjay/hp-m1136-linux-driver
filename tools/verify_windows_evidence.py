@@ -269,6 +269,37 @@ def verify_wia_usbscan(acceptance):
     return binding
 
 
+def verify_wia_com_abi(directory, export, probe_manifest):
+    names = {entry['name'] for entry in export['files']}
+    if not {'wia-com-abi.json', 'wia-com.log'} <= names:
+        raise ValueError('Missing WIA COM ABI receipt or log')
+    manifest_bytes = gdi.read_bounded(probe_manifest, 65536)
+    manifest = json.loads(manifest_bytes)
+    receipt = json.loads(gdi.read_bounded(directory / 'wia-com-abi.json', 65536))
+    arch = receipt['architecture']
+    if (manifest['schema'] != 'm1136-wia-com-probe-v1' or arch not in ('x86', 'x64')
+            or receipt['manifest_sha256'] != hashlib.sha256(manifest_bytes).hexdigest()
+            or receipt['result'] != 'wia-com-abi-verified' or type(receipt['exit_code']) is not int
+            or receipt['exit_code'] != 0 or receipt['cleanup_complete'] is not True
+            or gdi.read_bounded(directory / 'wia-com.log', 1024).splitlines() !=
+                [b'{"result":"passed","profile":"partial-wia-com-abi"}']):
+        raise ValueError('WIA COM ABI probe result or cleanup is unconfirmed')
+    wia = probe_manifest.parent.parent
+    driver_manifest = gdi.read_bounded(wia / 'driver-manifest.json', 65536)
+    if manifest['source_manifest_sha256'] != hashlib.sha256(driver_manifest).hexdigest():
+        raise ValueError('WIA COM ABI manifest does not match the WIA driver package')
+    dll = f'{arch}/m1136_wia2_com_partial.dll'
+    expected = manifest['probes'][arch]
+    for path, key in ((wia / 'driver' / dll, 'driver_sha256'),
+                      (probe_manifest.parent / arch / 'test-wia-com.exe', 'probe_sha256')):
+        data = gdi.read_bounded(path, 1024 * 1024)
+        if receipt[key] != expected[key] or expected[key] != hashlib.sha256(data).hexdigest():
+            raise ValueError('WIA COM ABI binaries differ from the recorded run')
+    if expected['driver_sha256'] != json.loads(driver_manifest)['files'][dll]['sha256']:
+        raise ValueError('WIA COM ABI driver differs from the staged package')
+    return dict(architecture=arch, cleanup_complete=True)
+
+
 def verify_wia(directory, export, source_manifest, *, require_image=False, require_filter_tone=False,
                require_usbscan=False, require_cancel_recovery=False):
     """Check binding/rollback receipts and both application clients on x64."""
@@ -407,6 +438,7 @@ def main():
     parser.add_argument('--print-binding', action='store_true', help='require verified Spooler queue and signed driver store binding')
     parser.add_argument('--print-processor', action='store_true', help='require proof of the installed processor DLL and registration cleanup')
     parser.add_argument('--wia-manifest', type=Path, help='check WIA binding and rollback with the original WIA driver manifest')
+    parser.add_argument('--wia-com-manifest', type=Path, help='check the standalone WIA COM ABI run with the original probe manifest')
     parser.add_argument('--wia-image', action='store_true', help='require a verified WIA image in addition to the binding')
     parser.add_argument('--wia-filter-tone', action='store_true', help='require a verified filtered WIA RAW tone capture')
     parser.add_argument('--wia-cancel-recovery', action='store_true', help='require a WIA cancellation followed by a verified RAW retry')
@@ -432,6 +464,8 @@ def main():
             result['wia_binding'] = verify_wia(args.directory, result, args.wia_manifest, require_image=args.wia_image,
                                                require_filter_tone=args.wia_filter_tone, require_usbscan=args.wia_usbscan,
                                                require_cancel_recovery=args.wia_cancel_recovery)
+        if args.wia_com_manifest:
+            result['wia_com_abi'] = verify_wia_com_abi(args.directory, result, args.wia_com_manifest)
         if args.twain_manifest:
             result['twain_enumeration'] = verify_twain(args.directory, result, args.twain_manifest, require_image=args.twain_image)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired) as error:

@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Windows 验收介质已包含 WIA 0.2.0.5 的 x86/x64 COM ABI 探针，可在签名安装前单独运行，导出带候选摘要和清理结果的回执。完整 Windows 的原生运行待验收。[独立 WIA COM 验收](analysis/reimplementation/windows-lab-external/REPORT.md#wia-com-独立验收入口)
+
 WIA 0.2.0.5 按 COM 约定在活对象、类工厂锁或未释放资源仍在时拒绝卸载。双架构候选与 ABI 探针已重建，完整 Windows 的加载和卸载待验收。[WIA COM 卸载](analysis/reimplementation/wia-com/REPORT.md#wia-com-卸载判断)
 
 WIA 0.2.0.4 区分已确认取消、设备先行中止和无法确认的端口状态。新版候选与验收介质已重建，实体 Windows 的错误回执及取消恢复待核验。[WIA 取消结果](analysis/reimplementation/wia-acquire/REPORT.md#wia-取消与设备中止的返回值)

@@ -63,6 +63,7 @@
 !/analysis/reimplementation/print-signing/WiaRawProbe.cs
 !/analysis/reimplementation/print-signing/PrintProcessorProbe.cs
 !/analysis/reimplementation/print-signing/test_gdi_queue.ps1
+!/analysis/reimplementation/print-signing/test_wia_com_abi.ps1
 !/analysis/reimplementation/print-collate-pi/fixture.c
 !/analysis/reimplementation/print-collate-pi/job.bin
 !/analysis/reimplementation/print-cups-usb/job.bin
