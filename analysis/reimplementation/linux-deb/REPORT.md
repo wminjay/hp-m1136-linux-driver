@@ -1,0 +1,27 @@
+# Pi 独立驱动 Debian 安装候选
+
+基线为 `b325955`。新增 `tools/build_m1136_linux_deb.py`，在 Pi 原生构建 `m1136-independent` 的 armhf 软件包。包内提供 CUPS A4 筛选器、PPD、`m1136usb` 后端、独立 PRINT/EWS 与 SCAN 原生库，以及 `m1136-management`、`m1136-scan-settings` 和 `m1136-scan-capture`。启动器固定已安装库的 SHA-256，并让所有入口使用同一个持久 USB 锁。SCAN 加载器现在也能够以普通服务账户读取 root 所有、0555 的安装库。
+
+安装脚本只通过 tmpfiles 创建状态目录和锁。程序及启动器由 root 所有，打印目录由 `lp` 管理，设备锁由共享群组 `lp` 使用。`f` 规则保留既有内容，重装时不会清空未确认的 USB 操作。包不自动注册队列或启动服务。卸载通过 dpkg 移除程序文件，设备状态留在 `/var/lib/m1136-independent`。[Debian dpkg 手册](https://manpages.debian.org/bookworm/dpkg/dpkg.1.en.html) [tmpfiles 文件语义](https://manpages.debian.org/bookworm/systemd/tmpfiles.d.5.en.html)
+
+## 重建
+
+在目标 armhf Pi 上准备 C 编译器、libcups 光栅开发头文件、libusb 1.0.26 开发包、`pkg-config`、Python 3 和 `dpkg-deb`。标准系统头文件已经就位时可以省略 `--cups-include`。
+
+```sh
+python3 tools/build_m1136_linux_deb.py \
+  --epoch 1795936796 --version '0.1.0~lab1' \
+  --output './m1136-independent_0.1.0~lab1_armhf.deb'
+```
+
+相同源、工具及时间戳下，在实际 ARMv6 Pi 的两次构建逐字节一致。最终包为 92136 字节，SHA-256 为 `1e933f4f8a1334408db856f8a1205c0882ea6c6b1fc68aa5ada74869e299acc5`。位置为 `toolchain/windows-driver-lab/m1136-linux-deb.o6QjTW/release/m1136-independent_0.1.0~lab1_armhf.deb`。原生接口要求 libusb 1.0.26，已在构建和包依赖中表达。主机另通过 31 项打印与扫描相关回归。
+
+## Pi 安装验证
+
+在隔离的 dpkg 根目录使用 Pi 已安装的六项依赖元数据，实际安装、重装和卸载最终包。40 个程序和数据文件通过 dpkg 内容核对，CUPS 后端发现及三个维护入口通过。`lp` 实际装载两个原生 USB 库。重装保留同一锁 inode、预置未确认标记和独立作业回执。以包内文件运行的隔离 CUPS 调度器通过 PDF 提交，后端返回 HOLD，调度器将 `PackagedLab-1` 保留为无限期待处理作业。未触发 USB 发送。[安装与卸载记录](../../../toolchain/windows-driver-lab/m1136-linux-deb.o6QjTW/pi-package-lifecycle-final.txt)
+
+卸载确认移除了后端、筛选器和扫描入口，并保留锁文件及测试作业记录。隔离调度器已退出。生产 CUPS 调用 ID 前后一致，四项生产服务保持 active。早期隔离队列测试因未镜像 CUPS 自带的执行辅助程序而失败，补齐测试环境后重跑通过。安装验证在独立根目录进行，生产部署、已安装包的实物出纸及独立图像扫描仍待验证。
+
+## 安装与退出测试配置
+
+使用 `apt install ./m1136-independent_0.1.0~lab1_armhf.deb` 安装程序。需要测试队列时，使用新的队列名和 `/usr/share/ppd/m1136-independent/m1136.ppd`，设备 URI 为 `m1136usb:/printer`，错误策略设为 `abort-job` 并关闭封面。撤离测试配置时，先删除本次创建的测试队列，再用 `apt remove m1136-independent` 移除程序。共享锁状态及发送回执保留。当前设备身份及 USB 位置仍绑定已验证的 Pi 配置。[原生直连测试](../print-cups-direct-usb/REPORT.md) [共享 USB 锁](../usb-shared-lease/REPORT.md)

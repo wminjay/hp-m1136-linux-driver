@@ -45,8 +45,11 @@ class Library:
         fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC);retained=False
         try:
             before=os.fstat(fd)
-            if not (stat.S_ISREG(before.st_mode) and before.st_uid in (0,os.geteuid()) and
-                    stat.S_IMODE(before.st_mode)==0o500 and before.st_nlink==1 and 1024<=before.st_size<=4*1024*1024):
+            mode=stat.S_IMODE(before.st_mode)
+            private=before.st_uid in (0,os.geteuid()) and mode==0o500
+            installed=before.st_uid==0 and mode==0o555
+            if not (stat.S_ISREG(before.st_mode) and (private or installed) and
+                    before.st_nlink==1 and 1024<=before.st_size<=4*1024*1024):
                 raise ValueError('Private native library metadata')
             data=os.pread(fd,before.st_size+1,0)
             if len(data)!=before.st_size or hashlib.sha256(data).hexdigest()!=sha256:raise ValueError('Native library hash')

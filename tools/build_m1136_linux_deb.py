@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Build the Linux M1136 CUPS and maintenance command package on its target."""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory
+
+
+ROOT = Path(__file__).resolve().parents[1]
+NATIVE = ROOT / 'driver_reimplementation/native'
+PACKAGE = 'm1136-independent'
+RUNTIME = f'/usr/lib/{PACKAGE}'
+STATE = f'/var/lib/{PACKAGE}'
+BACKEND = '/usr/lib/cups/backend/m1136usb'
+MODULES = (
+    '__init__', 'device_linux', 'loader', 'management_protocol', 'management_run',
+    'print_cups_usb', 'print_job', 'print_jbig', 'print_jbig_at', 'print_jbig_tables',
+    'print_jbig_tpb', 'print_zjs', 'scanner_bridge', 'scanner_capture', 'scanner_capture_files',
+    'scanner_capture_run', 'scanner_completion', 'scanner_configure', 'scanner_linux',
+    'scanner_rows', 'scanner_session', 'scanner_settings', 'scanner_transport', 'scanner_wire', 'usb_lease',
+)
+COMMANDS = {
+    'm1136-scan-capture': ('scan_capture_once', 'libscan_usb_linux.so'),
+    'm1136-scan-settings': ('scan_configure_once', 'libscan_usb_linux.so'),
+    'm1136-management': ('management_once', 'libdevice_usb_linux.so'),
+}
+
+
+def command(*args, env=None):
+    subprocess.run(args, check=True, env=env)
+
+
+def generate(path, text, mode=0o644):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding='utf-8')
+    path.chmod(mode)
+
+
+def copy(source, path, mode=0o644):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, path)
+    path.chmod(mode)
+
+
+def launch_script(entry, module, library, digest, *, backend=False):
+    program = f'import sys; sys.path.insert(0, sys.argv.pop(1)); from {module} import main; raise SystemExit(main())'
+    pin = '--sha256' if backend else '--library-sha256'
+    options = f'--library "$base/{library}" {pin} {digest} --device-lock "$prefix{STATE}/usb.lease"'
+    if backend:
+        arguments = f'{options} --state "$prefix{STATE}/print" -- "$@"'
+    else:
+        arguments = f'"$@" {options}'
+    return f'''#!/bin/sh
+set -eu
+entry=$(readlink -f -- "$0")
+prefix=${{entry%{entry}}}
+test "$prefix" != "$entry"
+base="$prefix{RUNTIME}"
+exec /usr/bin/python3 -I -B -c {shlex.quote(program)} "$base" {arguments}
+'''
+
+
+def build(stage, output, version, arch, cc, cups_headers, epoch):
+    runtime = stage / RUNTIME.lstrip('/')
+    for name in MODULES:
+        copy(ROOT / 'driver_reimplementation' / f'{name}.py', runtime / 'driver_reimplementation' / f'{name}.py')
+    for name in ('print_first_page_issue', *(value[0] for value in COMMANDS.values())):
+        copy(ROOT / 'tools' / f'{name}.py', runtime / 'tools' / f'{name}.py')
+    copy(ROOT / 'device_protocol.py', runtime / 'device_protocol.py')
+    copy(NATIVE / 'm1136-cups.ppd', stage / f'usr/share/ppd/{PACKAGE}/m1136.ppd')
+    copy(ROOT / 'driver_reimplementation/licenses/JBIG-GPL-2.0.txt',
+         stage / f'usr/share/doc/{PACKAGE}/JBIG-GPL-2.0.txt')
+
+    env = dict(os.environ, SOURCE_DATE_EPOCH=str(epoch))
+    flags = [cc, '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2', f'-ffile-prefix-map={ROOT}=.']
+    filter_path = stage / 'usr/lib/cups/filter/rastertom1136'
+    filter_path.parent.mkdir(parents=True)
+    command(*flags, *cups_headers, NATIVE / 'print_cups_filter.c', NATIVE / 'print_job.c',
+            '-Wl,-z,relro,-z,now', '-l:libcups.so.2', '-o', filter_path, env=env)
+    filter_path.chmod(0o555)
+    if subprocess.check_output(['pkg-config', '--modversion', 'libusb-1.0'], text=True).strip() != '1.0.26':
+        raise ValueError('The native USB adapters require libusb 1.0.26')
+    usb_cflags = shlex.split(subprocess.check_output(['pkg-config', '--cflags', 'libusb-1.0'], text=True))
+    pins = {}
+    for library, name in (('libscan_usb_linux.so', 'scanner_usb_linux.c'), ('libdevice_usb_linux.so', 'device_usb_linux.c')):
+        path = runtime / library
+        command(*flags, *usb_cflags, '-fPIC', '-shared', '-Wl,-z,relro,-z,now', NATIVE / name,
+                '-lusb-1.0', '-o', path, env=env)
+        path.chmod(0o555)
+        pins[library] = hashlib.sha256(path.read_bytes()).hexdigest()
+    library = 'libdevice_usb_linux.so'
+    generate(stage / BACKEND.lstrip('/'), launch_script(BACKEND, 'driver_reimplementation.print_cups_usb',
+                                                         library, pins[library], backend=True), 0o555)
+    for name, (module, library) in COMMANDS.items():
+        entry = f'/usr/bin/{name}'
+        generate(stage / entry.lstrip('/'), launch_script(entry, 'tools.' + module, library, pins[library]), 0o555)
+
+    generate(stage / f'usr/lib/tmpfiles.d/{PACKAGE}.conf', f'''d {STATE} 0755 root root -
+d {STATE}/print 0700 lp lp -
+f {STATE}/usb.lease 0660 root lp -
+''')
+    generate(stage / 'DEBIAN/postinst', f'''#!/bin/sh
+set -eu
+if [ "$1" = configure ]; then
+    if [ -n "${{DPKG_ROOT:-}}" ]; then
+        systemd-tmpfiles --root="$DPKG_ROOT" --create {PACKAGE}.conf
+    else
+        systemd-tmpfiles --create {PACKAGE}.conf
+    fi
+fi
+''', 0o755)
+    generate(stage / 'DEBIAN/control', f'''Package: {PACKAGE}
+Version: {version}
+Architecture: {arch}
+Section: utils
+Priority: optional
+Maintainer: M1136 Power Research
+Depends: cups (>= 2.4), cups-filters, libcups2, libusb-1.0-0 (>= 2:1.0.26), libusb-1.0-0 (<< 2:1.0.27), python3 (>= 3.10), systemd
+Description: Independent CUPS and USB tools for the HP M1136 on printpi
+ Includes an A4 CUPS filter and backend, a shared USB lease, and the
+ configured scan and device-management command entry points.
+''')
+    sums = []
+    for path in sorted(stage.rglob('*')):
+        if path.is_file() and path.parent != stage / 'DEBIAN':
+            sums.append(f'{hashlib.md5(path.read_bytes()).hexdigest()}  {path.relative_to(stage)}\n')
+    generate(stage / 'DEBIAN/md5sums', ''.join(sums))
+    for path in (stage, *stage.rglob('*')):
+        os.utime(path, (epoch, epoch))
+    command('dpkg-deb', '--root-owner-group', '-Zgzip', '--uniform-compression', '--build', stage, output, env=env)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--epoch', type=int, required=True)
+    parser.add_argument('--version', default='0.1.0~lab1')
+    parser.add_argument('--cc', default='cc')
+    parser.add_argument('--cups-include', type=Path)
+    args = parser.parse_args()
+    if args.output.exists() or args.output.is_symlink() or args.epoch < 0 or not re.fullmatch(r'[0-9][A-Za-z0-9.+~:-]*', args.version):
+        parser.error('expected a new Debian package destination, valid version and epoch')
+    arch = subprocess.check_output(['dpkg', '--print-architecture'], text=True).strip()
+    if arch != 'armhf':
+        parser.error('build this candidate natively on the target armhf Pi')
+    cups_headers = ['-I', str(args.cups_include.resolve())] if args.cups_include else []
+    with TemporaryDirectory(prefix='m1136-deb.', dir=args.output.resolve().parent) as staging:
+        build(Path(staging), args.output.resolve(), args.version, arch, args.cc, cups_headers, args.epoch)
+
+
+if __name__ == '__main__':
+    main()

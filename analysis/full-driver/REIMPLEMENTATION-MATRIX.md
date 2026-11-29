@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P04/U01/U02 Pi 打印和扫描安装候选：** 同一 armhf 包固定原生库摘要并为各入口配置共享锁。Pi 两次构建一致，隔离 dpkg 安装、重装、卸载及 CUPS 保留作业通过。系统常驻部署与设备验收仍开放。[安装报告](../reimplementation/linux-deb/REPORT.md)
+
 **U01/U02 Linux USB 跨入口协调：** 配置同一共享设备锁后，独立打印、扫描和管理入口互斥，未确认操作记录可跨进程退出保留。Pi 不同服务用户的真实进程验证通过，常驻部署与实机扫描待验收。[验证报告](../reimplementation/usb-shared-lease/REPORT.md)
 
 **P01/P02/P04/U01 CUPS 直接后端：** Pi 隔离调度器用 `m1136usb:/printer` 提交 PDF，后端确认物理 USB 写入 503 字节并关闭接口，CUPS 报告作业完成。失败模型覆盖短写、取消和持久防重发。跨服务生产部署、更多文档实测和纸面验收继续开放。[实机报告](../reimplementation/print-cups-direct-usb/REPORT.md)

@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**Pi armhf 安装候选：** 独立打印、扫描及管理入口已组装为可重复构建的 `.deb`。隔离安装、重装保留未确认状态、实际 CUPS 作业保留及卸载通过。生产部署、物理纸面、独立图像扫描和 Windows 原生验收待完成。[安装报告](analysis/reimplementation/linux-deb/REPORT.md)
+
 **Linux USB 跨入口协调：** 独立 CUPS、扫描和管理入口可使用共享设备锁及持久意图。Pi 实际服务用户进程双向互斥和退出后继续阻断均通过。生产部署及独立图像扫描待验收。[验证报告](analysis/reimplementation/usb-shared-lease/REPORT.md)
 
 **CUPS 直接使用独立 USB：** Pi 隔离队列从 PDF 提交到新后端，再经独立 libusb 一次完整写入 503 字节，CUPS 报告完成，生产服务恢复。持久发送记录防止未知结果自动重发。生产部署、跨服务协调及纸面待验收。[实机报告](analysis/reimplementation/print-cups-direct-usb/REPORT.md)
