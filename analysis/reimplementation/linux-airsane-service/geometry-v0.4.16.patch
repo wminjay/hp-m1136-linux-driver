@@ -1,0 +1,32 @@
+--- a/sanecpp/sanecpp.h
++++ b/sanecpp/sanecpp.h
+@@ -88,4 +88,5 @@
+   bool is_string() const;
+   bool is_numeric() const;
++  bool is_fixed() const { return m_desc && m_desc->type == SANE_TYPE_FIXED; }
+ 
+   int array_size() const;
+--- a/server/scanjob.cpp
++++ b/server/scanjob.cpp
+@@ -661,10 +661,15 @@
+         ok = false;
+     }
+-    for (auto p : { &left, &right, &top, &bottom })
+-      *p = ::floor(*p + 0.5);
+-    opt[SANE_NAME_SCAN_TL_X] = left;
+-    opt[SANE_NAME_SCAN_TL_Y] = top;
+-    opt[SANE_NAME_SCAN_BR_X] = right;
+-    opt[SANE_NAME_SCAN_BR_Y] = bottom;
++    const auto set_edge = [&](const char* name, double value) {
++      auto& edge = opt[name];
++      // Fixed-point millimetre options accept the fractional position.
++      if (edge.unit() != SANE_UNIT_MM || !edge.is_fixed())
++        value = ::floor(value + 0.5);
++      edge = value;
++    };
++    set_edge(SANE_NAME_SCAN_TL_X, left);
++    set_edge(SANE_NAME_SCAN_TL_Y, top);
++    set_edge(SANE_NAME_SCAN_BR_X, right);
++    set_edge(SANE_NAME_SCAN_BR_Y, bottom);
+ 
+     if (!ok)

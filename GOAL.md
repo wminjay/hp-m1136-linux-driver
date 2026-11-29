@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Pi 300 dpi 灰度偏移选区已取得完整图像，验收发现 AirSane 的整数毫米舍入令设备回报起点偏离请求。定点毫米候选通过主机边界检查，待原生构建和同一选区复验。[选区复刻证据](analysis/reimplementation/linux-airsane-service/REPORT.md)
+
 Pi lab31 复用测试页通过 300 dpi A4 彩色及 150 dpi A4 线稿实扫。彩色输出为 2480 × 3506，逐字节复核原始 USB 帧、PPM 和 PNG。线稿输出为 1240 × 1760 的 1 位 PNG，逐像素复核阈值转换。两次均确认设备释放、占用归零和原打印服务恢复。[300 dpi 实扫](analysis/reimplementation/linux-scan-300/REPORT.md) · [线稿实扫](analysis/reimplementation/linux-airsane-service/REPORT.md)
 
 Pi 独立 SANE／AirSane 已完成 150 dpi A4 灰度和彩色实扫。旧 GET 设置中的 DPI、格式和区域可变化，复算的完整 SET 必须与已核对的作业一致。灰度 PNG 为 1240 × 1760，安装 lab31 后复用测试页获得 1248 × 1753 的彩色 PNG。两次输出均与原始图像帧逐像素一致，设备释放及原服务恢复已确认。[实体扫描验收](analysis/reimplementation/linux-print-held-one-sheet/REPORT.md)

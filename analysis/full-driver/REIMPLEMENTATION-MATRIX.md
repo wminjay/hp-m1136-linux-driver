@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S02/S05/S08 的 300 dpi 灰度偏移选区在 AirSane 端出现整数毫米舍入。1200 × 1500 像素与原始帧一致，区域相对请求有偏差。几何候选保留 SANE 定点毫米小数，已通过主机边界检查，实体选区复验待原生构建。[选区复刻证据](../reimplementation/linux-airsane-service/REPORT.md)
+
 G04 的 lab31 对应源码已在 Pi ARMv6 的新目录重建，安装包与当前部署采用的原文件逐字节相同。系统中的 lab31 和 AirSane 线稿包均通过包文件校验。[重建回执](../reimplementation/linux-deb/REPORT.md)
 
 S03–S05/S08 的 Pi lab31 完成 150 dpi A4 黑白线稿实扫。独立验收从原始灰度帧恢复源像素，再以阈值 128 对照 1240 × 1760 的 1 位 eSCL PNG，全部像素一致。[线稿实体验收](../reimplementation/linux-airsane-service/REPORT.md)

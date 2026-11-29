@@ -1,5 +1,11 @@
 # Pi 独立 AirSane 服务协调
 
+## eSCL 定点选区坐标
+
+已安装的 `0.4.16+lineart1` 对 300 dpi 灰度选区返回了完整的 1200 × 1500 图像。原始图像帧、PGM 和 PNG 的像素一致，但设备回报为 `[98,98,598,500]` 百分之一英寸，eSCL 请求换算后应为 `[100,100,600,500]`。窗口中的严格几何检查因此拒绝验收，设备释放和旧服务恢复仍通过。[请求与设备回执](../../../toolchain/windows-driver-lab/pi-rgb300.W5HR0G/gray-roi/pi-receipt.txt) · [按实际区域核对的原始像素](../../../toolchain/windows-driver-lab/pi-rgb300.W5HR0G/gray-roi/pi-observed-roi.json)
+
+AirSane 在把像素转换为毫米后会取整，25.4 毫米因此变成了 25 毫米。候选针对 SANE 定点毫米选项直接传递转换值。整数毫米和像素选项继续沿用原取整规则。主机用候选代码验证四个定点毫米边界和三个旧取整场景。新版打包脚本将原线稿补丁和独立几何补丁一起纳入 `0.4.16+lineart2` 对应源码。[几何补丁](geometry-v0.4.16.patch) · [构建入口](../../../tools/build_m1136_airsane_deb.sh) · [主机边界核对](../../../toolchain/windows-driver-lab/pi-rgb300.W5HR0G/geometry-host.txt)
+
 ## lab31 实体线稿
 
 Pi 上已安装的 lab31 独立 SANE 后端与 `0.4.16+lineart1` AirSane 接收了一次 150 dpi A4 `BlackAndWhite1` 作业。复用彩色扫描的测试页，从 176 个设备图像帧恢复灰度源行，并从每行去除设备填充。eSCL 返回 HTTP 200 和 1240 × 1760 的 PNG。解析 PNG 头确认位深为 1。独立验收对源像素使用阈值 128，结果与 PNG 的 463,685 个黑像素和 1,718,715 个白像素逐点一致。
