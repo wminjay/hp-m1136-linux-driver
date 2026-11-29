@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**最新打印参数增量：** [SD私有默认/校验叶函数与GC页面尺寸计算](analysis/reimplementation/print-parameters/REPORT.md)取得160份默认、1000份校验和722份几何原指令观察，独立C在本机O2/ASan+UBSan与Pi32位O0/O2通过；573份几何写入完整DEVMODE后由原样生产PDEV解析器核对。Unicode为字段布局转换后对照，配置/Locale/MulDiv为显式替身，未执行Windows原生参数入口。完整GC默认/配置来源、DevParams、原渲染/FED、最终编码/spooler/安装及整个驱动仍开放。
+
 **最新独立打印接收增量：** [ZIMF分帧、标签/源位图读取及生产文档核心接线](analysis/reimplementation/print-zimf-receiver/REPORT.md)新增无原厂依赖的C接收库。原GC32分帧入口在显式分派替身下取得10份文档/235记录、20次分块对照，46组原标签访问通过；没有执行原渲染器。新库在本机优化/ASan+UBSan、Pi32位O0/O2和WinPE x64实际通过48组分块、927项拒绝/截断与20项契约检查；7份/29页生产文档核心经接收回调得到相同元数据/像素摘要。12个pz导出不是原Imf ABI；原绘图/字体/FED、DEVMODE参数解析、ZJS接线、真实spooler/注册安装及整个驱动仍开放。
 
 **最新打印文档DDI增量：** [原ZIMF文档/24bpp位图记录与作业迁移](analysis/reimplementation/print-ddi-document/REPORT.md)已接StartDoc/StartPage/SendPage/EndDoc，设备表扩为10项。10份原SD32+GC32标签指令生成的完整文档流、共46页/3次Reset，在本机优化/ASan+UBSan、Pi32位O0/O2和WinPE x64资源/输出模型逐字节通过；34项I/O/取消故障、6项分配失败、21项无效状态及原160/113设备回归通过。原生80个PDEV/480个位图/560次退休句柄复测通过。文档模型没有调用真实GC输出或spooler；生产输出入口仍依赖原GC及对应处理链路，独立GC/ZIMF解释、原渲染/完整DDI、系统注册和整个驱动仍开放。

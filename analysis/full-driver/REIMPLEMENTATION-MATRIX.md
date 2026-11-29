@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**最新P02参数计算增量：** [原SD私有默认/校验与GC页面尺寸](../reimplementation/print-parameters/REPORT.md)新增独立C叶函数，160份默认/1000份校验/722份几何原指令结果重现一致；本机O2及ASan+UBSan、Pi32位O0/O2通过，573份几何进入生产DEVMODE/PDEV解析接线。配置/Locale/MulDiv仍为合成服务，Unicode仅转换布局对照，原DevParams/GC配置重建/渲染、Windows原生参数链及spooler/安装和全驱动未完成。
+
 **最新P01独立接收基础：** [ZIMF接收库与文档核心回调接线](../reimplementation/print-zimf-receiver/REPORT.md)已在本机两版、Pi32位两版和WinPE x64自身DLL通过48组分块、46标签、927拒绝/截断和20契约检查。原GC32分帧入口的渲染分派是明确替身，实际取得20次运行/235记录及原标签访问；7份29页生产文档核心→新接收库的元数据/原像素摘要一致。泛型记录保留绘图含义给下游处理，原FED/字形/矢量和最终编码未实现；12项pz接口不关闭原Imf/完整GC ABI，P01/P02、spooler/安装和全驱动继续开放。
 
 **最新P01/P02文档链路：** [四项文档DDI、原ZIMF/整页24bpp记录与Reset迁移](../reimplementation/print-ddi-document/REPORT.md)已进入生产C设备对象，表中现10项。10份原SD32+GC32标签指令完整流（46页、3Reset）在本机两版、Pi32位两版及WinPE x64模型逐字节一致，另34项输出/取消、6项分配和21项无效状态通过；160/113设备回归和原生80PDEV/480位图/560退休句柄通过。原待刷标签Reset返回0但实际迁移的缺陷已记录，新实现成功返回1；原生像素读回仍0。GC的WritePrinter路由/解释及最终编码仍依赖原模块且本轮没有真实调用，原绘图hooks/完整参数、系统注册/spooler/安装与全驱动继续开放。
