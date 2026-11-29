@@ -75,6 +75,10 @@ function Test-SameM1136Scan($Actual, $Expected) {
         $Actual.Service -ceq $Expected.Service
 }
 
+function Test-UnboundM1136Scan($Scan) {
+    $Scan.Inf -eq '' -and $Scan.Status -in @('Error','Unknown','Degraded') -and $Scan.Problem -eq 28
+}
+
 function Wait-M1136Bindings([string] $Target, $ExpectedScan) {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     while ($true) {
@@ -160,8 +164,7 @@ function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Outp
     $previous = $before.scan.Inf
     $healthy = $before.scan.Status -eq 'OK' -and $previous -match '\A[A-Z0-9_.-]+\.inf\z' -and
         ($null -eq $before.scan.Problem -or $before.scan.Problem -eq 0)
-    $unbound = $previous -eq '' -and $before.scan.Status -in @('Error','Unknown','Degraded') -and
-        $before.scan.Problem -eq 28
+    $unbound = Test-UnboundM1136Scan $before.scan
     if ($before.scan.Parent -cnotmatch '\AUSB\\VID_03F0&PID_042A\\[0-9A-Z&_-]+\z') {
         throw 'Expected the M1136 scan interface to have its USB composite parent.'
     }
@@ -224,6 +227,7 @@ function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Outp
         $row.test_error = $_.Exception.Message
     } finally {
         try {
+            $removedActive = $false
             if ($attempted -and $published) {
                 $current = Wait-M1136Bindings $Target
                 if ((ConvertTo-Json -InputObject $current.peers -Compress) -cne $peerBaseline -or
@@ -235,14 +239,26 @@ function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Outp
                 if ($current.scan.Inf -eq $published) { $remove += '/uninstall' }
                 $code = Invoke-WiaPnP (Join-Path $Output 'pnputil-delete.log') $remove
                 if ($code -ne 0) { throw "PnP did not remove the candidate ($code)." }
+                $removedActive = $current.scan.Inf -eq $published
             }
             $after = Wait-M1136Bindings $Target $before.scan
+            if ($healthy -and $removedActive -and (Test-UnboundM1136Scan $after.scan) -and
+                $after.scan.Parent -ceq $before.scan.Parent -and
+                (ConvertTo-Json -InputObject $after.peers -Compress) -ceq $peerBaseline -and
+                -not @(Get-WiaPackages).Count -and -not (Test-WiaRemnants)) {
+                $row.rollback_rescan_exit_code = Invoke-WiaPnP (Join-Path $Output 'pnputil-rescan.log') @(
+                    '/scan-devices', '/instanceid', $before.scan.Parent)
+                $after = Wait-M1136Bindings $Target $before.scan
+            }
             $row.restored_inf = $after.scan.Inf
             $row.restored_status = $after.scan.Status
             $row.restored_problem = $after.scan.Problem
             $row.restored_parent = $after.scan.Parent
             $row.restored_service = $after.scan.Service
             $row.peers_after = $after.peers
+            if ($row.Contains('rollback_rescan_exit_code') -and $row.rollback_rescan_exit_code -ne 0) {
+                throw "PnP did not rescan the M1136 parent ($($row.rollback_rescan_exit_code))."
+            }
             if (-not (Test-SameM1136Scan $after.scan $before.scan) -or
                 (ConvertTo-Json -InputObject $after.peers -Compress) -cne $peerBaseline -or
                 @(Get-WiaPackages).Count -or (Test-WiaRemnants)) {

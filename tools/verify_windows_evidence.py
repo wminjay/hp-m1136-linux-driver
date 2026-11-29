@@ -257,8 +257,15 @@ def verify_wia(directory, export, source_manifest, *, require_image=False, requi
            or probe['native_dll_sha256'].lower() != candidate_hash.lower() for probe in probes):
         raise ValueError('WIA application probe does not match the bound driver or source manifest')
     result = dict(client_bitness=bitness, rollback_complete=True)
+    rescan = 'rollback_rescan_exit_code' in acceptance
+    if rescan != ('wia-pnp-rescan.log' in names) or (rescan and (
+            type(acceptance['rollback_rescan_exit_code']) is not int or acceptance['rollback_rescan_exit_code'] != 0
+            or not acceptance['previous_inf'])):
+        raise ValueError('WIA rollback rescan receipt and log do not confirm the original driver')
+    if rescan:
+        result['rollback_rescan'] = True
     usbscan_fields = {'usbscan', 'previous_parent', 'restored_parent', 'previous_service', 'restored_service'}
-    if require_usbscan or usbscan_fields.intersection(acceptance):
+    if require_usbscan or rescan or usbscan_fields.intersection(acceptance):
         result['usbscan'] = verify_wia_usbscan(acceptance)
     if 'filter_DLLs' in manifest:
         filter_hash = manifest['files'][f'{architecture}/m1136_image_filter_partial.dll']['sha256'].lower()
