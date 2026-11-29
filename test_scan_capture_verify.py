@@ -110,6 +110,36 @@ class Verify(unittest.TestCase):
         expected = f'P5\n{width} {height}\n255\n'.encode() + row * height
         self.assertEqual(checked['pgm_sha256'], hashlib.sha256(expected).hexdigest())
 
+    def test_300_dpi_a4_color_preserves_full_source_and_ppm(self):
+        output = self.output.parent / 'a4-color'
+        clock = ManualClock()
+        template = settings()
+        rect = ScanRect(0, 0, 1169, 826)
+        requested = flatbed_settings(template,rect,'RGB8',dpi=300)
+        width, height, stride = 2478, 3507, 2480
+        blue, red, green = (bytes((value,))*width + b'XY' for value in (7, 17, 29))
+        row = blue+red+green
+        events = stream(())
+        events[3] = frame(9, requested.to_wire())
+        header = ImageDataHeader((10,99,77,1,width,stride)).to_wire()
+        events[6:6] = [frame(5,header+row*min(24,height-y)) for y in range(0,height,24)]
+        backends = iter((RecordedBackend(clock,incoming=frame(6,template.to_wire()).to_wire()),
+                         RecordedBackend(clock,incoming=b''.join(event.to_wire() for event in events))))
+        del events
+        result = run(output,template.to_wire(),rect,lambda:next(backends),clock=clock,
+                     expected_width=width,expected_rows=height,mode='RGB8',dpi=300)
+        del backends
+        self.assertEqual((result['width'],result['height']), (width,height))
+        self.assertEqual(result['rows']['padding_bytes'], 6*height)
+        self.assertGreater((output/'image.ppm').stat().st_size,16*1024*1024)
+        self.assertGreater(sum(file.stat().st_size for file in output.iterdir()),64*1024*1024)
+        checked = verify(output,encoded(result),b'',0,result['plan'],expected_ids=(os.geteuid(),os.getegid()))
+        expected = hashlib.sha256(f'P6\n{width} {height}\n255\n'.encode())
+        rgb = bytes((17,29,7))*width
+        for _ in range(height):
+            expected.update(rgb)
+        self.assertEqual(checked['ppm_sha256'], expected.hexdigest())
+
     def test_wrong_wait_or_stderr_does_not_acquire_restore_classification(self):
         for wait,stderr in ((2,b''),(130,b''),(0,b'error')):
             with self.assertRaises(ValueError):self.assess(wait,stderr)

@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Pi 的 lab15 候选支持 300 dpi 整页彩色。Mac“预览”列出独立打印队列，“图像捕捉”通过临时服务保存了 2550×3294 的合成彩色图像。Pi ARMv6 回归通过。生产仍为 lab9，实体 USB 与完整 Windows 验收待完成。[Mac 图形应用验收](analysis/reimplementation/mac-native-graphics/REPORT.md)
+
 Pi 的 lab14 候选加入可选 LAN 配置。Mac 通过 Bonjour 发现独立打印和扫描服务，IPP 暂挂 PDF 与 Apple Raster 作业，eSCL 合成图像逐字节核验通过。实体 USB 与完整 Windows 验收仍开放。[Mac 网络验收](analysis/reimplementation/linux-lan-profile/REPORT.md)
 
 Pi 的 lab13 候选提供独立 CUPS 服务和本地队列。与独立 AirSane 在实际 systemd 进程中联合演练，扫描持锁时 CUPS 暂挂真实 PDF 作业，重启后继续暂挂。打印持锁时 AirSane 返回 HTTP 503。生产仍为 lab9，实机和 Mac 发现待验收。[独立 CUPS 服务验收](analysis/reimplementation/linux-cups-service/REPORT.md)

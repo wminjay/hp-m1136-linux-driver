@@ -37,19 +37,19 @@ def flatbed_settings(template, rect, mode='Gray8', *, dpi=150):
         raise ValueError('Rectangle/source outside the initial flatbed profile')
     if type(dpi) is not int or dpi not in RESOLUTIONS:
         raise ValueError('Supported flatbed resolutions are 150 and 300 dpi')
-    _check_pixel_budget(rect, dpi, color)
+    _check_pixel_budget(rect, dpi)
     return template.with_words({0x0c:dpi,0x3c:layout_code,0x40:rect.top,0x44:rect.left,0x48:rect.bottom,
                                 0x4c:rect.right,0x60:color})
 
 
-def _pixel_limit(dpi, color):
-    return (9 if dpi == 300 and not color else 4) * 1024 * 1024
+def _pixel_limit(dpi):
+    return (9 if dpi == 300 else 4) * 1024 * 1024
 
 
-def _check_pixel_budget(rect, dpi, color):
+def _check_pixel_budget(rect, dpi):
     width = ((rect.right - rect.left) * dpi + 99) // 100
     height = ((rect.bottom - rect.top) * dpi + 99) // 100
-    if width * height > _pixel_limit(dpi, color):
+    if width * height > _pixel_limit(dpi):
         raise ValueError('Requested scan area exceeds the pixel budget at this resolution')
 
 
@@ -106,12 +106,13 @@ class SinglePageCapture:
         rect=settings.requested_rect
         if not 0<=rect.top<rect.bottom<=1169 or not 0<=rect.left<rect.right<=850:
             raise ValueError('ROI outside initial flatbed profile')
-        _check_pixel_budget(rect, settings.resolution_dpi, settings.color_flag)
+        _check_pixel_budget(rect, settings.resolution_dpi)
         if expected_rows is not None and (type(expected_rows) is not int or not 1<=expected_rows<=10000):
             raise ValueError('Positive explicit expected row count or None required')
         if expected_width is not None and (type(expected_width) is not int or not 1<=expected_width<=65536):
             raise ValueError('Positive explicit expected pixel width or None required')
-        self._pixel_limit = _pixel_limit(settings.resolution_dpi, settings.color_flag)
+        self._pixel_limit = _pixel_limit(settings.resolution_dpi)
+        self._wire_limit = (32 if settings.resolution_dpi == 300 and settings.color_flag else 16) * 1024 * 1024
         if expected_width and expected_rows and expected_width * expected_rows > self._pixel_limit:
             raise ValueError('Expected dimensions exceed the pixel budget')
         self.settings=settings;self.clock=clock;self.expected_rows=expected_rows;self.expected_width=expected_width
@@ -145,7 +146,7 @@ class SinglePageCapture:
 
     def _frame(self,frame):
         self.frames.append(frame);self._wire_bytes+=32+len(frame.payload)
-        if self._wire_bytes>16*1024*1024 or len(self.frames)>8192:raise CaptureFault('Capture evidence budget exceeded')
+        if self._wire_bytes>self._wire_limit or len(self.frames)>8192:raise CaptureFault('Capture evidence budget exceeded')
 
     def _content(self,frame):
         op=frame.header.operation

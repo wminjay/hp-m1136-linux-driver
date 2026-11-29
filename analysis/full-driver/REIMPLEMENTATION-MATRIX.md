@@ -1,6 +1,8 @@
 # 全范围复刻与验收矩阵
 
-P04/S04/S06/U02/G03 的 Pi lab14 在临时 LAN 服务完成 Mac 原生 Bonjour 解析、IPP 暂挂及 eSCL 合成图像验收。Apple Raster 已经由独立 CUPS 转换到后端，并按模拟 USB 占用暂挂。生产网络启用、实机、macOS 图形应用及完整 Windows 仍待验收。[Mac 网络验收](../reimplementation/linux-lan-profile/REPORT.md)
+P04/S02/S03/S04/S06/G03 的 Pi lab15 支持 300 dpi 整页彩色。Mac“预览”原生打印菜单发现独立队列，“图像捕捉”以默认参数保存合成 Letter 彩色 JPEG。Pi 回归覆盖 A4 原始源行和无损 PPM。生产网络启用、实体出纸与扫描及完整 Windows 仍待验收。[Mac 图形应用验收](../reimplementation/mac-native-graphics/REPORT.md)
+
+P04/S04/S06/U02/G03 的 Pi lab14 在临时 LAN 服务完成 Mac 原生 Bonjour 解析、IPP 暂挂及 eSCL 合成图像验收。Apple Raster 已经由独立 CUPS 转换到后端，并按模拟 USB 占用暂挂。[Mac 网络验收](../reimplementation/linux-lan-profile/REPORT.md)
 
 P04/S04/S05/U01/U02 的 Pi lab13 新增独立 CUPS 系统服务和持久队列。两个独立服务在 Pi 并行运行并验证了双向锁争用，CUPS 重启保留暂挂作业。隔离安装通过，生产切换、实体与 Mac 发现继续开放。[独立 CUPS 服务验收](../reimplementation/linux-cups-service/REPORT.md)
 

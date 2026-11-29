@@ -158,12 +158,12 @@ class CaptureRun(unittest.TestCase):
             with contextlib.redirect_stdout(out):self.assertEqual(main(args),0)
         self.assertEqual(json.loads(out.getvalue())['result'],'scan-plan-only');self.assertFalse(self.output.exists())
 
-    def test_300_dpi_cli_plans_gray_and_roi_rgb_and_rejects_oversized_rgb(self):
+    def test_300_dpi_cli_plans_full_gray_and_rgb_and_rejects_oversized_geometry(self):
         source=self.parent/'template.bin';source.write_bytes(TEMPLATE)
         args=['--template',str(source),'--template-sha256',hashlib.sha256(TEMPLATE).hexdigest(),
               '--library',str(self.parent/'absent.so'),'--library-sha256','0'*64,'--address','4',
               '--output',str(self.output),'--dpi','300']
-        for mode, roi in (('Gray8',['0','0','1169','826']),('RGB8',['25','50','575','800'])):
+        for mode, roi in (('Gray8',['0','0','1169','826']),('RGB8',['0','0','1169','826'])):
             with self.subTest(mode=mode), contextlib.redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(main(args+['--mode',mode,'--roi',*roi]),0)
                 receipt=json.loads(out.getvalue())
@@ -171,7 +171,8 @@ class CaptureRun(unittest.TestCase):
                 self.assertEqual(receipt['plan']['rect'],list(map(int,roi)))
                 self.assertFalse(receipt['device_opened'] or receipt['native_library_loaded'])
         with self.assertRaisesRegex(ValueError,'pixel budget'):
-            main(args+['--mode','RGB8','--roi','0','0','1169','826'])
+            main(args+['--mode','RGB8','--roi','0','0','1169','826',
+                       '--expected-width','10000','--expected-rows','10000'])
         self.assertFalse(self.output.exists())
 
     def test_cli_returns_130_and_settles_after_cancellation_in_settings(self):

@@ -67,7 +67,7 @@ def send_pixels(path, receipt, mode, stream):
         raise OSError('Invalid captured image geometry')
     prefix = f'{magic}\n{width} {height}\n255\n'.encode('ascii')
     expected = width * height * components + len(prefix)
-    if expected > 16 * 1024 * 1024:
+    if width * height > 9 * 1024 * 1024:
         raise OSError('Captured image exceeds the worker limit')
     with (path / f'image.{extension}').open('rb') as image:
         data = image.read(expected + 1)

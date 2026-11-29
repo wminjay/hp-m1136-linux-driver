@@ -266,7 +266,7 @@ SANE_Status API(start)(SANE_Handle handle) {
     s->cancelled = 0;
     SANE_Parameters plan;
     API(get_parameters)(s, &plan);
-    size_t limit = (s->dpi == 300 && !s->color ? 9u : 4u) * 1024u * 1024u;
+    size_t limit = (s->dpi == 300 ? 9u : 4u) * 1024u * 1024u;
     if (!plan.pixels_per_line || !plan.lines || (size_t)plan.pixels_per_line > limit / (unsigned)plan.lines)
         return SANE_STATUS_INVAL;
     return acquire(s, limit);

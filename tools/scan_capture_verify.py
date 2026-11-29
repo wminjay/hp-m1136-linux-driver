@@ -14,9 +14,24 @@ import struct
 from tools.scan_capture_package import read,need
 
 
+def stream_digest(blocks):
+    digest=hashlib.sha256()
+    size=0
+    for data in blocks:
+        digest.update(data)
+        size+=len(data)
+    return size,digest.digest()
+
+
 def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
     need(type(wait) is int and wait in (0,2,130) and type(stdout) is bytes and len(stdout)<=65536 and stderr==b'','owned scan process receipts')
     external=json.loads(stdout)
+    color = plan['mode'] == 'RGB8'
+    dpi = plan['resolution_dpi']
+    need(type(dpi) is int and dpi in (150,300),'capture plan resolution')
+    full_color = dpi == 300 and color
+    total_limit = (96 if full_color else 64)*1024*1024
+    pixel_limit = (9 if dpi == 300 else 4)*1024*1024
     with ExitStack() as stack:
         fd=os.open(output,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC);stack.callback(os.close,fd)
         s=os.fstat(fd);need((s.st_uid,s.st_gid,stat.S_IMODE(s.st_mode))==(*expected_ids,0o700),'private scan output')
@@ -28,9 +43,10 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
              set(os.listdir(fd))==set(inventory['files'])|{'manifest.json'},'artifact inventory')
         files={};total=0
         for name,fact in inventory['files'].items():
-            need('/' not in name and 0<=fact['bytes']<=16*1024*1024,'bounded flat artifact')
-            data=take(name,16*1024*1024);total+=len(data)
-            need(total<=64*1024*1024 and len(data)==fact['bytes'] and hashlib.sha256(data).hexdigest()==fact['sha256'],'artifact content receipt')
+            limit=(32 if full_color and name in ('image.ppm','pixels.partial') else 16)*1024*1024
+            need('/' not in name and 0<=fact['bytes']<=limit and total+fact['bytes']<=total_limit,'bounded flat artifact')
+            data=take(name,limit);total+=len(data)
+            need(total<=total_limit and len(data)==fact['bytes'] and hashlib.sha256(data).hexdigest()==fact['sha256'],'artifact content receipt')
             files[name]=data
     result=json.loads(files['result.json'])
     need(all(external.get(k)==v for k,v in result.items()) and result['plan']==plan and
@@ -43,10 +59,6 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
     rejected=result['result']=='scan-rejected-and-closed'
     need((normal and wait==0) or (cancelled and wait==130) or ((changed or rejected) and wait==2),
          'known scan completion or cleanup result')
-    color = plan['mode'] == 'RGB8'
-    dpi = plan['resolution_dpi']
-    need(type(dpi) is int and dpi in (150,300),'capture plan resolution')
-    pixel_limit = (9 if dpi == 300 and not color else 4) * 1024 * 1024
     if color:
         need(plan['schema'] == 'm1136-one-rgb-scan-v1','RGB8 capture plan')
         components, layout, extension, magic = 3, 10, 'ppm', 'P6'
@@ -82,7 +94,7 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
     def frame(data):
         need(len(data)>=32,'frame header');header=struct.unpack('>8I',data[:32])
         need(header[0]==0x41535001 and header[4]==0 and header[5]==len(data)-32,'frame shape/status')
-        return header[1],data[32:]
+        return header[1],memoryview(data)[32:]
     if result['result']=='cancelled-before-open':
         need(not contexts and not frames and not intents and result['scan_may_have_started'] is False,'cancel before device open')
     elif changed or cancelled_after_settings:
@@ -109,7 +121,7 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
              frame(files['query-reply.bin'])==(6,files['reviewed-template.bin']) and
              len(files['reviewed-template.bin'])==100 and
              hashlib.sha256(files['reviewed-template.bin']).hexdigest()==plan['template_sha256'],'fresh matching GET evidence')
-        need(b''.join(received.get('capture',[]))==b''.join(frames),'native IN and parsed frames differ')
+        need(stream_digest(received.get('capture',[]))==stream_digest(frames),'native IN and parsed frames differ')
         counts=[];operations=[]
         for command in intents:
             operation,payload=frame(command);operations.append(operation);counts.append(32)
@@ -141,22 +153,22 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
                 need(h[0]==layout and h[3]==1 and h[4]==width and width<=h[5]<=65536,'8-bit image layout')
                 if stride is None:stride=h[5]
                 need(h[5]==stride,'stable row stride');source.append(payload[24:])
-            source=b''.join(source)
+            source=memoryview(b''.join(source))
             need(stride and len(source)==stride*height*components and width*height<=pixel_limit,'complete untrimmed source rows')
-            if color:
-                pixels = bytearray(width * height * 3)
-                for row in range(height):
-                    blue = row * stride * 3
-                    red, green = blue + stride, blue + stride * 2
-                    start, end = row * width * 3, (row + 1) * width * 3
-                    pixels[start:end:3] = source[red:red+width]
-                    pixels[start+1:end:3] = source[green:green+width]
-                    pixels[start+2:end:3] = source[blue:blue+width]
-            else:
-                pixels=b''.join(source[i:i+width] for i in range(0,len(source),stride))
-            image = f'{magic}\n{width} {height}\n255\n'.encode('ascii') + pixels
-            need(image==files[f'image.{extension}'] and hashlib.sha256(image).hexdigest()==result[f'{extension}_sha256'],
-                 f'lossless {extension.upper()} pixels')
+            image=files[f'image.{extension}']
+            prefix=f'{magic}\n{width} {height}\n255\n'.encode('ascii')
+            error=f'lossless {extension.upper()} pixels'
+            need(image.startswith(prefix) and len(image)==len(prefix)+width*height*components and
+                 hashlib.sha256(image).hexdigest()==result[f'{extension}_sha256'],error)
+            pixels=memoryview(image)[len(prefix):]
+            channels=(1,2,0) if color else (0,)
+            for row in range(height):
+                start=row*width*components
+                decoded=pixels[start:start+width*components]
+                offset=row*stride*components
+                for output,plane in enumerate(channels):
+                    begin=offset+plane*stride
+                    need(decoded[output::components]==source[begin:begin+width],error)
             if plan['expected_rows'] is not None:need(height==plan['expected_rows'],'expected rows')
             if plan['expected_width'] is not None:need(width==plan['expected_width'],'expected width')
         elif rejected:

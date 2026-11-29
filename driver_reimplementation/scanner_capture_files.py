@@ -17,9 +17,11 @@ def encoded(value):return (json.dumps(value,sort_keys=True,separators=(',',':'),
 
 
 class CaptureFiles:
-    def __init__(self,path):
+    def __init__(self,path,*,full_color=False):
         self.path=Path(path);self.fd=None;self.journal=None;self.failed=False;self.sealed=False
         self.files={};self.total=0;self.events=0
+        self.image_limit=(32 if full_color else 16)*1024*1024
+        self.total_limit=(96 if full_color else 64)*1024*1024
         self.path.mkdir(mode=0o700,parents=False,exist_ok=False)
         try:
             self.fd=os.open(self.path,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
@@ -57,9 +59,10 @@ class CaptureFiles:
 
     def put(self,name,data):
         if self.failed or self.sealed or self.fd is None:raise RuntimeError('Artifact writer unavailable')
+        limit=self.image_limit if name in ('image.ppm','pixels.partial') else 16*1024*1024
         if (type(name) is not str or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,100}',name) or
             name=='events.jsonl' or type(data) is not bytes or len(self.files)>=20000 or
-            len(data)>16*1024*1024 or self.total+len(data)>64*1024*1024):raise ValueError('Artifact name/byte budget')
+            len(data)>limit or self.total+len(data)>self.total_limit):raise ValueError('Artifact name/byte budget')
         fd=None
         try:
             fd=os.open(name,os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=self.fd)

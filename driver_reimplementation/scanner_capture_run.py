@@ -55,7 +55,7 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
     frame_cursor=0;command_cursor=0;native_cursors={}
     result=dict(result='scan-not-completed',plan=prepared,scan_may_have_started=False,protocol_complete=False,
                 protocol_ownership='none',local_closed=False,physical_roi_verified=False,safe_to_retry=False)
-    with CaptureFiles(output) as files:
+    with CaptureFiles(output,full_color=(dpi==300 and mode=='RGB8')) as files:
         files.put('plan.json',encoded(prepared));files.put('reviewed-template.bin',template);files.put('requested-settings.bin',settings.to_wire())
         files.event('attempt-reserved',template_sha256=prepared['template_sha256'],settings_sha256=prepared['settings_sha256'])
         def advance():
@@ -137,6 +137,7 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                                       rows=json_fact(page.rows),
                                       reported_settings_sha256=hashlib.sha256(page.reported.to_wire()).hexdigest())
                         result[f'{extension}_sha256'] = hashlib.sha256(image).hexdigest()
+                        del page, image
         except BaseException as exc:
             result.update(error=type(exc).__name__,reason=str(exc)[:256])
             if isinstance(exc,SettingsChanged):result['result']='settings-changed-before-lock'
