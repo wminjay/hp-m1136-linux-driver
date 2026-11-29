@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+已准备 Windows WIA 双架构目录签名介质。真实候选的 INF、x86/x64 DLL 和微软工具通过 ISO 读回核对。主机通过签名脚本的双包及失败路径验证。完整 Windows 中的 CAT 生成、PnP 安装和扫描仍待验收。[WIA 介质报告](analysis/reimplementation/wia-signing/REPORT.md)
+
 Pi 已完成 armhf 软件部署，安装版本为 `m1136-independent 0.1.0~lab2`。PPD 验证通过，CUPS 隐藏离线的独立设备，原队列和四项服务的启动标识保持一致。Pi 当前未枚举打印机，独立队列的实物出纸和图像扫描待验收。[部署报告](analysis/reimplementation/linux-deb-deploy/REPORT.md)
 
 **Pi armhf 安装候选：** 独立打印、扫描及管理入口已组装为可重复构建的 `.deb`。隔离安装、重装保留未确认状态、实际 CUPS 作业保留及卸载通过。生产部署、物理纸面、独立图像扫描和 Windows 原生验收待完成。[安装报告](analysis/reimplementation/linux-deb/REPORT.md)

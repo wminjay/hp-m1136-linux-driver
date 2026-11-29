@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S07/WIA 的 Windows 10 21H2 x86/x64 候选现有目录签名介质。签名脚本按三个驱动成员逐项核对，主机验证了完整控制流程及失败路径。Windows 原生签名、目录信任、MI_02 安装和回滚仍待验收。[WIA 介质报告](../reimplementation/wia-signing/REPORT.md)
+
 P04/U01/U02 的 armhf 包已安装到 Pi。CUPS 根据 USB 端口和设备身份发现打印机。设备离线时，后端在装载原生库和记录发送尝试前让作业进入 HOLD。Pi 隔离调度器验证了共享锁未确认状态下的作业保留。实机队列、纸面及独立图像扫描继续开放。[部署报告](../reimplementation/linux-deb-deploy/REPORT.md)
 
 **P04/U01/U02 Pi 打印和扫描安装候选：** 同一 armhf 包固定原生库摘要并为各入口配置共享锁。Pi 两次构建一致，隔离 dpkg 安装、重装、卸载及 CUPS 保留作业通过。系统常驻部署与设备验收仍开放。[安装报告](../reimplementation/linux-deb/REPORT.md)

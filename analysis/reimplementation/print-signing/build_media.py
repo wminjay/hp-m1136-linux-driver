@@ -1,4 +1,4 @@
-"""Add Microsoft catalog tools and the signing runner to the print lab ISO."""
+"""Build and verify an ISO with Microsoft catalog tools and a driver candidate."""
 import argparse
 import hashlib
 import json
@@ -24,6 +24,9 @@ SIGNTOOL = (
     'Microsoft.Windows.Build.Appx.AppxSip.dll.manifest', 'Microsoft.Windows.Build.Appx.AppxPackaging.dll.manifest',
     'Microsoft.Windows.Build.Appx.OpcServices.dll.manifest',
 )
+WIA_MEMBERS = (
+    'm1136wia.inf', 'x86/m1136_wia2_com_partial.dll', 'x64/m1136_wia2_com_partial.dll',
+)
 
 
 def sha256(path):
@@ -45,28 +48,63 @@ def extract_tools(archive, prefix, names, destination):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('gdi-media', 'driver-manifest', 'wdk', 'sdk', 'seven-zip', 'output'):
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--gdi-media', type=Path)
+    source.add_argument('--wia-candidate', type=Path)
+    parser.add_argument('--driver-manifest', type=Path, help='print build manifest used with --gdi-media')
+    for name in ('wdk', 'sdk', 'seven-zip', 'output'):
         parser.add_argument('--' + name, type=Path, required=True)
     args = parser.parse_args()
 
     if sha256(args.wdk) != WDK_SHA256 or sha256(args.sdk) != SDK_SHA256:
         parser.error('the WDK and SDK archives must match the recorded Microsoft releases')
-    manifest = json.loads(args.driver_manifest.read_bytes())
-    driver_hashes = tree_hashes(args.gdi_media / 'driver')
-    if manifest['catalog'] != 'pending' or driver_hashes != {name: entry['sha256'] for name, entry in manifest['files'].items()}:
-        parser.error('the unsigned driver on the source medium must match its build manifest')
+    if args.wia_candidate:
+        if args.driver_manifest:
+            parser.error('--wia-candidate already contains PACKAGE.json')
+        manifest_path = args.wia_candidate / 'PACKAGE.json'
+        manifest = json.loads(manifest_path.read_bytes())
+        if (manifest['result'] != 'unsigned-desktop-WIA-candidate-not-installed'
+                or manifest['catalog_present'] is not False or manifest['signed'] is not False
+                or set(manifest['files']) != set(WIA_MEMBERS) | {'COPYING', 'README.md'}):
+            parser.error('expected the unsigned WIA packaging candidate')
+        expected = {name: entry['sha256'] for name, entry in manifest['files'].items()}
+        package_hashes = expected | {'PACKAGE.json': sha256(manifest_path)}
+        if tree_hashes(args.wia_candidate) != package_hashes:
+            parser.error('the WIA candidate must match its package manifest')
+        driver_hashes = {name: expected[name] for name in WIA_MEMBERS}
+        label, volume = 'wia', 'M1136WIASIGN'
+    else:
+        if not args.driver_manifest:
+            parser.error('--gdi-media requires --driver-manifest')
+        manifest_path = args.driver_manifest
+        manifest = json.loads(manifest_path.read_bytes())
+        driver_hashes = {name: entry['sha256'] for name, entry in manifest['files'].items()}
+        if manifest['catalog'] != 'pending' or tree_hashes(args.gdi_media / 'driver') != driver_hashes:
+            parser.error('the unsigned print driver must match its build manifest')
+        label, volume = 'print', 'M1136PRINTSIGN'
 
     output = args.output.resolve()
     output.mkdir()
     media = output / 'media'
-    shutil.copytree(args.gdi_media, media)
-    shutil.copyfile(args.driver_manifest, media / 'driver-manifest.json')
+    if args.wia_candidate:
+        (media / 'tools').mkdir(parents=True)
+        for name in WIA_MEMBERS:
+            target = media / 'driver' / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(args.wia_candidate / name, target)
+        for name in ('COPYING', 'README.md'):
+            shutil.copyfile(args.wia_candidate / name, media / name)
+        extract_tools(args.wdk, 'c/tools//10.0.26100.0/x64/', ('infverif.exe',), media / 'tools' / 'infverif')
+    else:
+        shutil.copytree(args.gdi_media, media)
+    if tree_hashes(media / 'driver') != driver_hashes:
+        raise RuntimeError('staged driver differs from its source manifest')
+    shutil.copyfile(manifest_path, media / 'driver-manifest.json')
     shutil.copyfile(Path(__file__).with_name('sign_catalog.ps1'), media / 'sign_catalog.ps1')
     extract_tools(args.wdk, 'c/bin/10.0.26100.0/x86/', INF2CAT, media / 'tools' / 'inf2cat')
     extract_tools(args.sdk, 'bin/10.0.26100.0/x64/', SIGNTOOL, media / 'tools' / 'signtool')
 
-    iso = output / 'm1136-print-signing.iso'
-    volume = 'M1136PRINTSIGN'
+    iso = output / f'm1136-{label}-signing.iso'
     subprocess.run(['/usr/bin/hdiutil', 'makehybrid', '-iso', '-joliet', '-iso-volume-name', volume,
                     '-joliet-volume-name', volume, '-o', iso, media], check=True, timeout=60)
     readback = output / 'readback'

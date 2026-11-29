@@ -17,16 +17,31 @@ $inputDriver = Join-Path $PSScriptRoot 'driver'
 $inf2cat = Join-Path $PSScriptRoot 'tools/inf2cat/Inf2Cat.exe'
 $signTool = Join-Path $PSScriptRoot 'tools/signtool/signtool.exe'
 $manifestPath = Join-Path $PSScriptRoot 'driver-manifest.json'
-$members = @(
-    'm1136print.inf', 'm1136print.sdd',
-    'amd64/m1136_print_config.dll', 'amd64/m1136_print_device.dll', 'amd64/m1136_print_processor.dll',
-    'x86/m1136_print_config.dll', 'x86/m1136_print_device.dll', 'x86/m1136_print_processor.dll'
-)
 $targets = '10_VB_X86,10_VB_X64'
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-if ($manifest.driver -ne 'M1136 Independent Print' -or $manifest.catalog -ne 'pending' -or
-    @($manifest.files.PSObject.Properties).Count -ne $members.Count) {
-    throw 'Expected an unsigned standalone M1136 print build manifest.'
+if ($null -ne $manifest.PSObject.Properties['driver'] -and
+    $manifest.driver -eq 'M1136 Independent Print' -and $manifest.catalog -eq 'pending') {
+    $catalog = 'm1136print.cat'
+    $members = @(
+        'm1136print.inf', 'm1136print.sdd',
+        'amd64/m1136_print_config.dll', 'amd64/m1136_print_device.dll', 'amd64/m1136_print_processor.dll',
+        'x86/m1136_print_config.dll', 'x86/m1136_print_device.dll', 'x86/m1136_print_processor.dll'
+    )
+    $manifestEntries = $members
+    $architectures = @('amd64', 'x86')
+} elseif ($null -ne $manifest.PSObject.Properties['result'] -and
+    $manifest.result -eq 'unsigned-desktop-WIA-candidate-not-installed' -and
+    $manifest.catalog_present -eq $false -and $manifest.signed -eq $false) {
+    $catalog = 'm1136wia.cat'
+    $members = @('m1136wia.inf', 'x86/m1136_wia2_com_partial.dll', 'x64/m1136_wia2_com_partial.dll')
+    $manifestEntries = $members + @('COPYING', 'README.md')
+    $architectures = @('x86', 'x64')
+} else {
+    throw 'Expected an unsigned M1136 print or WIA driver manifest.'
+}
+$manifestNames = @($manifest.files.PSObject.Properties.Name)
+if (Compare-Object -ReferenceObject $manifestEntries -DifferenceObject $manifestNames -CaseSensitive) {
+    throw 'Unexpected driver manifest entries.'
 }
 
 function Assert-DriverFiles([string] $Directory) {
@@ -51,7 +66,10 @@ if (Test-Path -LiteralPath $output) { throw 'The output directory already exists
 New-Item -Path $output -ItemType Directory | Out-Null
 $driver = Join-Path $output 'driver'
 $logs = Join-Path $output 'logs'
-New-Item -Path $driver, $logs, (Join-Path $driver 'amd64'), (Join-Path $driver 'x86') -ItemType Directory | Out-Null
+New-Item -Path $driver, $logs -ItemType Directory | Out-Null
+foreach ($architecture in $architectures) {
+    New-Item -Path (Join-Path $driver $architecture) -ItemType Directory | Out-Null
+}
 foreach ($member in $members) {
     Copy-Item -LiteralPath (Join-Path $inputDriver $member) -Destination (Join-Path $driver $member)
 }
@@ -65,7 +83,6 @@ function Invoke-SigningTool([string] $Tool, [string] $Label, [string[]] $Argumen
     if ($process.ExitCode -ne 0) { throw "$Label returned $($process.ExitCode). See $logs." }
 }
 
-$catalog = 'm1136print.cat'
 $catalogPath = Join-Path $driver $catalog
 Invoke-SigningTool $inf2cat 'inf2cat' @('/driver:.', "/os:$targets", '/verbose')
 if (-not (Test-Path -LiteralPath $catalogPath -PathType Leaf) -or (Get-Item -LiteralPath $catalogPath).Length -eq 0) {
