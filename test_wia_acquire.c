@@ -10,6 +10,9 @@ int32_t wiasReadPropLong(void *item,uint32_t id,int32_t *out,struct wa_property_
 int32_t wiasWritePropLong(void *item,uint32_t id,int32_t value) {return qf_write_long(item,id,value);}
 int32_t wiasReadPropStr(void *item,uint32_t id,uint16_t **out,struct wa_property_context *old,int32_t required) {assert(!old && required==1);return qf_string(item,id,out);}
 void SysFreeString(uint16_t *p) {qf_free_string(p);}
+static void save_output(const char *path) {
+    FILE *out=fopen(path,"wb");assert(out);assert(fwrite(qf.output,1,qf.bytes,out)==qf.bytes);assert(fclose(out)==0);
+}
 static int output_case(const char *name,struct wq_transfer *t) {
     char format[8],mode[8];unsigned rotation;int raw=0;
     if(sscanf(name,"%7[^-]-%7[^-]-r%u",format,mode,&rotation)==3) {
@@ -54,6 +57,21 @@ int main(int argc,char **argv) {
     assert(argc==2 || argc==3);const char *name=argv[1];qf_fresh();f.clock=0xfffffff0u;f.selected_dpi=150;f.selected_pixel=1;f.bottom=f.right=2;
     struct wh_state h={0};h.ready=1;h.file=(void *)20;h.events[0]=(void *)30;
     struct wq_state s={0};wq_win32_configure(&s);struct wq_transfer t=qf_transfer();int32_t error=123;int flags=2;
+    if(!strcmp(name,"cancel-active-rescan")) {
+        /* Hold elapsed time below the heartbeat interval. The second callback
+           must be triggered by START settling, before any full image frame. */
+        f.freeze_clock=1;qf.cancel_at=2;
+        assert(wq_acquire(&s,&h,(void *)10,flags,&t,&error)==1 && !error);
+        assert(f.starts==1 && f.protocol_cancels==1 && f.releases==1 && !f.cancels);
+        assert(f.cancel_at_offset>=f.start_ack_end && f.cancel_at_offset<f.image_end);
+        assert(qf.messages==2 && !qf.writes && !qf.bytes && !s.work && !h.acquiring && !h.blocked && !f.live);
+        qf_fresh();t=qf_transfer();error=123;
+        assert(wq_acquire(&s,&h,(void *)10,flags,&t,&error)==0 && !error);
+        assert(f.starts==2 && f.protocol_cancels==1 && f.releases==2 && !s.work && !f.live && !f.opens && !f.closes);
+        assert(qf.last_percent==100 && qf.bytes==(uint32_t)t.item_size && !h.acquiring && !h.blocked);
+        if(argc==3)save_output(argv[2]);
+        printf("%s WIA stream acquisition passed; synthetic API only\n",name);return 0;
+    }
     int success=output_case(name,&t) || !strcmp(name,"gray") || !strcmp(name,"color") || !strcmp(name,"mono") || !strcmp(name,"crop") || !strcmp(name,"depth");
     if(!strcmp(name,"color")) {qf.values[6]=3;t.depth=24;f.selected_pixel=2;}
     else if(!strcmp(name,"mono")) {qf.values[6]=0;t.depth=1;qf.threshold=100;}
@@ -80,8 +98,8 @@ int main(int argc,char **argv) {
     else if(!strcmp(name,"dirty-stream")) {qf.next_hr=QF_FAIL;qf.dirty_stream=1;}
     else if(!strcmp(name,"cancel"))qf.cancel_at=1;
     else if(!strcmp(name,"callback-fail")) {qf.cancel_at=1;qf.message_hr=QF_FAIL;}
-    else if(!strcmp(name,"cancel-output"))qf.cancel_at=3;
-    else if(!strcmp(name,"output-callback-fail")) {qf.cancel_at=3;qf.message_hr=QF_FAIL;}
+    else if(!strcmp(name,"cancel-output"))qf.cancel_on_write=1;
+    else if(!strcmp(name,"output-callback-fail")) {qf.cancel_on_write=1;qf.message_hr=QF_FAIL;}
     else if(!strcmp(name,"short-write"))qf.short_at=2;
     else if(!strcmp(name,"write-fail"))qf.write_fail_at=2;
     else if(!strcmp(name,"pending"))f.scenario=PENDING_FOREVER;
@@ -114,10 +132,11 @@ int main(int argc,char **argv) {
                 assert(hr==0 && !error && !memcmp(qf.output,raw?"WRAW":"BM",raw?4:2) && qf.last_percent==100 && t.width==qf.values[qf.rotation&1?5:4] && t.lines==qf.values[qf.rotation&1?4:5] && f.starts==1 && f.releases==1);
                 assert(t.xres==qf.values[qf.rotation&1?1:0] && t.yres==qf.values[qf.rotation&1?0:1]);
                 assert(t.depth==(color?24:raw && t.depth==1?1:qf.values[6]==2?8:1) && qf.bytes==(uint32_t)t.item_size && t.image_size==t.row_bytes*t.lines && t.header_size+t.image_size==t.item_size && !t.compression);
-                if(argc==3) {FILE *out=fopen(argv[2],"wb");assert(out);assert(fwrite(qf.output,1,qf.bytes,out)==qf.bytes);assert(fclose(out)==0);}
+                if(argc==3)save_output(argv[2]);
             } else assert(hr!=0);
         }
         if(!strcmp(name,"cancel") || !strcmp(name,"callback-fail"))assert(!f.starts && !f.calls && !qf.bytes && hr==(!strcmp(name,"cancel")?1:QF_FAIL));
+        if(qf.cancel_on_write)assert(hr==(qf.message_hr?qf.message_hr:1) && f.starts==1 && f.releases==1 && !f.protocol_cancels && qf.writes==1 && qf.bytes);
         if(!strcmp(name,"short-write"))assert(hr==(int32_t)0x8003001du && qf.writes==2);
         if(!strcmp(name,"write-fail"))assert(hr==QF_FAIL && qf.writes==2);
         if(!strcmp(name,"rotation") || !strcmp(name,"negative-rotation") || !strcmp(name,"threshold"))assert(hr==WA_INVALIDARG && !f.calls && !qf.writes);

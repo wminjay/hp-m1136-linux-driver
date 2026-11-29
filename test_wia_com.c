@@ -106,7 +106,7 @@ int cp_acquire(struct cp_state **owner,const struct cp_request *request,struct c
     assert(acquisition_mode && !*owner && !acquisition_held && request->file==(void *)100 && request->event==(void *)101 && hh.live==4);
     memset(result,0,sizeof(*result));*owner=(struct cp_state *)&acquisition_owner_tag;acquisition_held=1;
     if(acquisition_unknown)return CP_UNKNOWN;
-    struct cp_progress p={1,AC_WRITE,0,0,0,0};int answer=callback(context,&p);if(answer) {acquisition_held=0;*owner=NULL;return answer==1?CP_CANCELLED:CP_FAILED;}
+    struct cp_progress p={.elapsed_ms=1,.action=AC_WRITE};int answer=callback(context,&p);if(answer) {acquisition_held=0;*owner=NULL;return answer==1?CP_CANCELLED:CP_FAILED;}
     *page=(struct cp_page){(const unsigned char *)"abcdef",6,3,2,3,150,AC_GRAY8};return CP_OK;
 }
 int cp_release(struct cp_state **owner) {assert(!acquisition_unknown && acquisition_held && *owner==(struct cp_state *)&acquisition_owner_tag);*owner=NULL;acquisition_held=0;return CP_OK;}

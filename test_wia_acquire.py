@@ -7,6 +7,7 @@ def spec(fmt='bmp',mode='gray',rotation=0,width=3,height=2,x=0,y=0,extent=None,d
     return dict(format=fmt,mode=mode,rotation=rotation,width=width,height=height,x=x,y=y,extent=extent or (width,height),dpi=dpi,threshold=threshold)
 
 OUTPUTS=dict(gray=spec(),color=spec(mode='color'),mono=spec(mode='mono'),crop=spec(x=1,extent=(2,2)),depth=spec())
+OUTPUTS['cancel-active-rescan']=spec()
 for fmt,modes in (('bmp',('gray','color','mono')),('raw',('gray','color','bgr','mono'))):
     for mode in modes:
         for rotation in range(4):OUTPUTS[f'{fmt}-{mode}-r{rotation}']=spec(fmt,mode,rotation)

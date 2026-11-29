@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+WIA 0.2.0.3 在收到设备 START 确认且扫描仍活动时立即向应用报告进度，提供图像帧完成前的取消机会。合成链路确认 CANCEL、ABORT、RELEASE 及同一连接重扫，实体 Windows 取消和恢复待验收。[活动采集取消](analysis/reimplementation/wia-acquire/REPORT.md#wia-活动采集时取消)
+
 WIA 0.2.0.2 验收介质新增客户端取消与重新下载探针。它核对取消回执、空应用流及同一平板对象随后下载的完整 RAW 图像。主机和来宾脚本模型通过，完整 Windows 的实际回调待验收。[WIA 取消与重新下载](analysis/reimplementation/wia-acquire/REPORT.md#wia-客户端取消与重新下载)
 
 WIA 0.2.0.2 修复滤镜预览取消、跳过项及下载中断后再次传输。已重建 x86/x64 候选与验收介质，完整 Windows 的服务回调和实体扫描待验收。[滤镜取消记录](analysis/reimplementation/image-filter-win32/REPORT.md#wia-预览取消与下一次传输)

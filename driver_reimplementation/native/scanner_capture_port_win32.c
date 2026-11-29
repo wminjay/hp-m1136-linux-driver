@@ -12,7 +12,8 @@ static void zero(void *p,size_t n) {unsigned char *b=p;for(size_t i=0;i<n;i++)b[
 static uint32_t elapsed(struct cp_state *s) {return GetTickCount()-s->started;}
 static void observe(struct cp_state *s) {
     if(!s->callback || s->cancel_requested)return;
-    const struct cp_progress p={elapsed(s),s->engine.result,s->engine.width,s->engine.rows,s->engine.pixel_bytes,s->engine.source_bytes};
+    const struct cp_progress p={elapsed(s),s->engine.result,s->engine.width,s->engine.rows,s->engine.pixel_bytes,
+        s->engine.source_bytes,s->engine.job_possible && s->engine.command==AC_NO_COMMAND};
     int answer=s->callback(s->callback_context,&p);if(answer) {s->cancel_requested=1;s->callback_failed=answer!=1;}
 }
 static int settled(struct cp_state *s,int result) {

@@ -1,5 +1,13 @@
 # WIA2 平板采集、BMP 与应用流接线
 
+## WIA 活动采集时取消
+
+借用 USBSCAN 端口的采集层在收到 START 确认、扫描仍活动时报告该状态。WIA 首次观察到此状态便向应用报告零进度，无需等待 100 毫秒或完整图像行。应用返回 `S_FALSE` 时走既有设备 CANCEL 路径。合成回归把时钟固定在 100 毫秒以内，核对 START 回执后、完整图像帧到达前发出 CANCEL，再核对 ABORT、RELEASE 和空应用流。随后用同一个微型驱动状态、设备和事件句柄重扫，并独立解码新 BMP。旧版在该模型中等到图像帧读完才发出 CANCEL。[WIA 状态实现](../../../driver_reimplementation/native/wia_acquire.c) · [借用端口实现](../../../driver_reimplementation/native/scanner_capture_port_win32.c) · [Microsoft 取消回调](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wiamindr_lh/nf-wiamindr_lh-iwiaminidrvtransfercallback-sendmessage)
+
+主机 30 项相关回归通过。`0.2.0.3` 候选重建 x86 和 x64 微型驱动，沿用 `0.2.0.2` 滤镜。签名 ISO 读回 30 个文件，合并验收 ISO 读回 83 个文件，合并 ISO SHA-256 为 `90d40a3a44b09a17f7cc541143e24b2558c9d4c8970e1a82bdca9ba00802d231`。完整 Windows 的实机回调与 USB 取消待验收。[旧版复现记录](../../../toolchain/windows-driver-lab/wia-active-cancel.kj9uZ8/baseline-regression.txt) · [未签名候选包](../../../toolchain/windows-driver-lab/wia-active-cancel.kj9uZ8/package/m1136-wia-scanner-unsigned.zip) · [新版验收 ISO](../../../toolchain/windows-driver-lab/wia-active-cancel.kj9uZ8/acceptance/m1136-windows-acceptance.iso)
+
+Pi ARMv6 通过 103 个合成采集场景并独立解码 51 幅 BMP 或 RAW。新版介质导出的合成编码取消回执也通过核验，绑定新的微型驱动摘要。Pi 仍显示原 USB 地址和扫描占用，本轮没有实体扫描。[Pi 测试结果](../../../toolchain/windows-driver-lab/wia-active-cancel.kj9uZ8/pi-tests.txt) · [新版回执核验](../../../toolchain/windows-driver-lab/wia-active-cancel.kj9uZ8/verify-updated-receipt.txt)
+
 ## WIA 客户端取消与重新下载
 
 `-CaptureCancelRecovery` 使用现有 75 × 75 RAW BGR 配置。第一次 `IWiaTransfer::Download` 期间，应用回调收到滤镜缓冲中的编码进度后返回 `S_FALSE` 请求取消。探针核对下载返回值、结束通知和空应用流。随后在同一 WIA 平板对象上使用新流重新下载，核对完整的 RAW 头、各行填充、17,180 字节的流末计数和最终切回 BMP。验收核对同一 USBScan 绑定和两架构客户端使用的本机滤镜摘要。此步骤测试的是 WIA 编码阶段取消。设备活动采集时的 USB 取消需单独实测。[来宾说明](../print-signing/WINDOWS-LAB.md) · [Microsoft WIA 2.0 流接口](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/wia/-wia-transferring-image-data-in-wia2)

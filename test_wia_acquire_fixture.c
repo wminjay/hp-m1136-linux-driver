@@ -7,7 +7,7 @@
 #define QF_FAIL ((int32_t)0x80004005u)
 static struct {
     int32_t values[9],rotation,threshold,read_hr,query_hr,next_hr,message_hr,write_hr;
-    unsigned calls,fail_at,clears,clear_fail,string_count,callback_refs,stream_refs,messages,writes,short_at,write_fail_at,cancel_at,depth_written,dirty_query,dirty_stream,variant_type,variant_index;
+    unsigned calls,fail_at,clears,clear_fail,string_count,callback_refs,stream_refs,messages,writes,short_at,write_fail_at,cancel_at,cancel_on_write,depth_written,dirty_query,dirty_stream,variant_type,variant_index;
     uint32_t bytes,last_percent;unsigned char output[65536];uint16_t *strings[4];struct wa_guid category;
 } qf;
 static int32_t qf_step(void) {return ++qf.calls==qf.fail_at?QF_FAIL:0;}
@@ -49,7 +49,7 @@ static int32_t qf_next(void *self,int32_t flags,const uint16_t *name,const uint1
 static int32_t qf_message(void *self,int32_t flags,const struct wq_params *p) {
     assert(self==&qf_callback && qf.callback_refs && !flags && p->message==1 && p->percent>=0 && p->percent<=100 && !p->error && p->transferred==qf.bytes);
     assert((uint32_t)p->percent>=qf.last_percent);qf.last_percent=(uint32_t)p->percent;qf.messages++;
-    if(qf.messages==qf.cancel_at)return qf.message_hr?qf.message_hr:1;
+    if(qf.messages==qf.cancel_at || (qf.cancel_on_write && qf.writes))return qf.message_hr?qf.message_hr:1;
     return 0;
 }
 static int32_t qf_write(void *self,const void *data,uint32_t n,uint32_t *actual) {

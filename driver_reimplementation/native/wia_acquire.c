@@ -8,7 +8,7 @@ struct wq_work {
     void *callback,*stream;uint16_t *name,*full;struct wa_variant variants[9];unsigned cleared,callback_owned,stream_owned;
     struct cp_state *capture;struct cp_page page;struct cp_result result;struct cp_request request;
     struct wq_axis horizontal,vertical;
-    int32_t callback_hr;uint32_t tick,rows,sent,datatype,bits,threshold,rotation,raw,color,width,height,total,written;
+    int32_t callback_hr;uint32_t tick,rows,sent,active_reported,datatype,bits,threshold,rotation,raw,color,width,height,total,written;
     /* Source rows are at most 16384 bytes; a rotated RGB row can contain
        all 10000 source lines. Keep that row on the owned heap workspace. */
     unsigned char header[1078],row[30000];
@@ -49,8 +49,9 @@ static int32_t status(struct wq_state *s,uint32_t percent) {
 static int progress(void *context,const struct cp_progress *p) {
     struct wq_state *s=context;struct wq_work *w=s->work;
     if(w->callback_hr)return w->callback_hr==1?1:-1;
-    if(!w->sent || p->elapsed_ms-w->tick>=100 || p->rows!=w->rows) {
+    if(!w->sent || (p->scan_active && !w->active_reported) || p->elapsed_ms-w->tick>=100 || p->rows!=w->rows) {
         w->tick=p->elapsed_ms;w->rows=p->rows;w->sent=1;int32_t hr=status(s,0);if(hr)return hr==1?1:-1;
+        if(p->scan_active)w->active_reported=1;
     }
     return 0;
 }

@@ -8,7 +8,8 @@
 enum {NORMAL,SHORT_SET,MISSING_ROW,PENDING_FOREVER,SHORT_GET,DEVICE_ABORT,TRAILING,LARGE_READ,RESET_GET};
 static struct {
     int scenario;uint32_t error,clock,kind,size,queued,offset,read_index,await_settings;
-    unsigned calls,opens,closes,posts,cancels,starts,releases,live;
+    unsigned calls,opens,closes,posts,cancels,starts,releases,live,freeze_clock;
+    uint32_t start_ack_end,image_end,protocol_cancels,cancel_at_offset;
     uint32_t selected_dpi,selected_pixel,top,left,bottom,right,image_width,image_height;
     void *allocations[32];
     unsigned char *buffer;uint32_t *count;struct sw_overlapped *operation;
@@ -38,7 +39,8 @@ static void completed_write(void) {
     } else if(op==0)append(0,NULL,0);
     else if(op==7) {assert(get(f.buffer+20)==100);f.await_settings=1;}
     else if(op==2) {
-        f.starts++;append(2,NULL,0);append(9,f.settings,100);append(10,NULL,0);append(11,NULL,0);
+        f.starts++;append(2,NULL,0);f.start_ack_end=f.queued;
+        append(9,f.settings,100);append(10,NULL,0);append(11,NULL,0);
         unsigned char image[72024]={0};unsigned width=f.image_width?f.image_width:3,height=f.image_height?f.image_height:2,stride=(width+3)&~3u,components=f.selected_pixel==1?1:3;
         unsigned bytes=stride*height*components;assert(bytes<=sizeof(image)-24);
         put(image,f.selected_pixel==1?6:10);put(image+4,99);put(image+8,77);put(image+12,1);put(image+16,width);put(image+20,stride);
@@ -47,8 +49,8 @@ static void completed_write(void) {
             image[24+(y*components+plane)*stride+x]=(unsigned char)((97+(y*width+x)*components+channel)%251);
         }
         if(f.scenario==DEVICE_ABORT)append(4,NULL,0);
-        else {append(5,image,24+bytes-(f.scenario==MISSING_ROW?1:0));append(14,NULL,0);append(13,NULL,0);append(12,NULL,0);}
-    } else if(op==3)append(4,NULL,0);
+        else {append(5,image,24+bytes-(f.scenario==MISSING_ROW?1:0));f.image_end=f.queued;append(14,NULL,0);append(13,NULL,0);append(12,NULL,0);}
+    } else if(op==3) {f.protocol_cancels++;f.cancel_at_offset=f.offset;append(4,NULL,0);}
     else {assert(op==1);f.releases++;append(1,NULL,0);if(f.scenario==TRAILING)append(99,NULL,0);}
 }
 void *GetProcessHeap(void) {return (void *)10;}
@@ -64,7 +66,7 @@ int HeapFree(void *heap,uint32_t flags,void *p) {
 }
 uint32_t GetLastError(void) {return f.error;}
 uint32_t GetCurrentThreadId(void) {return 41;}
-uint32_t GetTickCount(void) {f.clock+=f.scenario==PENDING_FOREVER?1000:1;return f.clock;}
+uint32_t GetTickCount(void) {if(!f.freeze_clock)f.clock+=f.scenario==PENDING_FOREVER?1000:1;return f.clock;}
 void *CreateFileW(const uint16_t *p,uint32_t a,uint32_t b,void *c,uint32_t d,uint32_t e,void *g) {(void)p;(void)a;(void)b;(void)c;(void)d;(void)e;(void)g;abort();}
 void *CreateEventW(void *a,int b,int c,const uint16_t *d) {(void)a;(void)b;(void)c;(void)d;abort();}
 int ResetEvent(void *event) {assert(event==(void *)30);if(f.scenario==RESET_GET) {f.error=6;return 0;}return 1;}
