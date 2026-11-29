@@ -1,5 +1,13 @@
 # KMDF 版本、驱动名与目录
 
+## 安装前的服务和运行版本检查
+
+独立检查按包内 KMDF 主版本 1 的路径读取服务映射。映射缺失时使用 `Wdf01000`。通过 SCM 查询服务，运行时才读取服务参数下的三个 DWORD，并在读取后复查状态。缺少字段、权限错误或状态过渡返回原始错误或 `ERROR_BUSY`。与原安装器的更新和重启分支一致，磁盘上已有较新框架时，仍单独判断内存中有无较旧框架。同版本是否可沿用依赖旧系统和服务条件，由调用者提供证据，未知时保留未确定结果。[原 x86 判断](../../full-driver/decompiled/WdfCoInstaller01009.dll-14c-7a6bf1f950/pseudocode.c#L1033) · [原 x64 判断](../../full-driver/decompiled/WdfCoInstaller01009.dll-8664-18487b4ff9/pseudocode.c#L918) · [注册表 API](https://learn.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-reggetvaluew) · [SCM 状态 API](https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-queryservicestatusex)
+
+x86、x64 WinPE 10.0.19041.1288 均通过实际注册表、SCM 和磁盘资源读取，报告 KMDF 1.31.0 正在运行，并判定无需为 1.9.7600 候选更新框架或因此重启。x64 用 `reg query` 复核三个字段。两台来宾正常关机，原数据镜像已恢复。Mac 通过 64 项相关测试，ASan/UBSan 模拟覆盖旧运行版本、服务与映射缺失、权限或读取错误及状态变化。完整安装、旧系统同版本条件和实际重启仍待验收。[WinPE 控制台](../../../toolchain/windows-driver-lab/wdf-preinstall.I1KS6w/observed-console.txt) · [来宾恢复](../../../toolchain/windows-driver-lab/wdf-preinstall.I1KS6w/vm-restored.json) · [主机测试](../../../toolchain/windows-driver-lab/wdf-preinstall.I1KS6w/host-tests.txt) · [测试 ISO](../../../toolchain/windows-driver-lab/wdf-preinstall.I1KS6w/wdf-preinstall.iso)
+
+Pi ARMv6 32 位通过相同的服务及注册表模拟。实体打印机仍在 USB 地址 6，扫描占用仍在。[Pi 测试](../../../toolchain/windows-driver-lab/wdf-preinstall.I1KS6w/pi-tests.txt)
+
 ## 读取磁盘上的 KMDF 版本
 
 两种原安装器都从构造出的驱动路径读取字符串资源 100，并能回退到名为 `KMDF_VERSION_RC` 的资源。独立 Win32 实现以数据文件方式映射 PE。有效字符串提供十进制主、次版本，12 字节二进制资源提供三个小端 32 位字段。只有文本时，构建号保留为未知。文本和二进制同时有效且彼此冲突时返回 `ERROR_INVALID_DATA`。构建号只有在主、次版本相同且双方的构建号已知时才参与判定。独立接口在相同主、次版本而缺少构建号时返回无法确定。[x86 资源读取](../../full-driver/decompiled/WdfCoInstaller01009.dll-14c-7a6bf1f950/pseudocode.c#L4714) · [x64 资源读取](../../full-driver/decompiled/WdfCoInstaller01009.dll-8664-18487b4ff9/pseudocode.c#L3531) · [Win32 数据文件映射](https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexw)

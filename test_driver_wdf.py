@@ -377,6 +377,18 @@ class NativePathTests(unittest.TestCase):
                                 (NativeVersion(1, 9, 7600, 1), 0), (NativeVersion(1, 9, 0xffffffff, 1), 1)):
             self.assertEqual(self.lib.wf_compare_version(ctypes.byref(observed), ctypes.byref(target)), order)
 
+    def test_preinstall_registry_and_service_model(self):
+        root = Path(__file__).resolve().parent
+        native = root / 'driver_reimplementation/native'
+        with tempfile.TemporaryDirectory() as build:
+            program = Path(build) / 'wdf-preinstall'
+            subprocess.run([shutil.which('cc'), '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2', '-I', str(native),
+                            str(root / 'test_wdf_preinstall.c'), str(native / 'wdf_preinstall.c'),
+                            str(native / 'wdf_preinstall_win32.c'), str(native / 'wdf_version.c'),
+                            '-o', str(program)], check=True)
+            result = subprocess.run([str(program)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout, 'KMDF preinstall state scenarios passed\n')
+
 
 if __name__=='__main__':
     unittest.main()

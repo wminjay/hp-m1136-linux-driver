@@ -510,7 +510,7 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 | L03 | LEADTOOLS图像、文件格式及其他SDK函数 | 1603项绑定只是接口索引，**函数算法未复刻** | 逐组还原契约并采用独立实现或许可合适的开源替代，验证输出和错误 |
 | L04 | 包外SDK依赖 | 38个被引用DLL中16个在当前提取包内，22个未找到 | 单列缺失材料/可选能力；不把引用名称当成已有实现 |
 | W01 | WDF版本号、驱动名、目录/文件路径构造 | 独立 Python 与 C 实现，x86/x64 WinPE 调用实际 Win32 目录 API 并检查容量边界，两架构探针均返回 0。[原生验收](../reimplementation/wdf-native/REPORT.md) | 原厂运行差分、无效指针、SEH 及 cookie 边界待单独验证 |
-| W02 | INF、SetupAPI、框架安装/升级/卸载 | KMDF 安装前只读阶段已接通磁盘版本资源解析和比较，x86/x64 WinPE 通过六种资源与缺文件检查。[资源验收](../reimplementation/wdf-native/REPORT.md#读取磁盘上的-kmdf-版本) | 运行中版本、安装和升级判定、SetupAPI、服务、回滚、卸载与重启待接线和验证 |
+| W02 | INF、SetupAPI、框架安装/升级/卸载 | KMDF 安装前只读检查接通磁盘资源、服务状态、运行版本和安装及重启判断。x86/x64 WinPE 读到 KMDF 1.31.0，判断 1.9.7600 候选无需更新或重启。[安装前验收](../reimplementation/wdf-native/REPORT.md#安装前的服务和运行版本检查) | 同版本的旧系统条件、实际 SetupAPI 安装、服务调整、回滚、卸载与重启待接线和验证 |
 
 ## UI、共享代码及整体交付
 

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "wdf_path.h"
 #include "wdf_version.h"
+#include "wdf_preinstall.h"
 
 __declspec(dllimport) uint32_t __stdcall GetWindowsDirectoryW(uint16_t *output, uint32_t capacity);
 __declspec(dllimport) void *__stdcall GetStdHandle(uint32_t id);
@@ -79,6 +80,44 @@ static void check_versions(void)
     print("PASS KMDF version resources\r\n");
 }
 
+static void check_preinstall(void)
+{
+    struct wf_running_version running = {WF_SERVICE_RUNNING, {1, 7, 5100, 1}};
+    struct wf_version disk = {1, 11, 9200, 1};
+    const struct wf_version target = {1, 9, 7600, 1};
+    struct wf_preinstall_plan plan = wf_plan_preinstall(&target, &disk, &running, -1);
+    if (plan.install != WF_INSTALL_CURRENT || plan.reboot != WF_REBOOT_REQUIRED) {
+        print("FAIL preinstall plan\r\n");
+        ExitProcess(9);
+    }
+    uint32_t status = wf_windows_running_version(&running);
+    print("KMDF observation status ");
+    print_status(status);
+    if (!status) {
+        print(" state ");
+        print_status(running.state);
+        if (running.state == WF_SERVICE_RUNNING) {
+            print(" version ");
+            print_status(running.version.major);
+            print(".");
+            print_status(running.version.minor);
+            print(".");
+            print_status(running.version.build);
+        }
+    }
+    print("\r\n");
+    status = wf_windows_assess_preinstall(&target, -1, &plan);
+    print("KMDF assessment status ");
+    print_status(status);
+    if (!status) {
+        print(" install ");
+        print_status(plan.install);
+        print(" reboot ");
+        print_status(plan.reboot);
+    }
+    print("\r\n");
+}
+
 void mainCRTStartup(void)
 {
     static const uint16_t suffix[] = u"\\system32\\drivers\\wdf01000.sys";
@@ -128,5 +167,6 @@ void mainCRTStartup(void)
     }
     print(sizeof(void *) == 8 ? "PASS WDF path Win32 x64\r\n" : "PASS WDF path Win32 x86\r\n");
     check_versions();
+    check_preinstall();
     ExitProcess(0);
 }

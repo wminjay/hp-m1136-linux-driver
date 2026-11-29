@@ -18,7 +18,8 @@ def main():
     args = parser.parse_args()
     args.output.mkdir()
     native = ROOT / 'driver_reimplementation/native'
-    sources = [native / name for name in ('wdf_path.c', 'wdf_path_win32.c', 'wdf_version.c', 'wdf_version_win32.c')]
+    sources = [native / name for name in ('wdf_path.c', 'wdf_path_win32.c', 'wdf_version.c', 'wdf_version_win32.c',
+                                         'wdf_preinstall.c', 'wdf_preinstall_win32.c')]
     sources.append(ROOT / 'test_wdf_path_win32.c')
     rc = args.resource_compiler or args.clang.with_name('llvm-rc')
     environment = os.environ.copy()
@@ -31,7 +32,9 @@ def main():
         imports = {'kernel32': {'GetWindowsDirectoryW': 8, 'GetLastError': 0, 'GetStdHandle': 4, 'WriteFile': 20,
                                'ExitProcess': 4, 'GetModuleFileNameW': 12, 'LoadLibraryExW': 12, 'FreeLibrary': 4,
                                'FindResourceW': 12, 'SizeofResource': 8, 'LoadResource': 8, 'LockResource': 4},
-                   'user32': {'LoadStringW': 16}}
+                   'user32': {'LoadStringW': 16},
+                   'advapi32': {'OpenSCManagerW': 12, 'OpenServiceW': 12, 'QueryServiceStatusEx': 20,
+                                'CloseServiceHandle': 4, 'RegGetValueW': 28, 'RegOpenKeyExW': 20, 'RegCloseKey': 4}}
         commands, libraries = [], []
         for dll, exports in imports.items():
             definitions = output / (dll + '.def')
@@ -73,7 +76,8 @@ def main():
                         f'/out:{dll}', resource], check=True, timeout=60, env=environment)
         receipt['fixtures'][dll.name] = hashlib.sha256(dll.read_bytes()).hexdigest()
     receipt['sources'] = {source.name: hashlib.sha256(source.read_bytes()).hexdigest()
-                          for source in [*sources, native / 'wdf_path.h', native / 'wdf_version.h']}
+                          for source in [*sources, native / 'wdf_path.h', native / 'wdf_version.h',
+                                         native / 'wdf_preinstall.h']}
     (args.output / 'build-result.json').write_text(json.dumps(receipt, indent=2) + '\n')
 
 
