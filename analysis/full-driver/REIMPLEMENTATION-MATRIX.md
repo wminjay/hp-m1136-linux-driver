@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P04/U01 的 Pi lab18 在 PWG 和 Apple Raster 转换前核对每页像素行和已声明页数。三个截断样本在实际 CUPS 文件端口产生零字节，完整样本仍通过独立解码。[光栅预检验收](../reimplementation/linux-cups-service/REPORT.md)
+
 P01/P04 的现行 lab17 已在 Pi 文件端口完成 PWG Raster 和 Apple Raster 的 150 dpi A4 灰度输入。两份 600 dpi A4 输出经独立解码核对，逐字节一致。真实 USB 与纸面仍待验收。[光栅输入验收](../reimplementation/linux-cups-service/REPORT.md)
 
 P01/P04 的 Pi lab17 在独立 CUPS 接通 JPEG 和 PNG。实际文件端口完成两份同像素输入，600 dpi A4 输出逐字节一致，并经独立 JBIG 解码核对图案。lab17 已安装，实体出纸仍待重连。[图像输入验收](../reimplementation/linux-cups-service/REPORT.md)

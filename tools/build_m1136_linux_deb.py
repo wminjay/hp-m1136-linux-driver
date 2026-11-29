@@ -51,7 +51,7 @@ def source_archive(output, version, epoch):
         *(f'driver_reimplementation/{name}.py' for name in MODULES),
         *(f'driver_reimplementation/native/{name}' for name in (
             'device_usb_linux.c', 'device_usb_linux.h', 'm1136-cups.ppd',
-            'print_cups_filter.c', 'print_jbig_internal.h', 'print_job.c',
+            'print_cups_filter.c', 'print_raster_preflight.c', 'print_jbig_internal.h', 'print_job.c',
             'print_job.h', 'print_job_tables.h', 'sane_m1136.c',
             'scanner_usb_linux.c', 'scanner_usb_linux.h',
         )),
@@ -147,9 +147,13 @@ def build(stage, output, version, arch, cc, cups_headers, epoch):
                                                                  library, pins[library], backend=True), 0o555)
     copy(ROOT / 'tools/m1136_cups_prepare.sh', runtime / 'cups-prepare', 0o555)
     copy(ROOT / 'tools/m1136_network.py', runtime / 'm1136-network', 0o555)
-    for path in ('daemon/cups-exec', 'filter/pdftopdf', 'filter/gstoraster', 'filter/rastertopdf', 'filter/imagetopdf'):
+    for path in ('daemon/cups-exec', 'filter/pdftopdf', 'filter/gstoraster', 'filter/imagetopdf'):
         generate(stage / CUPS_INSTANCE.lstrip('/') / path,
                  f'#!/bin/sh\nexec /usr/lib/cups/{path} "$@"\n', 0o555)
+    raster_preflight = stage / CUPS_INSTANCE.lstrip('/') / 'filter/rastertopdf'
+    command(*flags, *cups_headers, NATIVE / 'print_raster_preflight.c',
+            '-Wl,-z,relro,-z,now', '-l:libcups.so.2', '-o', raster_preflight, env=env)
+    raster_preflight.chmod(0o555)
     filter_entry = f'{CUPS_INSTANCE}/filter/rastertom1136'
     generate(stage / filter_entry.lstrip('/'), f'''#!/bin/sh
 set -eu
@@ -206,7 +210,7 @@ def main():
     destination.add_argument('--output', type=Path, help='binary Debian package')
     destination.add_argument('--source-output', type=Path, help='corresponding source tar.gz')
     parser.add_argument('--epoch', type=int, required=True)
-    parser.add_argument('--version', default='0.1.0~lab17')
+    parser.add_argument('--version', default='0.1.0~lab18')
     parser.add_argument('--cc', default='cc')
     parser.add_argument('--cups-include', type=Path)
     args = parser.parse_args()

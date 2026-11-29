@@ -1,5 +1,15 @@
 # Pi 独立 CUPS 服务
 
+## 拒绝截断的光栅作业
+
+lab17 在隔离文件端口接受了两份截断的 PWG Raster。一份缺少最后的行数据，仍产生 1295 字节 ZJS。另一份声明三页却只带一页，产生 503 字节。两个作业均被旧链路标为完成。[旧行为回执](../../../toolchain/windows-driver-lab/pi-cups-short-raster.9vtYK5/pi-fileport.txt)
+
+lab18 在启动 `rastertopdf` 前通过 libcups 读取输入每页的全部光栅行，并核对 PWG Raster 页头或 Apple Raster 文件头中的已声明页数；验证通过后才把同一文件交给转换器。对没有声明页数的输入，仍核对每个已读页的完整像素行。文件与标准输入两种入口均在 Pi 验证。[预检实现](../../../driver_reimplementation/native/print_raster_preflight.c) · [CUPS Raster API](https://openprinting.github.io/cups/doc/api-raster.html) · [输入管道回归](../../../toolchain/windows-driver-lab/pi-cups-short-raster.9vtYK5/pi-pipe.txt)
+
+Pi 上，截断行数据、缺页 PWG Raster、缺页 Apple Raster 三例均因筛选器错误停止，各文件端口没有输出字节。测试随后取消了三个停止的作业。完整的三页 PWG 和一页 Apple Raster 仍完成转换，独立解码确认 A4、600 dpi、页数及测试图案。Mac 另通过 47 项打印与网络回归。隔离队列已停止，生产快照一致，本轮用纸 0 张。[lab18 文件端口回归](../../../toolchain/windows-driver-lab/pi-cups-short-raster.9vtYK5/pi-fileport-lab18.txt) · [有效作业解码](../../../toolchain/windows-driver-lab/pi-cups-short-raster.9vtYK5/verified.txt)
+
+Pi 系统已升级到 lab18，核对安装文件、扫描与管理计划、原扫描占用、打印记录和服务状态。设备仍为故障时的 USB 地址 6。安装包 SHA-256 为 `3d8400a16dd7a6294943efd92af98d2364e42c392bfe9a794a231d396a331df8`。[系统升级](../../../toolchain/windows-driver-lab/pi-cups-short-raster.9vtYK5/pi-production-install.txt) · [对应源码](../../../toolchain/windows-driver-lab/pi-cups-short-raster.9vtYK5/m1136-independent_0.1.0~lab18_source.tar.gz)
+
 ## 多页、多份与逐份整理
 
 用同一份三页、150 dpi A4 PWG Raster 合成文档在 Pi 的 lab17 私有 CUPS 文件端口提交三个作业。每个源页用不同数量的黑条标记。单份输出顺序为 `1,2,3`，两份逐份整理为 `1,2,3,1,2,3`，两份不整理为 `1,1,2,2,3,3`。三个 ZJS 作业的每个已编码页均为设备份数一。独立 JBIG 解码确认三个逻辑页在所有重复位置的像素与各自的单份输出逐字节一致，输出均为 A4、600 dpi。私有调度器已停止，生产快照一致，实体纸面及最大份数待验收。本轮用纸 0 张。[Pi 文件端口测试](../../../toolchain/windows-driver-lab/pi-cups-collation.7W7BI4/pi-fileport.txt) · [页序与像素核验](../../../toolchain/windows-driver-lab/pi-cups-collation.7W7BI4/verified.txt)
