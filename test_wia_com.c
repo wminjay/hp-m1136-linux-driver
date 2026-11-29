@@ -101,11 +101,28 @@ int CloseHandle(void *p) {return hh_close(&hh,p)?0:1;}
 static int32_t hardware_port(void *self,uint16_t *text,uint32_t n) {(void)self;return hh_port(&hh,(void *)42,text,n);}
 static const struct wh_control_vtable hardware_control_vt={.port=hardware_port};
 static struct wh_control hardware_control={&hardware_control_vt};
-static int acquisition_unknown,acquisition_held,acquisition_owner_tag;
+static int acquisition_unknown,acquisition_held,acquisition_owner_tag,check_contention;
+static _Thread_local uint32_t thread_number=41;
+uint32_t GetCurrentThreadId(void) {return thread_number;}
+static void *competing_acquire(void *arg) {
+    struct wc_wia *wia=arg;
+    struct wq_transfer transfer=qf_transfer();int32_t error=123;
+    assert(wia->vt->acquire(wia,(void *)10,2,&transfer,&error)==(int32_t)0x80210006u);
+    assert(error==123 && !transfer.item_size);
+    assert(wia->vt->pnp(wia,&wa_category_flatbed,NULL,0)==(int32_t)0x80210006u);
+    return NULL;
+}
+static void *competing_thread(void *arg) {thread_number=42;return competing_acquire(arg);}
 int cp_acquire(struct cp_state **owner,const struct cp_request *request,struct cp_page *page,struct cp_result *result,cp_callback callback,void *context) {
     assert(acquisition_mode && !*owner && !acquisition_held && request->file==(void *)100 && request->event==(void *)101 && hh.live==4);
     memset(result,0,sizeof(*result));*owner=(struct cp_state *)&acquisition_owner_tag;acquisition_held=1;
     if(acquisition_unknown)return CP_UNKNOWN;
+    if(check_contention) {
+        pthread_t worker;
+        assert(!competing_acquire(expected_wia));
+        assert(!pthread_create(&worker,NULL,competing_thread,expected_wia));
+        assert(!pthread_join(worker,NULL));
+    }
     struct cp_progress p={.elapsed_ms=1,.action=AC_WRITE};int answer=callback(context,&p);if(answer) {acquisition_held=0;*owner=NULL;return answer==1?CP_CANCELLED:CP_FAILED;}
     *page=(struct cp_page){(const unsigned char *)"abcdef",6,3,2,3,150,AC_GRAY8};return CP_OK;
 }
@@ -163,7 +180,8 @@ static int32_t custom_dispatch(void *c,void *p,struct wa_state *state,struct wc_
     if(mem.block_state)state->blocked=1;
     return (int32_t)(0x80210000u|op);
 }
-static const struct wc_backend backend={NULL,custom_allocate,custom_deallocate,custom_initialize,custom_dispose,custom_dispatch};
+static uint32_t custom_thread(void *c) {(void)c;return GetCurrentThreadId();}
+static const struct wc_backend backend={NULL,custom_allocate,custom_deallocate,custom_initialize,custom_dispose,custom_dispatch,custom_thread};
 static struct wc_factory *factory(int custom) {
     struct wc_factory *result=NULL;int32_t hr=custom?wc_get_class_object(&backend,&wc_clsid,&wc_iid_factory,(void **)&result):DllGetClassObject(&wc_clsid,&wc_iid_factory,(void **)&result);
     assert(hr==0 && result);return result;
@@ -331,8 +349,9 @@ int main(void) {
     assert(wia->vt->lock(wia,(void *)10,0,&device_error)==0);
     item_actions_mode=1;mx_fresh();mx.private.initialized=1;
     assert(wia->vt->write_properties(wia,(void *)10,0,(void *)20,&device_error)==0 && !mx.private.initialized && !mx.refs && mx.adds==1 && mx.releases==1);item_actions_mode=0;
-    acquisition_mode=1;qf_fresh();struct wq_transfer transfer=qf_transfer();device_error=123;
+    acquisition_mode=1;check_contention=1;expected_wia=wia;qf_fresh();struct wq_transfer transfer=qf_transfer();device_error=123;
     assert(wia->vt->acquire(wia,(void *)10,2,&transfer,&device_error)==0 && !device_error && qf.bytes==1086 && !qf.string_count && !qf.callback_refs && !qf.stream_refs && !acquisition_held);
+    check_contention=0;expected_wia=NULL;
     unsigned char original_pixels[1086];memcpy(original_pixels,qf.output,sizeof(original_pixels));
     const int32_t tone_values[][2]={{-1000,1000},{1000,-1000},{INT32_MIN,INT32_MAX}};
     for(unsigned tone=0;tone<3;tone++) {

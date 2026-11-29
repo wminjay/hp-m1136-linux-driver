@@ -1,5 +1,13 @@
 # WIA2 COM 接口与属性接线增量
 
+## WIA 并发调用与采集重入
+
+`0.2.0.6` 在每个 WIA/STI 驱动对象上以当前线程 ID 保护后端状态。另一线程在对象正在处理调用时收到 `WIA_ERROR_BUSY`。同一线程上的采集回调调用也收到该错误，从其他回调发起采集同样被拒绝。WIASERVC 在属性校验中同步查询格式的路径仍可使用。拒绝前不改写调用方的传输参数，原调用结束后释放占用。[实现](../../../driver_reimplementation/native/wia_com.c) · [Microsoft WIA 多线程行为](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/wia/-wia-communicating-with-a-wia-device)
+
+主机 29 项相关测试通过。旧实现复现采集重入不能返回 `WIA_ERROR_BUSY`。新版合成链路在 USB 借用仍活动时分别发起同线程及另一线程的请求，两者被拒绝，原图像仍完整写出，下一次采集及属性格式回调亦通过。新版 x86/x64 候选与探针打包，签名工具 ISO 和合并 ISO 分别核对 30 和 87 个文件。合并 ISO SHA-256 为 `7ffecd1ee556603d0654a527bea95713e78fae2c6b4de7259a4d2d7b5cf36e10`。完整 Windows 服务中的并发及实体 USB 行为待实机核对。[旧版复现](../../../toolchain/windows-driver-lab/wia-com-contention.mGEOix/baseline-regression.txt) · [主机回归](../../../toolchain/windows-driver-lab/wia-com-contention.mGEOix/host-tests.txt) · [新版验收 ISO](../../../toolchain/windows-driver-lab/wia-com-contention.mGEOix/acceptance/m1136-windows-acceptance.iso)
+
+Pi ARMv6 32 位通过优化版 COM 回归。两架构的 ABI 启动脚本和合成导出用新版介质重跑并通过主机核验。实体设备仍显示原 USB 地址，且扫描占用仍在。[Pi 测试](../../../toolchain/windows-driver-lab/wia-com-contention.mGEOix/pi-tests.txt) · [x86 介质回执](../../../toolchain/windows-driver-lab/wia-com-contention.mGEOix/verify-x86.txt) · [x64 介质回执](../../../toolchain/windows-driver-lab/wia-com-contention.mGEOix/verify-x64.txt)
+
 ## WIA COM 卸载判断
 
 `0.2.0.5` 的 `DllCanUnloadNow` 在类工厂、驱动对象、`LockServer` 锁或未能确认释放的资源仍在时返回 `S_FALSE`。最后一个对象释放时，模块保留到后端处置和内存释放完成。若资源进入隔离链，模块继续保持加载。类工厂锁独立于工厂对象寿命，无对应锁的解锁返回 `E_UNEXPECTED`。这是按 COM 要求对早期照搬原厂返回值的修正。[COM 卸载契约](https://learn.microsoft.com/en-us/windows/win32/api/combaseapi/nf-combaseapi-dllcanunloadnow) · [类工厂锁契约](https://learn.microsoft.com/en-us/windows/win32/api/unknwn/nf-unknwn-iclassfactory-lockserver)

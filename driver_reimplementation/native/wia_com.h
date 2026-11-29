@@ -75,10 +75,10 @@ enum {WC_STI_INITIALIZE=3,WC_STI_CAPABILITIES,WC_STI_STATUS,WC_STI_RESET,WC_STI_
 /* Backend is copied into each allocation; context outlives every interface.
  * allocate returns fresh storage. deallocate/dispose return zero only after a
  * known release. Failed initialization leaves provider NULL or is quarantined.
- * dispatch consumes borrowed arguments synchronously. External method calls
- * are serialized; WIASERVC's validation callback may synchronously enumerate
- * formats on the same object, using a separate format state. Other backend
- * reentry is unsupported. Only reference counts are independently atomic.
+ * dispatch consumes borrowed arguments synchronously. thread_id returns a
+ * nonzero identifier unique among live threads. Contending calls are refused.
+ * WIASERVC's same-thread validation callback can still enumerate formats;
+ * acquisition refuses reentry and cannot be launched from another callback.
  */
 struct wc_backend {
     void *context;
@@ -87,6 +87,7 @@ struct wc_backend {
     int32_t (*initialize)(void *,void **);
     int (*dispose)(void *,void *);
     int32_t (*dispatch)(void *,void *,struct wa_state *,struct wc_wia *,uint32_t,uint32_t,const uintptr_t *);
+    uint32_t (*thread_id)(void *);
 };
 extern const struct wa_guid wc_iid_unknown,wc_iid_factory,wc_iid_sti,wc_iid_wia,wc_clsid;
 int32_t wc_get_class_object(const struct wc_backend *,const struct wa_guid *,const struct wa_guid *,void **);

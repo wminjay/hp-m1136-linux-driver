@@ -13,10 +13,12 @@ WA_IMPORT int WA_CALL HeapFree(void *,uint32_t,void *);
 WA_IMPORT int WA_CALL DisableThreadLibraryCalls(void *);
 WA_IMPORT void *WA_CALL GetModuleHandleW(const uint16_t *);
 WA_IMPORT int WA_CALL LoadStringW(void *,uint32_t,uint16_t *,int);
+WA_IMPORT uint32_t WA_CALL GetCurrentThreadId(void);
 static void *module_handle;
 struct provider {struct wf_state formats;struct wcap_state capabilities;struct wt_state tree;struct wi_state item_properties;struct wh_state hardware;struct wq_state acquisition;struct wm_state item_actions;};
 static void *allocate(void *c,uint32_t n) {(void)c;void *h=GetProcessHeap();return h?HeapAlloc(h,0,n):NULL;}
 static int deallocate(void *c,void *p) {(void)c;return HeapFree(GetProcessHeap(),0,p)?0:1;}
+static uint32_t thread_id(void *c) {(void)c;return GetCurrentThreadId();}
 static void zero(void *p,size_t n) {unsigned char *d=p;for(size_t i=0;i<n;i++)d[i]=0;}
 static int32_t item_type(void *c,void *p,int32_t *type) {(void)c;return wiasGetItemType(p,type);}
 static int32_t item_category(void *c,void *p,struct wa_guid *type) {(void)c;return wiasReadPropGuid(p,0x101d,type,NULL,1);}
@@ -118,7 +120,7 @@ static int32_t dispatch(void *c,void *provider,struct wa_state *state,struct wc_
     }
 }
 int32_t WA_CALL DllGetClassObject(const struct wa_guid *clsid,const struct wa_guid *iid,void **out) {
-    static const struct wc_backend backend={NULL,allocate,deallocate,initialize,dispose,dispatch};
+    static const struct wc_backend backend={NULL,allocate,deallocate,initialize,dispose,dispatch,thread_id};
     return wc_get_class_object(&backend,clsid,iid,out);
 }
 int32_t WA_CALL DllCanUnloadNow(void) {return wc_can_unload();}

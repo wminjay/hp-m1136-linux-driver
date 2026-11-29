@@ -9,7 +9,12 @@ const struct wa_guid wc_iid_wia={0xd8cdee14,0x3c6c,0x11d2,{0x9a,0x35,0,0xc0,0x4f
 const struct wa_guid wc_clsid=WC_CLASS_INITIALIZER;
 struct record {atomic_int_least32_t references;struct wc_backend backend;void *allocation;struct record *next;};
 struct factory {struct wc_factory iface;struct record record;};
-struct driver {struct wc_unknown inner;struct wc_sti sti;struct wc_wia wia;struct record record;struct wc_unknown *controller;void *provider;struct wa_state properties;};
+struct driver {
+    struct wc_unknown inner;struct wc_sti sti;struct wc_wia wia;struct record record;
+    struct wc_unknown *controller;void *provider;struct wa_state properties;
+    atomic_uint_least32_t owner_thread;uint32_t operation;
+};
+#define WC_DEVICE_BUSY ((int32_t)0x80210006u)
 _Static_assert(offsetof(struct driver,sti)==sizeof(void *) && offsetof(struct driver,wia)==2*sizeof(void *),"COM interface prefixes");
 _Static_assert(sizeof(struct wc_sti_vtable)==19*sizeof(void *) && sizeof(struct wc_wia_vtable)==20*sizeof(void *),"COM interface slot counts");
 static _Atomic(struct record *) retained;
@@ -68,9 +73,22 @@ static uint32_t WA_CALL sti_release(void *self) {struct driver *d=from_sti(self)
 static int32_t WA_CALL wia_query(void *self,const struct wa_guid *iid,void **out) {return delegate_query(from_wia(self),iid,out);}
 static uint32_t WA_CALL wia_add(void *self) {struct driver *d=from_wia(self);return d->controller->vt->add_ref(d->controller);}
 static uint32_t WA_CALL wia_release(void *self) {struct driver *d=from_wia(self);return d->controller->vt->release(d->controller);}
-static int32_t invoke(struct driver *d,uint32_t operation,uint32_t count,const uintptr_t *args) {
+static int32_t invoke_owned(struct driver *d,uint32_t operation,uint32_t count,const uintptr_t *args) {
     if(d->properties.blocked)return WA_UNEXPECTED;
     return d->record.backend.dispatch(d->record.backend.context,d->provider,&d->properties,&d->wia,operation,count,args);
+}
+static int32_t invoke(struct driver *d,uint32_t operation,uint32_t count,const uintptr_t *args) {
+    struct wc_backend *b=&d->record.backend;
+    uint_least32_t thread=b->thread_id(b->context),owner=0;
+    if(!thread)return WA_UNEXPECTED;
+    if(!atomic_compare_exchange_strong_explicit(&d->owner_thread,&owner,thread,memory_order_acquire,memory_order_relaxed)) {
+        if(owner!=thread || operation==WC_WIA_ACQUIRE || d->operation==WC_WIA_ACQUIRE)return WC_DEVICE_BUSY;
+        return invoke_owned(d,operation,count,args);
+    }
+    d->operation=operation;
+    int32_t hr=invoke_owned(d,operation,count,args);
+    atomic_store_explicit(&d->owner_thread,0,memory_order_release);
+    return hr;
 }
 #define P(p) ((uintptr_t)(p))
 #define U(n) ((uintptr_t)(uint32_t)(n))
@@ -132,7 +150,7 @@ static int32_t WA_CALL factory_create(void *self,struct wc_unknown *outer,const 
     if(outer && !same(iid,&wc_iid_unknown))return WC_NO_AGGREGATION;
     struct factory *f=self;struct wc_backend b=f->record.backend;
     struct driver *d=b.allocate(b.context,sizeof(*d));if(!d)return WA_OUTOFMEMORY;
-    zero(d,sizeof(*d));d->inner.vt=&inner_vtable;d->sti.vt=&sti_vtable;d->wia.vt=&wia_vtable;initialize_record(&d->record,&b,d);d->controller=outer?outer:&d->inner;
+    zero(d,sizeof(*d));atomic_init(&d->owner_thread,0);d->inner.vt=&inner_vtable;d->sti.vt=&sti_vtable;d->wia.vt=&wia_vtable;initialize_record(&d->record,&b,d);d->controller=outer?outer:&d->inner;
     int32_t hr=b.initialize(b.context,&d->provider);
     if(hr<0) {
         if(d->provider || b.deallocate(b.context,d)!=0)quarantine(&d->record);
@@ -160,7 +178,7 @@ static const struct wc_sti_vtable sti_vtable={sti_query,sti_add,sti_release,sti_
 static const struct wc_wia_vtable wia_vtable={wia_query,wia_add,wia_release,wia_initialize,wia_acquire,wia_init_properties,wia_validate,wia_write_properties,wia_read_properties,wia_lock,wia_unlock,wia_analyze,wia_error_string,wia_command,wia_capabilities,wia_delete,wia_free_context,wia_formats,wia_pnp,wia_uninitialize};
 int32_t wc_get_class_object(const struct wc_backend *b,const struct wa_guid *clsid,const struct wa_guid *iid,void **out) {
     if(!out)return WA_INVALIDARG;
-    *out=NULL;if(!b || !b->allocate || !b->deallocate || !b->initialize || !b->dispose || !b->dispatch || !clsid || !iid)return WA_INVALIDARG;
+    *out=NULL;if(!b || !b->allocate || !b->deallocate || !b->initialize || !b->dispose || !b->dispatch || !b->thread_id || !clsid || !iid)return WA_INVALIDARG;
     if(!same(clsid,&wc_clsid))return WC_CLASS_UNAVAILABLE;
     struct factory *f=b->allocate(b->context,sizeof(*f));if(!f)return WA_OUTOFMEMORY;
     zero(f,sizeof(*f));f->iface.vt=&factory_vtable;initialize_record(&f->record,b,f);
