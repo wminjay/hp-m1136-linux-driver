@@ -1,4 +1,4 @@
-"""Execute one reviewed management package; never update or reuse its marker."""
+"""Execute one reviewed print-test package using a new execution marker."""
 import argparse
 import ast
 import base64
@@ -10,7 +10,8 @@ from pathlib import Path
 import secrets
 from tools import print_copies_package as package
 from tools import print_first_page_root_client as client
-from tools.print_copies_pi_prepare import ROOT_MODULES,MODELS
+from tools.print_copies_pi_prepare import ROOT_MODULES,MODELS,MODEL_TESTS
+from driver_reimplementation.print_copies_run import plan
 from tools.print_pi_first_page_prepare import ROOT,exchange,save
 
 
@@ -23,7 +24,7 @@ def review(prepared):
     rows=[json.loads(line) for line in raw.splitlines()]
     package.need(len(rows)==2 and rows[0]['stage']=='two-copy-model-tests' and rows[0]['returncode']==0,'completed two-copy models')
     ready=rows[1]
-    package.need(ready['stage']=='two-copy-prepared' and ready['model_tests']==dict(tests=6,success=True,skips=0) and
+    package.need(ready['stage']=='two-copy-prepared' and ready['model_tests']==dict(tests=MODEL_TESTS,success=True,skips=0) and
         ready['execution_consumed'] is False and ready['root_invocations']==0 and
         ready['usb_opened'] is False,'reviewed build and model receipts')
     files={name:(prepared/'sources'/name).read_bytes() for name in package.FILES if not name.endswith('.so')}
@@ -34,7 +35,8 @@ def review(prepared):
     roots=json.loads(files['root-sources.json'])
     package.need(set(roots)==set(ROOT_MODULES) and all((ROOT/(name.replace('.','/')+'.py')).read_bytes().hex()==text
         for name,text in roots.items()),'sealed management root source changed')
-    p=ready['plan'];facts={name:dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),mode=0o400) for name,data in files.items()}
+    p=ready['plan'];package.need(p['print_test']==plan(files['job.bin']),'reviewed synthetic job and plan')
+    facts={name:dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),mode=0o400) for name,data in files.items()}
     facts['libdevice_usb_linux.so']=dict(bytes=p['library_bytes'],sha256=p['library_sha256'],mode=0o500)
     manifest=package.encoded(dict(schema='m1136-two-copy-package-v1',plan=p,files=facts))
     package.need(hashlib.sha256(manifest).hexdigest()==ready['package_sha256'],'independent management package pin')
@@ -85,7 +87,8 @@ print(json.dumps(dict(stage='two-copy-root-returned',root_wait=child.returncode,
  root_stderr=err.decode('ascii','replace')),sort_keys=True),flush=True)
 raise SystemExit(child.returncode if child.returncode else bool(err))
 '''
-    return 0 if exchange(work,remote,scope='one fixed 2807-byte synthetic one-page job requesting two device copies; stable before counters and bounded PRINT INFO status/pagecount monitoring; root idle/pause/holder checks, uid1000 USB, wait/whole-job/local-close verification then service restoration; no scan, firmware/USB reset, SET or print retry')==0 else 1
+    test=ready['plan']['print_test']
+    return 0 if exchange(work,remote,scope=f'one reviewed {test["job_bytes"]}-byte synthetic job, expecting {test["expected_counter_delta"]} pages; fixed INFO status/pagecount, root maintenance, uid1000 USB and service restoration')==0 else 1
 
 
 if __name__=='__main__':raise SystemExit(main())

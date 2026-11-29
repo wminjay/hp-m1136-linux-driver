@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P01/P02/P04/U01 Pi 多页逐份整理：** 独立合成作业字节验证页序 1、2、3、1、2、3，设备一次接收全部 2483 字节，计数从 5767 增至 5773。原始查询、USB 正常释放和四项服务恢复已核对。纸面内容和实际页序、Windows 及扫描仍待验收。[实机报告](../reimplementation/print-collate-pi/REPORT.md)
+
 **P02/P04 Windows 打印目录签名：** 微软工具、候选和目录签名脚本已放入读回核验的 ISO。主机执行验证候选摘要、工具调度、八个成员的检查和失败记录。来宾原生 CAT 签名、驱动存储和 Spooler 安装回滚仍待验证。[签名介质](../reimplementation/print-signing/REPORT.md)
 
 **P01/P02/P04 Windows Spooler 验收探针：** GDI 客户端可提交带逐份整理请求的三页作业，主机核验器检查捕获的页序、设备份数和解码像素。双架构构建及合成正反例通过，实际系统捕获、安装回滚与物理输出待验收。[验证报告](../reimplementation/print-spooler-gdi/REPORT.md)

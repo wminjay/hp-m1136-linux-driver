@@ -13,11 +13,13 @@ from tools.print_copies_verify import verify
 
 ROOT=Path(__file__).resolve().parent
 JOB=(ROOT/'analysis/reimplementation/print-copies/candidate-v2/job.bin').read_bytes()
+COLLATED=(ROOT/'analysis/reimplementation/print-collate-pi/job.bin').read_bytes()
 
 
 class Fake:
-    def __init__(self,mode):
+    def __init__(self,mode,job):
         self.mode=mode;self.history=[];self.closed=False;self.possibly_inflight=False;self.response=b''
+        self.job=job;self.delta=plan(job)['expected_counter_delta']
         self.count_queries=0;self.jobs=0
     def record(self,op,data=b'',count=-1,result=0,known=1):
         facts=dict(result=result,native_rc=0 if not result else -7,raw_count=count,count_known=known if op in ('read','write') else 0,
@@ -26,7 +28,7 @@ class Fake:
         self.history.append(SimpleNamespace(operation=op,result=result,native=facts,data=data))
     def claim(self,timeout):self.record('open');return ClaimResult(self,True)
     def write(self,handle,data,timeout):
-        if data==JOB:
+        if data==self.job:
             self.jobs+=1
             if self.mode=='lost':self.possibly_inflight=True;raise KeyboardInterrupt('lost synthetic native return')
             if self.mode in ('partial','unknown'):
@@ -37,7 +39,7 @@ class Fake:
             self.response=('@PJL INFO STATUS\r\nCODE=%d\r\nONLINE=TRUE\r\n\x0c'%code).encode()
         elif data==PJL_REQUESTS['PAGECOUNT']:
             self.count_queries+=1;count=6000
-            if self.count_queries>=3:count+=1 if self.mode=='one' or self.count_queries==3 else 2
+            if self.count_queries>=3:count+=1 if self.mode=='one' or self.count_queries==3 else self.delta
             if self.mode=='unstable' and self.count_queries==2:count+=1
             self.response=('@PJL INFO PAGECOUNT\r\n%d\r\n\x0c'%count).encode()
         else:raise AssertionError('unreviewed outbound bytes')
@@ -51,11 +53,11 @@ class Once(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         self.output=Path(self.temp.name)/'output'
-    def perform(self,mode='normal'):
-        self.backend=Fake(mode)
-        return run(self.output,JOB,lambda:self.backend,clock=lambda:0,sleep=lambda seconds:None)
-    def check(self,result):return verify(self.output,encoded(result),b'',0 if result['result']=='two-copy-counter-confirmed' else 2,
-        plan(JOB),expected_ids=(os.getuid(),os.getgid()))
+    def perform(self,mode='normal',job=JOB):
+        self.backend=Fake(mode,job)
+        return run(self.output,job,lambda:self.backend,clock=lambda:0,sleep=lambda seconds:None)
+    def check(self,result):return verify(self.output,encoded(result),b'',0 if result['counter_confirmed'] else 2,
+        plan(self.backend.job),expected_ids=(os.getuid(),os.getgid()))
     def test_one_job_observed_increment_and_known_close(self):
         result=self.perform();self.assertEqual(self.backend.jobs,1);self.assertEqual(result['counter_delta'],2)
         self.assertTrue(result['counter_confirmed']);self.assertFalse(result['paper_verified'])
@@ -81,6 +83,17 @@ class Once(unittest.TestCase):
         with self.assertRaises(ValueError):plan(JOB+b'X')
         result=self.perform();(self.output/'after-count-01.response').write_bytes(b'changed')
         with self.assertRaises(ValueError):self.check(result)
+    def test_collated_job_requires_six_count_and_only_one_write(self):
+        result=self.perform(job=COLLATED)
+        self.assertEqual(self.backend.jobs,1);self.assertEqual(result['counter_delta'],6)
+        verdict=self.check(result)
+        self.assertEqual(verdict['classification'],'collated-device-counter-confirmed')
+        self.assertEqual(verdict['job_bytes_confirmed'],len(COLLATED));self.assertFalse(verdict['paper_verified'])
+    def test_collated_short_count_and_changed_fixed_plan(self):
+        result=self.perform('one',job=COLLATED)
+        self.assertEqual(self.backend.jobs,1);self.assertEqual(len(result['observations']),60)
+        self.assertEqual(self.check(result)['classification'],'whole-fixed-job-closed-counter-unconfirmed')
+        with self.assertRaises(ValueError):plan(COLLATED[:-1]+bytes([COLLATED[-1]^1]))
 
 
 if __name__=='__main__':unittest.main()

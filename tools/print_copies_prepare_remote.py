@@ -31,7 +31,7 @@ assert (usb/'serial').read_text().strip()=='000000000QHDAGR6PR1a' and hashlib.sh
 p=dict(address=address,library_sha256=NATIVE_PIN,library_bytes=len(native),output_name=OUTPUT_NAME,print_test=PLAN)
 manifest=package.manifest(files,p);pin=hashlib.sha256(manifest).hexdigest()
 (work/'package.json').write_bytes(manifest);(work/'package.json').chmod(0o400);package.verify(work,pin)
-program='import sys,unittest,json;sys.path.insert(0,'+repr(str(model))+');r=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromName("test_print_copies_run"));print(json.dumps(dict(tests=r.testsRun,success=r.wasSuccessful(),skips=len(r.skipped))));sys.exit(not r.wasSuccessful() or r.testsRun!=6 or bool(r.skipped))'
+program='import sys,unittest,json;sys.path.insert(0,'+repr(str(model))+');r=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromName("test_print_copies_run"));print(json.dumps(dict(tests=r.testsRun,success=r.wasSuccessful(),skips=len(r.skipped))));sys.exit(not r.wasSuccessful() or r.testsRun!='+str(MODEL_TESTS)+' or bool(r.skipped))'
 env={'PATH':'/usr/bin:/bin','LANG':'C','LC_ALL':'C'}
 r=subprocess.run(('/usr/bin/python3.11','-I','-S','-B','-c',program),stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,cwd='/',env=env,close_fds=True)
 (model/'tests.stdout').write_bytes(r.stdout);(model/'tests.stderr').write_bytes(r.stderr)

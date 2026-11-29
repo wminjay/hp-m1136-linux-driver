@@ -1,4 +1,4 @@
-"""Plan or execute the fixed two-copy print test in an already paused window."""
+"""Plan or execute a reviewed copy test in an already paused window."""
 import argparse
 import hashlib
 import json
@@ -7,7 +7,7 @@ from pathlib import Path
 import resource
 import signal
 import stat
-from driver_reimplementation.print_copies_run import plan,run
+from driver_reimplementation.print_copies_run import COLLATED_BYTES,JOB_BYTES,plan,run
 
 
 def main(argv=None):
@@ -18,8 +18,8 @@ def main(argv=None):
     fd=os.open(args.job,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
     try:
         s=os.fstat(fd)
-        if not stat.S_ISREG(s.st_mode) or s.st_size!=2807 or s.st_nlink!=1:raise ValueError('Fixed ordinary job file required')
-        job=os.pread(fd,2808,0)
+        if not stat.S_ISREG(s.st_mode) or s.st_size not in (JOB_BYTES,COLLATED_BYTES) or s.st_nlink!=1:raise ValueError('Fixed ordinary job file required')
+        job=os.pread(fd,s.st_size+1,0)
     finally:os.close(fd)
     preview=plan(job)
     if not args.execute:
@@ -38,7 +38,7 @@ def main(argv=None):
     finally:
         for n,handler in previous.items():signal.signal(n,handler)
     print(json.dumps(result,sort_keys=True),flush=True)
-    return 0 if result['result']=='two-copy-counter-confirmed' else 2
+    return 0 if result['counter_confirmed'] else 2
 
 
 if __name__=='__main__':raise SystemExit(main())

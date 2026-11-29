@@ -13,6 +13,8 @@ from tools.scan_capture_package import need,read
 
 UEL=b'\x1b%-12345X'
 JOB='56fbe2914d36e44000657e32cee349e6f35051fcc24e8c2ef448eaf3bf6d1c67'
+COLLATED='be44bb34e385d3ab0efe07640d2a26d388a993e8f6489c9f29d25420bb6fe69d'
+REVIEWED={JOB:(2807,2,'two-copy'),COLLATED:(2483,6,'collated')}
 
 
 def count_reply(data):
@@ -56,8 +58,11 @@ def verify(output,stdout,stderr,wait,expected_plan,*,expected_ids=(1000,1000)):
             data=take(name);need(len(data)==fact['bytes'] and hashlib.sha256(data).hexdigest()==fact['sha256'],'two-copy artifact bytes');files[name]=data
     result=json.loads(files['result.json']);need(external==dict(result,manifest_sha256=hashlib.sha256(raw).hexdigest()) and
         result['plan']==expected_plan and result['paper_verified'] is False,'two-copy result binding')
-    need(len(files['job.bin'])==2807 and hashlib.sha256(files['job.bin']).hexdigest()==JOB and
-         expected_plan['job_sha256']==JOB and expected_plan['expected_counter_delta']==2,'fixed two-copy job')
+    digest=hashlib.sha256(files['job.bin']).hexdigest()
+    need(digest in REVIEWED,'fixed copy job')
+    job_bytes,count_delta,report_name=REVIEWED[digest]
+    need(len(files['job.bin'])==job_bytes and expected_plan['job_sha256']==digest and
+         expected_plan['job_bytes']==job_bytes and expected_plan['expected_counter_delta']==count_delta,'fixed copy job parameters')
     events=[json.loads(line) for line in files['events.jsonl'].splitlines()]
     need([e['sequence'] for e in events]==list(range(len(events))) and events[0]['event']=='print-test-begin' and
          events[-1]['event']=='result-candidate' and events[-1]['result']==result,'two-copy journal order')
@@ -68,7 +73,7 @@ def verify(output,stdout,stderr,wait,expected_plan,*,expected_ids=(1000,1000)):
             if event['purpose']=='query':
                 query=event['query'];need(query in ('STATUS','PAGECOUNT'),'fixed read query only')
                 need(files[phase+'.request']==UEL+('@PJL INFO '+query+'\r\n').encode()+UEL,'exact fixed query bytes')
-            else:need(phase=='job' and event['purpose']=='job' and event['bytes']==2807 and event['sha256']==JOB,'one job intent')
+            else:need(phase=='job' and event['purpose']=='job' and event['bytes']==job_bytes and event['sha256']==digest,'one job intent')
         elif event['event']=='native-return':
             need(event['index']==len(native),'native event order');native.append(event)
             facts=event['native'];op=event['operation'];phase=event['phase']
@@ -96,22 +101,22 @@ def verify(output,stdout,stderr,wait,expected_plan,*,expected_ids=(1000,1000)):
              'pre-job query/write order')
         need(len(job_writes)==1 and result['job_transfer']=='confirmed','print write must be fully known')
         event=job_writes[0];facts=event['native']
-        need(event['result']==0 and facts['native_rc']==0 and facts['count_known']==1 and facts['raw_count']==2807,'full fixed job confirmed once')
+        need(event['result']==0 and facts['native_rc']==0 and facts['count_known']==1 and facts['raw_count']==job_bytes,'full fixed job confirmed once')
         need(count_reply(files['before-count-0.response'])==count_reply(files['before-count-1.response'])==result['before_count'],
              'stable pre-job counts')
         ready_reply(files['before-status-0.response']);ready_reply(files['before-status-1.response'])
     else:need(not job_writes and result['job_transfer']=='not-started','known query-only outcome')
-    normal=result['result']=='two-copy-counter-confirmed'
+    normal=result['result']==report_name+'-counter-confirmed'
     need((normal and wait==0 and result['error'] is None and result['counter_confirmed'] is True) or
-         (not normal and wait==2 and result['result']=='two-copy-test-incomplete'),'print outcome/actual wait')
+         (not normal and wait==2 and result['result']==report_name+'-test-incomplete'),'print outcome/actual wait')
     if normal:
-        need(job_writes and result['counter_delta']==2 and result['after_count']==result['before_count']+2 and result['observations'],
-             'reported two-count increment')
+        need(job_writes and result['counter_delta']==count_delta and result['after_count']==result['before_count']+count_delta and
+             result['observations'],'reported fixed count increment')
         last_observation=result['observations'][-1];phase='after-count-%02d'%last_observation['index']
         need(count_reply(files[phase+'.response'])==last_observation['count']==result['after_count'] and
              result['status']['online'] is True and result['status']['status_code'] in (10001,10407),'raw after-count and ready observation')
         need(ready_reply(files[phase.replace('count','status')+'.response'])==
              (result['status']['status_code'],result['status']['online']),'raw final ready status')
-    return dict(classification='two-copy-device-counter-confirmed' if normal else 'whole-fixed-job-closed-counter-unconfirmed' if job_writes else 'query-only-closed',
-        job_bytes_confirmed=2807 if job_writes else 0,counter_delta=result['counter_delta'],paper_verified=False,
+    return dict(classification=report_name+'-device-counter-confirmed' if normal else 'whole-fixed-job-closed-counter-unconfirmed' if job_writes else 'query-only-closed',
+        job_bytes_confirmed=job_bytes if job_writes else 0,counter_delta=result['counter_delta'],paper_verified=False,
         manifest_sha256=external['manifest_sha256'],file_count=len(files)+1)
