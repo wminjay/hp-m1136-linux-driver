@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**CUPS PDF 打印链：** 独立 A4 筛选器和 PPD 已通过 Pi 实际调度器。三页 PDF 以两份提交，文件端口可解码为 1、2、3、1、2、3。CUPS 到独立 USB 的常规部署和纸面验收继续开放。[验收报告](analysis/reimplementation/print-cups-filter/REPORT.md)
+
 **PGM 逐份整理导出：** 独立命令行支持 `--copies` 与 `--collate` 组合。全尺寸 A4 三页两份导出的字节与 Pi 已实机使用的固定作业一致。完整打印队列和纸面页序仍待验收。[导出报告](analysis/reimplementation/print-collate-export/REPORT.md)
 
 **Pi 打印维护恢复：** USB 子进程启动前遇到进程清单变化，现会恢复原有服务并报告窗口失败。Pi 实际暂停与恢复四项服务通过，测试未启动 USB 子进程。[验收报告](analysis/reimplementation/print-copies-recovery/REPORT.md)

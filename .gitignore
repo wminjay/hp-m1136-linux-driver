@@ -21,6 +21,7 @@
 !/driver_reimplementation/native/*.idl
 !/driver_reimplementation/native/*.inf
 !/driver_reimplementation/native/m1136print.sdd
+!/driver_reimplementation/native/m1136-cups.ppd
 !/driver_reimplementation/data/
 !/driver_reimplementation/data/*.json
 !/driver_reimplementation/licenses/
