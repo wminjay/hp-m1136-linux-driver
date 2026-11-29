@@ -25,6 +25,13 @@ static int output_case(const char *name,struct wq_transfer *t) {
     } else if(!strcmp(name,"raw-edge-150")) {
         raw=1;qf.values[2]=1274;qf.values[3]=1752;qf.values[4]=qf.values[5]=1;
         f.left=848;f.top=1168;f.right=850;f.bottom=1169;f.image_height=1;
+    } else if(!strcmp(name,"bmp-axis-75x150")) {
+        qf.values[0]=75;qf.values[2]=qf.values[3]=1;qf.values[4]=qf.values[5]=2;
+        f.right=4;f.image_width=6;f.image_height=3;
+    } else if(!strcmp(name,"raw-axis-300x200-rotate")) {
+        raw=1;qf.values[0]=300;qf.values[1]=200;qf.values[2]=qf.values[3]=2;
+        qf.values[4]=3;qf.values[5]=2;qf.values[6]=6;qf.rotation=1;t->depth=24;
+        f.selected_dpi=300;f.selected_pixel=2;f.top=1;f.image_width=6;f.image_height=3;
     } else if(!strcmp(name,"bmp-tall-rotate") || !strcmp(name,"raw-tall-rotate")) {
         raw=name[0]=='r';qf.values[0]=qf.values[1]=600;qf.values[4]=1;qf.values[5]=6000;qf.values[6]=raw?6:3;qf.rotation=1;t->depth=24;
         f.selected_dpi=600;f.selected_pixel=2;f.right=1;f.bottom=1000;f.image_width=1;f.image_height=6000;
@@ -57,7 +64,7 @@ int main(int argc,char **argv) {
     else if(!strcmp(name,"raw-color-type")) {t.format=wa_format_raw;qf.values[6]=3;}
     else if(!strcmp(name,"bmp-raw-type"))qf.values[6]=6;
     else if(!strcmp(name,"threshold")) {qf.values[6]=0;qf.threshold=256;}
-    else if(!strcmp(name,"resolution"))qf.values[1]=300;
+    else if(!strcmp(name,"resolution"))qf.values[1]=123;
     else if(!strcmp(name,"invalid-roi"))qf.values[2]=-1;
     else if(!strcmp(name,"format"))t.format=wa_category_flatbed;
     else if(!strcmp(name,"feeder"))qf.category=wa_category_feeder;
@@ -83,6 +90,10 @@ int main(int argc,char **argv) {
         qf.values[0]=qf.values[1]=75;qf.values[2]=qf.values[3]=2;qf.values[4]=qf.values[5]=1;
         f.selected_dpi=75;f.right=f.bottom=4;f.image_width=2;
     }
+    else if(!strcmp(name,"axis-short-cover")) {
+        qf.values[0]=75;qf.values[2]=qf.values[3]=1;qf.values[4]=qf.values[5]=2;
+        f.right=4;f.image_width=5;f.image_height=3;
+    }
     else if(!strcmp(name,"depth"))t.depth=24;
     else if(!strcmp(name,"upload"))flags=4;
     else if(!strcmp(name,"uninitialized"))h.ready=0;
@@ -101,6 +112,7 @@ int main(int argc,char **argv) {
             if(success) {
                 int raw=!memcmp(&t.format,&wa_format_raw,16),color=qf.values[6]==3 || qf.values[6]==6 || qf.values[6]==7;
                 assert(hr==0 && !error && !memcmp(qf.output,raw?"WRAW":"BM",raw?4:2) && qf.last_percent==100 && t.width==qf.values[qf.rotation&1?5:4] && t.lines==qf.values[qf.rotation&1?4:5] && f.starts==1 && f.releases==1);
+                assert(t.xres==qf.values[qf.rotation&1?1:0] && t.yres==qf.values[qf.rotation&1?0:1]);
                 assert(t.depth==(color?24:raw && t.depth==1?1:qf.values[6]==2?8:1) && qf.bytes==(uint32_t)t.item_size && t.image_size==t.row_bytes*t.lines && t.header_size+t.image_size==t.item_size && !t.compression);
                 if(argc==3) {FILE *out=fopen(argv[2],"wb");assert(out);assert(fwrite(qf.output,1,qf.bytes,out)==qf.bytes);assert(fclose(out)==0);}
             } else assert(hr!=0);
@@ -113,7 +125,8 @@ int main(int argc,char **argv) {
         if(!strcmp(name,"raw-color-type") || !strcmp(name,"bmp-raw-type"))assert(hr==(int32_t)0x80004001u && !f.calls && !qf.writes);
         if(!strcmp(name,"brightness-variant") || !strcmp(name,"contrast-variant"))assert(hr==WA_INVALIDARG && !f.calls && !qf.writes && qf.clears==9);
         if(!strcmp(name,"pending") || !strcmp(name,"missing-row"))assert(retained && h.acquiring && !qf.callback_refs && !qf.stream_refs && !qf.string_count);
-        if(!strcmp(name,"crop-short-cover"))assert(hr==(int32_t)0x80210001u && f.releases==1 && !qf.writes && !retained);
+        if(!strcmp(name,"crop-short-cover") || !strcmp(name,"axis-short-cover"))
+            assert(hr==(int32_t)0x80210001u && f.releases==1 && !qf.writes && !retained);
     }
     assert(!f.opens && !f.closes);printf("%s WIA stream acquisition passed; synthetic API only\n",name);return 0;
 }

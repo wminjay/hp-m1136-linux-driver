@@ -3,10 +3,12 @@
 #define WQ_NOTIMPL ((int32_t)0x80004001u)
 #define WQ_IO ((int32_t)0x80210001u)
 #define WQ_WRITE ((int32_t)0x8003001du)
+struct wq_axis {uint32_t position,dpi,captured_origin;};
 struct wq_work {
     void *callback,*stream;uint16_t *name,*full;struct wa_variant variants[9];unsigned cleared,callback_owned,stream_owned;
     struct cp_state *capture;struct cp_page page;struct cp_result result;struct cp_request request;
-    int32_t callback_hr;uint32_t tick,rows,sent,datatype,bits,threshold,rotation,raw,color,crop_x,crop_y,width,height,total,written;
+    struct wq_axis horizontal,vertical;
+    int32_t callback_hr;uint32_t tick,rows,sent,datatype,bits,threshold,rotation,raw,color,width,height,total,written;
     /* Source rows are at most 16384 bytes; a rotated RGB row can contain
        all 10000 source lines. Keep that row on the owned heap workspace. */
     unsigned char header[1078],row[30000];
@@ -52,15 +54,25 @@ static int progress(void *context,const struct cp_progress *p) {
     }
     return 0;
 }
+static int supported_dpi(int32_t dpi) {
+    static const int32_t resolutions[]={75,100,150,200,300,600,1200};
+    for(unsigned i=0;i<sizeof(resolutions)/sizeof(resolutions[0]);i++)if(dpi==resolutions[i])return 1;
+    return 0;
+}
+static uint32_t sample(const struct wq_axis *axis,uint32_t offset,uint32_t captured_dpi) {
+    uint32_t position=axis->position+offset;
+    /* Select the acquired pixel under the output pixel's physical centre. */
+    if(axis->dpi!=captured_dpi)position=((2*position+1)*captured_dpi)/(2*axis->dpi);
+    return position-axis->captured_origin;
+}
 static int32_t prepare(struct wq_state *s,void *item,struct wq_transfer *t) {
     struct wq_work *w=s->work;void *c=s->services.context;const uint32_t ids[]={0x1803,0x1804,0x1805,0x1806,0x1807,0x1808,0x1007,0x180a,0x180b};struct wa_propspec specs[9];
     for(unsigned i=0;i<9;i++) {specs[i]=(struct wa_propspec){1,{.id=ids[i]}};w->variants[i].type=3;}
     int32_t hr=s->services.read_multiple(c,item,9,specs,w->variants);if(hr)return hr;
     int32_t values[9];for(unsigned i=0;i<9;i++) {if(w->variants[i].type!=3)return WA_INVALIDARG;values[i]=w->variants[i].value.integer;}
     if(clear_values(s))return WA_UNEXPECTED;
-    int32_t dpi=values[0],x=values[2],y=values[3],width=values[4],height=values[5],type=values[6];
-    const int32_t resolutions[]={75,100,150,200,300,600,1200};unsigned i=0;for(;i<7;i++)if(dpi==resolutions[i])break;
-    if(i==7 || values[1]!=dpi)return WQ_NOTIMPL;
+    int32_t xdpi=values[0],ydpi=values[1],x=values[2],y=values[3],width=values[4],height=values[5],type=values[6];
+    if(!supported_dpi(xdpi) || !supported_dpi(ydpi))return WQ_NOTIMPL;
     /* The original reads nine properties but copies only the first seven
        into its acquisition configuration. Brightness/contrast do not alter
        this layer's request or pixels; their nonzero values must not reject
@@ -71,19 +83,23 @@ static int32_t prepare(struct wq_state *s,void *item,struct wq_transfer *t) {
     w->datatype=(uint32_t)type;w->color=type==3 || type==6 || type==7;w->threshold=128;w->rotation=(uint32_t)rotation;
     w->bits=w->color?24:(type==0 || (w->raw && type==2 && t->depth==1))?1:8;
     if(w->bits==1) {int32_t threshold=0;hr=s->services.read_long(c,item,0x180f,&threshold);if(hr<0)return hr;if(threshold<0 || threshold>255)return WA_INVALIDARG;w->threshold=(uint32_t)threshold;}
-    uint32_t d=(uint32_t)dpi,left=(uint32_t)x*100/d,top=(uint32_t)y*100/d;
+    uint32_t d=(uint32_t)(xdpi>ydpi?xdpi:ydpi);
+    uint32_t left=(uint32_t)x*100/(uint32_t)xdpi,top=(uint32_t)y*100/(uint32_t)ydpi;
     /* The transport rectangle uses hundredths of an inch. Start on a
        whole-pixel boundary so truncating the span cannot drop an edge pixel. */
     uint32_t origin_grid=d==75?4:d==150?2:1;
     left-=left%origin_grid;top-=top%origin_grid;
-    uint32_t right=((uint32_t)(x+width)*100+d-1)/d,bottom=((uint32_t)(y+height)*100+d-1)/d;
+    uint32_t right=((uint32_t)(x+width)*100+(uint32_t)xdpi-1)/(uint32_t)xdpi;
+    uint32_t bottom=((uint32_t)(y+height)*100+(uint32_t)ydpi-1)/(uint32_t)ydpi;
     if(left>=right || top>=bottom || right>850 || bottom>1169)return WA_INVALIDARG;
     uint32_t cover_width=((right-left)*d+99)/100,cover_rows=((bottom-top)*d+99)/100,components=w->color?3:1;
     if(cover_width>16384/components || cover_rows>10000 || cover_rows>(64u*1024*1024-1024*1024)/(((cover_width+3)&~3u)*components))return WA_OUTOFMEMORY;
     uint32_t bytes=cover_rows*((cover_width+3)&~3u)*components+1024*1024;
     uint32_t capacity=((bytes+1024*1024-1)/(1024*1024))*(1024*1024);
     w->request=(struct cp_request){s->hardware->file,s->hardware->events[0],{d,w->color?AC_BRG8:AC_GRAY8,top,left,bottom,right,0,0,30000,30000,180000},capacity<16u*1024*1024?capacity:16u*1024*1024,capacity,capacity};
-    w->crop_x=(uint32_t)x-left*d/100;w->crop_y=(uint32_t)y-top*d/100;w->width=(uint32_t)width;w->height=(uint32_t)height;
+    w->horizontal=(struct wq_axis){(uint32_t)x,(uint32_t)xdpi,left*d/100};
+    w->vertical=(struct wq_axis){(uint32_t)y,(uint32_t)ydpi,top*d/100};
+    w->width=(uint32_t)width;w->height=(uint32_t)height;
     int32_t depth=(int32_t)w->bits;
     if(t->depth!=depth) {hr=s->services.write_long(c,item,0x1008,depth);if(hr<0)return hr;}
     return 0;
@@ -101,16 +117,18 @@ static int32_t image(struct wq_state *s,struct wq_transfer *t) {
     struct wq_work *w=s->work;const struct cp_page *p=&w->page;uint32_t components=w->color?3:1;
     if(!p->data || !p->width || !p->height || p->layout!=w->request.config.layout || p->dpi!=w->request.config.dpi ||
        p->width>16384/components || p->stride<p->width*components || p->height>UINT32_MAX/p->stride || p->bytes!=p->height*p->stride ||
-       w->crop_x>p->width || w->width>p->width-w->crop_x || w->crop_y>p->height || w->height>p->height-w->crop_y)return WQ_IO;
+       sample(&w->horizontal,w->width-1,p->dpi)>=p->width || sample(&w->vertical,w->height-1,p->dpi)>=p->height)return WQ_IO;
     uint32_t bits=w->bits,palette=bits==1?8:bits==8?1024:0;
     uint32_t width=w->rotation&1?w->height:w->width,height=w->rotation&1?w->width:w->height;
+    uint32_t xdpi=w->rotation&1?w->vertical.dpi:w->horizontal.dpi;
+    uint32_t ydpi=w->rotation&1?w->horizontal.dpi:w->vertical.dpi;
     uint32_t row=((width*bits+31)/32)*4,header=w->raw?80:54+palette;
     if(row>sizeof(w->row) || height>(UINT32_MAX-header)/row)return WA_OUTOFMEMORY;
     w->total=header+row*height;if(w->total>INT32_MAX)return WA_OUTOFMEMORY;
     unsigned char *h=w->header;
     if(w->raw) {
         h[0]='W';h[1]='R';h[2]='A';h[3]='W';put32(h+4,0x10000);put32(h+8,80);
-        put32(h+12,p->dpi);put32(h+16,p->dpi);put32(h+20,width);put32(h+24,height);put32(h+28,row);
+        put32(h+12,xdpi);put32(h+16,ydpi);put32(h+20,width);put32(h+24,height);put32(h+28,row);
         put32(h+32,bits);put32(h+36,components);put32(h+40,w->datatype);
         for(unsigned i=0;i<components;i++)h[44+i]=(unsigned char)(bits/components);
         /* No compression/palette; WHITE_1 (0); packed, top-to-bottom. */
@@ -118,11 +136,11 @@ static int32_t image(struct wq_state *s,struct wq_transfer *t) {
     } else {
         h[0]='B';h[1]='M';put32(h+2,w->total);put32(h+10,header);put32(h+14,40);
         put32(h+18,width);put32(h+22,height);h[26]=1;h[28]=(unsigned char)bits;put32(h+34,row*height);
-        uint32_t ppm=(p->dpi*10000+127)/254;put32(h+38,ppm);put32(h+42,ppm);
+        put32(h+38,(xdpi*10000+127)/254);put32(h+42,(ydpi*10000+127)/254);
         if(bits==8) {put32(h+46,256);for(unsigned i=0;i<256;i++)h[54+4*i]=h[55+4*i]=h[56+4*i]=(unsigned char)i;}
         if(bits==1) {put32(h+46,2);h[58]=h[59]=h[60]=255;}
     }
-    t->width=(int32_t)width;t->lines=(int32_t)height;t->depth=(int32_t)bits;t->xres=t->yres=(int32_t)p->dpi;t->compression=0;
+    t->width=(int32_t)width;t->lines=(int32_t)height;t->depth=(int32_t)bits;t->xres=(int32_t)xdpi;t->yres=(int32_t)ydpi;t->compression=0;
     t->image_size=(int32_t)(row*height);t->header_size=(int32_t)header;t->item_size=(int32_t)w->total;t->row_bytes=(int32_t)row;
     int32_t hr=write_bytes(s,h,header);if(hr)return hr;
     for(uint32_t line=0;line<height;line++) {
@@ -132,7 +150,8 @@ static int32_t image(struct wq_state *s,struct wq_transfer *t) {
             if(w->rotation==1) {sx=w->width-1-y;sy=x;}
             else if(w->rotation==2) {sx=w->width-1-x;sy=w->height-1-y;}
             else if(w->rotation==3) {sx=y;sy=w->height-1-x;}
-            const unsigned char *src=p->data+(w->crop_y+sy)*p->stride+(w->crop_x+sx)*components;
+            const unsigned char *src=p->data+sample(&w->vertical,sy,p->dpi)*p->stride+
+                                     sample(&w->horizontal,sx,p->dpi)*components;
             if(bits==24) {unsigned swap=!w->raw || w->datatype==7;w->row[3*x]=src[swap?2:0];w->row[3*x+1]=src[1];w->row[3*x+2]=src[swap?0:2];}
             else if(bits==8)w->row[x]=src[0];
             else if(src[0]>=w->threshold)w->row[x/8]|=(unsigned char)(0x80u>>(x%8));

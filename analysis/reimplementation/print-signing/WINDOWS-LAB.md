@@ -42,6 +42,12 @@ For the image test, place the non-sensitive test sheet on the platen before runn
 & D:\wia\test_wia_binding.ps1 -InstanceId $instanceId -SignedDirectory C:\M1136-SignedWia -OutputDirectory C:\M1136-Wia-Image -CaptureTestPage
 ```
 
+For the asymmetric DPI test, use a new evidence directory and place the test markings within the first inch of the platen. The native client requests a one-inch square at 75 dpi horizontally and 150 dpi vertically. The host checks for a 75 × 150 color bitmap with these separate densities.
+
+```powershell
+& D:\wia\test_wia_binding.ps1 -InstanceId $instanceId -SignedDirectory C:\M1136-SignedWia -OutputDirectory C:\M1136-Wia-Axis -CaptureTestPage -CaptureAsymmetricDpi
+```
+
 ## TWAIN
 
 The x86 and x64 probe directories each have an official TWAIN DSM 2.5.1 DLL beside the native probe. From the guest's elevated native Windows PowerShell console, run the probe with a new evidence directory.
@@ -83,7 +89,7 @@ $files = @{
 
 The export manifest records missing inputs alongside hashes of copied files.
 
-For the WIA image test, use the files from `C:\M1136-Wia-Image` in the export mapping, including `wia-acceptance.json`, `pnputil-add.log` and `pnputil-delete.log`. Add `'wia-scan.bmp' = 'C:\M1136-Wia-Image\wia-scan.bmp'` to the mapping before exporting.
+For a WIA image test, use the files from its evidence directory in the export mapping, including `wia-acceptance.json`, `pnputil-add.log` and `pnputil-delete.log`. Add the bitmap under the name `wia-scan.bmp`. Export the default and asymmetric tests in separate runs.
 
 For the TWAIN image test, use the TWAIN receipt and available logs from `C:\M1136-Twain-Image` and add `'twain-scan.bmp' = 'C:\M1136-Twain-Image\twain-scan.bmp'` to the export mapping.
 

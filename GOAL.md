@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Windows WIA 候选接通非对称 DPI。BMP、RAW 和旋转后的两轴密度通过合成采集与独立解码，x86 和 x64 候选及通用验收 ISO 已重建。完整 Windows 的实际属性联动与实扫待验收。[WIA 验收](analysis/reimplementation/wia-acquire/REPORT.md)
+
 eSCL 候选已修复 600 dpi 省略宽高时静默变为半幅的问题。Pi 隔离测试验证了各分辨率的选区和合成图像，超预算整幅请求在采集前中止。实体扫描待验收。[eSCL 验收](analysis/reimplementation/linux-airsane-service/REPORT.md)
 
 Linux 扫描候选新增 75 dpi A4 和预算内 600 dpi 选区，原生 SANE 和独立像素核验通过合成验证。新分辨率的实体采集待验收。[SANE 验收](analysis/reimplementation/linux-sane-backend/REPORT.md)

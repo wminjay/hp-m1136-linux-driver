@@ -1,5 +1,15 @@
 # WIA2 平板采集、BMP 与应用流接线
 
+## 横向和纵向分辨率不同的平板采集
+
+基线为 `1701231`。WIA 分别校验 XRES 和 YRES，并按各自的像素密度把应用选区转换成物理边界。USB 扫描使用两者中的较高分辨率。输出时在完整的源图中选择覆盖输出像素中心的采样点，保留应用请求的宽高。源图覆盖不足时，完成已知 USB 清理并拒绝写入应用流。BMP、RAW 和传输上下文分别记录横向与纵向分辨率，旋转 90 或 270 度时交换两个轴。现有对称分辨率仍直接取原像素。[采集实现](../../../driver_reimplementation/native/wia_acquire.c) · [微软 WIA 横向分辨率](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/wia-ips-xres) · [RAW 数据头](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/wia-raw-data-header) · [旋转与图像头](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/wia-ips-rotation)
+
+新增实链合成回归在旧代码上复现了两种非对称请求被拒绝。修订后，75×150 dpi BMP、300×200 dpi 彩色 RAW 旋转以及源行覆盖不足用例通过优化和 ASan/UBSan 测试。数学枚举对 49 种 DPI 组合核对 741,958 个横纵轴起点或终点。Mac 通过 22 项回归。Pi ARMv6 通过 102 个采集场景，独立解码了 50 幅 BMP 或 RAW，另通过 25 个项操作场景。[端点检查](../../../toolchain/windows-driver-lab/wia-dual-dpi.6S53Td/geometry-proof.json) · [Pi 回执](../../../toolchain/windows-driver-lab/wia-dual-dpi.6S53Td/pi-native/20261129-200334-21a9be/ssh.stdout)
+
+Windows x86/x64 候选已交叉构建。相对上一版，各有 5 个原 COM 导出和 57 个导入，x64 展开表存在。首次链接因 Homebrew 的 LLVM 动态库搜索路径不匹配而退出，改用独立的链接进程库路径后通过。未改变公共工具链接。未签名候选 ZIP 的 SHA-256 为 `53a5442aa7dbf88741f2c033462817053666df89cb8d44a6527d5e4ee07943b5`。[PE 核验](../../../toolchain/windows-driver-lab/wia-dual-dpi.6S53Td/PE-abi.txt) · [未签名候选](../../../toolchain/windows-driver-lab/wia-dual-dpi.6S53Td/package/m1136-wia-scanner-unsigned.zip)
+
+通用验收 ISO 增加 `-CaptureAsymmetricDpi`，由 Windows 客户端请求一英寸的 75×150 dpi 彩色选区。Mac PowerShell 从 ISO 读回脚本，验证了六项属性传递、输出尺寸不符时拒绝保存，以及 18 项绑定和回滚模型。主机验证器核对合成 BMP 的 75×150 像素和两轴密度。新版 ISO 的 79 个文件读回一致，SHA-256 为 `0f32581b1bc3137d8d22b61755aa47a2fa571a500ca512f38a4704fff3f687b5`。完整 Windows 上的安装、WIA 属性联动和实际扫描仍待验收。[来宾说明](../print-signing/WINDOWS-LAB.md) · [应用模型](../../../toolchain/windows-driver-lab/wia-dual-dpi.6S53Td/axis-client-model.txt) · [绑定模型](../../../toolchain/windows-driver-lab/wia-dual-dpi.6S53Td/binding-model.txt) · [验收 ISO](../../../toolchain/windows-driver-lab/wia-dual-dpi.6S53Td/guest/m1136-windows-acceptance.iso)
+
 2026-11-26。**完整驱动未完成，S07 保持开放。** 本轮将 `drvAcquireItemData` 的受限平板下载路径接到独立采集核心、传输回调及 IStream；此前该 COM 方法全部为 E_NOTIMPL。新路径已编译进 x86/x64 模块，并通过本机/Pi 的合成系统 API 验证；没有执行 Windows PE、打开真实 Windows 端口或进行真实图像扫描。
 
 新增 [wia_acquire.h](../../../driver_reimplementation/native/wia_acquire.h)、[wia_acquire.c](../../../driver_reimplementation/native/wia_acquire.c)、[wia_acquire_win32.h](../../../driver_reimplementation/native/wia_acquire_win32.h) 和 [wia_acquire_win32.c](../../../driver_reimplementation/native/wia_acquire_win32.c)，接到 [COM provider](../../../driver_reimplementation/native/wia_com_win32.c)。[硬件状态](../../../driver_reimplementation/native/wia_hardware.h)增加采集借用标记，最终硬件关闭拒绝仍在采集的句柄。原有采集/USBSCAN 引擎、属性、树、格式和能力核心未修改。

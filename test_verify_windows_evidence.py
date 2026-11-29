@@ -53,6 +53,24 @@ class WiaImageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'bitmap geometry'):
             verify_wia_image(self.path, self.probe)
 
+    def test_verifies_asymmetric_density_against_header_and_application(self):
+        width, height = 75, 150
+        scanline = bytes(range(225)) + bytes(3)
+        for ydpi, yppm in ((150, 5906), (150, 2953), (75, 5906)):
+            with self.subTest(ydpi=ydpi, yppm=yppm):
+                pixels = scanline * height
+                raw = struct.pack('<2sIHHI', b'BM', 54 + len(pixels), 0, 0, 54)
+                raw += struct.pack('<IiiHHIIiiII', 40, width, height, 1, 24, 0, len(pixels), 2953, yppm, 0, 0) + pixels
+                self.path.write_bytes(raw)
+                self.probe.update(capture_profile='one-inch-75x150', width=width, height=height, y_dpi=ydpi,
+                                  image=dict(format='BMP', width=width, height=height, bytes=len(raw),
+                                             sha256=hashlib.sha256(raw).hexdigest()))
+                if ydpi == 150 and yppm == 5906:
+                    self.assertEqual(verify_wia_image(self.path, self.probe)['pixels_per_meter'], (2953, 5906))
+                else:
+                    with self.assertRaisesRegex(ValueError, 'WIA bitmap'):
+                        verify_wia_image(self.path, self.probe)
+
     def test_rejects_truncated_bitmap_even_if_receipt_hash_matches(self):
         self.bitmap(b'\x00' * 15)
         with self.assertRaisesRegex(ValueError, 'complete pixel array'):

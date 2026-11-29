@@ -19,8 +19,12 @@ OUTPUTS['tone-raw-color']=spec('raw','color',rotation=1)
 OUTPUTS['tone-bmp-mono']=spec('bmp','mono',width=9,threshold=105)
 OUTPUTS['bmp-edge-75']=spec(width=1,height=3,y=2,extent=(1,1),dpi=75)
 OUTPUTS['raw-edge-150']=spec('raw',width=3,height=1,x=2,extent=(1,1))
+OUTPUTS['bmp-axis-75x150']=dict(spec(width=6,height=3,extent=(2,2)),
+                               resolutions=(75,150),columns=(3,5),lines=(1,2))
+OUTPUTS['raw-axis-300x200-rotate']=dict(spec('raw','color',rotation=1,width=6,height=3,extent=(3,2)),
+                                       resolutions=(200,300),columns=(2,3,4),lines=(0,2))
 FAULTS=('rotation','negative-rotation','compression','raw-color-type','bmp-raw-type','threshold','resolution','invalid-roi','format','feeder','bad-variant','brightness-variant','contrast-variant','read-false','next-false','next-fail','query-fail','clear-fail','dirty-query','dirty-stream','cancel','callback-fail','cancel-output','output-callback-fail','short-write','write-fail','pending','missing-row','upload','uninitialized','invalid',*[f'alloc-{i}' for i in range(1,7)],*[f'free-{i}' for i in range(1,7)],*[f'service-{i}' for i in range(1,8)])
-CASES=(*OUTPUTS,'crop-short-cover',*FAULTS)
+CASES=(*OUTPUTS,'crop-short-cover','axis-short-cover',*FAULTS)
 STEMS=('wia_properties','wia_acquire','wia_acquire_win32','scanner_acquire','scanner_usb_win32','scanner_capture_port_win32')
 
 class Acquire(unittest.TestCase):
@@ -44,9 +48,10 @@ class Acquire(unittest.TestCase):
     def decode(self,b,case):
         s=OUTPUTS[case];raw=s['format']=='raw';color=s['mode'] in ('color','bgr');bits=24 if color else 1 if s['mode']=='mono' else 8
         channels=3 if color else 1
+        resolution=s.get('resolutions',(s['dpi'],s['dpi']))
         if raw:
             tag,version,header,xres,yres,width,height,stride,depth,nchannels,datatype,channel_bits,compression,photo,order,offset,size,palette_offset,palette_size=struct.unpack_from('<4s10I8s7I',b)
-            self.assertEqual((tag,version,header),(b'WRAW',0x10000,80));self.assertEqual((xres,yres),(s['dpi'],s['dpi']))
+            self.assertEqual((tag,version,header),(b'WRAW',0x10000,80));self.assertEqual((xres,yres),resolution)
             self.assertEqual((depth,nchannels,datatype),(bits,channels,{'gray':2,'mono':2,'color':6,'bgr':7}[s['mode']]))
             self.assertEqual(channel_bits,bytes([bits//channels]*channels+[0]*(8-channels)))
             self.assertEqual((compression,photo,order,offset,palette_offset,palette_size),(0,0,1,80,0,0));self.assertEqual(size,len(b)-offset)
@@ -55,7 +60,7 @@ class Acquire(unittest.TestCase):
             dib,width,height,planes,depth,compression,pixel_size,xppm,yppm,colors,important=struct.unpack_from('<IiiHHIIiiII',b,14)
             stride=((width*depth+31)//32)*4
             self.assertEqual(size,len(b));self.assertEqual(b[6:10],bytes(4));self.assertEqual((dib,planes,depth,compression,important),(40,1,bits,0,0))
-            self.assertEqual((xppm,yppm),((s['dpi']*10000+127)//254,)*2);self.assertEqual(pixel_size,stride*height)
+            self.assertEqual((xppm,yppm),tuple((dpi*10000+127)//254 for dpi in resolution));self.assertEqual(pixel_size,stride*height)
             count=256 if bits==8 else 2 if bits==1 else 0
             self.assertEqual((colors,offset),(count,54+4*count))
             for i in range(count):
@@ -85,7 +90,11 @@ class Acquire(unittest.TestCase):
                 if bits==1:rgb=(255 if rgb[0]>=s['threshold'] else 0,)*3
                 row.append(rgb)
             source.append(row)
-        w,h=s['extent'];expected=[row[s['x']:s['x']+w] for row in source[s['y']:s['y']+h]]
+        w,h=s['extent']
+        if 'columns' in s:
+            expected=[[source[row][column] for column in s['columns']] for row in s['lines']]
+        else:
+            expected=[row[s['x']:s['x']+w] for row in source[s['y']:s['y']+h]]
         for _ in range(s['rotation']):expected=[list(row) for row in zip(*expected)][::-1]
         self.assertEqual(pixels,expected)
 

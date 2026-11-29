@@ -10,7 +10,8 @@ param(
     [ValidatePattern('\Aoem[0-9]+\.inf\z')]
     [string] $PublishedInf,
 
-    [string] $CaptureTestPagePath
+    [string] $CaptureTestPagePath,
+    [switch] $CaptureAsymmetricDpi
 )
 
 Set-StrictMode -Version 3.0
@@ -23,7 +24,18 @@ function Get-WiaProperty($Item, [int] $Id) {
     return $null
 }
 
-function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath) {
+function Set-WiaProperty($Item, [int] $Id, [int] $Value) {
+    foreach ($property in $Item.Properties) {
+        if ([int]$property.PropertyID -eq $Id) {
+            $property.Value = $Value
+            return
+        }
+    }
+    throw "Missing WIA property: $Id"
+}
+
+function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath, [bool] $Asymmetric = $false) {
+    if ($Asymmetric -and -not $CapturePath) { throw 'Asymmetric DPI requires a capture output path.' }
     $matches = @(foreach ($info in $Manager.DeviceInfos) {
         # WIA_DIP_PNP_ID identifies the exact USB interface instance.
         if ([int]$info.Type -eq 1 -and (Get-WiaProperty $info 16) -eq $Target) { $info }
@@ -36,6 +48,15 @@ function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath
     })
     if ($flatbeds.Count -ne 1) { throw 'The M1136 WIA item tree did not expose exactly one flatbed.' }
     $bed = $flatbeds[0]
+    if ($Asymmetric) {
+        # Use the same one-inch region at the different sample densities.
+        Set-WiaProperty $bed 6147 75
+        Set-WiaProperty $bed 6148 150
+        Set-WiaProperty $bed 6149 0
+        Set-WiaProperty $bed 6150 0
+        Set-WiaProperty $bed 6151 75
+        Set-WiaProperty $bed 6152 150
+    }
     $result = [ordered]@{
         device_id = $matches[0].DeviceID
         x_dpi = Get-WiaProperty $bed 6147
@@ -50,9 +71,12 @@ function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath
     }
     if ($null -eq $result.data_type -or -not $result.device_id) { throw 'Missing WIA device ID or data type.' }
     if ($CapturePath) {
+        $expectedY = if ($Asymmetric) { 150 } else { 75 }
         if ((Test-Path -LiteralPath $CapturePath) -or [int]$result.depth -ne 24 -or [int]$result.data_type -ne 3 -or
-            [int]$result.x_dpi -ne 75 -or [int]$result.y_dpi -ne 75) {
-            throw 'Expected a fresh output path and the default 75 dpi color flatbed profile.'
+            [int]$result.x_dpi -ne 75 -or [int]$result.y_dpi -ne $expectedY -or
+            ($Asymmetric -and ([int]$result.width -ne 75 -or [int]$result.height -ne 150 -or
+                (Get-WiaProperty $bed 6149) -cne 0 -or (Get-WiaProperty $bed 6150) -cne 0))) {
+            throw 'Expected a fresh output path and the requested color flatbed profile.'
         }
         $bmpFormat = '{B96B3CAB-0728-11D3-9D7B-0000F81EF32E}'
         $image = $bed.Transfer($bmpFormat)
@@ -65,6 +89,7 @@ function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath
         if ($saved.Length -lt 54 -or $saved.Length -gt 16MB) { throw 'Unexpected WIA bitmap size.' }
         $result['image'] = [ordered]@{ format = 'BMP'; width = [int]$image.Width; height = [int]$image.Height;
             bytes = $saved.Length; sha256 = (Get-FileHash -LiteralPath $saved.FullName).Hash.ToLowerInvariant() }
+        if ($Asymmetric) { $result['capture_profile'] = 'one-inch-75x150' }
     }
     return $result
 }
@@ -116,7 +141,7 @@ function Confirm-DriverBinding([string] $Target, [string] $Inf) {
 if ($MyInvocation.InvocationName -ne '.') {
     $installedHash = Confirm-DriverBinding $InstanceId $PublishedInf
     $manager = New-Object -ComObject 'WIA.DeviceManager'
-    $properties = Get-FlatbedProperties $manager $InstanceId $CaptureTestPagePath
+    $properties = Get-FlatbedProperties $manager $InstanceId $CaptureTestPagePath $CaptureAsymmetricDpi.IsPresent
     $properties['instance_id'] = $InstanceId
     $properties['published_inf'] = $PublishedInf
     $properties['native_dll_sha256'] = $installedHash

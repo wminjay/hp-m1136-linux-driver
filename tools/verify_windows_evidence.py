@@ -115,16 +115,27 @@ def verify_scan_bitmap(path, image, source):
     uniform_row = raw[offset:offset + 3] * width
     if all(raw[row:row + width * 3] == uniform_row for row in range(offset, len(raw), stride)):
         raise ValueError(f'{source} bitmap has no spatial pixel variation')
-    return dict(width=width, height=height, bits_per_pixel=bits, sha256=image['sha256'])
+    return dict(width=width, height=height, bits_per_pixel=bits, sha256=image['sha256'],
+                pixels_per_meter=struct.unpack_from('<ii', raw, 38))
 
 
 def verify_wia_image(path, native_probe):
     image = native_probe['image']
     result = verify_scan_bitmap(path, image, 'WIA')
     size = result['width'], result['height']
+    profile = native_probe.get('capture_profile')
+    if profile is None:
+        dpi = (75, 75)
+    elif profile == 'one-inch-75x150' and size == (75, 150):
+        dpi = (75, 150)
+    else:
+        raise ValueError('Unexpected WIA capture profile or bitmap geometry')
     if (size != (image['width'], image['height']) or size != (native_probe['width'], native_probe['height'])
-            or (native_probe['x_dpi'], native_probe['y_dpi'], native_probe['depth'], native_probe['data_type']) != (75, 75, 24, 3)):
+            or (native_probe['x_dpi'], native_probe['y_dpi']) != dpi
+            or (native_probe['depth'], native_probe['data_type']) != (24, 3)):
         raise ValueError('Unexpected WIA bitmap geometry or pixel format')
+    if profile and result['pixels_per_meter'] != tuple((resolution * 10000 + 127) // 254 for resolution in dpi):
+        raise ValueError('WIA bitmap density differs from the scan receipt')
     return result
 
 
