@@ -87,6 +87,7 @@ def main():
         stage_signing(args, media, kind)
     stage_twain(args, media)
     shutil.copyfile(Path(__file__).with_name('probe_wia.ps1'), media / 'wia' / 'probe_wia.ps1')
+    shutil.copyfile(Path(__file__).with_name('WiaRawProbe.cs'), media / 'wia' / 'WiaRawProbe.cs')
     shutil.copyfile(Path(__file__).with_name('test_twain_dsm.ps1'), media / 'twain' / 'test_twain_dsm.ps1')
     shutil.copyfile(Path(__file__).with_name('test_wia_binding.ps1'), media / 'wia' / 'test_wia_binding.ps1')
     shutil.copyfile(Path(__file__).with_name('export_acceptance.ps1'), media / 'export_acceptance.ps1')

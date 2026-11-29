@@ -1,5 +1,13 @@
 # WIA2 平板采集、BMP 与应用流接线
 
+## 从 Windows 应用验收 RAW BGR
+
+基线为 `92aba36`。来宾脚本将已绑到候选驱动的 USB 扫描接口对应到 WIA 设备 ID，随后用 WIA 2 的原生接口打开平板。探针检查 BMP 和 RAW 格式记录及其 TYMED，写入一英寸 75 dpi 选区，再依次核对 BMP、默认 RAW RGB 和请求的 RAW BGR。通过 `IWiaTransfer` 接收一页，核对 80 字节头部和每行 DWORD 填充，切回 BMP 复查属性。导出的 `wia-scan.raw` 仍绑定到原有的驱动签名、PnP 安装及回滚回执。[客户端源码](../print-signing/WiaRawProbe.cs) · [来宾步骤](../print-signing/WINDOWS-LAB.md) · [微软 WIA 2 应用流](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/wia/-wia-transferring-image-data-in-wia2)
+
+Mac 的 21 项回归通过。ISO 读回的 C# 助手已编译，其图像检查接受一份合成流并拒绝十处头部或行填充修改。PowerShell 模型确认 RAW 请求接线、单次采集、拒绝无效路径和证据导出。20 项绑定模型涵盖 RAW 成功和缺少 RAW 回执后的回滚，既有 75×150 BMP 也通过。主机验证器独立校验 RAW 内容和回执，并拒绝同一验收同时上报 RAW 和 BMP。此轮的 COM 对象和安装回执均为模型，完整 Windows 下的实际 COM 回调与实扫仍待验证。[流模型](../../../toolchain/windows-driver-lab/wia-raw-client.I1jXZz/raw-page-model.txt) · [导出模型](../../../toolchain/windows-driver-lab/wia-raw-client.I1jXZz/raw-export-model.txt) · [绑定模型](../../../toolchain/windows-driver-lab/wia-raw-client.I1jXZz/binding-model-raw.txt) · [主机验证器](../../../tools/verify_windows_evidence.py)
+
+通用验收 ISO 的 80 个文件读回一致，SHA-256 为 `8f310f4561d221a8e7c82116954adc7815d8154c9d59e45a7a672271b72a6203`。[ISO](../../../toolchain/windows-driver-lab/wia-raw-client.I1jXZz/guest/m1136-windows-acceptance.iso)
+
 ## 平板 RAW 格式枚举与属性联动
 
 基线为 `29c65a6`。平板项初始化与 COM 格式枚举公布 BMP 和 RAW，默认 BMP。选择 RAW 时，属性验证接受 RAW RGB、RAW BGR 和灰度。灰度可用 1 位或 8 位。格式切换保留灰度和线稿意图，并把彩色映射到所选格式的数据类型。显式不相容的类型和位深返回参数错误。驱动更新每像素通道数、通道位深向量、DWORD 对齐的行字节数和文件扩展名。RAW 的扩展名为空字符串，项大小为零。90 和 270 度旋转按输出宽度计算行字节数，采集器使用同一行跨度公式。[属性实现](../../../driver_reimplementation/native/wia_properties.c) · [Win32 属性写入](../../../driver_reimplementation/native/wia_services_win32.c) · [微软 RAW 属性规则](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/property-validation-for-raw-format-transfers) · [RAW 数据传输](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/raw-format-data-transfer)

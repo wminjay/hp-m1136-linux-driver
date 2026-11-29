@@ -12,9 +12,10 @@ from driver_reimplementation.print_zjs import MAX_STREAM
 from tools import verify_print_spooler_gdi as gdi
 
 
-NAME = re.compile(r'[a-z0-9][a-z0-9_-]{0,47}\.(?:json|log|txt|zjs)|test-signing\.cer|(?:wia|twain)-scan\.bmp')
+NAME = re.compile(r'[a-z0-9][a-z0-9_-]{0,47}\.(?:json|log|txt|zjs)|test-signing\.cer|(?:wia|twain)-scan\.bmp|wia-scan\.raw')
 MAX_BYTES = 96 * 1024 * 1024
 MAX_SCAN_IMAGE = 16 * 1024 * 1024
+WIA_RAW_SIZE = 80 + 228 * 75
 TWAIN_PASS = b'PASS Independent M1136 capture, CAP_XFERCOUNT=-1, source and DSM closed'
 TWAIN_IMAGE_PASS = b'PASS Independent M1136 native BMP transfer, source and DSM closed'
 
@@ -41,6 +42,7 @@ def verify(directory, token):
         if (type(expected) is not int or expected < 0 or total + expected > MAX_BYTES
                 or (path.name == 'test-signing.cer' and not 1 <= expected <= 16 * 1024)
                 or (path.suffix == '.bmp' and not 54 <= expected <= MAX_SCAN_IMAGE)
+                or (path.name == 'wia-scan.raw' and expected != WIA_RAW_SIZE)
                 or path.is_symlink() or not path.is_file() or path.stat().st_size != expected):
             raise ValueError(f'Unexpected file type or size: {path.name}')
         total += expected
@@ -139,6 +141,35 @@ def verify_wia_image(path, native_probe):
     return result
 
 
+def verify_wia_raw_image(path, probe):
+    image = probe['image']
+    raw = gdi.read_bounded(path, WIA_RAW_SIZE)
+    digest = hashlib.sha256(raw).hexdigest()
+    if (len(raw) != WIA_RAW_SIZE or image != dict(format='RAW', width=75, height=75,
+                                                 bytes=WIA_RAW_SIZE, sha256=digest)):
+        raise ValueError('WIA RAW image does not match the transfer receipt')
+    negotiation = probe['raw_negotiation']
+    expected = dict(format_order=['BMP', 'RAW'], raw_default_type=6, raw_selected_type=7,
+                    raw_channel_bits=[8, 8, 8], raw_row_bytes=228, raw_item_size=0,
+                    raw_extension='', bmp_restored=True)
+    if (probe.get('capture_profile') != 'one-inch-raw-bgr'
+            or tuple(probe[k] for k in ('x_dpi', 'y_dpi', 'width', 'height', 'depth', 'data_type'))
+            != (75, 75, 75, 75, 24, 7) or negotiation != expected
+            or type(negotiation['raw_item_size']) is not int or negotiation['bmp_restored'] is not True):
+        raise ValueError('WIA RAW format negotiation differs from the requested profile')
+    header = (0x57415257, 0x10000, 80, 75, 75, 75, 75, 228, 24, 3, 7,
+              0x00080808, 0, 0, 0, 1, 80, 228 * 75, 0, 0)
+    if struct.unpack_from('<20I', raw) != header:
+        raise ValueError('Unexpected WIA RAW header or pixel layout')
+    rows = [raw[start:start + 228] for start in range(80, len(raw), 228)]
+    if any(row[225:] != b'\0\0\0' for row in rows):
+        raise ValueError('Unexpected WIA RAW row padding')
+    uniform = rows[0][:3] * 75
+    if all(row[:225] == uniform for row in rows):
+        raise ValueError('WIA RAW image has no spatial pixel variation')
+    return dict(format='RAW', width=75, height=75, bits_per_pixel=24, data_type=7, row_bytes=228, sha256=digest)
+
+
 def wia_baseline_restored(acceptance):
     previous = acceptance['previous_inf']
     if acceptance['restored_inf'].casefold() != previous.casefold():
@@ -196,10 +227,13 @@ def verify_wia(directory, export, source_manifest, *, require_image=False):
         raise ValueError('WIA application probe does not match the bound driver or source manifest')
     result = dict(client_bitness=bitness, rollback_complete=True)
     captures = [probe for probe in probes if 'image' in probe]
-    if require_image or captures or 'wia-scan.bmp' in names:
-        if captures != [probes[0]] or 'wia-scan.bmp' not in names:
-            raise ValueError('Expected one native WIA image receipt and its exported bitmap')
-        result['image'] = verify_wia_image(directory / 'wia-scan.bmp', probes[0])
+    media = names & {'wia-scan.bmp', 'wia-scan.raw'}
+    if require_image or captures or media:
+        if captures != [probes[0]] or len(media) != 1:
+            raise ValueError('Expected one native WIA image receipt and its exported image')
+        name = next(iter(media))
+        verify_image = verify_wia_raw_image if name == 'wia-scan.raw' else verify_wia_image
+        result['image'] = verify_image(directory / name, probes[0])
     return result
 
 

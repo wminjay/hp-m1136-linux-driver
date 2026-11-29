@@ -11,7 +11,8 @@ param(
     [string] $PublishedInf,
 
     [string] $CaptureTestPagePath,
-    [switch] $CaptureAsymmetricDpi
+    [switch] $CaptureAsymmetricDpi,
+    [switch] $CaptureRaw
 )
 
 Set-StrictMode -Version 3.0
@@ -34,13 +35,31 @@ function Set-WiaProperty($Item, [int] $Id, [int] $Value) {
     throw "Missing WIA property: $Id"
 }
 
-function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath, [bool] $Asymmetric = $false) {
-    if ($Asymmetric -and -not $CapturePath) { throw 'Asymmetric DPI requires a capture output path.' }
+function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath, [bool] $Asymmetric = $false,
+    [bool] $Raw = $false) {
+    if (($Asymmetric -or $Raw) -and -not $CapturePath) { throw 'The selected profile requires a capture output path.' }
+    if ($Asymmetric -and $Raw) { throw 'Choose one WIA capture profile.' }
     $matches = @(foreach ($info in $Manager.DeviceInfos) {
         # WIA_DIP_PNP_ID identifies the exact USB interface instance.
         if ([int]$info.Type -eq 1 -and (Get-WiaProperty $info 16) -eq $Target) { $info }
     })
     if ($matches.Count -ne 1) { throw 'WIA did not enumerate exactly one matching scanner.' }
+    if ($Raw) {
+        if (Test-Path -LiteralPath $CapturePath) { throw 'Choose a fresh WIA RAW output path.' }
+        if (-not ('WiaRawProbe' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'WiaRawProbe.cs') }
+        [byte[]] $page = [WiaRawProbe]::Capture([string]$matches[0].DeviceID)
+        $output = [IO.File]::Open($CapturePath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+        try { $output.Write($page, 0, $page.Length) } finally { $output.Dispose() }
+        return [ordered]@{
+            device_id = $matches[0].DeviceID
+            x_dpi = 75; y_dpi = 75; width = 75; height = 75; data_type = 7; depth = 24
+            capture_profile = 'one-inch-raw-bgr'
+            raw_negotiation = [ordered]@{ format_order = @('BMP', 'RAW'); raw_default_type = 6; raw_selected_type = 7
+                raw_channel_bits = @(8, 8, 8); raw_row_bytes = 228; raw_item_size = 0; raw_extension = ''; bmp_restored = $true }
+            image = [ordered]@{ format = 'RAW'; width = 75; height = 75; bytes = $page.Length
+                sha256 = (Get-FileHash -LiteralPath $CapturePath).Hash.ToLowerInvariant() }
+        }
+    }
     $device = $matches[0].Connect()
     $flatbeds = @(foreach ($item in $device.Items) {
         $category = Get-WiaProperty $item 4125
@@ -141,11 +160,11 @@ function Confirm-DriverBinding([string] $Target, [string] $Inf) {
 if ($MyInvocation.InvocationName -ne '.') {
     $installedHash = Confirm-DriverBinding $InstanceId $PublishedInf
     $manager = New-Object -ComObject 'WIA.DeviceManager'
-    $properties = Get-FlatbedProperties $manager $InstanceId $CaptureTestPagePath $CaptureAsymmetricDpi.IsPresent
+    $properties = Get-FlatbedProperties $manager $InstanceId $CaptureTestPagePath $CaptureAsymmetricDpi.IsPresent $CaptureRaw.IsPresent
     $properties['instance_id'] = $InstanceId
     $properties['published_inf'] = $PublishedInf
     $properties['native_dll_sha256'] = $installedHash
     $properties['client_bitness'] = [IntPtr]::Size * 8
     $properties['result'] = 'wia-flatbed-enumerated'
-    $properties | ConvertTo-Json
+    $properties | ConvertTo-Json -Depth 5
 }

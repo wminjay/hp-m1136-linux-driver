@@ -5,7 +5,7 @@ import struct
 from tempfile import TemporaryDirectory
 import unittest
 
-from tools.verify_windows_evidence import TWAIN_IMAGE_PASS, TWAIN_PASS, verify_twain, verify_wia_image, wia_baseline_restored
+from tools.verify_windows_evidence import TWAIN_IMAGE_PASS, TWAIN_PASS, verify_twain, verify_wia_image, verify_wia_raw_image, wia_baseline_restored
 
 
 class WiaBaselineTests(unittest.TestCase):
@@ -83,6 +83,37 @@ class WiaImageTests(unittest.TestCase):
         self.probe['image']['sha256'] = '0' * 64
         with self.assertRaisesRegex(ValueError, 'does not match the transfer receipt'):
             verify_wia_image(self.path, self.probe)
+
+
+class WiaRawTests(unittest.TestCase):
+    def test_verifies_stream_and_receipt_independently(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'wia-scan.raw'
+            header = struct.pack('<20I', 0x57415257, 0x10000, 80, 75, 75, 75, 75, 228, 24, 3, 7,
+                                 0x80808, 0, 0, 0, 1, 80, 17100, 0, 0)
+            page = header + (bytes(range(225)) + bytes(3)) * 75
+            probe = dict(capture_profile='one-inch-raw-bgr', x_dpi=75, y_dpi=75, width=75, height=75,
+                         depth=24, data_type=7, raw_negotiation=dict(format_order=['BMP', 'RAW'],
+                         raw_default_type=6, raw_selected_type=7, raw_channel_bits=[8, 8, 8],
+                         raw_row_bytes=228, raw_item_size=0, raw_extension='', bmp_restored=True))
+            for data, rejection in (
+                (page, None), (page[:-1], 'does not match'), (page[:-1] + b'\1', 'row padding'),
+                (page[:40] + b'\6' + page[41:], 'RAW header'), (header + bytes(17100), 'no spatial'),
+            ):
+                with self.subTest(rejection=rejection):
+                    path.write_bytes(data)
+                    probe['image'] = dict(format='RAW', width=75, height=75, bytes=len(data),
+                                          sha256=hashlib.sha256(data).hexdigest())
+                    if rejection is None:
+                        self.assertEqual(verify_wia_raw_image(path, probe)['row_bytes'], 228)
+                    else:
+                        with self.assertRaisesRegex(ValueError, rejection):
+                            verify_wia_raw_image(path, probe)
+            path.write_bytes(page)
+            probe['image'].update(bytes=len(page), sha256=hashlib.sha256(page).hexdigest())
+            probe['raw_negotiation']['bmp_restored'] = False
+            with self.assertRaisesRegex(ValueError, 'format negotiation'):
+                verify_wia_raw_image(path, probe)
 
 
 class TwainEvidenceTests(unittest.TestCase):

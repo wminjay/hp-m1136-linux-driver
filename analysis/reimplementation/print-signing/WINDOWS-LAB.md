@@ -48,6 +48,12 @@ For the asymmetric DPI test, use a new evidence directory and place the test mar
 & D:\wia\test_wia_binding.ps1 -InstanceId $instanceId -SignedDirectory C:\M1136-SignedWia -OutputDirectory C:\M1136-Wia-Axis -CaptureTestPage -CaptureAsymmetricDpi
 ```
 
+For the RAW test, keep test markings within the first inch of the platen. The native WIA 2 client checks the BMP and RAW format entries, switches to RAW, reads back RGB, then selects BGR. It downloads one 75 × 75 page into an IStream, checks the RAW header and row padding, then switches back to BMP and checks the properties again. [Microsoft WIA 2 stream transfer](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/wia/-wia-transferring-image-data-in-wia2)
+
+```powershell
+& D:\wia\test_wia_binding.ps1 -InstanceId $instanceId -SignedDirectory C:\M1136-SignedWia -OutputDirectory C:\M1136-Wia-Raw -CaptureTestPage -CaptureRaw
+```
+
 ## TWAIN
 
 The x86 and x64 probe directories each have an official TWAIN DSM 2.5.1 DLL beside the native probe. From the guest's elevated native Windows PowerShell console, run the probe with a new evidence directory.
@@ -89,7 +95,7 @@ $files = @{
 
 The export manifest records missing inputs alongside hashes of copied files.
 
-For a WIA image test, use the files from its evidence directory in the export mapping, including `wia-acceptance.json`, `pnputil-add.log` and `pnputil-delete.log`. Add the bitmap under the name `wia-scan.bmp`. Export the default and asymmetric tests in separate runs.
+For a WIA image test, use the files from its evidence directory in the export mapping, including `wia-acceptance.json`, `pnputil-add.log` and `pnputil-delete.log`. Add `wia-scan.bmp` for either BMP profile or `wia-scan.raw` for RAW. Use a separate export for each profile.
 
 For the TWAIN image test, use the TWAIN receipt and available logs from `C:\M1136-Twain-Image` and add `'twain-scan.bmp' = 'C:\M1136-Twain-Image\twain-scan.bmp'` to the export mapping.
 
