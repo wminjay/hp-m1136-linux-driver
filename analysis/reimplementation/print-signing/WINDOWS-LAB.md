@@ -20,7 +20,13 @@ The GDI script tests the Windows Spooler with a file port. It saves the generate
 & D:\wia\sign_catalog.ps1 -OutputDirectory C:\M1136-SignedWia -CertificateThumbprint $thumbprint
 ```
 
-For device binding, save the existing driver for the exact `USB\VID_03F0&PID_042A&MI_02\...` scan interface, stage the signed WIA INF, and record the published `oemNN.inf` assigned by Windows. After checking the binding, run `D:\wia\probe_wia.ps1 -InstanceId $instanceId -PublishedInf $publishedInf` using native Windows PowerShell and, on x64, also from 32-bit Windows PowerShell. Use the actual instance and published INF returned by the guest. The probe checks WIA enumeration and flatbed properties. Save the binding and SetupAPI evidence with the WIA results, then remove the test driver and verify the previous binding is restored.
+With one M1136 connected, set `$instanceId` to its actual `USB\VID_03F0&PID_042A&MI_02\...` scan-interface ID. Run the binding test from native Windows PowerShell with a new evidence directory.
+
+```powershell
+& D:\wia\test_wia_binding.ps1 -InstanceId $instanceId -SignedDirectory C:\M1136-SignedWia -OutputDirectory C:\M1136-Wia-Test
+```
+
+The test exports the previous OEM scan driver if applicable, verifies the signed candidate, checks that Windows bound it to the selected interface, and reads the WIA flatbed properties from native and, on x64, 32-bit clients. It then removes the verified candidate and checks that the previous binding and other M1136 interfaces are restored. If Windows chooses a higher-ranked driver, the test records the failure. Save the receipt and PnP logs, plus the guest's `setupapi.dev.log`. Scans that produce images require a separate test.
 
 ## TWAIN
 

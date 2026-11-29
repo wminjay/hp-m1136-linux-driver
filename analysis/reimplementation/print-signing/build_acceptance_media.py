@@ -86,6 +86,7 @@ def main():
     for kind in SIGNING_ISOS:
         stage_signing(args, media, kind)
     stage_twain(args, media)
+    shutil.copyfile(Path(__file__).with_name('test_wia_binding.ps1'), media / 'wia' / 'test_wia_binding.ps1')
     shutil.copyfile(Path(__file__).with_name('WINDOWS-LAB.md'), media / 'WINDOWS-LAB.md')
     iso = output / 'm1136-windows-acceptance.iso'
     volume = 'M1136WINLAB'

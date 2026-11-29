@@ -1,0 +1,177 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Exercise the signed WIA candidate on one M1136 in an isolated Windows guest.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)][ValidatePattern('\AUSB\\VID_03F0&PID_042A&MI_02\\[0-9A-Z&_-]+\z')][string] $InstanceId,
+    [Parameter(Mandatory = $true)][string] $SignedDirectory,
+    [Parameter(Mandatory = $true)][string] $OutputDirectory
+)
+
+Set-StrictMode -Version 3.0
+$ErrorActionPreference = 'Stop'
+
+function Read-SignedWia([string] $Directory, [string] $Media) {
+    $manifestPath = Join-Path $Media 'driver-manifest.json'
+    $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+    $receipt = Get-Content -LiteralPath (Join-Path $Directory 'verified-catalog.json') -Raw | ConvertFrom-Json
+    $members = @('m1136wia.inf', 'x86/m1136_wia2_com_partial.dll', 'x64/m1136_wia2_com_partial.dll')
+    if ($manifest.result -ne 'unsigned-desktop-WIA-candidate-not-installed' -or
+        $receipt.catalog -ne 'm1136wia.cat' -or
+        $receipt.source_manifest_sha256 -ne (Get-FileHash -LiteralPath $manifestPath).Hash -or
+        (Compare-Object $members @($receipt.verified_members) -CaseSensitive)) {
+        throw 'Expected a signing receipt for the WIA candidate on this medium.'
+    }
+    $driver = Join-Path $Directory 'driver'
+    if ((Get-FileHash -LiteralPath (Join-Path $driver $receipt.catalog)).Hash -ne $receipt.catalog_sha256) {
+        throw 'Signed WIA catalog differs from the signing receipt.'
+    }
+    foreach ($member in $members) {
+        if ((Get-FileHash -LiteralPath (Join-Path $driver $member)).Hash -ne $manifest.files.PSObject.Properties[$member].Value.sha256) {
+            throw "Signed WIA member differs from the manifest: $member"
+        }
+    }
+    return @{path = Join-Path $driver 'm1136wia.inf'; hash = $manifest.files.'m1136wia.inf'.sha256;
+        catalogHash = $receipt.catalog_sha256}
+}
+
+function Get-WiaPackages {
+    Get-WindowsDriver -Online | Where-Object { [IO.Path]::GetFileName($_.OriginalFileName) -eq 'm1136wia.inf' }
+}
+
+function Get-M1136Bindings([string] $Target) {
+    $rows = @(foreach ($device in (Get-PnpDevice -PresentOnly | Where-Object {
+        $_.InstanceId -match '\AUSB\\VID_03F0&PID_042A&MI_0[012]\\'
+    })) {
+        $inf = (Get-PnpDeviceProperty -InstanceId $device.InstanceId -KeyName 'DEVPKEY_Device_DriverInfPath').Data
+        [pscustomobject]@{ Instance = $device.InstanceId; Inf = [string]$inf; Status = [string]$device.Status }
+    })
+    $scan = @($rows | Where-Object Instance -match '&MI_02\\')
+    if ($scan.Count -ne 1 -or $scan[0].Instance -ne $Target) { throw 'Expected exactly one present M1136 scan interface.' }
+    return @{ scan = $scan[0]; peers = @($rows | Where-Object Instance -ne $Target | Sort-Object Instance) }
+}
+
+function Wait-M1136Bindings([string] $Target) {
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    while ($true) {
+        try { return Get-M1136Bindings $Target }
+        catch {
+            if ($clock.Elapsed.TotalSeconds -ge 10) { throw }
+            Start-Sleep -Milliseconds 500
+        }
+    }
+}
+
+function Invoke-WiaPnP([string] $Log, [string[]] $Arguments) {
+    $messages = & pnputil.exe @Arguments
+    $code = $LASTEXITCODE
+    $messages | Set-Content -LiteralPath $Log
+    return $code
+}
+
+function Test-WiaRemnants {
+    (Test-Path -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CLSID\{E58A949C-F7CB-4450-8420-B3FBF851060A}') -or
+    (Test-Path -LiteralPath (Join-Path $env:SystemRoot 'System32\m1136_wia2_com_partial.dll'))
+}
+
+function Invoke-WiaProbe([string] $Media, [string] $Target, [string] $Inf) {
+    $scriptPath = Join-Path $Media 'probe_wia.ps1'
+    $native = & $scriptPath -InstanceId $Target -PublishedInf $Inf | ConvertFrom-Json
+    $results = @($native)
+    if ([Environment]::Is64BitOperatingSystem) {
+        $powershell32 = Join-Path $env:SystemRoot 'SysWOW64\WindowsPowerShell\v1.0\powershell.exe'
+        $response = & $powershell32 -NoProfile -NonInteractive -File $scriptPath -InstanceId $Target -PublishedInf $Inf
+        if ($LASTEXITCODE -ne 0) { throw "The 32-bit WIA probe exited with $LASTEXITCODE." }
+        $wow64 = $response | ConvertFrom-Json
+        if ($native.client_bitness -ne 64 -or $wow64.client_bitness -ne 32 -or
+            $native.native_dll_sha256 -ne $wow64.native_dll_sha256) { throw 'The WIA probe architectures or hashes differ.' }
+        $results += $wow64
+    }
+    foreach ($result in $results) {
+        if ($result.result -ne 'wia-flatbed-enumerated' -or $result.instance_id -ne $Target -or
+            $result.published_inf -ne $Inf) { throw 'Unexpected WIA application probe result.' }
+    }
+    $results
+}
+
+function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Output, [string] $Media) {
+    if (Test-Path -LiteralPath $Output) { throw 'Choose a new WIA evidence directory.' }
+    $inputFiles = Read-SignedWia $Signed $Media
+    $before = Get-M1136Bindings $Target
+    $previous = $before.scan.Inf
+    if ($before.scan.Status -ne 'OK' -or $previous -notmatch '\A[A-Z0-9_.-]+\.inf\z' -or
+        @(Get-WiaPackages).Count -or (Test-WiaRemnants)) {
+        throw 'Expected a healthy baseline scan driver and an unused WIA candidate in this guest.'
+    }
+    $peerBaseline = ConvertTo-Json -InputObject $before.peers -Compress
+    New-Item -Path $Output -ItemType Directory | Out-Null
+    $row = [ordered]@{ result = 'wia-acceptance-incomplete'; instance_id = $Target; previous_inf = $previous;
+        published_inf = $null; peers_before = $before.peers; rollback_complete = $false }
+    $attempted = $false
+    $published = $null
+    try {
+        if ($previous -match '\Aoem[0-9]+\.inf\z') {
+            $backup = (New-Item -Path (Join-Path $Output 'previous-driver') -ItemType Directory).FullName
+            $backupLog = Join-Path $Output 'pnputil-export.log'
+            if ((Invoke-WiaPnP $backupLog @('/export-driver', $previous, $backup)) -ne 0 -or
+                -not @(Get-ChildItem -LiteralPath $backup -Recurse -File -Filter '*.inf').Count) {
+                throw 'The previous OEM driver could not be backed up.'
+            }
+        }
+        $attempted = $true
+        $code = Invoke-WiaPnP (Join-Path $Output 'pnputil-add.log') @('/add-driver', $inputFiles.path, '/install')
+        $packages = @(Get-WiaPackages)
+        if ($packages.Count -eq 1 -and $packages[0].Driver -match '\Aoem[0-9]+\.inf\z') {
+            $storeInf = $packages[0].OriginalFileName
+            $storeCatalog = Join-Path (Split-Path -Parent $storeInf) 'm1136wia.cat'
+            if ((Get-FileHash -LiteralPath $storeInf).Hash -eq $inputFiles.hash -and
+                (Get-FileHash -LiteralPath $storeCatalog).Hash -eq $inputFiles.catalogHash) {
+                $published = $packages[0].Driver
+                $row.published_inf = $published
+            }
+        }
+        $bound = Wait-M1136Bindings $Target
+        if ($code -ne 0 -or -not $published -or $bound.scan.Inf -ne $published -or $bound.scan.Status -ne 'OK' -or
+            (ConvertTo-Json -InputObject $bound.peers -Compress) -cne $peerBaseline) {
+            throw "WIA staging did not produce the requested binding and preserve the other interfaces ($code)."
+        }
+        $row.probes = @(Invoke-WiaProbe $Media $Target $published)
+        $row.result = 'wia-binding-and-flatbed-verified'
+    } catch {
+        $row.test_error = $_.Exception.Message
+    } finally {
+        try {
+            if ($attempted -and $published) {
+                $current = Wait-M1136Bindings $Target
+                if ((ConvertTo-Json -InputObject $current.peers -Compress) -cne $peerBaseline -or
+                    $current.scan.Inf -notin @($previous, $published, '')) {
+                    throw 'An unexpected device binding appeared during WIA acceptance.'
+                }
+                $remove = @('/delete-driver', $published)
+                if ($current.scan.Inf -eq $published) { $remove += '/uninstall' }
+                $code = Invoke-WiaPnP (Join-Path $Output 'pnputil-delete.log') $remove
+                if ($code -ne 0) { throw "PnP did not remove the candidate ($code)." }
+            }
+            $after = Wait-M1136Bindings $Target
+            $row.restored_inf = $after.scan.Inf
+            $row.peers_after = $after.peers
+            if ($after.scan.Inf -ne $previous -or $after.scan.Status -ne 'OK' -or
+                (ConvertTo-Json -InputObject $after.peers -Compress) -cne $peerBaseline -or
+                @(Get-WiaPackages).Count -or (Test-WiaRemnants)) {
+                throw 'The previous bindings or candidate cleanup could not be verified.'
+            }
+            $row.rollback_complete = $true
+        } catch {
+            $row.rollback_error = $_.Exception.Message
+        }
+        $row | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $Output 'wia-acceptance.json') -Encoding UTF8
+    }
+    if ($row.result -ne 'wia-binding-and-flatbed-verified' -or -not $row.rollback_complete) {
+        throw 'WIA acceptance failed. See wia-acceptance.json and the PnP logs.'
+    }
+    $row | ConvertTo-Json -Depth 6
+}
+
+if ($MyInvocation.InvocationName -ne '.') {
+    if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'Run from native Windows PowerShell.' }
+    Invoke-WiaAcceptance $InstanceId $SignedDirectory $OutputDirectory $PSScriptRoot
+}
