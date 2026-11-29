@@ -66,6 +66,7 @@ class ScanWindowTests(unittest.TestCase):
             stack.enter_context(patch.object(capture.live, 'survey', return_value={
                 'queue_coverage':'pinned-cups-2.4.2-valid-active-job-list'}))
             stack.enter_context(patch.object(capture.issue, 'device_holders', side_effect=holders))
+            stack.enter_context(patch.object(capture, 'current_boot_id', return_value='b'*32))
             launch = stack.enter_context(patch.object(capture.subprocess, 'Popen', side_effect=transient))
             result = capture.run(directory, 'a'*64, 'non-sensitive')
             events = [json.loads(line) for line in
@@ -89,10 +90,11 @@ class ScanWindowTests(unittest.TestCase):
         self.assertFalse(launches)
 
     def test_launch_error_does_not_restore_without_a_child_receipt(self):
-        result, actions, _, argv = self.exercise('spawn')
+        result, actions, events, argv = self.exercise('spawn')
         self.assertFalse(result['services_restored'])
         self.assertFalse(any(verb == 'start' for verb, _ in actions))
         self.assertNotIn("'--dpi'", argv[-1])
+        self.assertEqual(next(event for event in events if event['event'] == 'child-spawn-intent')['boot_id'], 'b'*32)
         _,_,_,argv = self.exercise('spawn',dpi=300)
         self.assertIn("'--dpi', '300'", argv[-1])
 

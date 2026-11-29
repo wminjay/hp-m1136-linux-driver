@@ -34,6 +34,12 @@ def exit_status(result):
     return 2
 
 
+def current_boot_id():
+    boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip().replace('-', '')
+    package.need(re.fullmatch('[0-9a-f]{32}', boot) is not None, 'kernel boot identity')
+    return boot
+
+
 def run(directory,package_pin,source_kind):
     need=package.need
     need((os.uname().nodename,os.uname().machine,os.getuid(),os.geteuid(),struct.calcsize('P'))==
@@ -122,7 +128,8 @@ def run(directory,package_pin,source_kind):
             program='import sys;sys.path.insert(0,'+repr(str(path))+');from tools.scan_capture_once import main;raise SystemExit(main('+repr(args)+'))'
             out=os.open('child.stdout',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=root);stack.callback(os.close,out)
             err=os.open('child.stderr',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=root);stack.callback(os.close,err)
-            os.fsync(root);log('child-spawn-intent',uid=1000,address=p['address'])
+            boot_id=current_boot_id()
+            os.fsync(root);log('child-spawn-intent',uid=1000,address=p['address'],boot_id=boot_id)
             spawn_attempted=True
             child=subprocess.Popen(('/usr/bin/python3.11','-I','-S','-B','-c',program),stdin=subprocess.DEVNULL,stdout=out,stderr=err,
                 close_fds=True,cwd='/',env=window.ENV,user=1000,group=1000,extra_groups=os.getgrouplist('jamie',1000))

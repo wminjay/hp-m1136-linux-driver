@@ -1,5 +1,5 @@
 """Model retry boundaries without changing USB or service state."""
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import fcntl
 import hashlib
 import json
@@ -17,11 +17,15 @@ from tools import scan_recover_reconnect as recovery
 
 
 class KernelConnectionTests(unittest.TestCase):
-    def journal(self, *events):
+    @contextmanager
+    def journal(self, *events, boot_start=50):
         rows = [dict(MESSAGE=event, __REALTIME_TIMESTAMP=str(100 + index),
                      __MONOTONIC_TIMESTAMP=str(200 + index), _BOOT_ID='b' * 32)
                 for index, event in enumerate(events)]
-        return patch.object(recovery, 'command', return_value='\n'.join(map(json.dumps, rows)))
+        with patch.object(recovery, 'command', return_value='\n'.join(map(json.dumps, rows))), \
+             patch.object(recovery, 'current_boot_id', return_value='b' * 32), \
+             patch.object(recovery, 'boot_started_usec', return_value=boot_start):
+            yield
 
     def test_detach_must_follow_failed_scan(self):
         with self.journal('usb 1-1.3: USB disconnect, device number 6',
@@ -39,6 +43,31 @@ class KernelConnectionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'No current detach'):
                 recovery.reconnect(6, 7, 99)
             self.assertEqual(recovery.reconnect(6, 8, 99)['attached_monotonic_usec'], 203)
+
+    def test_boot_enumeration_alone_cannot_recover_the_lease(self):
+        with self.journal('usb 1-1.3: new high-speed USB device number 4 using dwc_otg',
+                          recovery.USB_IDENTIFIERS, recovery.USB_SERIAL_EVENT, boot_start=100):
+            with self.assertRaisesRegex(ValueError, 'No current detach'):
+                recovery.reconnect(6, 4, 99)
+
+    def test_boot_recovery_requires_the_matching_printer_before_and_after_detach(self):
+        initial = 'usb 1-1.3: new high-speed USB device number 4 using dwc_otg'
+        current = 'usb 1-1.3: new high-speed USB device number 6 using dwc_otg'
+        detach = 'usb 1-1.3: USB disconnect, device number 4'
+        identity = (recovery.USB_IDENTIFIERS, recovery.USB_SERIAL_EVENT)
+        with self.journal(initial, *identity, detach, current, *identity, boot_start=100):
+            expected = dict(boot_id='b'*32, attached_monotonic_usec=204)
+            self.assertEqual(recovery.reconnect(6, 6, 99), expected)
+            self.assertEqual(recovery.reconnect(6, 6, 99, 'a'*32), expected)
+            with self.assertRaisesRegex(ValueError, 'No current detach'):
+                recovery.reconnect(6, 6, 104, 'a'*32)
+        with self.journal(initial, recovery.USB_IDENTIFIERS, 'usb 1-1.3: SerialNumber: different',
+                          detach, current, *identity):
+            with self.assertRaisesRegex(ValueError, 'No current detach'):
+                recovery.reconnect(6, 6, 99, 'a'*32)
+        with self.journal(initial, *identity, detach, current, recovery.USB_IDENTIFIERS):
+            with self.assertRaisesRegex(ValueError, 'No current detach'):
+                recovery.reconnect(6, 6, 99, 'a'*32)
 
 
 class IndependentSetupTests(unittest.TestCase):
@@ -93,7 +122,7 @@ class ReconnectRetryTests(unittest.TestCase):
             return (control / name).read_bytes(), 0
 
         for name, value in dict(LEASE=self.lease, address=lambda: 7, reconnect=lambda *_: self.connection,
-                                inspect_window=lambda *_: (6, since, self.original), root_receipt=root_receipt,
+                                inspect_window=lambda *_: (6, since, self.original, None), root_receipt=root_receipt,
                                 states=lambda: {unit: row.copy() for unit, row in self.current.items()},
                                 independent_states=lambda: {unit: row.copy() for unit, row in self.independent.items()},
                                 validate_independent_setup=lambda _: None,

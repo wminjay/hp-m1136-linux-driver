@@ -19,8 +19,12 @@ UNITS = ('airsaned.service', 'cups.service', 'cups.path', 'cups.socket')
 INDEPENDENT_UNITS = ('m1136-cupsd.service', 'm1136-airsaned.service')
 INDEPENDENT_CONFIG = Path('/etc/m1136-independent')
 INDEPENDENT_SPOOL = Path('/var/lib/m1136-independent-cups/spool')
+USB_SERIAL = '000000000QHDAGR6PR1a'
 USB_EVENT = re.compile(r'usb 1-1\.3: (?:USB disconnect, device number ([0-9]+)$|'
                        r'new high-speed USB device number ([0-9]+) using )')
+USB_IDENTIFIERS = 'usb 1-1.3: New USB device found, idVendor=03f0, idProduct=042a,'
+USB_SERIAL_EVENT = f'usb 1-1.3: SerialNumber: {USB_SERIAL}'
+BOOT_ID = re.compile(r'[0-9a-f]{32}')
 
 
 def require(condition, reason):
@@ -63,12 +67,14 @@ def inspect_window(control, digest):
     require(wait['returncode'] == 2 and wait['stdout_bytes'] == len(raw) and wait['stderr_bytes'] == 0 and
             units.keys() == set(UNITS) and type(spawn['address']) is int and 1 <= spawn['address'] <= 127,
             'Unexpected scan process or service receipt')
-    return spawn['address'], modified_ns // 1000, units
+    boot = spawn.get('boot_id')
+    require(boot is None or isinstance(boot, str) and BOOT_ID.fullmatch(boot), 'Invalid scan boot identity')
+    return spawn['address'], modified_ns // 1000, units, boot
 
 
 def address():
     values = {'busnum': '1', 'devpath': '1.3', 'idVendor': '03f0', 'idProduct': '042a',
-              'serial': '000000000QHDAGR6PR1a'}
+              'serial': USB_SERIAL}
     require(all((PORT / name).read_text().strip() == value for name, value in values.items()) and
             hashlib.sha256((PORT / 'descriptors').read_bytes()).hexdigest() ==
             'e4969af455a2367264e76ae2a3ca9d45928224fadd4c54938ffeb212585b1f20',
@@ -78,14 +84,22 @@ def address():
     return value
 
 
-def reconnect(old, new, since):
-    require(new != old, 'Printer still has the pre-failure USB address')
+def current_boot_id():
+    boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip().replace('-', '')
+    require(BOOT_ID.fullmatch(boot), 'Invalid current boot identity')
+    return boot
+
+
+def boot_started_usec():
+    fields = Path('/proc/stat').read_text().splitlines()
+    value, = (line.split()[1] for line in fields if line.startswith('btime '))
+    return int(value) * 10**6
+
+
+def same_boot_reconnect(rows, old, new, since):
     detached_old = False
     last_connection = None
-    rows = command('/usr/bin/journalctl', '-k', '-b', '--since', f'@{since // 10**6}',
-                   '-o', 'json', '--no-pager').splitlines()
-    for line in rows:
-        row = json.loads(line)
+    for row in rows:
         if int(row['__REALTIME_TIMESTAMP']) <= since:
             continue
         message = row.get('MESSAGE')
@@ -98,12 +112,58 @@ def reconnect(old, new, since):
             last_connection = None
         else:
             last_connection = row if detached_old and int(attached) == new else None
+    return last_connection
+
+
+def reboot_reconnect(rows, new, since):
+    """The initial enumeration after a Pi reboot cannot release the scan lease."""
+    detached_printer = False
+    attached = None
+    attached_row = None
+    identifiers_match = serial_matches = False
+    for row in rows:
+        message = row.get('MESSAGE')
+        if not isinstance(message, str):
+            continue
+        match = USB_EVENT.match(message)
+        if match:
+            down, up = match.groups()
+            if down is not None and attached == int(down) and identifiers_match and serial_matches:
+                if attached != new and int(row['__REALTIME_TIMESTAMP']) > since:
+                    detached_printer = True
+            attached = int(up) if up is not None else None
+            attached_row = row if up is not None else None
+            identifiers_match = serial_matches = False
+        elif attached is not None and message.startswith('usb 1-1.3: New USB device found,'):
+            identifiers_match = message.startswith(USB_IDENTIFIERS)
+        elif attached is not None and message.startswith('usb 1-1.3: SerialNumber: '):
+            serial_matches = message == USB_SERIAL_EVENT
+    if (detached_printer and attached == new and identifiers_match and serial_matches
+            and int(attached_row['__REALTIME_TIMESTAMP']) > since):
+        return attached_row
+    return None
+
+
+def reconnect(old, new, since, scan_boot=None):
+    boot = current_boot_id()
+    # Historical root receipts predate the explicit boot-ID field.
+    rebooted = scan_boot != boot if scan_boot is not None else boot_started_usec() > since
+    if not rebooted:
+        require(new != old, 'Printer still has the pre-failure USB address')
+    limit = () if rebooted else ('--since', f'@{since // 10**6}')
+    try:
+        log = command('/usr/bin/journalctl', '-k', '-b', *limit, '--grep', r'^usb 1-1\.3: ',
+                      '-o', 'json', '--no-pager')
+    except subprocess.CalledProcessError as error:
+        if error.returncode != 1 or error.stdout or error.stderr:
+            raise
+        log = ''
+    rows = (row for row in map(json.loads, log.splitlines()) if row.get('_BOOT_ID') == boot)
+    last_connection = reboot_reconnect(rows, new, since) if rebooted else same_boot_reconnect(rows, old, new, since)
     require(last_connection is not None,
             'No current detach and reconnect after the failed scan in the kernel journal')
-    boot = last_connection.get('_BOOT_ID', '')
     stamp = last_connection.get('__MONOTONIC_TIMESTAMP', '')
-    require(re.fullmatch('[0-9a-f]{32}', boot) and re.fullmatch('[0-9]+', stamp) and int(stamp) > 0,
-            'Invalid USB journal connection identity')
+    require(re.fullmatch('[0-9]+', stamp) and int(stamp) > 0, 'Invalid USB journal connection identity')
     return dict(boot_id=boot, attached_monotonic_usec=int(stamp))
 
 
@@ -188,9 +248,9 @@ def run(control, digest, restore, *, independent=False):
 
 
 def recover(control, digest, restore, *, independent=False):
-    old, since, original = inspect_window(control, digest)
+    old, since, original, scan_boot = inspect_window(control, digest)
     new = address()
-    connection = reconnect(old, new, since)
+    connection = reconnect(old, new, since, scan_boot)
     desired = {unit: original[unit]['ActiveState'] for unit in UNITS}
     if independent:
         desired = dict.fromkeys(UNITS, 'inactive') | dict.fromkeys(INDEPENDENT_UNITS, 'active')
@@ -248,7 +308,7 @@ def recover(control, digest, restore, *, independent=False):
             validate_independent_setup(current)
         if not restore:
             return dict(evidence, restored=False)
-        require(address() == new and reconnect(old, new, since) == connection,
+        require(address() == new and reconnect(old, new, since, scan_boot) == connection,
                 'The USB connection changed during recovery')
         if pending:
             if intent is None:

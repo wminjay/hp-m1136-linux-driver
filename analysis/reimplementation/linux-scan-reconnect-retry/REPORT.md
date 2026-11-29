@@ -1,5 +1,13 @@
 # Pi 扫描异常重连的恢复重试
 
+## 跨 Pi 主机重启核对打印机重连
+
+新扫描窗口在进程启动回执中记录内核启动 ID。旧回执兼容，根据主机的已记录启动时间选择核验路径。同一启动周期继续核对故障地址的断开和最新连接。Pi 重启后，恢复程序要求当前内核日志先记录匹配 VID、PID 和序列号的打印机，再记录该设备断开及同一打印机的最新连接。现场 sysfs 仍验证序列号、端口、地址及描述符。[恢复工具](../../../tools/scan_recover_reconnect.py) · [Linux USB 通知实现](https://github.com/torvalds/linux/blob/master/drivers/usb/core/hub.c)
+
+Mac 通过 45 项扫描、恢复、打印和网络回归，Pi 通过 17 项恢复模型。测试覆盖只有开机枚举、同址复用、不同序列号、无后续序列号以及故障前的断开。[Pi 测试](../../../toolchain/windows-driver-lab/pi-reboot-recovery.ARv5U3/pi-tests.txt)
+
+lab26 在真实 Pi 重启后到达 `multi-user.target`。打印机由 USB 地址 6 重新枚举为 4，内核记录匹配当前设备身份。四个旧单元受启动依赖拦截，独立 CUPS 和 AirSane 保持停用，原扫描占用和两份原始回执的摘要一致。真实预检拒绝了仅有开机枚举的序列，未创建重连恢复回执。用纸 0 张，打印机独立断开并接回的验收仍待进行。[重启后系统回执](../../../toolchain/windows-driver-lab/pi-reboot-recovery.ARv5U3/pi-after.txt) · [设备身份记录](../../../toolchain/windows-driver-lab/pi-reboot-recovery.ARv5U3/pi-device-identity.txt)
+
 ## 开机期间保留未确认的 USB 占用
 
 Pi 的四个旧 CUPS、AirSane 单元仍设置为开机启用。lab26 为 `cups.service`、`cups.socket`、`cups.path` 和 `airsaned.service` 加入同一项有序 systemd 依赖。启动这些单元前，单次检查复用独立驱动的 USB 占用文件验证。文件中仍有未确认事务、文件正在被占用或无法核对时，启动依赖返回失败。检查成功后退出，下一次启动会重新验证。包安装或移除时重载单元定义，既有启用设置不变。[启动检查](../../../tools/m1136_legacy_guard.py) · [systemd 依赖规则](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html)
