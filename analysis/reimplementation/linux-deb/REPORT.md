@@ -1,5 +1,9 @@
 # Pi 独立驱动 Debian 安装候选
 
+## lab32 对应源码重建
+
+Pi ARMv6 从核对过摘要的对应源码归档重建安装包。新目录生成的 ARMHF 安装包与已部署的 lab32 逐字节一致，SHA-256 为 `4a3823e039c042aa810f013aa4b23c9be950a4f96e8e2699d6bf261b1ddaf156`。两次构建使用同一套 CUPS 开发头文件与归档时间戳。[源码归档](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/lab32/m1136-independent_0.1.0~lab32_source.tar.gz) · [重建回执](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/lab32/rebuild.txt)
+
 ## lab31 对应源码重建
 
 在 Pi ARMv6 的新目录解开经摘要核对的 lab31 源码归档，复用记录中的 CUPS 开发头文件及构建时间戳 `1795970587`。重新生成的 ARMHF 安装包与已部署版本的原安装包逐字节相同，SHA-256 为 `a17b56c0aa339abe35e1e06bbf8482a1e231646ee5d42637f6fac02b866ac560`。部署在系统中的 lab31 与 AirSane 线稿包均通过 `dpkg -V`。重建在私有目录完成。[构建回执](../../../toolchain/windows-driver-lab/pi-rgb300.W5HR0G/pi-rebuild.txt) · [lab31 对应源码](../../../toolchain/windows-driver-lab/twain-native-memory.ch0VQA/m1136-independent_0.1.0~lab31_source.tar.gz)
