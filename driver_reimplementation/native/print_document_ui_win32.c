@@ -21,7 +21,7 @@ enum {
     UI_DM_OUT = 2, UI_DM_IN = 8, UI_DM_READONLY = 0x20,
     UI_DM_NON_MODAL = 0x40000000, UI_ICON_DOCUMENT = 64059,
     UI_UDARROW = 2, UI_COMBO = 6, UI_DISABLED = 0x20,
-    UI_MAX_PAPERS = 128, UI_MAX_BINS = 17
+    UI_MAX_PAPERS = 128, UI_MAX_BINS = 17, UI_OPTION_COUNT = 5
 };
 
 static const uint16_t title[] = u"M1136 Printing Preferences";
@@ -29,10 +29,10 @@ static const uint16_t title[] = u"M1136 Printing Preferences";
 struct document_ui {
     struct pui_document *document;
     struct pui_page page;
-    struct pui_option items[4];
-    struct pui_type types[4];
+    struct pui_option items[UI_OPTION_COUNT];
+    struct pui_type types[UI_OPTION_COUNT];
     struct pui_choice paper_choices[UI_MAX_PAPERS], bin_choices[UI_MAX_BINS];
-    struct pui_choice copies_choices[2], toner_choices[2];
+    struct pui_choice copies_choices[2], toner_choices[2], orientation_choices[2];
     uint16_t papers[UI_MAX_PAPERS], bins[UI_MAX_BINS];
     uint16_t paper_names[UI_MAX_PAPERS][64], bin_names[UI_MAX_BINS][24];
     void *page_handle;
@@ -117,6 +117,8 @@ static int prepare_page(struct document_ui *ui) {
     ui->copies_choices[1].parameter = copies;
     choice(&ui->toner_choices[0], u"Off");
     choice(&ui->toner_choices[1], u"On");
+    choice(&ui->orientation_choices[0], u"Portrait");
+    choice(&ui->orientation_choices[1], u"Landscape");
     uint32_t current_copies = word(mode + 86);
     if (!current_copies || current_copies > copies) current_copies = 1;
     item(ui, 0, u"Paper size", UI_COMBO, ui->paper_choices, (uint16_t)papers,
@@ -125,20 +127,23 @@ static int prepare_page(struct document_ui *ui) {
         (int32_t)selection(ui->bins, bins, word(mode + 88)));
     item(ui, 2, u"Copies", UI_UDARROW, ui->copies_choices, 2, (int32_t)current_copies);
     item(ui, 3, u"Toner save", UI_COMBO, ui->toner_choices, 2, (mode[public_size + 0x180] >> 3) & 1);
+    item(ui, 4, u"Orientation", UI_COMBO, ui->orientation_choices, 2, word(mode + 76) == 2);
     return 1;
 }
 
 static int apply_preferences(struct document_ui *ui) {
     uint32_t paper = (uint32_t)ui->items[0].selected.index, bin = (uint32_t)ui->items[1].selected.index;
     uint32_t copies = (uint32_t)ui->items[2].selected.index, toner = (uint32_t)ui->items[3].selected.index;
+    uint32_t orientation = (uint32_t)ui->items[4].selected.index;
     if (paper >= ui->types[0].count || bin >= ui->types[1].count || !copies ||
-        copies > (uint32_t)ui->copies_choices[1].parameter || toner > 1)
+        copies > (uint32_t)ui->copies_choices[1].parameter || toner > 1 || orientation > 1)
         return 0;
     unsigned char *working = ui->modes + ui->bytes;
     for (uint32_t i = 0; i < ui->bytes; i++) working[i] = ui->modes[i];
     /* Regenerate dimensions when changing the named paper. The configured
        field set is restored during the merge onto the queue's defaults. */
     put_word(working + 72, word(working + 72) & ~12u);
+    put_word(working + 76, orientation + 1);
     put_word(working + 78, ui->papers[paper]);
     put_word(working + 86, copies);
     put_word(working + 88, ui->bins[bin]);
@@ -157,7 +162,7 @@ static int32_t PQ_CALL page_event(struct pui_callback *event) {
         event->result = UI_OK;
         return UI_APPLIED;
     }
-    if (event->items != ui->items || event->count != 4 || !apply_preferences(ui)) {
+    if (event->items != ui->items || event->count != UI_OPTION_COUNT || !apply_preferences(ui)) {
         (void)MessageBoxW(event->window, u"Could not apply the print settings.", title, 0x30);
         return UI_REJECT_APPLY;
     }
@@ -183,7 +188,7 @@ static int32_t start_sheet(struct pui_info *info, struct pui_document *document)
     ui->page = (struct pui_page){
         .size = sizeof(ui->page), .flags = document->mode & UI_DM_READONLY ? 0 : UI_CAN_EDIT,
         .instance = instance, .caller = title, .data = (uintptr_t)ui, .callback = page_event,
-        .items = ui->items, .pages = (void *)(uintptr_t)UI_TREE_PAGE, .count = 4,
+        .items = ui->items, .pages = (void *)(uintptr_t)UI_TREE_PAGE, .count = UI_OPTION_COUNT,
         .icon = UI_ICON_DOCUMENT, .name = u"Print settings", .caller_version = 0x100,
         .item_version = 0x100,
     };

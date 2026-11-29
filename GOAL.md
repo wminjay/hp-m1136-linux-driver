@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**Windows 横向打印：** 首选项、W DEVMODE 和 PDEV 几何接通横向。单作业纵横混排及两种横向旋转通过点阵对照，x86/x64 候选已重建。真实 Windows 应用、队列及纸面方向待实测。[验证报告](analysis/reimplementation/print-landscape/REPORT.md)
+
 **打印 INF 原生验证：** 在外置测试机的 WinPE x64 中修订打印候选，微软 InfVerif 常规和签名要求检查均返回 0，无诊断。x86/x64 候选已重建，CAT 签名、完整 Windows 队列安装和卸载回滚仍待验收。[验证报告](analysis/reimplementation/print-infverif/REPORT.md)
 
 **完整 Windows 验收机：** 已将隔离测试机导出为外置盘上的独立副本，官方 LTSC x64 安装程序已到许可页。已准备并读回核对打印 INF 与服务探测介质。系统安装与原生队列验证仍开放。[环境记录](analysis/reimplementation/windows-lab-external/REPORT.md)

@@ -454,7 +454,16 @@ int PQ_CALL DrvConvertDevMode(const uint16_t *printer, const unsigned char *inpu
     return !error;
 }
 
-static uint32_t mode_capability(struct pq_state *queue, uint16_t capability) {
+static uint32_t landscape_angle(const unsigned char *mode) {
+    uint32_t size = little(mode + 68, 2), extra = little(mode + 70, 2);
+    if (size >= 76 && extra > 0x180 && little(mode + size, 4) == 0x4d444453 &&
+        (mode[size + 0x180] & 2))
+        return 90;
+    return 270;
+}
+
+static uint32_t mode_capability(struct pq_state *queue, uint16_t capability,
+                               const unsigned char *input) {
     int32_t size = default_mode(queue, NULL, NULL, 0);
     if (size < 76) return UINT32_MAX;
     unsigned char *mode = HeapAlloc(GetProcessHeap(), 0, (uint32_t)size);
@@ -465,6 +474,8 @@ static uint32_t mode_capability(struct pq_state *queue, uint16_t capability) {
         uint32_t fields = little(mode + 72, 4);
         if (capability == PQ_DC_FIELDS) result = fields;
         else if (capability == PQ_DC_COPIES) result = fields & 0x100 ? 999 : UINT32_MAX;
+        else if (capability == PQ_DC_ORIENTATION)
+            result = fields & 1 ? landscape_angle(input ? input : mode) : 0;
         else result = little(mode + offsets[capability - PQ_DC_SIZE], 2);
     }
     (void)HeapFree(GetProcessHeap(), 0, mode);
@@ -570,7 +581,6 @@ uint32_t PQ_CALL DrvDeviceCapabilities(void *handle, const uint16_t *device,
                                        uint16_t capability, void *output,
                                        const unsigned char *mode) {
     (void)device;
-    (void)mode;
     struct pq_state queue = {0};
     uint32_t result = UINT32_MAX;
     if (open_queue(handle, &queue)) {
@@ -581,10 +591,10 @@ uint32_t PQ_CALL DrvDeviceCapabilities(void *handle, const uint16_t *device,
         case PQ_DC_VERSION:
         case PQ_DC_DRIVER:
         case PQ_DC_COPIES:
-            result = mode_capability(&queue, capability);
+        case PQ_DC_ORIENTATION:
+            result = mode_capability(&queue, capability, mode);
             break;
         case PQ_DC_DUPLEX:
-        case PQ_DC_ORIENTATION:
         case PQ_DC_COLLATE:
         case PQ_DC_COLORDEVICE:
             result = 0;

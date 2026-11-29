@@ -16,7 +16,7 @@ struct job_reader {
     enum job_phase phase;
     uint32_t expected_pages, page_count, bit_bytes, error, copies;
     uint32_t capacity, workspace, position;
-    uint32_t row, column, channel, luma, raster_active;
+    uint32_t row, column, channel, luma, raster_active, landscape;
 };
 
 static int range(const void *p, uint32_t n) {
@@ -84,13 +84,14 @@ static uint32_t m1136_page(struct job_reader *job, const struct pz_tag *mode) {
         return reject(job, PZ_FORMAT);
 
     uint32_t fields = le32(dm + 72);
+    uint32_t orientation = fields & DM_ORIENTATION ? le16(dm + 76) : 1;
     uint32_t paper = le16(dm + 78), scale = le16(dm + 84);
     uint32_t copies = fields & DM_COPIES ? le16(dm + 86) : 1;
     uint32_t source = fields & DM_DEFAULTSOURCE ? le16(dm + 88) : 7;
     uint32_t y = le16(dm + 96);
     uint32_t private_scale = le32(private_mode + 0x14c);
     if (!(fields & DM_PAPERSIZE) ||
-        ((fields & DM_ORIENTATION) && le16(dm + 76) != 1) ||
+        (orientation != 1 && orientation != 2) ||
         ((fields & DM_SCALE) && scale != 0 && scale != 100) ||
         ((fields & DM_PRINTQUALITY) && le16(dm + 90) != 600) ||
         ((fields & DM_YRESOLUTION) && y != 0 && y != 600) ||
@@ -124,6 +125,7 @@ static uint32_t m1136_page(struct job_reader *job, const struct pz_tag *mode) {
         page->media = 0; /* PPD plain paper. */
         page->toner_save = (private_mode[0x180] >> 3) & 1;
         job->copies = copies;
+        job->landscape = orientation == 2 ? (private_mode[0x180] & 2 ? 90 : 270) : 0;
         return 1;
     }
     return reject(job, PZ_UNSUPPORTED);
@@ -179,7 +181,37 @@ static uint32_t begin_raster(struct job_reader *job, const struct pz_record *rec
     return 1;
 }
 
+static uint32_t rotate_landscape(struct job_reader *job) {
+    struct pj_bitmap *bitmap = &job->page.bitmap;
+    uint32_t width = job->page.width, height = bitmap->height;
+    uint32_t stride = bitmap->width / 8, rotated_stride = (height + 31) / 32 * 4;
+    if (rotated_stride * 8 > 65535 || width > (PJ_MAX_PIXELS / 8) / rotated_stride)
+        return reject(job, PZ_LIMIT);
+    uint32_t bytes = rotated_stride * width;
+    unsigned char *rotated = job->allocator->allocate(job->allocator->context, bytes);
+    if (!rotated) return reject(job, PZ_MEMORY);
+    for (uint32_t i = 0; i < bytes; i++) rotated[i] = 0;
+    for (uint32_t y = 0; y < height; y++) {
+        const unsigned char *row = job->bits + y * stride;
+        uint32_t target_x = job->landscape == 270 ? height - 1 - y : y;
+        for (uint32_t x = 0; x < width; x++) {
+            if (!(row[x / 8] & (0x80u >> (x % 8)))) continue;
+            uint32_t target_y = job->landscape == 270 ? x : width - 1 - x;
+            rotated[target_y * rotated_stride + target_x / 8] |= (unsigned char)(0x80u >> (target_x % 8));
+        }
+    }
+    job->allocator->release(job->allocator->context, job->bits);
+    job->bits = rotated;
+    bitmap->data = rotated;
+    bitmap->bytes = bytes;
+    bitmap->width = rotated_stride * 8;
+    bitmap->height = width;
+    job->page.width = height;
+    return 1;
+}
+
 static uint32_t stage_page(struct job_reader *job) {
+    if (job->landscape && !rotate_landscape(job)) return 0;
     uint32_t rc = PJ_OK;
     if (!job->scratch) {
         job->scratch = job->allocator->allocate(job->allocator->context, job->workspace);

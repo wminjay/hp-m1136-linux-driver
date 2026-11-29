@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P01/P02/P04 Windows 横向输出：** 方向选择经配置 DLL、DEVMODE 与 PDEV 接入 IMF 输出，默认和反向横页可与纵页混排。原 GC 的 90°/270° 查询分支与定向点阵模型已复核。完整 Windows 队列和设备效果仍开放。[验证报告](../reimplementation/print-landscape/REPORT.md)
+
 **P02/P04 Windows 打印安装元数据：** 当前 v3 INF 已在 WinPE x64 实际通过 WDK InfVerif `/v` 和 `/h /v`。仅 INF 变更，双架构候选两次重建一致。签名、完整系统的队列生命周期、属性页与设备验收继续开放。[验证报告](../reimplementation/print-infverif/REPORT.md)
 
 **Windows 原生验收环境：** 外置卷上已注册隔离 x64 虚拟机副本，并从官方 LTSC 镜像启动安装。已创建打印候选与 InfVerif 的只读测试介质。完整系统、打印 Spooler、扫描服务以及驱动安装结果仍待取得。[环境记录](../reimplementation/windows-lab-external/REPORT.md)

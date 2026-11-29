@@ -239,7 +239,7 @@ int main(void) {
     check_mode_rejection(mode1 + 196, 262, PZ_UNSUPPORTED);
     check_mode_rejection(mode1 + 78, 500, PZ_UNSUPPORTED);
     check_mode_rejection(mode1 + 78, 256, PZ_UNSUPPORTED);
-    check_mode_rejection(mode1 + 76, 0x00090002, PZ_UNSUPPORTED);
+    check_mode_rejection(mode1 + 76, 0x00090003, PZ_UNSUPPORTED);
     check_mode_rejection(mode1 + 90, 1200, PZ_UNSUPPORTED);
     check_mode_rejection(mode1 + PUBLIC + 0x174, 0x200, PZ_FORMAT);
     check_mode_rejection(mode2 + PUBLIC + 0x140, 2, PZ_UNSUPPORTED);
@@ -276,5 +276,44 @@ int main(void) {
 #ifdef TEST_PRINT_PROCESSOR
     check_print_processor(wire, wire_bytes, expected, expected_bytes);
 #endif
+
+    enum { ROTATED_STRIDE = 16 };
+    unsigned char rotated[ROTATED_STRIDE * 320];
+    uint32_t width = widths[1], stride = pages[1].bitmap.width / 8;
+    put16(mode2 + 76, 2);
+    pages[1].width = height;
+    pages[1].bitmap.data = rotated;
+    pages[1].bitmap.width = ROTATED_STRIDE * 8;
+    pages[1].bitmap.height = width;
+    pages[1].bitmap.bytes = ROTATED_STRIDE * width;
+    for (uint32_t reverse = 0; reverse < 2; reverse++) {
+        mode2[PUBLIC + 0x180] = (unsigned char)(8u | reverse * 2);
+        memset(rotated, 0, sizeof(rotated));
+        for (uint32_t y = 0; y < width; y++) {
+            for (uint32_t x = 0; x < height; x++) {
+                uint32_t source_x = reverse ? width - 1 - y : y;
+                uint32_t source_y = reverse ? x : height - 1 - x;
+                unsigned char source = packed[1][source_y * stride + source_x / 8];
+                if ((source << (source_x & 7)) & 0x80)
+                    rotated[y * ROTATED_STRIDE + x / 8] |= 0x80 >> (x & 7);
+            }
+        }
+        assert(pj_build_job(pages, 2, 2, expected, sizeof(expected),
+            &expected_bytes, scratch, sizeof(scratch)) == PJ_OK);
+        allocations = 0;
+        assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, sizeof(output), &used) == PZ_OK);
+        assert(used == expected_bytes && !memcmp(output, expected, used) && !outstanding);
+    }
+    uint32_t rotated_allocations = allocations;
+    for (uint32_t i = 1; i <= rotated_allocations; i++) {
+        fail_at = i;
+        allocations = used = 0;
+        memset(output, 0x5a, sizeof(output));
+        assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, sizeof(output), &used) == PZ_MEMORY);
+        assert(!outstanding && !used && output[0] == 0x5a);
+    }
+    fail_at = 0;
+    printf("Portrait and landscape in one job, both landscape directions, %u allocation failures\n",
+        rotated_allocations);
     return 0;
 }
