@@ -10,6 +10,12 @@ x86 和 x64 未签名候选已重建，签名工具与合并验收 ISO 分别通
 
 Pi ARMv6 32 位通过九个优化版合成场景，涵盖跳过及重新下载、取消、异常状态和未确认引用。实体设备仍在原 USB 地址，扫描占用仍为 5 字节。[Pi 回归和连接状态](../../../toolchain/windows-driver-lab/wia-stream-skip.ycT37U/pi-tests.txt)
 
+### 从 Windows 应用验收跳过后重试
+
+`-CaptureSkipRecovery` 在同一个 WIA 平板对象上依次执行两次下载。首次请求返回 `WIA_STATUS_SKIP_ITEM`，探针核对 `S_OK`、一次取流、未创建目标流、零编码进度、零报告字节和一次结束通知。第二次留下 17,180 字节的 RAW BGR 图像，核对流结束字节、图像结构和属性恢复。主机的 `--wia-skip-recovery` 还核对候选滤镜摘要、USBScan 绑定与回滚。应用回执记录流和回调，USB 命令级证据来自独立采集模型。[Windows 操作说明](../print-signing/WINDOWS-LAB.md) · [主机核验](../../../tools/verify_windows_evidence.py)
+
+新 ISO 读回 87 个文件，SHA-256 为 `037ad63afead57c4fdff4cc9b85f38017f79da0b7cfa7c1b87c02f79853ea9c7`。读回的 C# 探针通过七个跳过回调场景和既有取消场景，PowerShell 模型通过参数分派、缺回执时回滚及既有捕获流程。主机接受完整合成导出，拒绝错误 HRESULT、跳过时报告字节、缺少跳过记录、缺少 USBScan 绑定和常规 RAW 回执。完整 Windows 与实体扫描待验收。[验收 ISO](../../../toolchain/windows-driver-lab/wia-skip-acceptance.2RCrQL/acceptance/m1136-windows-acceptance.iso) · [回调验证](../../../toolchain/windows-driver-lab/wia-skip-acceptance.2RCrQL/skip-callback-model.txt) · [绑定验证](../../../toolchain/windows-driver-lab/wia-skip-acceptance.2RCrQL/binding-model.txt) · [合成回执核验](../../../toolchain/windows-driver-lab/wia-skip-acceptance.2RCrQL/verify-good.txt)
+
 ## WIA 取消与设备中止的返回值
 
 应用发来的取消请求以采集层的终态为准。已确认的取消返回 `S_FALSE`。如果设备已完成采集，应用仍可在图像写入前取消。设备主动 ABORT 后才到达的应用取消或回调错误不能覆盖设备错误。设备在收到 CANCEL 后失去响应时，驱动只回收应用流和回调，保留待确认的 USB 端口状态并拒绝在同一状态上再次采集。[WIA 返回值实现](../../../driver_reimplementation/native/wia_acquire.c) · [Microsoft WIA 采集接口](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wiamindr_lh/nf-wiamindr_lh-iwiaminidrv-drvacquireitemdata)

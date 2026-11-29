@@ -14,7 +14,8 @@ param(
     [switch] $CaptureAsymmetricDpi,
     [switch] $CaptureRaw,
     [switch] $CaptureFilterTone,
-    [switch] $CaptureCancelRecovery
+    [switch] $CaptureCancelRecovery,
+    [switch] $CaptureSkipRecovery
 )
 
 Set-StrictMode -Version 3.0
@@ -38,11 +39,12 @@ function Set-WiaProperty($Item, [int] $Id, [int] $Value) {
 }
 
 function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath, [bool] $Asymmetric = $false,
-    [bool] $Raw = $false, [bool] $FilterTone = $false, [bool] $CancelRecovery = $false) {
+    [bool] $Raw = $false, [bool] $FilterTone = $false, [bool] $CancelRecovery = $false, [bool] $SkipRecovery = $false) {
     if (($Asymmetric -or $Raw) -and -not $CapturePath) { throw 'The selected profile requires a capture output path.' }
     if ($Asymmetric -and $Raw) { throw 'Choose one WIA capture profile.' }
     if ($FilterTone -and -not $Raw) { throw 'The filter tone profile requires RAW capture.' }
     if ($CancelRecovery -and (-not $Raw -or $FilterTone)) { throw 'Cancel recovery requires its own RAW capture profile.' }
+    if ($SkipRecovery -and (-not $Raw -or $FilterTone -or $CancelRecovery)) { throw 'Skip recovery requires its own RAW capture profile.' }
     $matches = @(foreach ($info in $Manager.DeviceInfos) {
         # WIA_DIP_PNP_ID identifies the exact USB interface instance.
         if ([int]$info.Type -eq 1 -and (Get-WiaProperty $info 16) -eq $Target) { $info }
@@ -58,6 +60,9 @@ function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath
             [byte[]] $page = $tone.Page
         } elseif ($CancelRecovery) {
             $recovery = [WiaRawProbe]::CaptureAfterCancellation([string]$matches[0].DeviceID)
+            [byte[]] $page = $recovery.Page
+        } elseif ($SkipRecovery) {
+            $recovery = [WiaRawProbe]::CaptureAfterSkip([string]$matches[0].DeviceID)
             [byte[]] $page = $recovery.Page
         } else {
             [byte[]] $page = [WiaRawProbe]::Capture([string]$matches[0].DeviceID)
@@ -84,6 +89,16 @@ function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath
             $result['cancel_recovery'] = [ordered]@{
                 cancel_hresult = $recovery.Cancellation.Result; cancel_percent = $recovery.Cancellation.Percent
                 cancelled_bytes = $recovery.Cancellation.Bytes; cancelled_end_transfers = $recovery.Cancellation.EndOfTransfers
+                retry_encoding_statuses = $recovery.EncodingStatuses; retry_max_encoding_bytes = $recovery.MaxEncodingBytes
+                retry_end_streams = $recovery.EndOfStreams; retry_end_stream_bytes = $recovery.EndOfStreamBytes
+                retry_end_transfers = $recovery.EndOfTransfers }
+        }
+        if ($SkipRecovery) {
+            $result['capture_profile'] = 'one-inch-raw-bgr-skip-recovery'
+            $result['skip_recovery'] = [ordered]@{
+                skip_hresult = $recovery.Skipped.Result; skipped_stream_requests = $recovery.Skipped.StreamRequests
+                skipped_reported_bytes = $recovery.Skipped.ReportedBytes; skipped_encoding_statuses = $recovery.Skipped.EncodingStatuses
+                skipped_end_transfers = $recovery.Skipped.EndOfTransfers
                 retry_encoding_statuses = $recovery.EncodingStatuses; retry_max_encoding_bytes = $recovery.MaxEncodingBytes
                 retry_end_streams = $recovery.EndOfStreams; retry_end_stream_bytes = $recovery.EndOfStreamBytes
                 retry_end_transfers = $recovery.EndOfTransfers }
@@ -214,12 +229,12 @@ function Confirm-DriverBinding([string] $Target, [string] $Inf) {
 
 if ($MyInvocation.InvocationName -ne '.') {
     $binding = Confirm-DriverBinding $InstanceId $PublishedInf
-    if (($CaptureFilterTone -or $CaptureCancelRecovery) -and -not $binding.ContainsKey('native_filter_dll_sha256')) {
+    if (($CaptureFilterTone -or $CaptureCancelRecovery -or $CaptureSkipRecovery) -and -not $binding.ContainsKey('native_filter_dll_sha256')) {
         throw 'The selected profile requires the installed candidate image filter.'
     }
     $manager = New-Object -ComObject 'WIA.DeviceManager'
     $properties = Get-FlatbedProperties $manager $InstanceId $CaptureTestPagePath $CaptureAsymmetricDpi.IsPresent $CaptureRaw.IsPresent `
-        $CaptureFilterTone.IsPresent $CaptureCancelRecovery.IsPresent
+        $CaptureFilterTone.IsPresent $CaptureCancelRecovery.IsPresent $CaptureSkipRecovery.IsPresent
     $properties['instance_id'] = $InstanceId
     $properties['published_inf'] = $PublishedInf
     foreach ($key in $binding.Keys) { $properties[$key] = $binding[$key] }

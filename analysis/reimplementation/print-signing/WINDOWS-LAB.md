@@ -82,6 +82,12 @@ To check cancellation and recovery with the 0.2.0.2 filter, use the same sheet a
 & D:\wia\test_wia_binding.ps1 -InstanceId $instanceId -SignedDirectory C:\M1136-SignedWia -OutputDirectory C:\M1136-Wia-Recovery -CaptureTestPage -CaptureRaw -CaptureCancelRecovery
 ```
 
+With the 0.2.0.8 minidriver, the skip profile returns `WIA_STATUS_SKIP_ITEM` on the first stream request. It checks that the download completes with no destination stream, no encoding progress, and zero reported bytes. It then saves the one-inch RAW page from a second download on the same flatbed object. Export the result from this run and pass `--wia-skip-recovery` with `--wia-manifest` to the host verifier. [WIA skip and cancellation results](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wiamindr_lh/nf-wiamindr_lh-iwiaminidrvtransfercallback-getnextstream)
+
+```powershell
+& D:\wia\test_wia_binding.ps1 -InstanceId $instanceId -SignedDirectory C:\M1136-SignedWia -OutputDirectory C:\M1136-Wia-Skip -CaptureTestPage -CaptureRaw -CaptureSkipRecovery
+```
+
 ## TWAIN
 
 The x86 and x64 probe directories each have an official TWAIN DSM 2.5.1 DLL beside the native probe. From the guest's elevated native Windows PowerShell console, run the probe with a new evidence directory.

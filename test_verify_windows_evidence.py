@@ -247,6 +247,24 @@ class WiaRawTests(unittest.TestCase):
                            dict(retry_end_transfers=True), dict(retry_encoding_statuses=0)):
                 with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'cancelled transfer'):
                     verify_wia_raw_image(path, probe | dict(cancel_recovery=recovery | change))
+            del probe['cancel_recovery']
+            probe['capture_profile'] = 'one-inch-raw-bgr-skip-recovery'
+            skipped = dict(skip_hresult=0, skipped_stream_requests=1, skipped_reported_bytes=0,
+                           skipped_encoding_statuses=0, skipped_end_transfers=1, retry_encoding_statuses=75,
+                           retry_max_encoding_bytes=0, retry_end_streams=1, retry_end_stream_bytes=len(page),
+                           retry_end_transfers=1)
+            with self.assertRaisesRegex(ValueError, 'skipped item'):
+                verify_wia_raw_image(path, probe)
+            probe['skip_recovery'] = skipped
+            self.assertEqual(verify_wia_raw_image(path, probe)['skip_recovery'], skipped)
+            with self.assertRaisesRegex(ValueError, 'wrong capture profile'):
+                verify_wia_raw_image(path, probe | dict(capture_profile='one-inch-raw-bgr'))
+            for change in (dict(skip_hresult=1), dict(skipped_stream_requests=2), dict(skipped_reported_bytes=1),
+                           dict(skipped_encoding_statuses=1), dict(skipped_end_transfers=0),
+                           dict(retry_end_stream_bytes=80), dict(retry_end_transfers=True),
+                           dict(retry_encoding_statuses=0)):
+                with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'skipped item'):
+                    verify_wia_raw_image(path, probe | dict(skip_recovery=skipped | change))
             probe['raw_negotiation']['bmp_restored'] = False
             with self.assertRaisesRegex(ValueError, 'format negotiation'):
                 verify_wia_raw_image(path, probe)

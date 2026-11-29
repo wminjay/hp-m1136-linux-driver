@@ -92,15 +92,23 @@ public static class WiaRawProbe
     {
         IStream stream;
         readonly bool cancelDuringEncoding;
+        readonly bool skipItem;
         public int CancelPercent { get; private set; }
         public int EndOfTransfers { get; private set; }
         public int EncodingStatuses { get; private set; }
         public long MaxEncodingBytes { get; private set; }
         public int EndOfStreams { get; private set; }
         public long EndOfStreamBytes { get; private set; }
+        public int StreamRequests { get; private set; }
+        public long MaxReportedBytes { get; private set; }
 
         public Destination() : this(false) { }
-        public Destination(bool cancelDuringEncoding) { this.cancelDuringEncoding = cancelDuringEncoding; }
+        public Destination(bool cancelDuringEncoding) : this(cancelDuringEncoding, false) { }
+        public Destination(bool cancelDuringEncoding, bool skipItem)
+        {
+            this.cancelDuringEncoding = cancelDuringEncoding;
+            this.skipItem = skipItem;
+        }
 
         public int TransferCallback(int flags, IntPtr parameters)
         {
@@ -110,6 +118,7 @@ public static class WiaRawProbe
             long bytes = Marshal.ReadInt64(parameters, 8);
             int error = Marshal.ReadInt32(parameters, 16);
             if (bytes < 0) return unchecked((int)0x80004005);
+            MaxReportedBytes = Math.Max(MaxReportedBytes, bytes);
             if (message == 1 && percent > 0)
             {
                 EncodingStatuses++;
@@ -132,6 +141,8 @@ public static class WiaRawProbe
         public int GetNextStream(int flags, string name, string fullName, out IStream destination)
         {
             destination = null;
+            StreamRequests++;
+            if (skipItem) return 0x00210009; // WIA_STATUS_SKIP_ITEM
             if (stream != null) return unchecked((int)0x80004005);
             return CreateDestination(out destination);
         }
@@ -158,6 +169,15 @@ public static class WiaRawProbe
             long bytes = StreamLength();
             Require(bytes == 0, "Cancelled WIA download wrote to the application stream");
             return new CancelCapture { Result = result, Percent = CancelPercent, Bytes = bytes, EndOfTransfers = EndOfTransfers };
+        }
+
+        public SkipCapture ReadSkip(int result)
+        {
+            Require(result == 0 && StreamRequests == 1 && stream == null &&
+                    EncodingStatuses == 0 && MaxReportedBytes == 0 && EndOfTransfers == 1,
+                "WIA did not complete the skipped item without a data stream");
+            return new SkipCapture { Result = result, StreamRequests = StreamRequests,
+                ReportedBytes = MaxReportedBytes, EncodingStatuses = EncodingStatuses, EndOfTransfers = EndOfTransfers };
         }
 
         public byte[] ReadPage()
@@ -187,6 +207,15 @@ public static class WiaRawProbe
         public int EndOfTransfers { get; internal set; }
     }
 
+    public sealed class SkipCapture
+    {
+        public int Result { get; internal set; }
+        public int StreamRequests { get; internal set; }
+        public long ReportedBytes { get; internal set; }
+        public int EncodingStatuses { get; internal set; }
+        public int EndOfTransfers { get; internal set; }
+    }
+
     public sealed class ToneCapture
     {
         public byte[] Page { get; internal set; }
@@ -196,6 +225,7 @@ public static class WiaRawProbe
         public long EndOfStreamBytes { get; internal set; }
         public int EndOfTransfers { get; internal set; }
         public CancelCapture Cancellation { get; internal set; }
+        public SkipCapture Skipped { get; internal set; }
     }
 
     [DllImport("ole32.dll", ExactSpelling = true)]
@@ -330,8 +360,9 @@ public static class WiaRawProbe
     public static byte[] Capture(string deviceId) { return CaptureCore(deviceId, false, false).Page; }
     public static ToneCapture CaptureTone(string deviceId) { return CaptureCore(deviceId, true, false); }
     public static ToneCapture CaptureAfterCancellation(string deviceId) { return CaptureCore(deviceId, false, true); }
+    public static ToneCapture CaptureAfterSkip(string deviceId) { return CaptureCore(deviceId, false, false, true); }
 
-    static ToneCapture CaptureCore(string deviceId, bool tone, bool cancel)
+    static ToneCapture CaptureCore(string deviceId, bool tone, bool cancel, bool skip = false)
     {
         Require(!String.IsNullOrEmpty(deviceId), "Missing WIA device ID");
         Require(Marshal.SizeOf(typeof(Spec)) == IntPtr.Size * 2 &&
@@ -363,10 +394,17 @@ public static class WiaRawProbe
             else WriteLongs(properties, new[] {0x1007}, new[] {7});
             VerifyProperties(properties, Raw, 7, tone ? (int?)ToneContrast : null);
             CancelCapture cancellation = null;
+            SkipCapture skipped = null;
             if (cancel)
             {
                 using (Destination callback = new Destination(true))
                     cancellation = callback.ReadCancellation(transfer.Download(0, callback));
+                VerifyProperties(properties, Raw, 7);
+            }
+            if (skip)
+            {
+                using (Destination callback = new Destination(false, true))
+                    skipped = callback.ReadSkip(transfer.Download(0, callback));
                 VerifyProperties(properties, Raw, 7);
             }
             ToneCapture capture;
@@ -377,12 +415,12 @@ public static class WiaRawProbe
                     Page = callback.ReadPage(), EncodingStatuses = callback.EncodingStatuses,
                     MaxEncodingBytes = callback.MaxEncodingBytes, EndOfStreams = callback.EndOfStreams,
                     EndOfStreamBytes = callback.EndOfStreamBytes, EndOfTransfers = callback.EndOfTransfers,
-                    Cancellation = cancellation
+                    Cancellation = cancellation, Skipped = skipped
                 };
                 if (tone) VerifyTone(capture.Page, capture.EncodingStatuses, capture.MaxEncodingBytes,
                     capture.EndOfStreams, capture.EndOfStreamBytes);
                 else VerifyPage(capture.Page);
-                if (cancel)
+                if (cancel || skip)
                 {
                     VerifyBufferedTransfer(capture.EncodingStatuses, capture.MaxEncodingBytes,
                         capture.EndOfStreams, capture.EndOfStreamBytes);

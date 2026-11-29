@@ -189,7 +189,8 @@ def verify_wia_raw_image(path, probe):
                     raw_channel_bits=[8, 8, 8], raw_row_bytes=228, raw_item_size=0,
                     raw_extension='', bmp_restored=True)
     profile = probe.get('capture_profile')
-    if (profile not in ('one-inch-raw-bgr', 'one-inch-raw-bgr-filter-tone', 'one-inch-raw-bgr-cancel-recovery')
+    if (profile not in ('one-inch-raw-bgr', 'one-inch-raw-bgr-filter-tone', 'one-inch-raw-bgr-cancel-recovery',
+                        'one-inch-raw-bgr-skip-recovery')
             or tuple(probe[k] for k in ('x_dpi', 'y_dpi', 'width', 'height', 'depth', 'data_type'))
             != (75, 75, 75, 75, 24, 7) or negotiation != expected
             or type(negotiation['raw_item_size']) is not int or negotiation['bmp_restored'] is not True):
@@ -229,6 +230,18 @@ def verify_wia_raw_image(path, probe):
                 or type(recovery['retry_encoding_statuses']) is not int or recovery['retry_encoding_statuses'] <= 0):
             raise ValueError('WIA RAW receipt does not confirm a cancelled transfer and a complete retry')
         result['cancel_recovery'] = recovery
+    if profile == 'one-inch-raw-bgr-skip-recovery':
+        recovery = probe.get('skip_recovery')
+        counts = dict(skip_hresult=0, skipped_stream_requests=1, skipped_reported_bytes=0, skipped_encoding_statuses=0,
+                      skipped_end_transfers=1, retry_max_encoding_bytes=0, retry_end_streams=1,
+                      retry_end_stream_bytes=WIA_RAW_SIZE, retry_end_transfers=1)
+        if (not isinstance(recovery, dict) or recovery.keys() != set(counts) | {'retry_encoding_statuses'}
+                or any(type(recovery[key]) is not int or recovery[key] != value for key, value in counts.items())
+                or type(recovery['retry_encoding_statuses']) is not int or recovery['retry_encoding_statuses'] <= 0):
+            raise ValueError('WIA RAW receipt does not confirm a skipped item and a complete retry')
+        result['skip_recovery'] = recovery
+    elif 'skip_recovery' in probe:
+        raise ValueError('WIA skip recovery receipt has the wrong capture profile')
     return result
 
 
@@ -301,7 +314,7 @@ def verify_wia_com_abi(directory, export, probe_manifest):
 
 
 def verify_wia(directory, export, source_manifest, *, require_image=False, require_filter_tone=False,
-               require_usbscan=False, require_cancel_recovery=False):
+               require_usbscan=False, require_cancel_recovery=False, require_skip_recovery=False):
     """Check binding/rollback receipts and both application clients on x64."""
     required = {'wia-acceptance.json', 'wia-signing.json', 'test-signing.cer',
                 'wia-pnp-add.log', 'wia-pnp-delete.log'}
@@ -352,7 +365,7 @@ def verify_wia(directory, export, source_manifest, *, require_image=False, requi
         result['native_filter_dll_sha256'] = filter_hash
     captures = [probe for probe in probes if 'image' in probe]
     media = names & {'wia-scan.bmp', 'wia-scan.raw'}
-    if require_image or require_filter_tone or require_cancel_recovery or captures or media:
+    if require_image or require_filter_tone or require_cancel_recovery or require_skip_recovery or captures or media:
         if captures != [probes[0]] or len(media) != 1:
             raise ValueError('Expected one native WIA image receipt and its exported image')
         name = next(iter(media))
@@ -366,6 +379,10 @@ def verify_wia(directory, export, source_manifest, *, require_image=False, requi
             raise ValueError('WIA cancel recovery requires the signed filter and matching USBScan binding')
         if require_cancel_recovery and 'cancel_recovery' not in result['image']:
             raise ValueError('Expected verified WIA cancel recovery evidence')
+        if 'skip_recovery' in result['image'] and not {'native_filter_dll_sha256', 'usbscan'} <= result.keys():
+            raise ValueError('WIA skip recovery requires the signed filter and matching USBScan binding')
+        if require_skip_recovery and 'skip_recovery' not in result['image']:
+            raise ValueError('Expected verified WIA skip recovery evidence')
     return result
 
 
@@ -442,6 +459,7 @@ def main():
     parser.add_argument('--wia-image', action='store_true', help='require a verified WIA image in addition to the binding')
     parser.add_argument('--wia-filter-tone', action='store_true', help='require a verified filtered WIA RAW tone capture')
     parser.add_argument('--wia-cancel-recovery', action='store_true', help='require a WIA cancellation followed by a verified RAW retry')
+    parser.add_argument('--wia-skip-recovery', action='store_true', help='require a skipped WIA item followed by a verified RAW retry')
     parser.add_argument('--wia-usbscan', action='store_true', help='require verified USBScan binding and restoration')
     parser.add_argument('--twain-manifest', type=Path, help='check TWAIN discovery and rollback with the original twain/PACKAGE.json and adjacent DSMs')
     parser.add_argument('--twain-image', action='store_true', help='require a verified TWAIN bitmap')
@@ -450,7 +468,7 @@ def main():
         parser.error('--gdi-decoder and --print-manifest must be used together')
     if (args.print_binding or args.print_processor) and not args.print_manifest:
         parser.error('--print-binding and --print-processor require --gdi-decoder and --print-manifest')
-    if (args.wia_image or args.wia_filter_tone or args.wia_usbscan or args.wia_cancel_recovery) and not args.wia_manifest:
+    if (args.wia_image or args.wia_filter_tone or args.wia_usbscan or args.wia_cancel_recovery or args.wia_skip_recovery) and not args.wia_manifest:
         parser.error('WIA verification options require --wia-manifest')
     if args.twain_image and not args.twain_manifest:
         parser.error('--twain-image requires --twain-manifest')
@@ -463,7 +481,8 @@ def main():
         if args.wia_manifest:
             result['wia_binding'] = verify_wia(args.directory, result, args.wia_manifest, require_image=args.wia_image,
                                                require_filter_tone=args.wia_filter_tone, require_usbscan=args.wia_usbscan,
-                                               require_cancel_recovery=args.wia_cancel_recovery)
+                                               require_cancel_recovery=args.wia_cancel_recovery,
+                                               require_skip_recovery=args.wia_skip_recovery)
         if args.wia_com_manifest:
             result['wia_com_abi'] = verify_wia_com_abi(args.directory, result, args.wia_com_manifest)
         if args.twain_manifest:
