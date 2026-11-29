@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P04/S06/S07/W02 的完整 Windows 外置来宾验收介质已合并打印签名与 GDI 文件端口、WIA 签名与查询、双架构 TWAIN 与官方 DSM。合并 ISO 的 75 个文件已通过解包和只读挂载核对。完整 Windows 实际安装和验收仍待外置来宾许可确认。[外置来宾和验收介质](../reimplementation/windows-lab-external/REPORT.md)
+
 P04/S04/G04 的 lab15 已安装在 Pi 系统。打印描述文件及普通用户的扫描、管理计划通过，保留了原扫描占用和队列。原服务仍等待实体 USB 重连；独立服务上线和实体打印、完整扫描待验收。[Pi 系统升级](../reimplementation/linux-deb-deploy/REPORT.md)
 
 G04 的 Pi lab15 已交付对应源码及构建说明，从源码归档在实际 ARMv6 Pi 重建的 Debian 安装包与候选件逐字节一致。完整 Windows 发行与签名仍待验收。[Pi 源码发行](../reimplementation/linux-deb/REPORT.md)

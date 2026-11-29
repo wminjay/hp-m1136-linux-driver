@@ -1,0 +1,106 @@
+"""Combine the reviewed print, WIA, and TWAIN inputs for the Windows lab."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+from zipfile import ZipFile
+
+from build_media import sha256, tree_hashes
+
+
+SIGNING_ISOS = {
+    'print': '06f60ab5176741208ada16dfdcb057b57014034a50032fd4d6e60d908f527916',
+    'wia': '064bd6604219c016a1cfe9ffdf66822868ef6c27a406147e8ebe67bdc8f31302',
+}
+TWAIN_SHA256 = '57f5fd0e574889147ac20d5b0c9fb9ab4d534a52a82e06c389e0a8f6efc71378'
+DSM_SHA256 = '6d5b520e0d4d524a195aa6ed749edb09d7118eed96c7defb4952bfcdb1590cee'
+DSM_LICENSE_SHA256 = '335701d3aca7550ff4269bcaf8d95197fd7708a0ba0444bb9d67a3e1f754274c'
+DSM_DLLS = {
+    'x86': ('32', 'cee9a6ff8026dde09eda9f892c57cc928d42e4a4d22bb740fe38ee6e91797a28'),
+    'x64': ('64', '25869f88a2bc76ded62a13aaea9f2084f0165bfdbbb7f46b9c3a43298938d467'),
+}
+
+
+def extract(seven_zip, iso, output):
+    subprocess.run([seven_zip, 'x', '-y', f'-o{output}', iso], check=True, timeout=60)
+
+
+def check_digest(path, expected):
+    if sha256(path) != expected:
+        raise ValueError(f'Unexpected SHA-256 for {path}')
+
+
+def stage_signing(args, media, kind):
+    source = getattr(args, kind)
+    iso = source / f'm1136-{kind}-signing.iso'
+    check_digest(iso, SIGNING_ISOS[kind])
+    receipt = json.loads((source / 'media-result.json').read_bytes())
+    target = media / kind
+    extract(args.seven_zip, iso, target)
+    if receipt['iso_sha256'] != SIGNING_ISOS[kind] or tree_hashes(target) != receipt['payload']:
+        raise ValueError(f'{kind} signing ISO differs from its media receipt')
+
+
+def stage_twain(args, media):
+    target = media / 'twain'
+    target.mkdir()
+    with ZipFile(args.twain) as package, ZipFile(args.dsm) as upstream:
+        manifest = package.read('PACKAGE.json')
+        files = json.loads(manifest)['files']
+        (target / 'PACKAGE.json').write_bytes(manifest)
+        members = ['COPYING', 'README.md', 'install_twain_source.ps1']
+        for arch, (bits, expected) in DSM_DLLS.items():
+            arch_dir = target / arch
+            arch_dir.mkdir()
+            dll = upstream.read(f'dsm_020501/windows/{bits}/TWAINDSM.dll')
+            if hashlib.sha256(dll).hexdigest() != expected:
+                raise ValueError(f'Unexpected official {arch} DSM binary')
+            (arch_dir / 'TWAINDSM.dll').write_bytes(dll)
+            members.extend(f'{arch}/{name}' for name in (
+                'm1136_twain_capture_partial.ds', 'm1136-twain-dsm-probe.exe',
+            ))
+        for name in members:
+            data = package.read(name)
+            if files[name] != {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}:
+                raise ValueError(f'TWAIN driver member differs from its manifest: {name}')
+            (target / name).write_bytes(data)
+    shutil.copyfile(args.dsm_license, target / 'DSM-LICENSE.txt')
+    shutil.copyfile(args.twain, target / 'm1136-twain-dsm-lab.zip')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for option in ('print', 'wia', 'twain', 'dsm', 'dsm-license', 'seven-zip', 'output'):
+        parser.add_argument(f'--{option}', type=Path, required=True)
+    args = parser.parse_args()
+    check_digest(args.twain, TWAIN_SHA256)
+    check_digest(args.dsm, DSM_SHA256)
+    check_digest(args.dsm_license, DSM_LICENSE_SHA256)
+
+    output = args.output.resolve()
+    output.mkdir()
+    media = output / 'media'
+    media.mkdir()
+    for kind in SIGNING_ISOS:
+        stage_signing(args, media, kind)
+    stage_twain(args, media)
+    shutil.copyfile(Path(__file__).with_name('WINDOWS-LAB.md'), media / 'WINDOWS-LAB.md')
+    iso = output / 'm1136-windows-acceptance.iso'
+    volume = 'M1136WINLAB'
+    subprocess.run(['/usr/bin/hdiutil', 'makehybrid', '-iso', '-joliet', '-iso-volume-name', volume,
+                    '-joliet-volume-name', volume, '-o', iso, media], check=True, timeout=60)
+    readback = output / 'readback'
+    extract(args.seven_zip, iso, readback)
+    hashes = tree_hashes(media)
+    if tree_hashes(readback) != hashes:
+        raise RuntimeError('Acceptance ISO readback differs from its input tree')
+    receipt = {'iso_sha256': sha256(iso), 'payload': hashes,
+               'input_iso_sha256': SIGNING_ISOS, 'twain_sha256': TWAIN_SHA256, 'dsm_sha256': DSM_SHA256}
+    (output / 'media-result.json').write_text(json.dumps(receipt, indent=2) + '\n', encoding='ascii')
+    print(f'{len(hashes)} files verified. ISO SHA-256 {receipt["iso_sha256"]}')
+
+
+if __name__ == '__main__':
+    main()

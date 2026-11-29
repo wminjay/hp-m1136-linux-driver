@@ -13,3 +13,9 @@ UTM CLI 确认旧机 `BDC3CA04-069D-4028-8525-97170877F939` 仍暂停，来源�
 在同一外置卷准备了 `print-spooler-native.27YtIK/m1136-spooler-validation.iso`。介质包含当前候选包、微软 WDK InfVerif 10.0.26100.6584 和用于查询 Spooler、stisvc 及检查打印 INF 的批处理。以 7-Zip 读回比对，ISO 内 10 个文件与输入逐字节一致。ISO SHA-256 为 `b338dac893f2a684fa068a2f19599eef9d40f8d42bf51f8b6d8da004a069349c`。介质和虚拟机留在本地忽略目录。[打印候选报告](../print-imf-halftone/REPORT.md) [WDK 工具来源](../windows-infverif/REPORT.md)
 
 系统安装、来宾中的探测、队列注册和应用回调仍待验证。
+
+## 一张介质运行打印、WIA 和 TWAIN 验收
+
+合并已核验的打印签名与文件端口测试介质、WIA 签名与属性探针介质，以及现行 x86/x64 TWAIN 数据源。两架构的 TWAIN 探针旁均放置同架构的官方 DSM 2.5.1，并保留许可文本及 TWAIN 候选源码 ZIP。构建入口核对两个原始 ISO、TWAIN ZIP、DSM 和所用 DLL 的固定摘要。使用坏 ZIP 时，构建在创建输出目录前拒绝。[构建入口](../print-signing/build_acceptance_media.py) · [来宾操作说明](../print-signing/WINDOWS-LAB.md)
+
+合并后的 ISO 大小为 16660480 字节，SHA-256 为 `c82d01155f031b8d571bd221e6bfc4a9f433844beb4fd1aa952e4bafdac20a46`。7-Zip 读回和 Mac 只读挂载均核对了全部 75 个文件。来宾说明中的三个命令块通过 PowerShell 语法解析。外置来宾未挂载此 ISO，仍等待本机许可确认。原生工具、签名、Spooler 及实际扫描未运行。[合并 ISO](../../../toolchain/windows-driver-lab/windows-acceptance-media.RZBskM/guest/m1136-windows-acceptance.iso) · [文件摘要](../../../toolchain/windows-driver-lab/windows-acceptance-media.RZBskM/guest/media-result.json)
