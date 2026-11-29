@@ -47,6 +47,7 @@ def run(directory,package_pin,source_kind):
             need(len(data)<=32768 and sequence<96 and os.write(logfd,data)==len(data),'root event write')
             os.fsync(logfd);sequence+=1
         original=None;stopped=set();restored=set();child=None
+        stop_attempted=False;spawn_attempted=False
         def states(restoring=False):
             rows=window.snapshot()
             for name,row in rows.items():
@@ -60,6 +61,27 @@ def run(directory,package_pin,source_kind):
                     need(row['ActiveState']=='inactive','unit transition')
                     if not restoring:stopped.add(name)
             return rows
+        def restore_services(before_spawn=False):
+            if before_spawn:
+                # A failed stop can affect its dependents before its return.
+                # Observe the actual state and leave untouched invocations running.
+                for name,row in window.snapshot().items():
+                    if row['ActiveState']=='active':
+                        need(original[name]['ActiveState']=='active' and
+                             row['InvocationID']==original[name]['InvocationID'],
+                             'service lifetime changed before scan launch')
+                        restored.add(name)
+            for name in window.START_ORDER:
+                if original[name]['ActiveState']!='active' or states(restoring=True)[name]['ActiveState']=='active':
+                    continue
+                log('start-intent',unit=name);restored.add(name)
+                if name=='cups.service' and original['cups.socket']['ActiveState']=='active':restored.add('cups.socket')
+                reply=window.control('start',name);log('start-return',unit=name,**reply)
+                need(reply==dict(returncode=0,stdout_bytes=0,stderr_bytes=0) and
+                     states(restoring=True)[name]['ActiveState']=='active','service restore')
+            final=states(restoring=True)
+            need(all(final[n]['ActiveState']==original[n]['ActiveState'] for n in window.UNITS),'original active set')
+            return final
         try:
             original=window.snapshot();status=live.survey()
             need(window.snapshot()==original and status['queue_coverage']=='pinned-cups-2.4.2-valid-active-job-list','live idle bookends')
@@ -67,7 +89,8 @@ def run(directory,package_pin,source_kind):
                 queue_coverage=status['queue_coverage'],output=str(output))
             for name in window.UNITS:
                 if states()[name]['ActiveState']=='inactive':continue
-                log('stop-intent',unit=name);reply=window.control('stop',name);log('stop-return',unit=name,**reply)
+                log('stop-intent',unit=name);stop_attempted=True
+                reply=window.control('stop',name);log('stop-return',unit=name,**reply)
                 need(reply==dict(returncode=0,stdout_bytes=0,stderr_bytes=0) and states()[name]['ActiveState']=='inactive','service stop')
             need(all(row['ActiveState']=='inactive' for row in states().values()),'paused units')
             log('paused-census',**issue.device_holders({'device':{'address':p['address']}}))
@@ -85,6 +108,7 @@ def run(directory,package_pin,source_kind):
             out=os.open('child.stdout',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=root);stack.callback(os.close,out)
             err=os.open('child.stderr',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=root);stack.callback(os.close,err)
             os.fsync(root);log('child-spawn-intent',uid=1000,address=p['address'])
+            spawn_attempted=True
             child=subprocess.Popen(('/usr/bin/python3.11','-I','-S','-B','-c',program),stdin=subprocess.DEVNULL,stdout=out,stderr=err,
                 close_fds=True,cwd='/',env=window.ENV,user=1000,group=1000,extra_groups=os.getgrouplist('jamie',1000))
             result['child_spawned']=True
@@ -101,19 +125,19 @@ def run(directory,package_pin,source_kind):
             need(all(row['ActiveState']=='inactive' for row in states().values()),'service activated during capture')
             log('known-child-cleanup',**checked)
             log('cleanup-census',**issue.device_holders({'device':{'address':p['address']}}))
-            for name in window.START_ORDER:
-                if original[name]['ActiveState']!='active':continue
-                states(restoring=True);log('start-intent',unit=name);restored.add(name)
-                if name=='cups.service' and original['cups.socket']['ActiveState']=='active':restored.add('cups.socket')
-                reply=window.control('start',name);log('start-return',unit=name,**reply)
-                need(reply==dict(returncode=0,stdout_bytes=0,stderr_bytes=0) and
-                     states(restoring=True)[name]['ActiveState']=='active','service restore')
-            final=states(restoring=True);need(all(final[n]['ActiveState']==original[n]['ActiveState'] for n in window.UNITS),'original active set')
+            final=restore_services()
             result.update(result='scan-window-finished',services_restored=True,verification=checked,output=str(output),units=final)
             log('window-finished',verification=checked,units=final)
         except BaseException as exc:
             if child is not None and child.returncode is None:child.wait()
             result.update(error=type(exc).__name__,reason=str(exc)[:256])
+            if stop_attempted and not spawn_attempted:
+                try:
+                    final=restore_services(before_spawn=True)
+                    result['services_restored']=True
+                    log('pre-spawn-services-restored',units=final)
+                except BaseException as restore_exc:
+                    result['restore_error']=str(restore_exc)[:256]
             try:result['units']=window.snapshot()
             except BaseException as status_exc:result['unit_status_error']=type(status_exc).__name__
             log('window-stopped',error=result['error'],reason=result['reason'],child_spawned=result['child_spawned'])

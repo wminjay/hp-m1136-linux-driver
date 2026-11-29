@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Pi 扫描窗口现在能在采集子进程启动前遇到服务停止或设备占用检查失败时恢复原有服务。已发起采集的故障仍需依据进程及设备证据恢复。当前实机待重连。[扫描启动失败恢复](analysis/reimplementation/linux-scan-prelaunch/REPORT.md)
+
 已准备 Pi 扫描中断后的重连恢复入口。Pi 实测确认打印机仍在故障前的 USB 地址，服务和共享锁保持待恢复状态。恢复入口需要核对故障后重新枚举的内核记录，再恢复原来的服务。[重连恢复报告](analysis/reimplementation/linux-scan-reconnect/REPORT.md)
 
 Pi 首次独立彩色实扫已收到格式 10 的图像数据。USB 中断令第三块缺 3072 字节，未取得完整 PPM 或设备 RELEASE。已部署 lab4 单次 16 KiB USB 读取和失败处理修订，等待确认设备重新初始化、恢复服务及实机验证。[实扫与恢复报告](analysis/reimplementation/linux-scan-rgb-live/REPORT.md)

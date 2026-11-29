@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+U01/S05 增加扫描启动前失败的服务恢复。停止失败和占用检查失败均可恢复原运行集合，原本停止的服务仍保持停止。已进入启动调用的失败保留现场。本轮通过主机和 Pi 模型验证。[扫描启动失败恢复](../reimplementation/linux-scan-prelaunch/REPORT.md)
+
 U01/S05 已加入 Pi 扫描中断后的 USB 重连恢复。原扫描的进程回执、重连事件、设备身份和共享锁共同约束恢复。Pi 实际通过故障旧地址的拒绝验证，设备重连后的恢复仍待实测。[重连恢复报告](../reimplementation/linux-scan-reconnect/REPORT.md)
 
 S01–S05/U01 在 Pi 首次独立彩色实扫中取得真实格式 10 图像段；USB 丢段及未确认释放保留为失败证据。lab4 已部署较小 USB 接收块、接收期间延后磁盘同步及已停止调用的主机关闭。完整图像和异常恢复继续待验收。[实扫与恢复报告](../reimplementation/linux-scan-rgb-live/REPORT.md)
