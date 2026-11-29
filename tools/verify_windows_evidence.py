@@ -128,6 +128,28 @@ def verify_wia_image(path, native_probe):
     return result
 
 
+def wia_baseline_restored(acceptance):
+    previous = acceptance['previous_inf']
+    if acceptance['restored_inf'].casefold() != previous.casefold():
+        return False
+    healthy_inf = re.fullmatch(r'[a-z0-9_.-]+\.inf', previous, re.I)
+    fields = {'previous_status', 'previous_problem', 'restored_status', 'restored_problem'}
+    if not fields.intersection(acceptance):
+        # Earlier receipts could only represent a healthy installed driver.
+        return bool(healthy_inf)
+    if not fields.issubset(acceptance):
+        return False
+    status = acceptance['previous_status'].casefold()
+    problem = acceptance['previous_problem']
+    restored = acceptance['restored_problem']
+    if (status != acceptance['restored_status'].casefold()
+            or type(problem) is not type(restored) or problem != restored):
+        return False
+    if healthy_inf:
+        return status == 'ok' and (problem is None or type(problem) is int and problem == 0)
+    return previous == '' and status in {'error', 'unknown', 'degraded'} and type(problem) is int and problem == 28
+
+
 def verify_wia(directory, export, source_manifest, *, require_image=False):
     """Check binding/rollback receipts and both application clients on x64."""
     required = {'wia-acceptance.json', 'wia-signing.json', 'test-signing.cer',
@@ -148,8 +170,7 @@ def verify_wia(directory, export, source_manifest, *, require_image=False):
     if (acceptance['result'] != 'wia-binding-and-flatbed-verified' or acceptance['rollback_complete'] is not True
             or not re.fullmatch(r'USB\\VID_03F0&PID_042A&MI_02\\[^\\]+', instance, re.I)
             or not re.fullmatch(r'oem[0-9]+\.inf', published, re.I)
-            or not re.fullmatch(r'[a-z0-9_.-]+\.inf', acceptance['previous_inf'], re.I)
-            or acceptance['restored_inf'].casefold() != acceptance['previous_inf'].casefold()
+            or not wia_baseline_restored(acceptance)
             or acceptance['peers_after'] != acceptance['peers_before']):
         raise ValueError('WIA acceptance receipt does not confirm the scanner binding and rollback')
     probes = acceptance['probes']

@@ -43,22 +43,36 @@ function Get-M1136Bindings([string] $Target) {
     $rows = @(foreach ($device in (Get-PnpDevice -PresentOnly | Where-Object {
         $_.InstanceId -match '\AUSB\\VID_03F0&PID_042A&MI_0[012]\\'
     })) {
-        $inf = (Get-PnpDeviceProperty -InstanceId $device.InstanceId -KeyName 'DEVPKEY_Device_DriverInfPath').Data
-        [pscustomobject]@{ Instance = $device.InstanceId; Inf = [string]$inf; Status = [string]$device.Status }
+        $properties = @{}
+        foreach ($property in (Get-PnpDeviceProperty -InstanceId $device.InstanceId)) {
+            $properties[$property.KeyName] = $property.Data
+        }
+        if (-not $properties.Count) { throw "Missing PnP properties for $($device.InstanceId)." }
+        [pscustomobject]@{
+            Instance = $device.InstanceId
+            Inf = [string]$properties['DEVPKEY_Device_DriverInfPath']
+            Status = [string]$device.Status
+            Problem = $properties['DEVPKEY_Device_ProblemCode']
+        }
     })
     $scan = @($rows | Where-Object Instance -match '&MI_02\\')
     if ($scan.Count -ne 1 -or $scan[0].Instance -ne $Target) { throw 'Expected exactly one present M1136 scan interface.' }
     return @{ scan = $scan[0]; peers = @($rows | Where-Object Instance -ne $Target | Sort-Object Instance) }
 }
 
-function Wait-M1136Bindings([string] $Target) {
+function Wait-M1136Bindings([string] $Target, $ExpectedScan) {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     while ($true) {
-        try { return Get-M1136Bindings $Target }
+        try {
+            $state = Get-M1136Bindings $Target
+            if ($null -eq $ExpectedScan -or $clock.Elapsed.TotalSeconds -ge 10 -or
+                ($state.scan.Inf -eq $ExpectedScan.Inf -and $state.scan.Status -eq $ExpectedScan.Status -and
+                 $state.scan.Problem -eq $ExpectedScan.Problem)) { return $state }
+        }
         catch {
             if ($clock.Elapsed.TotalSeconds -ge 10) { throw }
-            Start-Sleep -Milliseconds 500
         }
+        Start-Sleep -Milliseconds 500
     }
 }
 
@@ -101,13 +115,17 @@ function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Outp
     $inputFiles = Read-SignedWia $Signed $Media
     $before = Get-M1136Bindings $Target
     $previous = $before.scan.Inf
-    if ($before.scan.Status -ne 'OK' -or $previous -notmatch '\A[A-Z0-9_.-]+\.inf\z' -or
-        @(Get-WiaPackages).Count -or (Test-WiaRemnants)) {
-        throw 'Expected a healthy baseline scan driver and an unused WIA candidate in this guest.'
+    $healthy = $before.scan.Status -eq 'OK' -and $previous -match '\A[A-Z0-9_.-]+\.inf\z' -and
+        ($null -eq $before.scan.Problem -or $before.scan.Problem -eq 0)
+    $unbound = $previous -eq '' -and $before.scan.Status -in @('Error','Unknown','Degraded') -and
+        $before.scan.Problem -eq 28
+    if (-not ($healthy -or $unbound) -or @(Get-WiaPackages).Count -or (Test-WiaRemnants)) {
+        throw 'Expected a healthy scan driver or an unbound scan interface with PnP problem 28, and an unused candidate.'
     }
     $peerBaseline = ConvertTo-Json -InputObject $before.peers -Compress
     $Output = (New-Item -Path $Output -ItemType Directory).FullName
     $row = [ordered]@{ result = 'wia-acceptance-incomplete'; instance_id = $Target; previous_inf = $previous;
+        previous_status = $before.scan.Status; previous_problem = $before.scan.Problem;
         published_inf = $null; peers_before = $before.peers; rollback_complete = $false }
     $attempted = $false
     $published = $null
@@ -134,6 +152,7 @@ function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Outp
         }
         $bound = Wait-M1136Bindings $Target
         if ($code -ne 0 -or -not $published -or $bound.scan.Inf -ne $published -or $bound.scan.Status -ne 'OK' -or
+            ($null -ne $bound.scan.Problem -and $bound.scan.Problem -ne 0) -or
             (ConvertTo-Json -InputObject $bound.peers -Compress) -cne $peerBaseline) {
             throw "WIA staging did not produce the requested binding and preserve the other interfaces ($code)."
         }
@@ -158,10 +177,13 @@ function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Outp
                 $code = Invoke-WiaPnP (Join-Path $Output 'pnputil-delete.log') $remove
                 if ($code -ne 0) { throw "PnP did not remove the candidate ($code)." }
             }
-            $after = Wait-M1136Bindings $Target
+            $after = Wait-M1136Bindings $Target $before.scan
             $row.restored_inf = $after.scan.Inf
+            $row.restored_status = $after.scan.Status
+            $row.restored_problem = $after.scan.Problem
             $row.peers_after = $after.peers
-            if ($after.scan.Inf -ne $previous -or $after.scan.Status -ne 'OK' -or
+            if ($after.scan.Inf -ne $previous -or $after.scan.Status -ne $before.scan.Status -or
+                $after.scan.Problem -ne $before.scan.Problem -or
                 (ConvertTo-Json -InputObject $after.peers -Compress) -cne $peerBaseline -or
                 @(Get-WiaPackages).Count -or (Test-WiaRemnants)) {
                 throw 'The previous bindings or candidate cleanup could not be verified.'

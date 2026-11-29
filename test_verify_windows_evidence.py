@@ -5,7 +5,31 @@ import struct
 from tempfile import TemporaryDirectory
 import unittest
 
-from tools.verify_windows_evidence import TWAIN_IMAGE_PASS, TWAIN_PASS, verify_twain, verify_wia_image
+from tools.verify_windows_evidence import TWAIN_IMAGE_PASS, TWAIN_PASS, verify_twain, verify_wia_image, wia_baseline_restored
+
+
+class WiaBaselineTests(unittest.TestCase):
+    def test_verifies_unbound_scan_interface_and_rejects_ambiguous_receipts(self):
+        receipt = dict(previous_inf='', restored_inf='', previous_status='Error', restored_status='Error',
+                       previous_problem=28, restored_problem=28)
+        self.assertTrue(wia_baseline_restored(receipt))
+        for changes in (
+            {'restored_inf': 'oem77.inf'}, {'restored_status': 'Unknown'}, {'restored_problem': 22},
+            {'previous_problem': None, 'restored_problem': None},
+            {'previous_problem': '28', 'restored_problem': '28'},
+            {'previous_status': 'OK', 'restored_status': 'OK'},
+        ):
+            with self.subTest(changes=changes):
+                self.assertFalse(wia_baseline_restored(receipt | changes))
+        del receipt['restored_problem']
+        self.assertFalse(wia_baseline_restored(receipt))
+
+    def test_keeps_installed_baseline_receipts_readable(self):
+        legacy = dict(previous_inf='oem13.inf', restored_inf='OEM13.INF')
+        self.assertTrue(wia_baseline_restored(legacy))
+        self.assertTrue(wia_baseline_restored(legacy | dict(previous_status='OK', restored_status='OK',
+                                                          previous_problem=0, restored_problem=0)))
+        self.assertFalse(wia_baseline_restored(dict(previous_inf='', restored_inf='')))
 
 
 class WiaImageTests(unittest.TestCase):

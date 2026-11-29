@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S07/W02 的 WIA 绑定验收覆盖无选定 INF 且 PnP 问题代码为 28 的扫描接口。PowerShell 模型和主机验收器验证候选安装后可核对原状态，并拒绝恢复状态不匹配的回执。原生 PnP 及图像采集待验收。[WIA 首次绑定](../reimplementation/wia-client-probe/REPORT.md)
+
 S06/W02 的新版 x86 和 x64 TWAIN 探针均通过隔离 WinPE 单页传输。官方 DSM 枚举发布候选源，探针拒绝已存在的输出路径。单页合成源的 BMP 逐字节相符，数据源和 DSM 正常关闭，临时发现目录已移除。完整 Windows 与实体 USB 采集待验收。[x86 验收](../reimplementation/windows-x86-driver-lab/REPORT.md) · [x64 验收](../reimplementation/twain-production-winpe/REPORT.md)
 
 S06/W02 的新版 TWAIN x86 探针在隔离 WinPE 通过官方 DSM 枚举、能力查询与关闭。采集模式在打开源前拒绝已存在的输出路径。完整 Windows 和实体传输待验收。[原生回归](../reimplementation/windows-x86-driver-lab/REPORT.md)
