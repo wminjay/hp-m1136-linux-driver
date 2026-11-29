@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+独立 x86 SDK 加载器在 WinPE 以 38 个合成 DLL 通过装载、报告与释放测试。缺少向量测试 DLL 时按预期失败，恢复后复跑通过。实际 SDK 算法、x64 和完整安装仍待验收。[原生加载器验收](analysis/reimplementation/loader-native/REPORT.md)
+
 Pi 300 dpi 灰度偏移选区已取得完整图像，验收发现 AirSane 的整数毫米舍入令设备回报起点偏离请求。定点毫米候选通过主机边界检查，待原生构建和同一选区复验。[选区复刻证据](analysis/reimplementation/linux-airsane-service/REPORT.md)
 
 Pi lab31 复用测试页通过 300 dpi A4 彩色及 150 dpi A4 线稿实扫。彩色输出为 2480 × 3506，逐字节复核原始 USB 帧、PPM 和 PNG。线稿输出为 1240 × 1760 的 1 位 PNG，逐像素复核阈值转换。两次均确认设备释放、占用归零和原打印服务恢复。[300 dpi 实扫](analysis/reimplementation/linux-scan-300/REPORT.md) · [线稿实扫](analysis/reimplementation/linux-airsane-service/REPORT.md)

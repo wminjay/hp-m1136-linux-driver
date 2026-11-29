@@ -1,6 +1,14 @@
 # 原生装载器核心与 Windows x86 验证包
 
-已把Python装载/卸载控制推进到独立原生C核心，生成Windows x86 DLL，并准备可在隔离Windows目录运行的验证包。**Windows程序尚未执行，整个驱动仍未完成。**
+已把 Python 装载和卸载控制接入独立原生 C 核心。生成的 Windows x86 DLL 已在隔离 WinPE 执行下列装载测试。
+
+## x86 WinPE 装载与释放
+
+在 x86 WinPE 10.0.19041.1288 的 RAM 盘暂存独立加载器、测试客户端及 38 个合成 SDK DLL。40 个 PE 均核对机器类型和包内摘要，ISO 解包与源文件逐字节一致。验证包内的 8 份装载源码、测试源码与接口清单也和当前工作树一致。[ISO 摘要](../../../toolchain/windows-driver-lab/loader-native-winpe.sLaOLH/iso.sha256) · [源码摘要](../../../toolchain/windows-driver-lab/loader-native-winpe.sLaOLH/current-source-pins.json)
+
+首次运行返回 0，确认三个名称与序号别名、重复装卸、进程状态、两个报告遗漏、Windows 模块引用释放和 908 字节向量调用配对。随后在 RAM 盘临时重命名合成的 `LVKRN15U.DLL`，客户端按预期报告装载失败并返回 1。恢复文件名后重新运行返回 0。测试来宾正常关机并恢复原数据光盘。另有 45 项主机加载器回归通过。实际 SDK 算法、x64 ABI、并发与完整安装仍待验收。[控制台记录](../../../toolchain/windows-driver-lab/loader-native-winpe.sLaOLH/observed-console.txt) · [关机状态](../../../toolchain/windows-driver-lab/loader-native-winpe.sLaOLH/vm-after.txt)
+
+## 初始构建
 
 [Windows合成测试包](m1136-loader-x86-synthetic-tests.zip)为188895字节，SHA256 `c23af3f3ce904f3c8daeccc6abd570703507e954c4c04ddffc87d20557c39642`。包含部分兼容DLL、测试EXE、38个合成SDK DLL、完整对应构建源码、接口事实、构建记录和GPL全文。合成SDK函数用于装载契约验证，不能安装到真实应用/系统目录，也没有实现SDK图像算法。
 
@@ -37,4 +45,4 @@
 
 ## 后续验收
 
-在隔离Windows环境实际运行测试包，核对OS返回/引用计数、调用约定及进程生命周期，再继续补完整接口、SDK算法和平台外层。当前UTM注册列表在本轮检查中为空；这不能排除其他位置存在Windows环境。扫描原稿与纸面确认仍待答复，完整目标与全部矩阵范围保持。
+继续核对完整 Windows 与 x64 的 ABI、原版 SDK 的算法差分、并发及进程全局清理。x86 WinPE 的实际原生结果见本报告开头。

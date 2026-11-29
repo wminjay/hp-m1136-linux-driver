@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+L01/L02 的独立加载器已通过 x86 WinPE 实际装载测试。用 38 个合成 DLL 检查名称及序号、重复装卸、模块引用和向量调用。缺失其中一个 DLL 时按预期退出，恢复后复跑成功。[原生加载器验收](../reimplementation/loader-native/REPORT.md)
+
 S02/S05/S08 的 300 dpi 灰度偏移选区在 AirSane 端出现整数毫米舍入。1200 × 1500 像素与原始帧一致，区域相对请求有偏差。几何候选保留 SANE 定点毫米小数，已通过主机边界检查，实体选区复验待原生构建。[选区复刻证据](../reimplementation/linux-airsane-service/REPORT.md)
 
 G04 的 lab31 对应源码已在 Pi ARMv6 的新目录重建，安装包与当前部署采用的原文件逐字节相同。系统中的 lab31 和 AirSane 线稿包均通过包文件校验。[重建回执](../reimplementation/linux-deb/REPORT.md)
@@ -493,8 +495,8 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 
 | ID | 范围/主要材料 | 当前独立程度与证据 | 待完成的验收 |
 |---|---|---|---|
-| L01 | Ltwvc15u LoadLibraries/GetLoadedLibraries | 独立Python与原生C核心，38库/1603绑定表已核对；固定Win32 API适配及三个原名/序号x86入口DLL已交叉编译，45项本地/Pi358个C合成场景通过；[源码与Windows测试包](../reimplementation/loader-native/REPORT.md)已备齐 | Windows实际运行差分、ABI/真实装载、并发及完整SDK全局交互；静态导出/ret核对不替代实际Windows证明，1603项绑定不是算法 |
-| L02 | UnloadLibraries与全局生命周期 | Python与原生C共同覆盖38组计数、1595清零槽/8保留槽和调用前后handle顺序，逐槽/回调对照与uint32回绕通过；x86 DLL及38个合成SDK DLL/客户端已生成，源包可独立重建全部40个PE且字节一致 | Windows ABI/实际FreeLibrary、进程全局状态/并发及SEH仍未验收；本轮未执行PE，合成DLL不补齐缺失材料或SDK算法 |
+| L01 | Ltwvc15u LoadLibraries/GetLoadedLibraries | 已核对 38 库、1603 绑定及三个 x86 生命周期入口，主机和 Pi 的控制核心通过回归。x86 WinPE 用合成 DLL 验证实际装载、名称和序号、重复请求及报告掩码 | 原版 SDK 的运行差分、x64 ABI、并发及完整 SDK 全局交互 |
+| L02 | UnloadLibraries与全局生命周期 | Python 与 C 覆盖 38 组计数、1595 个清零槽、8 个保留槽和句柄时序。x86 WinPE 用合成 DLL 验证重复释放、选定模块的实际 OS 引用及向量临时对象生命周期 | 原版 SDK 的卸载差分、x64 ABI、并发、SEH 及完整全局清理 |
 | L03 | LEADTOOLS图像、文件格式及其他SDK函数 | 1603项绑定只是接口索引，**函数算法未复刻** | 逐组还原契约并采用独立实现或许可合适的开源替代，验证输出和错误 |
 | L04 | 包外SDK依赖 | 38个被引用DLL中16个在当前提取包内，22个未找到 | 单列缺失材料/可选能力；不把引用名称当成已有实现 |
 | W01 | WDF版本号、驱动名、目录/文件路径构造 | **独立Python数据流核心 + 离线测试**；版本/字符串/IAT事实核对 | Windows API差分；无效指针/SEH/cookie破坏等不在当前模型内 |
