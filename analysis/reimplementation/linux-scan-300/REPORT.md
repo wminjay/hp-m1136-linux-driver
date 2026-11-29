@@ -1,5 +1,13 @@
 # Pi 独立扫描的 300 dpi 支持
 
+## lab31 整页彩色实体扫描
+
+在 Pi ARMv6 上运行已安装的 lab31、独立 SANE 后端和 AirSane。沿用已确认的非敏感测试页及系统扫描模板，通过私有 eSCL 套接字提交一次 300 dpi A4 RGB24 作业。设备报告的区域为 `[0,0,1169,827]` 百分之一英寸，图像尺寸为 2480 × 3506。
+
+取图返回 HTTP 200。独立验收将 234 个图像帧与采集阶段的 26,098,164 字节 USB 输入逐字节比较，从源行还原 26,084,640 字节 RGB 像素，再分别核对 PPM 和 eSCL PNG。设备报告、结束事件、协议 RELEASE、USB 释放和本地关闭均已确认。USB 占用归零，原 CUPS 服务恢复，队列空闲。未增加打印作业。47 项主机采集、回执与 SANE 回归通过。[实体扫描回执](../../../toolchain/windows-driver-lab/pi-rgb300.W5HR0G/pi-scan.txt) · [独立验收器](../../../toolchain/windows-driver-lab/pi-rgb300.W5HR0G/verify-live-rgb.py)
+
+## lab10 软件准备
+
 基线为 `d780643`。独立 Pi 扫描新增可选 `--dpi 300`，默认仍为 150 dpi。设置包继续使用已核对的 100 字节 GET 模板，仅改写分辨率、布局、平板区域和彩色位。300 dpi 来自已有的参数表与同一字段的原生采集实现。执行和独立验收都核对设备回报的 DPI、模式和区域，拒绝把另一分辨率的图像当作计划结果。[TWAIN 参数记录](../twain-settings/REPORT.md) · [Pi 设置与采集](../../../driver_reimplementation/scanner_capture.py) · [独立验收](../../../tools/scan_capture_verify.py)
 
 300 dpi Gray8 的像素预算为 9 Mi，能容纳名义 A4 平板区域。RGB8 沿用 4 Mi 像素预算，300 dpi 需选择符合预算的区域。超预算请求在装载原生库或创建采集目录前拒绝。运行时继续检查实际像素、原始帧、行数和文件预算。命令行、封存计划、子进程参数及验收均携带同一 DPI。

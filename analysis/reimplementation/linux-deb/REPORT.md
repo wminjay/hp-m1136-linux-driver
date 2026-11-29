@@ -1,5 +1,11 @@
 # Pi 独立驱动 Debian 安装候选
 
+## lab31 对应源码重建
+
+在 Pi ARMv6 的新目录解开经摘要核对的 lab31 源码归档，复用记录中的 CUPS 开发头文件及构建时间戳 `1795970587`。重新生成的 ARMHF 安装包与已部署版本的原安装包逐字节相同，SHA-256 为 `a17b56c0aa339abe35e1e06bbf8482a1e231646ee5d42637f6fac02b866ac560`。部署在系统中的 lab31 与 AirSane 线稿包均通过 `dpkg -V`。重建在私有目录完成。[构建回执](../../../toolchain/windows-driver-lab/pi-rgb300.W5HR0G/pi-rebuild.txt) · [lab31 对应源码](../../../toolchain/windows-driver-lab/twain-native-memory.ch0VQA/m1136-independent_0.1.0~lab31_source.tar.gz)
+
+## lab15 对应源码与安装流程
+
 lab15 提供对应源码包。两次在 Mac 上生成的源码归档逐字节一致，含 49 个文件，大小 99824 字节，SHA-256 为 `48ce6ac96cdec73e5d2a8b07ad201667bfedbed6705307b7806910a483e341ce`。归档包含 Python 和 C 源码、头文件、PPD、systemd 单元、构建说明及 JBIG 许可证。Pi 从归档解出的独立目录，使用已记录的编译器和系统依赖，重建出与已验收 lab15 逐字节相同的安装包。Mac 的 36 项扫描与网络回归通过。[构建说明](BUILD.md) · [源码包](../../../toolchain/windows-driver-lab/linux-deb-source.8texB3/m1136-independent_0.1.0~lab15_source.tar.gz) · [Pi 重建记录](../../../toolchain/windows-driver-lab/linux-deb-source.8texB3/pi-rebuild.txt)
 
 基线为 `b325955`。新增 `tools/build_m1136_linux_deb.py`，在 Pi 原生构建 `m1136-independent` 的 armhf 软件包。包内提供 CUPS A4 筛选器、PPD、`m1136usb` 后端、独立 PRINT/EWS 与 SCAN 原生库，以及 `m1136-management`、`m1136-scan-settings` 和 `m1136-scan-capture`。启动器固定已安装库的 SHA-256，并让所有入口使用同一个持久 USB 锁。SCAN 加载器现在也能够以普通服务账户读取 root 所有、0555 的安装库。

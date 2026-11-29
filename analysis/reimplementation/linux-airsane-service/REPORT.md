@@ -1,5 +1,11 @@
 # Pi 独立 AirSane 服务协调
 
+## lab31 实体线稿
+
+Pi 上已安装的 lab31 独立 SANE 后端与 `0.4.16+lineart1` AirSane 接收了一次 150 dpi A4 `BlackAndWhite1` 作业。复用彩色扫描的测试页，从 176 个设备图像帧恢复灰度源行，并从每行去除设备填充。eSCL 返回 HTTP 200 和 1240 × 1760 的 PNG。解析 PNG 头确认位深为 1。独立验收对源像素使用阈值 128，结果与 PNG 的 463,685 个黑像素和 1,718,715 个白像素逐点一致。
+
+扫描协议及 USB 接口均确认释放，共享占用归零，原 CUPS 服务和空闲队列恢复。图像与原始帧留在 Pi 私有目录。本轮未提交打印作业。[实体线稿回执](../../../toolchain/windows-driver-lab/pi-rgb300.W5HR0G/lineart/pi-scan.txt) · [独立验收器](../../../toolchain/windows-driver-lab/pi-rgb300.W5HR0G/lineart/verify-lineart.py)
+
 ## eSCL 黑白线稿
 
 Pi 上的 AirSane v0.4.16 仅公布 `Grayscale8` 和 `RGB24`。隔离的原版本经私有 Unix socket 接收 `BlackAndWhite1` 请求，返回 11×2 的 8 位灰度 PNG。[Pi 基线](../../../toolchain/windows-driver-lab/pi-airsane-lineart.GpsCcw/pi-baseline.txt)

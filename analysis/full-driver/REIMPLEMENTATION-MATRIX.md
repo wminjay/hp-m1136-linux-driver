@@ -1,5 +1,11 @@
 # 全范围复刻与验收矩阵
 
+G04 的 lab31 对应源码已在 Pi ARMv6 的新目录重建，安装包与当前部署采用的原文件逐字节相同。系统中的 lab31 和 AirSane 线稿包均通过包文件校验。[重建回执](../reimplementation/linux-deb/REPORT.md)
+
+S03–S05/S08 的 Pi lab31 完成 150 dpi A4 黑白线稿实扫。独立验收从原始灰度帧恢复源像素，再以阈值 128 对照 1240 × 1760 的 1 位 eSCL PNG，全部像素一致。[线稿实体验收](../reimplementation/linux-airsane-service/REPORT.md)
+
+S01–S05/U01/S08 的 Pi lab31 完成 300 dpi A4 彩色实扫。独立验收比对 234 个原始图像帧、2480 × 3506 的 PPM 与 eSCL PNG，确认设备释放和原服务恢复。[300 dpi 实体验收](../reimplementation/linux-scan-300/REPORT.md)
+
 S01–S05/U01/S08 的 Pi 独立 SANE／AirSane 完成 150 dpi A4 灰度和彩色实体采集。设备 GET 的旧作业字段经规范化产生完全相同的已审查 SET。灰度的 176 个图像帧和彩色的 117 个图像帧各自与 USB 原始输入和 eSCL PNG 像素一致。彩色使用系统已安装的 lab31。协议及接口释放、原服务恢复均通过。更多模式、尺寸量测和异常恢复继续验收。[实体扫描验收](../reimplementation/linux-print-held-one-sheet/REPORT.md)
 
 S06/W02 的官方 DSM 2.5.1 在 x86 和 x64 WinPE 各通过 20 页合成图像的真实 Win32 句柄容量、拒绝后解锁和同页重试。完整系统和实体 USBSCAN 仍待验收。[TWAIN 原生句柄验收](../reimplementation/twain-export-staging/REPORT.md)
@@ -460,7 +466,7 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 | P02 | 纸张、方向、缩放、份数等作业参数 | 显式单色单面14项页面封装及1…32页作业；每页设备份数与离线--copies，1份字节兼容，固定A4/600dpi单页2份真实一次OUT2807、设备计数5761→5763及服务恢复。[实机回执](../reimplementation/print-copies/REPORT.md)。Pi lab17 的独立 CUPS 文件端口验证三页单份、两份逐份整理和两份不整理，解码核对页序及重复页像素。[多页验收](../reimplementation/linux-cups-service/REPORT.md) | 纸面确认、最大份数、整理及其余参数的实体输出，完整Windows参数映射、无效组合和输出对照；PGM不携带DPI或纸型 |
 | P03 | x87数学运行库路径0x1004523d | 已确认 `_CIpow`/幂调用与 gamma 用途，新增[独立 binary64 内核/特殊值和显式曲线](../reimplementation/print-pow/REPORT.md)，本机/真实 Pi 数值与加载通过 | 原 ST0 ABI、完整 FPU/CRT 异常、pre-SSE2/其他变体和物理 x87 差分仍缺；模拟器降精度，不能关闭完整条目 |
 | P04 | Windows语言监视器/端口与spooler生命周期 | 原双入口及NT标准作业已组合基础/PJL、系统、回复、线程/队列、缓存、IPC和模块引用；新增按接纳状态计数的工厂策略，TCP连续作业及TCP到双向模型可关闭，原始逐次模式保留；新增[PJLPass/AppRequest原前缀请求](../reimplementation/language-monitor-requests/REPORT.md)分派、读写/EOJ与请求/双向切换；新增[HTTP共享映射消费端](../reimplementation/language-monitor-shared/REPORT.md)、结束join和队列停止竞态修复；新增[身份上下文及晚连接初始化](../reimplementation/language-monitor-context/REPORT.md)；新增[固定同目录状态程序启动](../reimplementation/language-monitor-launch/REPORT.md)，仅模型/构建验证 | Windows与物理TCP/请求作业未测；HTTP映射生产应用、状态服务器、可选UI/模型hook与安装未闭环；更多模式/异常/长期恢复及纸面验收仍需完成，不关闭 |
-| U01 | USB PRINT/EWS/SCAN通道 | PRINT固定独立2807字节真实确认；SCAN GET6完整132字节及LOCK/SET/RELEASE真机应答；PRINT/EWS五个管理读查询实机通过并恢复四服务。另有独立Windows USBSCAN发现/打开/重叠I/O库，本地及Pi合成验证、x86仅交叉编译 | Windows实际运行/协议接线、PRINT通用入口与更多模式/异常恢复、SCAN真实图像、取消/断连/重复/闲置恢复；timeout非硬截止，接口claim非全机独占 |
+| U01 | USB PRINT/EWS/SCAN通道 | PRINT 固定独立 2807 字节实机确认，PRINT/EWS 五个管理查询实机通过。SCAN 在 Pi 实测 GET/LOCK/SET/START、图像及 RELEASE，已核对 150 dpi 灰度、150 dpi 和 300 dpi 彩色原始字节。独立 Windows USBSCAN 发现、打开及重叠 I/O 已接线 | Windows 实际 USB，PRINT 更多模式，实体取消、断连及闲置恢复。同步超时和接口 claim 的边界仍需按平台核对 |
 | U02 | 双向协议、异步状态、资源争用 | 独立PJL/扫描模型；新增[固定EWS请求、HTTP/XML、Linux会话所有者与显式状态服务绑定](../reimplementation/status-ews/REPORT.md)，初始序列号进入历史，另接[Windows默认本地USB EWS所有者](../reimplementation/status-ews-channel/REPORT.md)，[原生Linux EWS正常GET已实机通过一次](../reimplementation/status-ews-live/REPORT.md)；pending/spill时拒绝OUT，防止已缓冲ACK归错后发命令；未实现跨服务总锁 | 原EWS库/内核兼容验收（已有Win7/10两架构候选，均未加载）、网络/SCSI分支、默认用户态通道的Windows实测、真实取消/作业关联、陈旧回复、错误恢复及并发策略；本地ticket不冒充设备job_id |
 | M01 | 电源查询PJL INQUIRE | 独立生成/解析与PRINT原生传输已接通，实机匹配读回15/0，正常关闭并恢复服务；中文通知、分段和错误停止已有回放覆盖 | 固定硬件二参数读链路通过；更多状态/长期与异常恢复、Windows管理接口仍需验证 |
 | M02 | 电源设置/RecentChange及发送时机 | 独立离线命令生成；未发送Linux设置写入 | 单独授权的可逆写入、读回、恢复和掉电保持；不扰动当前15/0 |
@@ -476,10 +482,10 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 | S02 | 100字节作业设置、get/set/default | 独立25字无损编解码及 WIA 字段变换。Pi 取得实体 GET6 模板，验证 1 英寸 Gray8 区域的 SET 和释放。150 dpi A4 灰度实扫核对设备报告的分辨率、格式和区域 | 剩余字段语义、默认设置和更多模式。设备支持的平板范围待物理测量 |
 | S03 | 24字节图像子头、行布局、图像传输 | 独立 Python 编解码、行重组及原帧/PNM 入口，原生 C 实现 Gray6/BRG10 重组、源填充保留和 TWAIN 快照绑定。Pi 的 A4 Gray8/RGB8 实扫从 176/117 个原始图像帧验证每个像素 | 其他模式及布局的实体图像，Windows USBSCAN 运行 |
 | S04 | 资源锁定、开始、取消、中止、事件状态机 | 已接通 Python 及 Windows 采集。Pi A4 灰度实扫确认 GET、LOCK、SET、START、完整图像、结束事件、RELEASE 和接口关闭。启动前取消已通过实机。ACK3 和 ABORT4 的协议取消已通过模型 | 启动后取消、异常恢复、并发及其他分支的实机验证 |
-| S05 | 灰度/彩色、dpi/区域、图像格式 | Pi 独立 SANE／AirSane 已完成 150 dpi A4 Gray8/RGB8 实扫，PGM/PPM 与 eSCL PNG 逐像素一致。原生 Gray/BRG、Gray6→BW1、亮度处理、75–1200 dpi 软件候选、六单位协商和区域换算已接线并通过选定的合成验证 | 线稿、其他分辨率与区域、亮度/阈值、预览、更多图像编辑和容器的实机验证。物理位置、缩放、颜色及重复性待量测 |
+| S05 | 灰度/彩色、dpi/区域、图像格式 | Pi 独立 SANE／AirSane 已完成 150 dpi A4 Gray8、RGB8 和 BlackAndWhite1 实扫，另通过 300 dpi A4 RGB8 实扫。PNM 和 eSCL PNG 已与原始帧逐像素核对，线稿另验阈值 128 与 PNG 位深。亮度处理、75–1200 dpi 软件候选、六单位协商和区域换算通过选定的合成验证 | 300 dpi 灰度、其他分辨率与区域、亮度和可调阈值、预览、更多图像编辑和容器的实机验证。物理位置、缩放、颜色及重复性待量测 |
 | S06 | TWAIN数据源及会话接口 | 独立 C 会话、可配置 DPI/BW-Gray-RGB/亮度/ROI、六单位、USBSCAN/ASP 绑定及 NATIVE/FILE/MEMORY。x86 与 x64 WinPE 官方 DSM 已通过四种像素类型的合成传输及每架构 20 页的原生句柄检查 | 完整 Windows 安装和实际 USB 图像、其余能力/默认值/状态、palette/高 DPI 和不等轴成图、CRT locale 变体、完整传输/界面、多个设备、并发及恢复 |
 | S07 | WIA设备属性、回调、COM边界 | 独立属性/WIASERVC、COM、树/项属性、STI端口、平板采集/回调、写属性/删除等已接线；96流场景/46合成图像、当前源码Pi32位和包内源码复建已有证据。独立HPImgFlt系统属性/流、RAW、预览及原四导出已实现并交叉构建，[滤镜证据](../reimplementation/image-filter-win32/REPORT.md) | Windows真实端口/服务/事件/安装、WIA桥接、真实图像及滤镜像素效果、RAW公布/属性联动、Feeder/Film/多页/存储、非对称DPI、WIA1、完整取消/恢复/并发及剩余包功能；不关闭 |
-| S08 | eSCL/Bonjour共享 | Mac 图像捕捉已在隔离 LAN 服务接收合成页。Pi 的上游 AirSane 集成独立 SANE 后端已验证本地 eSCL 的 150 dpi A4 灰度和彩色实体传输 | Mac 客户端使用独立后端完成实体传输、更多格式及长期服务验收 |
+| S08 | eSCL/Bonjour共享 | Mac 图像捕捉已在隔离 LAN 服务接收合成页。Pi 独立 SANE 后端与 AirSane 已通过本地 eSCL 的 150 dpi A4 灰度、彩色、1 位线稿及 300 dpi A4 彩色实体传输 | Mac 客户端使用独立后端完成实体传输、更多格式及长期服务验收 |
 
 ## 已开始实现的支持逻辑
 

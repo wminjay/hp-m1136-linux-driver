@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Pi lab31 复用测试页通过 300 dpi A4 彩色及 150 dpi A4 线稿实扫。彩色输出为 2480 × 3506，逐字节复核原始 USB 帧、PPM 和 PNG。线稿输出为 1240 × 1760 的 1 位 PNG，逐像素复核阈值转换。两次均确认设备释放、占用归零和原打印服务恢复。[300 dpi 实扫](analysis/reimplementation/linux-scan-300/REPORT.md) · [线稿实扫](analysis/reimplementation/linux-airsane-service/REPORT.md)
+
 Pi 独立 SANE／AirSane 已完成 150 dpi A4 灰度和彩色实扫。旧 GET 设置中的 DPI、格式和区域可变化，复算的完整 SET 必须与已核对的作业一致。灰度 PNG 为 1240 × 1760，安装 lab31 后复用测试页获得 1248 × 1753 的彩色 PNG。两次输出均与原始图像帧逐像素一致，设备释放及原服务恢复已确认。[实体扫描验收](analysis/reimplementation/linux-print-held-one-sheet/REPORT.md)
 
 官方 TWAIN DSM 2.5.1 在 x86 和 x64 WinPE 分别通过 20 页合成图像的句柄容量检查。超出实际容量时拒绝并解锁，按实际容量重试后像素正确。完整 Windows 与 USBSCAN 实扫仍待验收。[TWAIN 原生句柄验收](analysis/reimplementation/twain-export-staging/REPORT.md)
@@ -494,4 +496,4 @@ Pi 已完成 armhf 软件部署，安装版本为 `m1136-independent 0.1.0~lab2`
 
 旧零传输案例已通过固定归档流程保护；本次新代次已完成真实发送并消费，所有记录保留。未知传输不盲目重放，不删除历史，不把摘要或正常 host 返回当成纸面成功。测试页与图片保存在 Pi/Mac 私有目录；不上传外部识别服务。实际扫描使用明确的非敏感测试页，参考 HPLIP 与独立实现分别标记。固件升级、恢复出厂等与当前功能验证无关的操作不作为默认排错手段。
 
-目前目标状态为**未完成**。独立 USB 单页打印和 150 dpi A4 灰度、彩色实扫已有实机证据。纸面量测、其他扫描模式、异常与长期恢复，以及完整 Windows 的签名、安装、应用与回滚继续按矩阵验收。[首次独立打印](analysis/reimplementation/print-usb/first-page-execution/20261126-080024-822dac/REPORT.md) · [实体扫描](analysis/reimplementation/linux-print-held-one-sheet/REPORT.md) · [全范围矩阵](analysis/full-driver/REIMPLEMENTATION-MATRIX.md)
+目前目标状态为**未完成**。独立 USB 单页打印和 150 dpi A4 灰度、彩色、线稿以及 300 dpi A4 彩色实扫已有实机证据。纸面量测、其他扫描模式、异常与长期恢复，以及完整 Windows 的签名、安装、应用与回滚继续按矩阵验收。[首次独立打印](analysis/reimplementation/print-usb/first-page-execution/20261126-080024-822dac/REPORT.md) · [全范围矩阵](analysis/full-driver/REIMPLEMENTATION-MATRIX.md)
