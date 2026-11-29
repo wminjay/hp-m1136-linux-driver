@@ -6,6 +6,8 @@ using System.Runtime.InteropServices.ComTypes;
 
 public static class WiaRawProbe
 {
+    const int ToneContrast = -1000;
+    const int PageBytes = 80 + 228 * 75;
     static readonly Guid ManagerClass = new Guid("B6C292BC-7C88-41EE-8B54-8EC92617E599");
     static readonly Guid Flatbed = new Guid("FB607B1F-43F3-488B-855B-FB703EC342A6");
     static readonly Guid Bmp = new Guid("B96B3CAB-0728-11D3-9D7B-0000F81EF32E");
@@ -89,12 +91,29 @@ public static class WiaRawProbe
     public sealed class Destination : ITransferCallback, IDisposable
     {
         IStream stream;
+        public int EncodingStatuses { get; private set; }
+        public long MaxEncodingBytes { get; private set; }
+        public int EndOfStreams { get; private set; }
+        public long EndOfStreamBytes { get; private set; }
 
         public int TransferCallback(int flags, IntPtr parameters)
         {
-            // WiaTransferParams.hrErrorStatus follows two LONGs and a ULONG64.
-            return parameters == IntPtr.Zero ? unchecked((int)0x80070057) :
-                Math.Min(0, Marshal.ReadInt32(parameters, 16));
+            if (parameters == IntPtr.Zero) return unchecked((int)0x80070057);
+            int message = Marshal.ReadInt32(parameters, 0);
+            int percent = Marshal.ReadInt32(parameters, 4);
+            long bytes = Marshal.ReadInt64(parameters, 8);
+            if (bytes < 0) return unchecked((int)0x80004005);
+            if (message == 1 && percent > 0)
+            {
+                EncodingStatuses++;
+                MaxEncodingBytes = Math.Max(MaxEncodingBytes, bytes);
+            }
+            if (message == 2)
+            {
+                EndOfStreams++;
+                EndOfStreamBytes = bytes;
+            }
+            return Math.Min(0, Marshal.ReadInt32(parameters, 16));
         }
 
         public int GetNextStream(int flags, string name, string fullName, out IStream destination)
@@ -116,7 +135,7 @@ public static class WiaRawProbe
             Require(stream != null, "WIA did not supply a RAW stream");
             STATSTG stat;
             stream.Stat(out stat, 1);
-            Require(stat.cbSize == 80 + 228 * 75, "Unexpected RAW stream length");
+            Require(stat.cbSize == PageBytes, "Unexpected RAW stream length");
             byte[] page = new byte[(int)stat.cbSize];
             IntPtr count = Marshal.AllocCoTaskMem(4);
             try
@@ -131,6 +150,15 @@ public static class WiaRawProbe
         }
 
         public void Dispose() { Release(stream); stream = null; }
+    }
+
+    public sealed class ToneCapture
+    {
+        public byte[] Page { get; internal set; }
+        public int EncodingStatuses { get; internal set; }
+        public long MaxEncodingBytes { get; internal set; }
+        public int EndOfStreams { get; internal set; }
+        public long EndOfStreamBytes { get; internal set; }
     }
 
     [DllImport("ole32.dll", ExactSpelling = true)]
@@ -173,11 +201,19 @@ public static class WiaRawProbe
         Check(properties.WriteMultiple((uint)ids.Length, specs, variants, 2), "Set WIA scan properties");
     }
 
-    static void VerifyProperties(IProperties properties, Guid format, int datatype)
+    static void VerifyProperties(IProperties properties, Guid format, int datatype, int? contrast = null)
     {
         int[] ids = {0x100a, 0x1007, 0x1008, 0x100d, 0x1011, 0x1014, 0x101b, 0x1020,
             0x1803, 0x1804, 0x1805, 0x1806, 0x1807, 0x1808, 0x180d, 0x100b};
         int[] expected = {0, datatype, 24, 3, 228, 0, 0, 0, 75, 75, 0, 0, 75, 75, 0, 0};
+        if (contrast.HasValue)
+        {
+            Array.Resize(ref ids, 18);
+            Array.Resize(ref expected, 18);
+            ids[16] = 0x180a;
+            ids[17] = 0x180b;
+            expected[17] = contrast.Value;
+        }
         Variant[] values = new Variant[ids.Length];
         try
         {
@@ -225,7 +261,7 @@ public static class WiaRawProbe
 
     public static void VerifyPage(byte[] page)
     {
-        Require(page != null && page.Length == 80 + 228 * 75, "Wrong RAW page length");
+        Require(page != null && page.Length == PageBytes, "Wrong RAW page length");
         uint[] header = {0x57415257, 0x10000, 80, 75, 75, 75, 75, 228, 24, 3, 7,
             0x00080808, 0, 0, 0, 1, 80, 228 * 75, 0, 0};
         for (int i = 0; i < header.Length; i++)
@@ -235,7 +271,24 @@ public static class WiaRawProbe
                 Require(page[80 + y * 228 + pad] == 0, "Nonzero RAW row padding");
     }
 
-    public static byte[] Capture(string deviceId)
+    public static void VerifyTone(byte[] page, int encodingStatuses, long maxEncodingBytes, int endOfStreams, long endOfStreamBytes)
+    {
+        VerifyPage(page);
+        Require(encodingStatuses > 0 && maxEncodingBytes == 0 && endOfStreams == 1 && endOfStreamBytes == PageBytes,
+            "Expected the WIA filter to hold encoded bytes until END_OF_STREAM");
+        for (int y = 0; y < 75; y++)
+            for (int sample = 0; sample < 225; sample++)
+            {
+                int value = page[80 + y * 228 + sample];
+                // Contrast -1000 maps every input sample to mid-gray, with rounding allowance.
+                Require(value >= 126 && value <= 129, "RAW sample outside the expected low-contrast range");
+            }
+    }
+
+    public static byte[] Capture(string deviceId) { return CaptureCore(deviceId, false).Page; }
+    public static ToneCapture CaptureTone(string deviceId) { return CaptureCore(deviceId, true); }
+
+    static ToneCapture CaptureCore(string deviceId, bool tone)
     {
         Require(!String.IsNullOrEmpty(deviceId), "Missing WIA device ID");
         Require(Marshal.SizeOf(typeof(Spec)) == IntPtr.Size * 2 &&
@@ -263,18 +316,26 @@ public static class WiaRawProbe
             VerifyProperties(properties, Bmp, 3);
             WriteFormat(properties, Raw);
             VerifyProperties(properties, Raw, 6);
-            WriteLongs(properties, new[] {0x1007}, new[] {7});
-            VerifyProperties(properties, Raw, 7);
-            byte[] page;
+            if (tone) WriteLongs(properties, new[] {0x1007, 0x180a, 0x180b}, new[] {7, 0, ToneContrast});
+            else WriteLongs(properties, new[] {0x1007}, new[] {7});
+            VerifyProperties(properties, Raw, 7, tone ? (int?)ToneContrast : null);
+            ToneCapture capture;
             using (Destination callback = new Destination())
             {
                 Check(transfer.Download(0, callback), "Download WIA RAW page");
-                page = callback.ReadPage();
-                VerifyPage(page);
+                capture = new ToneCapture {
+                    Page = callback.ReadPage(), EncodingStatuses = callback.EncodingStatuses,
+                    MaxEncodingBytes = callback.MaxEncodingBytes, EndOfStreams = callback.EndOfStreams,
+                    EndOfStreamBytes = callback.EndOfStreamBytes
+                };
+                if (tone) VerifyTone(capture.Page, capture.EncodingStatuses, capture.MaxEncodingBytes,
+                    capture.EndOfStreams, capture.EndOfStreamBytes);
+                else VerifyPage(capture.Page);
             }
             WriteFormat(properties, Bmp);
-            VerifyProperties(properties, Bmp, 3);
-            return page;
+            if (tone) WriteLongs(properties, new[] {0x180b}, new[] {0});
+            VerifyProperties(properties, Bmp, 3, tone ? (int?)0 : null);
+            return capture;
         }
         finally
         {

@@ -152,7 +152,8 @@ def verify_wia_raw_image(path, probe):
     expected = dict(format_order=['BMP', 'RAW'], raw_default_type=6, raw_selected_type=7,
                     raw_channel_bits=[8, 8, 8], raw_row_bytes=228, raw_item_size=0,
                     raw_extension='', bmp_restored=True)
-    if (probe.get('capture_profile') != 'one-inch-raw-bgr'
+    profile = probe.get('capture_profile')
+    if (profile not in ('one-inch-raw-bgr', 'one-inch-raw-bgr-filter-tone')
             or tuple(probe[k] for k in ('x_dpi', 'y_dpi', 'width', 'height', 'depth', 'data_type'))
             != (75, 75, 75, 75, 24, 7) or negotiation != expected
             or type(negotiation['raw_item_size']) is not int or negotiation['bmp_restored'] is not True):
@@ -164,10 +165,24 @@ def verify_wia_raw_image(path, probe):
     rows = [raw[start:start + 228] for start in range(80, len(raw), 228)]
     if any(row[225:] != b'\0\0\0' for row in rows):
         raise ValueError('Unexpected WIA RAW row padding')
-    uniform = rows[0][:3] * 75
-    if all(row[:225] == uniform for row in rows):
+    result = dict(format='RAW', width=75, height=75, bits_per_pixel=24, data_type=7, row_bytes=228, sha256=digest)
+    if profile == 'one-inch-raw-bgr-filter-tone':
+        tone = probe.get('filter_tone')
+        fields = dict(brightness=0, contrast=-1000, max_encoding_bytes=0,
+                      end_of_streams=1, end_of_stream_bytes=WIA_RAW_SIZE)
+        if (not isinstance(tone, dict) or tone.keys() != set(fields) | {'contrast_restored', 'encoding_statuses'}
+                or any(type(tone[key]) is not int or tone[key] != value for key, value in fields.items())
+                or tone['contrast_restored'] is not True
+                or type(tone['encoding_statuses']) is not int or tone['encoding_statuses'] <= 0):
+            raise ValueError('WIA filter tone properties or buffered transfer counts do not match')
+        pixels = b''.join(row[:225] for row in rows)
+        levels = (min(pixels), max(pixels))
+        if not 126 <= levels[0] <= levels[1] <= 129:
+            raise ValueError('WIA RAW samples outside the expected filter tone range')
+        result['filter_tone'] = dict(**tone, sample_range=levels)
+    elif all(row[:225] == rows[0][:3] * 75 for row in rows):
         raise ValueError('WIA RAW image has no spatial pixel variation')
-    return dict(format='RAW', width=75, height=75, bits_per_pixel=24, data_type=7, row_bytes=228, sha256=digest)
+    return result
 
 
 def wia_baseline_restored(acceptance):
@@ -192,7 +207,7 @@ def wia_baseline_restored(acceptance):
     return previous == '' and status in {'error', 'unknown', 'degraded'} and type(problem) is int and problem == 28
 
 
-def verify_wia(directory, export, source_manifest, *, require_image=False):
+def verify_wia(directory, export, source_manifest, *, require_image=False, require_filter_tone=False):
     """Check binding/rollback receipts and both application clients on x64."""
     required = {'wia-acceptance.json', 'wia-signing.json', 'test-signing.cer',
                 'wia-pnp-add.log', 'wia-pnp-delete.log'}
@@ -226,14 +241,23 @@ def verify_wia(directory, export, source_manifest, *, require_image=False):
            or probe['native_dll_sha256'].lower() != candidate_hash.lower() for probe in probes):
         raise ValueError('WIA application probe does not match the bound driver or source manifest')
     result = dict(client_bitness=bitness, rollback_complete=True)
+    if 'filter_DLLs' in manifest:
+        filter_hash = manifest['files'][f'{architecture}/m1136_image_filter_partial.dll']['sha256'].lower()
+        if any(probe.get('native_filter_dll_sha256', '').lower() != filter_hash for probe in probes):
+            raise ValueError('WIA application probes do not match the bound image filter')
+        result['native_filter_dll_sha256'] = filter_hash
     captures = [probe for probe in probes if 'image' in probe]
     media = names & {'wia-scan.bmp', 'wia-scan.raw'}
-    if require_image or captures or media:
+    if require_image or require_filter_tone or captures or media:
         if captures != [probes[0]] or len(media) != 1:
             raise ValueError('Expected one native WIA image receipt and its exported image')
         name = next(iter(media))
         verify_image = verify_wia_raw_image if name == 'wia-scan.raw' else verify_wia_image
         result['image'] = verify_image(directory / name, probes[0])
+        if 'filter_tone' in result['image'] and 'native_filter_dll_sha256' not in result:
+            raise ValueError('WIA filter tone evidence requires the installed image filter')
+        if require_filter_tone and 'filter_tone' not in result['image']:
+            raise ValueError('Expected verified WIA filter tone evidence')
     return result
 
 
@@ -304,14 +328,15 @@ def main():
     parser.add_argument('--gdi-decoder', type=Path, help='check exported GDI pixels and rollback with this JBIG decoder')
     parser.add_argument('--print-manifest', type=Path, help='original print/driver-manifest.json from the acceptance ISO')
     parser.add_argument('--wia-manifest', type=Path, help='check WIA binding and rollback with the original WIA driver manifest')
-    parser.add_argument('--wia-image', action='store_true', help='require a verified WIA bitmap in addition to the binding')
+    parser.add_argument('--wia-image', action='store_true', help='require a verified WIA image in addition to the binding')
+    parser.add_argument('--wia-filter-tone', action='store_true', help='require a verified filtered WIA RAW tone capture')
     parser.add_argument('--twain-manifest', type=Path, help='check TWAIN discovery and rollback with the original twain/PACKAGE.json and adjacent DSMs')
     parser.add_argument('--twain-image', action='store_true', help='require a verified TWAIN bitmap')
     args = parser.parse_args()
     if bool(args.gdi_decoder) != bool(args.print_manifest):
         parser.error('--gdi-decoder and --print-manifest must be used together')
-    if args.wia_image and not args.wia_manifest:
-        parser.error('--wia-image requires --wia-manifest')
+    if (args.wia_image or args.wia_filter_tone) and not args.wia_manifest:
+        parser.error('--wia-image and --wia-filter-tone require --wia-manifest')
     if args.twain_image and not args.twain_manifest:
         parser.error('--twain-image requires --twain-manifest')
     try:
@@ -319,7 +344,8 @@ def main():
         if args.gdi_decoder:
             result['print_file_port'] = verify_print(args.directory, result, args.gdi_decoder, args.print_manifest)
         if args.wia_manifest:
-            result['wia_binding'] = verify_wia(args.directory, result, args.wia_manifest, require_image=args.wia_image)
+            result['wia_binding'] = verify_wia(args.directory, result, args.wia_manifest, require_image=args.wia_image,
+                                               require_filter_tone=args.wia_filter_tone)
         if args.twain_manifest:
             result['twain_enumeration'] = verify_twain(args.directory, result, args.twain_manifest, require_image=args.twain_image)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired) as error:

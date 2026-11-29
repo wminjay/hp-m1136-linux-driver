@@ -54,6 +54,12 @@ For the RAW test, keep test markings within the first inch of the platen. The na
 & D:\wia\test_wia_binding.ps1 -InstanceId $instanceId -SignedDirectory C:\M1136-SignedWia -OutputDirectory C:\M1136-Wia-Raw -CaptureTestPage -CaptureRaw
 ```
 
+To verify that the 0.2.0.1 image filter participates in the download, run the RAW tone profile on the same sheet. It sets brightness to 0 and contrast to −1000, validates every BGR sample against the near-mid-gray range, and checks that encoded bytes reach the app at the stream's end. It also reads back the restored contrast and BMP format. The host's `--wia-filter-tone` flag requires both the matching installed-filter hash and this capture evidence. [Microsoft WIA filter transfer callbacks](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wia_lh/nf-wia_lh-iwiatransfercallback-transfercallback)
+
+```powershell
+& D:\wia\test_wia_binding.ps1 -InstanceId $instanceId -SignedDirectory C:\M1136-SignedWia -OutputDirectory C:\M1136-Wia-Filter -CaptureTestPage -CaptureRaw -CaptureFilterTone
+```
+
 ## TWAIN
 
 The x86 and x64 probe directories each have an official TWAIN DSM 2.5.1 DLL beside the native probe. From the guest's elevated native Windows PowerShell console, run the probe with a new evidence directory.

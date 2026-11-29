@@ -1,5 +1,13 @@
 # WIA2 平板采集、BMP 与应用流接线
 
+## WIA 0.2.0.1 滤镜下载验收
+
+验收 ISO 已纳入 0.2.0.1 的两架构滤镜和签名介质。应用探针可在原有 75 × 75 RAW BGR 单次下载中设置亮度 0、对比度 −1000，核对属性读回、每个 BGR 样本的近中灰范围及流末尾的字节计数。采集器产生像素时不使用这两个属性，滤镜负责色调。应用端要求编码阶段已有进度通知但图像字节累计为零，唯一的流结束通知累计为 17,180 字节。下载结束后切回 BMP 并复查对比度已恢复。主机可要求两种应用位数回执中的滤镜摘要均与绑定架构吻合。[来宾步骤](../print-signing/WINDOWS-LAB.md) · [WIA 滤镜回调契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wia_lh/nf-wia_lh-iwiatransfercallback-transfercallback)
+
+主机 28 项回归通过。介质的 82 个文件读回一致。读回的 C# 客户端通过编译，以合成回调和图像核对成功流和五种异常。PowerShell 通过 22 项合成绑定与回滚场景。主机核对完整合成导出，拒绝缺少色调证据的旧 RAW 以及滤镜摘要不符的回执。[验收 ISO](../../../toolchain/windows-driver-lab/wia-filter-tone.EXTN4u/acceptance/m1136-windows-acceptance.iso) · [介质回执](../../../toolchain/windows-driver-lab/wia-filter-tone.EXTN4u/acceptance/media-result.json) · [C# 模型](../../../toolchain/windows-driver-lab/wia-filter-tone.EXTN4u/check-probe.txt) · [绑定模型](../../../toolchain/windows-driver-lab/wia-filter-tone.EXTN4u/binding-model.txt) · [合成导出核验](../../../toolchain/windows-driver-lab/wia-filter-tone.EXTN4u/verified-tone-model.json)
+
+x64 WinPE 使用系统 GDI+ 处理合成的 RGB 和 BGR RAW，核对在亮度 0、对比度 −1000 时所有色样均位于 126 至 129。试验加载的滤镜 DLL 与验收 ISO 中的候选 DLL 字节一致。完整 Windows 的实际 WIA 滤镜加载、签名安装和实体扫描仍待验收。[WinPE 控制台抄录](../../../toolchain/windows-driver-lab/wia-filter-tone.EXTN4u/winpe-tone-transcription.txt)
+
 ## 从 Windows 应用验收 RAW BGR
 
 基线为 `92aba36`。来宾脚本将已绑到候选驱动的 USB 扫描接口对应到 WIA 设备 ID，随后用 WIA 2 的原生接口打开平板。探针检查 BMP 和 RAW 格式记录及其 TYMED，写入一英寸 75 dpi 选区，再依次核对 BMP、默认 RAW RGB 和请求的 RAW BGR。通过 `IWiaTransfer` 接收一页，核对 80 字节头部和每行 DWORD 填充，切回 BMP 复查属性。导出的 `wia-scan.raw` 仍绑定到原有的驱动签名、PnP 安装及回滚回执。[客户端源码](../print-signing/WiaRawProbe.cs) · [来宾步骤](../print-signing/WINDOWS-LAB.md) · [微软 WIA 2 应用流](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/wia/-wia-transferring-image-data-in-wia2)

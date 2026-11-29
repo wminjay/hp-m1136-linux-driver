@@ -7,7 +7,8 @@ param(
     [Parameter(Mandatory = $true)][string] $OutputDirectory,
     [switch] $CaptureTestPage,
     [switch] $CaptureAsymmetricDpi,
-    [switch] $CaptureRaw
+    [switch] $CaptureRaw,
+    [switch] $CaptureFilterTone
 )
 
 Set-StrictMode -Version 3.0
@@ -18,7 +19,8 @@ function Read-SignedWia([string] $Directory, [string] $Media) {
     $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
     $receipt = Get-Content -LiteralPath (Join-Path $Directory 'verified-catalog.json') -Raw | ConvertFrom-Json
     $members = @('m1136wia.inf', 'x86/m1136_wia2_com_partial.dll', 'x64/m1136_wia2_com_partial.dll')
-    if ($null -ne $manifest.PSObject.Properties['filter_DLLs']) {
+    $withFilter = $null -ne $manifest.PSObject.Properties['filter_DLLs']
+    if ($withFilter) {
         $members += @('x86/m1136_image_filter_partial.dll', 'x64/m1136_image_filter_partial.dll')
     }
     if ($manifest.result -ne 'unsigned-desktop-WIA-candidate-not-installed' -or
@@ -37,7 +39,7 @@ function Read-SignedWia([string] $Directory, [string] $Media) {
         }
     }
     return @{path = Join-Path $driver 'm1136wia.inf'; hash = $manifest.files.'m1136wia.inf'.sha256;
-        catalogHash = $receipt.catalog_sha256}
+        catalogHash = $receipt.catalog_sha256; withFilter = $withFilter}
 }
 
 function Get-WiaPackages {
@@ -97,12 +99,13 @@ function Test-WiaRemnants {
 }
 
 function Invoke-WiaProbe([string] $Media, [string] $Target, [string] $Inf, [string] $CapturePath, [bool] $Asymmetric,
-    [bool] $Raw = $false) {
+    [bool] $Raw = $false, [bool] $FilterTone = $false) {
     $scriptPath = Join-Path $Media 'probe_wia.ps1'
     $arguments = @{ InstanceId = $Target; PublishedInf = $Inf }
     if ($CapturePath) { $arguments.CaptureTestPagePath = $CapturePath }
     if ($Asymmetric) { $arguments.CaptureAsymmetricDpi = $true }
     if ($Raw) { $arguments.CaptureRaw = $true }
+    if ($FilterTone) { $arguments.CaptureFilterTone = $true }
     $native = & $scriptPath @arguments | ConvertFrom-Json
     $results = @($native)
     if ([Environment]::Is64BitOperatingSystem) {
@@ -128,11 +131,13 @@ function Invoke-WiaProbe([string] $Media, [string] $Target, [string] $Inf, [stri
 }
 
 function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Output, [string] $Media, [bool] $Capture = $false,
-    [bool] $Asymmetric = $false, [bool] $Raw = $false) {
+    [bool] $Asymmetric = $false, [bool] $Raw = $false, [bool] $FilterTone = $false) {
     if (($Asymmetric -or $Raw) -and -not $Capture) { throw 'The selected profile requires -CaptureTestPage.' }
     if ($Asymmetric -and $Raw) { throw 'Choose one WIA capture profile.' }
+    if ($FilterTone -and -not $Raw) { throw 'The filter tone profile requires -CaptureRaw.' }
     if (Test-Path -LiteralPath $Output) { throw 'Choose a new WIA evidence directory.' }
     $inputFiles = Read-SignedWia $Signed $Media
+    if ($FilterTone -and -not $inputFiles.withFilter) { throw 'Select the WIA candidate with an image filter.' }
     $before = Get-M1136Bindings $Target
     $previous = $before.scan.Inf
     $healthy = $before.scan.Status -eq 'OK' -and $previous -match '\A[A-Z0-9_.-]+\.inf\z' -and
@@ -179,7 +184,7 @@ function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Outp
         $capturePath = if ($Capture) {
             if ($Raw) { Join-Path $Output 'wia-scan.raw' } else { Join-Path $Output 'wia-scan.bmp' }
         } else { '' }
-        $row.probes = @(Invoke-WiaProbe $Media $Target $published $capturePath $Asymmetric $Raw)
+        $row.probes = @(Invoke-WiaProbe $Media $Target $published $capturePath $Asymmetric $Raw $FilterTone)
         if ($Capture -and ($null -eq $row.probes[0].PSObject.Properties['image'])) {
             throw 'The native WIA probe did not record an image transfer.'
         }
@@ -187,9 +192,11 @@ function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Outp
             $row.probes[0].capture_profile -cne 'one-inch-75x150')) {
             throw 'The native WIA probe did not record the asymmetric DPI profile.'
         }
-        if ($Raw -and ($null -eq $row.probes[0].PSObject.Properties['capture_profile'] -or
-            $row.probes[0].capture_profile -cne 'one-inch-raw-bgr')) {
-            throw 'The native WIA probe did not record the RAW BGR profile.'
+        if ($Raw) {
+            $profile = if ($FilterTone) { 'one-inch-raw-bgr-filter-tone' } else { 'one-inch-raw-bgr' }
+            if ($null -eq $row.probes[0].PSObject.Properties['capture_profile'] -or $row.probes[0].capture_profile -cne $profile) {
+                throw 'The native WIA probe did not record the requested RAW BGR profile.'
+            }
         }
         $row.result = 'wia-binding-and-flatbed-verified'
     } catch {
@@ -232,5 +239,5 @@ function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Outp
 
 if ($MyInvocation.InvocationName -ne '.') {
     if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'Run from native Windows PowerShell.' }
-    Invoke-WiaAcceptance $InstanceId $SignedDirectory $OutputDirectory $PSScriptRoot $CaptureTestPage.IsPresent $CaptureAsymmetricDpi.IsPresent $CaptureRaw.IsPresent
+    Invoke-WiaAcceptance $InstanceId $SignedDirectory $OutputDirectory $PSScriptRoot $CaptureTestPage.IsPresent $CaptureAsymmetricDpi.IsPresent $CaptureRaw.IsPresent $CaptureFilterTone.IsPresent
 }

@@ -2,9 +2,11 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+WIA 0.2.0.1 验收 ISO 已加入单次 RAW 下载的滤镜色调探针。主机和来宾脚本模型通过，核对滤镜摘要、RAW 像素和流结束字节。x64 WinPE 已用系统 GDI+ 核对近中灰数值范围。完整 Windows 的滤镜加载和实体扫描待验收。[下载验收](analysis/reimplementation/wia-acquire/REPORT.md)
+
 WIA 安装候选 0.2.0.1 已为 x86 和 x64 打包独立图像滤镜。新版 INF 经 WinPE 原生 InfVerif 校验通过。新版签名、完整 Windows 的 WIA 扩展加载和实体扫描待验收。[安装候选](analysis/reimplementation/wia-installation/REPORT.md)
 
-独立 WIA 滤镜可在 BMP 和 RAW 下载中保留彩色、8 位灰度和 1 位线稿。BMP 保留调色板、行序和两轴密度，预览旋转会更新轴向密度。现有采集器的 28 份 BMP 与滤镜头部契约一致，Pi ARMv6 回归和双架构 WinPE 的系统 GDI+ 像素验收通过。INF 注册、完整 Windows 的 WIA 扩展加载和实体扫描仍待验收。[滤镜验收](analysis/reimplementation/image-filter-win32/REPORT.md)
+独立 WIA 滤镜可在 BMP 和 RAW 下载中保留彩色、8 位灰度和 1 位线稿。BMP 保留调色板、行序和两轴密度，预览旋转会更新轴向密度。现有采集器的 28 份 BMP 与滤镜头部契约一致，Pi ARMv6 回归和双架构 WinPE 的系统 GDI+ 像素验收通过。完整 Windows 的 WIA 扩展加载和实体扫描仍待验收。[滤镜验收](analysis/reimplementation/image-filter-win32/REPORT.md)
 
 图像滤镜核心在 x86 和 x64 WinPE 调用系统 GDI+，对合成 BMP 的原样输出、亮度、对比度、裁剪和旋转逐像素验收通过。完整 Windows 的 WIA 滤镜加载、处理链和实扫仍待验收。[GDI+ 原生验收](analysis/reimplementation/image-filter-core/REPORT.md)
 

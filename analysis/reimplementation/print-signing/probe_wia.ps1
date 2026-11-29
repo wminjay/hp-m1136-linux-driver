@@ -12,7 +12,8 @@ param(
 
     [string] $CaptureTestPagePath,
     [switch] $CaptureAsymmetricDpi,
-    [switch] $CaptureRaw
+    [switch] $CaptureRaw,
+    [switch] $CaptureFilterTone
 )
 
 Set-StrictMode -Version 3.0
@@ -36,9 +37,10 @@ function Set-WiaProperty($Item, [int] $Id, [int] $Value) {
 }
 
 function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath, [bool] $Asymmetric = $false,
-    [bool] $Raw = $false) {
+    [bool] $Raw = $false, [bool] $FilterTone = $false) {
     if (($Asymmetric -or $Raw) -and -not $CapturePath) { throw 'The selected profile requires a capture output path.' }
     if ($Asymmetric -and $Raw) { throw 'Choose one WIA capture profile.' }
+    if ($FilterTone -and -not $Raw) { throw 'The filter tone profile requires RAW capture.' }
     $matches = @(foreach ($info in $Manager.DeviceInfos) {
         # WIA_DIP_PNP_ID identifies the exact USB interface instance.
         if ([int]$info.Type -eq 1 -and (Get-WiaProperty $info 16) -eq $Target) { $info }
@@ -47,10 +49,16 @@ function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath
     if ($Raw) {
         if (Test-Path -LiteralPath $CapturePath) { throw 'Choose a fresh WIA RAW output path.' }
         if (-not ('WiaRawProbe' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'WiaRawProbe.cs') }
-        [byte[]] $page = [WiaRawProbe]::Capture([string]$matches[0].DeviceID)
+        $tone = $null
+        if ($FilterTone) {
+            $tone = [WiaRawProbe]::CaptureTone([string]$matches[0].DeviceID)
+            [byte[]] $page = $tone.Page
+        } else {
+            [byte[]] $page = [WiaRawProbe]::Capture([string]$matches[0].DeviceID)
+        }
         $output = [IO.File]::Open($CapturePath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
         try { $output.Write($page, 0, $page.Length) } finally { $output.Dispose() }
-        return [ordered]@{
+        $result = [ordered]@{
             device_id = $matches[0].DeviceID
             x_dpi = 75; y_dpi = 75; width = 75; height = 75; data_type = 7; depth = 24
             capture_profile = 'one-inch-raw-bgr'
@@ -59,6 +67,13 @@ function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath
             image = [ordered]@{ format = 'RAW'; width = 75; height = 75; bytes = $page.Length
                 sha256 = (Get-FileHash -LiteralPath $CapturePath).Hash.ToLowerInvariant() }
         }
+        if ($FilterTone) {
+            $result['capture_profile'] = 'one-inch-raw-bgr-filter-tone'
+            $result['filter_tone'] = [ordered]@{ brightness = 0; contrast = -1000; contrast_restored = $true
+                encoding_statuses = $tone.EncodingStatuses; max_encoding_bytes = $tone.MaxEncodingBytes
+                end_of_streams = $tone.EndOfStreams; end_of_stream_bytes = $tone.EndOfStreamBytes }
+        }
+        return $result
     }
     $device = $matches[0].Connect()
     $flatbeds = @(foreach ($item in $device.Items) {
@@ -184,8 +199,11 @@ function Confirm-DriverBinding([string] $Target, [string] $Inf) {
 
 if ($MyInvocation.InvocationName -ne '.') {
     $binding = Confirm-DriverBinding $InstanceId $PublishedInf
+    if ($CaptureFilterTone -and -not $binding.ContainsKey('native_filter_dll_sha256')) {
+        throw 'The filter tone profile requires the installed candidate image filter.'
+    }
     $manager = New-Object -ComObject 'WIA.DeviceManager'
-    $properties = Get-FlatbedProperties $manager $InstanceId $CaptureTestPagePath $CaptureAsymmetricDpi.IsPresent $CaptureRaw.IsPresent
+    $properties = Get-FlatbedProperties $manager $InstanceId $CaptureTestPagePath $CaptureAsymmetricDpi.IsPresent $CaptureRaw.IsPresent $CaptureFilterTone.IsPresent
     $properties['instance_id'] = $InstanceId
     $properties['published_inf'] = $PublishedInf
     foreach ($key in $binding.Keys) { $properties[$key] = $binding[$key] }

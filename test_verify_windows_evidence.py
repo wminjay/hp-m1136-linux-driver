@@ -86,6 +86,36 @@ class WiaImageTests(unittest.TestCase):
 
 
 class WiaRawTests(unittest.TestCase):
+    def test_filter_tone_requires_pixels_and_buffered_callbacks(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'wia-scan.raw'
+            header = struct.pack('<20I', 0x57415257, 0x10000, 80, 75, 75, 75, 75, 228, 24, 3, 7,
+                                 0x80808, 0, 0, 0, 1, 80, 17100, 0, 0)
+            page = header + (bytes([127]) * 225 + bytes(3)) * 75
+            tone = dict(brightness=0, contrast=-1000, contrast_restored=True, encoding_statuses=75,
+                        max_encoding_bytes=0, end_of_streams=1, end_of_stream_bytes=len(page))
+            probe = dict(capture_profile='one-inch-raw-bgr-filter-tone', x_dpi=75, y_dpi=75, width=75, height=75,
+                         depth=24, data_type=7, raw_negotiation=dict(format_order=['BMP', 'RAW'],
+                         raw_default_type=6, raw_selected_type=7, raw_channel_bits=[8, 8, 8],
+                         raw_row_bytes=228, raw_item_size=0, raw_extension='', bmp_restored=True))
+            for data, changes, error in (
+                (page, {}, None), (page[:80] + b'\1' + page[81:], {}, 'tone range'),
+                (page, {'max_encoding_bytes': 308}, 'transfer counts'),
+                (page, {'end_of_stream_bytes': 0}, 'transfer counts'),
+                (page, {'encoding_statuses': 0}, 'transfer counts'),
+                (page, {'contrast_restored': False}, 'transfer counts'),
+            ):
+                with self.subTest(changes=changes, error=error):
+                    path.write_bytes(data)
+                    probe['filter_tone'] = tone | changes
+                    probe['image'] = dict(format='RAW', width=75, height=75, bytes=len(data),
+                                          sha256=hashlib.sha256(data).hexdigest())
+                    if error:
+                        with self.assertRaisesRegex(ValueError, error):
+                            verify_wia_raw_image(path, probe)
+                    else:
+                        self.assertEqual(verify_wia_raw_image(path, probe)['filter_tone']['sample_range'], (127, 127))
+
     def test_verifies_stream_and_receipt_independently(self):
         with TemporaryDirectory() as folder:
             path = Path(folder) / 'wia-scan.raw'
