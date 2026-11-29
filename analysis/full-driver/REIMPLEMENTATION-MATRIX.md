@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P02 SDD 纸张配置：** HPM1130SD.SDD 文件值已替换纸张尺寸和区域测试替身，并可由默认值、GC/SD 参数和 W 模式包装共同使用。624 项原指令几何对照与现有 PDEV 消费测试通过。完整 SDD 配置解析、Windows DataFile 发现、队列覆盖和正式事件调用仍开放。[验证报告](../reimplementation/print-sdd/REPORT.md)
+
 **P02 Win32 打印事件适配：** x86/x64 原生结构映射与堆所有权已接进 SU 独立包装。WinPE x64 实际调用 ACP 转换及 LocalAlloc/HeapAlloc，CreateDC 和 ResetDC 两组完整前后事件退出 0。x86 已构建对象，配置、默认值提供器、真实驱动导出、spooler 与安装验收继续开放。[验证报告](../reimplementation/print-mode-win32/REPORT.md)
 
 **P02 打印模式的 WinPE x64 验证：** 480 组封存用例在 WinPE x64 原生进程实际通过，含 160 份完整 W 模式进入生产 PDEV 解析器并匹配能力字段。代码页、配置和 DocumentProperties 使用合成服务。Win32 驱动入口、系统服务、x86 运行、原渲染与安装验收继续开放。[运行报告](../reimplementation/print-mode-winpe/REPORT.md)
