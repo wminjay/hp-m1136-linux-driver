@@ -1,5 +1,13 @@
 # 独立 PRINT/EWS 管理读取已在 Pi 跑通
 
+## lab29 管理查询的 USB 占用清理
+
+管理入口先保留输出目录与记录，再在第一次申请 USB 接口前持久化 `management` 占用。查询失败后，只有已开始的查询均已接收完整回复、且接口关闭与释放都已确认时才清除占用。申请接口失败且原生返回已确认清理也可解除占用。短写、回复未完成和释放未确认继续保留占用，后续任务不会自动重发。[管理流程](../../../driver_reimplementation/management_run.py)
+
+Mac 通过 69 项回归。Pi 在隔离目录运行两个实际 ARM 安装包的管理入口，并以已存在输出目录触发拒绝。lab28 在申请 USB 接口前留下 11 字节占用，lab29 的隔离锁为零字节。两次均在打开 USB 前退出，实际服务、队列、共享锁和打印回执前后一致。[Pi 隔离验证](../../../toolchain/windows-driver-lab/pi-management-settlement.Tx4FR9/pi-probe.txt) · [Pi 构建](../../../toolchain/windows-driver-lab/pi-management-settlement.Tx4FR9/pi-build.txt)
+
+Pi 已安装 lab29。旧管理计划保持一致，已安装模块通过扫描仪状态的实机响应回放。CUPS 队列空闲，两项独立服务调用与共享 USB 占用核对一致。本轮没有运行实体查询、打印或扫描。[部署回执](../../../toolchain/windows-driver-lab/pi-management-settlement.Tx4FR9/pi-deploy.txt) · [ARM 安装包](../../../toolchain/windows-driver-lab/pi-management-settlement.Tx4FR9/m1136-independent_0.1.0~lab29_armhf.deb) · [对应源码](../../../toolchain/windows-driver-lab/pi-management-settlement.Tx4FR9/m1136-independent_0.1.0~lab29_source.tar.gz)
+
 ## lab28 扫描仪状态
 
 新增 `m1136-management --scanner-status`。它使用共享 USB 占用，通过 EWS 接口发送一次固定的 `GET /DevMgmt/ScannerStatusDyn.xml`，保留回复和接口释放回执。Pi 的实际回复为 1047 字节、HTTP 200。响应根元素为 `ScannerStatus`，设备报告 `ScannerState=Idle` 与 `ScannerStateDescription=InputBinEmpty`。最终解析器使用本次保存的实机响应验证这两个字段。设备状态不参与实扫许可判断。[实机请求与释放回执](../../../toolchain/windows-driver-lab/pi-scanner-status.MnN0Ob/pi-receipt.txt) · [原始响应](../../../toolchain/windows-driver-lab/pi-scanner-status.MnN0Ob/SCANNER_STATUS.response)

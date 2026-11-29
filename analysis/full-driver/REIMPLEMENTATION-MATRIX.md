@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+M05/U01 的 Pi lab29 修复管理入口因输出目录冲突留下 USB 占用的问题。隔离 Pi 验证新版在申请接口前拒绝时锁为空，回归覆盖未完成回复和未确认释放仍保留占用。[管理占用检查](../reimplementation/management-usb/REPORT.md)
+
 M05/S05 的 Pi lab28 新增 EWS 扫描仪状态查询。实体 USB 返回 HTTP 200 与 `Idle`，安装后的解析器通过保存的实机响应和旧计划回归。实体图像采集待验收。[扫描仪状态验收](../reimplementation/management-usb/REPORT.md)
 
 M05 的 Pi lab27 在实体 USB 上完成资源发现、产品状态和纸盒附件三个固定 GET。均返回 HTTP 200，原始字节和接口释放通过回执核验，生产服务和队列保持原状态。[EWS 实体验收](../reimplementation/management-usb/REPORT.md)

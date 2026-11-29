@@ -1,10 +1,13 @@
 """Fixed query sequencing, failure stop, raw receipts and close verification."""
+from contextlib import redirect_stdout
+import io
 import json
 import os
 from pathlib import Path
 import tempfile
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from driver_reimplementation.management_run import (run,plan,QUERIES,PRODUCT_STATUS_QUERIES,
                                                      MEDIA_HANDLING_QUERIES,DISCOVERY_TREE_QUERIES,
@@ -14,6 +17,7 @@ from driver_reimplementation.management_protocol import (product_status_reply,me
 from driver_reimplementation.scanner_transport import ClaimResult,ReadResult,WriteResult,CloseResult
 from driver_reimplementation.scanner_capture_files import encoded
 from tools.management_verify import verify
+from tools.management_once import main
 
 ROOT=Path(__file__).resolve().parent
 REPLIES=(b'@PJL INQUIRE POWERSAVETIME\r\n15\r\n\x0c',b'@PJL INQUIRE INACTIVEOFFTIME\r\n0\r\n\x0c',
@@ -24,6 +28,7 @@ REPLIES=(b'@PJL INQUIRE POWERSAVETIME\r\n15\r\n\x0c',b'@PJL INQUIRE INACTIVEOFFT
 class Fake:
     def __init__(self,channel,mode='normal',*,queries=QUERIES,replies=REPLIES):
         self.channel=channel;self.mode=mode;self.history=[];self.closed=False;self.possibly_inflight=False
+        self.failed_claim_released=False
         self.queries=queries;self.replies=replies
         self.index=next(i for i,query in enumerate(queries) if query[1]==channel)-1;self.data=b'';self.writes=[]
     def record(self,op,data=b'',count=0,result=0):
@@ -33,6 +38,10 @@ class Fake:
         self.history.append(SimpleNamespace(operation=op,result=result,native=facts,data=data))
     def claim(self,timeout):
         self.record('open')
+        if self.mode=='open-refused':
+            self.closed=True;self.failed_claim_released=True;entry=self.history[-1];entry.result=6
+            entry.native.update(result=6,claimed=0,close_returned=1,exit_returned=1)
+            return ClaimResult(None,False,error='claim refused')
         if self.mode=='open-release':
             self.closed=True;entry=self.history[-1];entry.result=6
             entry.native.update(result=6,release_attempted=1,release_returned=1,release_rc=-1,close_returned=1,exit_returned=1)
@@ -145,10 +154,12 @@ class Runner(unittest.TestCase):
         self.assertEqual(self.checked(result,0)['classification'],'management-normal')
     def test_short_out_stops_without_resend_but_known_close_is_checkable(self):
         result=self.perform('short');self.assertEqual(result['queries_completed'],0)
+        self.assertFalse(result['usb_settled'])
         self.assertEqual([len(b.writes) for b in self.backends],[1])
         self.assertEqual(self.checked(result,2)['classification'],'management-incomplete-locally-closed')
     def test_zero_reads_are_bounded_and_never_become_success(self):
         result=self.perform('zero');self.assertEqual(result['queries_completed'],0)
+        self.assertFalse(result['usb_settled'])
         self.assertEqual(len([e for e in self.backends[0].history if e.operation=='read']),32)
         self.checked(result,2)
     def test_lost_return_and_release_error_cannot_pass_restore_check(self):
@@ -156,8 +167,46 @@ class Runner(unittest.TestCase):
             with self.subTest(mode=mode):
                 self.output=Path(self.temp.name)/mode;self.backends=[];result=self.perform(mode)
                 self.assertEqual(result['result'],'management-incomplete')
+                self.assertFalse(result['usb_settled'])
                 with self.assertRaises(ValueError):self.checked(result,2)
                 if mode=='lost':self.assertFalse(self.backends[0].closed)
+
+    def test_stopping_between_complete_replies_settles_the_lease(self):
+        backend = Fake(0)
+        result = run(self.output, lambda channel: backend, clock=lambda: 0,
+                     stop=lambda: bool(backend.writes) and not backend.data)
+        self.assertEqual(result['result'], 'management-incomplete')
+        self.assertTrue(result['usb_settled'])
+        self.assertTrue(backend.closed)
+        self.assertEqual(len(backend.writes), 1)
+
+    def test_cli_preserves_lease_only_for_uncertain_usb_operations(self):
+        library = Path(self.temp.name) / 'mock.so'
+        library.touch()
+        for mode, settled in (('existing-output', False), ('open-refused', True),
+                              ('open-release', False), ('short', False)):
+            with self.subTest(mode=mode):
+                output = Path(self.temp.name) / mode
+                if mode == 'existing-output':
+                    output.mkdir()
+                args = ['--library', str(library), '--library-sha256', '0' * 64, '--address', '5',
+                        '--output', str(output), '--execute']
+                backend = Fake(0, mode)
+                with (patch('tools.management_once.usb_lease') as lock,
+                      patch('tools.management_once.require_paused'), patch('tools.management_once.resource.setrlimit'),
+                      patch('tools.management_once.os.umask'), patch('driver_reimplementation.device_linux.DeviceLibrary'),
+                      patch('driver_reimplementation.device_linux.DeviceBackend', return_value=backend) as factory,
+                      redirect_stdout(io.StringIO())):
+                    lease = lock.return_value.__enter__.return_value
+                    if mode == 'existing-output':
+                        with self.assertRaises(FileExistsError):
+                            main(args)
+                        lease.begin.assert_not_called()
+                        factory.assert_not_called()
+                    else:
+                        self.assertEqual(main(args), 2)
+                        lease.begin.assert_called_once_with('management')
+                    self.assertEqual(lease.settle.call_count, int(settled))
     def test_changed_artifact_or_wrong_wait_does_not_pass(self):
         result=self.perform()
         with self.assertRaises(ValueError):self.checked(result,2)

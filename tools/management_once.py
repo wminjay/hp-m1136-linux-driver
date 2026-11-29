@@ -54,10 +54,9 @@ def main(argv=None):
             require_paused(args.address)
             from driver_reimplementation.device_linux import DeviceLibrary,DeviceBackend
             library=DeviceLibrary(args.library.resolve(strict=True),args.library_sha256)
-            lease.begin('management')
             result=run(args.output,lambda channel:DeviceBackend(library,args.address,channel),
-                       stop=lambda:stopped,**selection)
-            if result['result']=='management-complete-and-closed':
+                       stop=lambda:stopped,begin=lambda:lease.begin('management'),**selection)
+            if result['usb_settled']:
                 lease.settle()
     finally:
         for number,handler in previous.items():signal.signal(number,handler)

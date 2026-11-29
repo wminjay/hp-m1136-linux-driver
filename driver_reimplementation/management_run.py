@@ -41,9 +41,10 @@ def plan(*, product_status=False, media_handling=False, discovery_tree=False, sc
                 per_query_seconds=30,read_bytes=4096,read_calls=32,response_bytes=65536,write_retries=0)
 
 
-def run(output,factory,*,clock=time.monotonic,stop=lambda:False,product_status=False,media_handling=False,
+def run(output,factory,*,clock=time.monotonic,stop=lambda:False,begin=lambda:None,product_status=False,media_handling=False,
         discovery_tree=False,scanner_status=False):
     values={};contexts=[];error=None
+    outstanding=False
     _, queries = _profile(product_status, media_handling, discovery_tree, scanner_status)
     planned = plan(product_status=product_status,media_handling=media_handling,discovery_tree=discovery_tree,
                    scanner_status=scanner_status)
@@ -66,8 +67,9 @@ def run(output,factory,*,clock=time.monotonic,stop=lambda:False,product_status=F
             if handle is not None and not backend.possibly_inflight and not backend.closed:
                 files.event('close-intent',channel=current_channel)
                 try:
-                    closed=backend.close(handle,5000);context['released']=closed.released
-                    if not closed.released:raise RuntimeError('Native release not confirmed')
+                    closed=backend.close(handle,5000)
+                    context['released']=closed.settled and closed.released is True and closed.error is None
+                    if not context['released']:raise RuntimeError('Native release not confirmed')
                 finally:flush()
             context.update(pending=backend.possibly_inflight,closed=backend.closed)
             if context['pending'] or not context['closed']:raise RuntimeError('Unresolved native context')
@@ -79,17 +81,21 @@ def run(output,factory,*,clock=time.monotonic,stop=lambda:False,product_status=F
                     close();current_channel=channel;recorded=0
                     context=dict(channel=channel,claimed=False,released=False,pending=False,closed=False);contexts.append(context)
                     backend=factory(channel);files.event('open-intent',channel=channel)
+                    if len(contexts)==1:begin()
                     try:claimed=backend.claim(5000)
                     finally:flush()
                     handle=claimed.handle;context['claimed']=claimed.acquired
                     if not claimed.acquired or not claimed.settled or claimed.error or handle is None:
+                        context['released']=claimed.settled and backend.failed_claim_released
                         raise RuntimeError('Native interface claim failed')
                 files.put(name+'.request',request);files.event('query-write-intent',name=name,channel=channel)
+                outstanding=True
                 data=bytearray();parsed=None
                 try:
                     try:written=backend.write(handle,request,5000)
                     finally:flush()
-                    if written.error or written.count!=len(request):raise RuntimeError('Query OUT not fully confirmed')
+                    if not written.settled or written.error or written.count!=len(request):
+                        raise RuntimeError('Query OUT not fully confirmed')
                     deadline=clock()+30
                     for index in range(32):
                         if stop() or clock()>=deadline:raise RuntimeError('Query read stopped or deadline elapsed')
@@ -98,10 +104,11 @@ def run(output,factory,*,clock=time.monotonic,stop=lambda:False,product_status=F
                         finally:flush()
                         data.extend(read.data)
                         if len(data)>65536:raise RuntimeError('Query response byte budget')
-                        if read.error:raise RuntimeError('Query IN returned a native error')
+                        if not read.settled or read.error:raise RuntimeError('Query IN was not confirmed')
                         parsed=EWS_READERS[name](bytes(data)) if channel==1 else pjl_reply(name,bytes(data))
                         if parsed is not None:break
                     if parsed is None:raise RuntimeError('Query read call budget')
+                    outstanding=False
                     values[name]=parsed;files.event('query-complete',name=name,response_bytes=len(data),value=parsed)
                 finally:files.put(name+'.response',bytes(data))
             close()
@@ -115,8 +122,10 @@ def run(output,factory,*,clock=time.monotonic,stop=lambda:False,product_status=F
         if backend is not None:
             context.update(pending=backend.possibly_inflight,closed=backend.closed)
         complete=error is None and len(values)==len(queries)
+        usb_settled=not outstanding and all(context['closed'] and context['released'] and not context['pending']
+                                           for context in contexts)
         result=dict(result='management-complete-and-closed' if complete else 'management-incomplete',
-            values=values,contexts=contexts,error=error,queries_completed=len(values),plan=planned)
+            values=values,contexts=contexts,error=error,queries_completed=len(values),plan=planned,usb_settled=usb_settled)
         receipt=files.finish(result)
     result['manifest_sha256']=receipt['sha256']
     return result
