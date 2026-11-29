@@ -21,6 +21,8 @@ Run `D:\print\probe.cmd` and save the output for the OS build, Spooler and WIA s
 
 The GDI script checks the staged catalog against the signed input before registering the driver. It reads the Spooler queue before submission and after completion to confirm the local file port, driver, `M1136Imf` print processor, `IMF` data type and retained-job setting. It saves the print stream and verifies cleanup of the queue, port, driver and package. Physical printer output is a separate test. [Windows printer properties](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-printer)
 
+The script checks that `M1136Imf` starts unregistered and validates the native processor DLL against the signed package. If driver installation leaves the processor unregistered, the script registers the verified DLL through the Spooler. If driver removal leaves the registration in place, the script verifies the same DLL before removing the registration through the Spooler. The receipt records the DLL architecture, digest and registration state after rollback. [Print processor installation and removal APIs](https://learn.microsoft.com/en-us/windows/win32/printdocs/printer-driver-installation-reference)
+
 ## WIA
 
 To check whether WDK Inf2Cat can generate the WIA catalog before provisioning a signing certificate, use `-CatalogOnly` with a fresh directory. The output contains the unsigned catalog and `unsigned-catalog.json` alongside the tool logs. The receipt records the input manifest, target list, staged members and catalog hash. Use the signed workflow for installation. [Microsoft Inf2Cat](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/inf2cat)
@@ -125,7 +127,7 @@ Shut down the guest before opening the disk on the Mac. Mount it read-only and u
 
 ```sh
 python3 -m tools.verify_windows_evidence "$run_directory" --token "$token" \
-  --gdi-decoder "$decoder" --print-manifest "$media/print/driver-manifest.json" --print-binding \
+  --gdi-decoder "$decoder" --print-manifest "$media/print/driver-manifest.json" --print-processor \
   --wia-manifest "$media/wia/driver-manifest.json" --twain-manifest "$media/twain/PACKAGE.json"
 ```
 

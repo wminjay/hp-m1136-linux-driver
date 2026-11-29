@@ -95,6 +95,7 @@ def main():
         stage_signing(args, media, kind, expected)
     stage_twain(args, media)
     shutil.copyfile(Path(__file__).with_name('test_gdi_queue.ps1'), media / 'print' / 'test_gdi_queue.ps1')
+    shutil.copyfile(Path(__file__).with_name('PrintProcessorProbe.cs'), media / 'print' / 'PrintProcessorProbe.cs')
     shutil.copyfile(Path(__file__).with_name('probe_wia.ps1'), media / 'wia' / 'probe_wia.ps1')
     shutil.copyfile(Path(__file__).with_name('WiaRawProbe.cs'), media / 'wia' / 'WiaRawProbe.cs')
     shutil.copyfile(Path(__file__).with_name('test_twain_dsm.ps1'), media / 'twain' / 'test_twain_dsm.ps1')

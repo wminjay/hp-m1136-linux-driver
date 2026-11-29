@@ -6,7 +6,7 @@ param([Parameter(Mandatory = $true)][string] $SignedDirectory)
 Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
-function Confirm-SignedInput([string] $Directory, [string] $Media) {
+function Confirm-SignedInput([string] $Directory, [string] $Media, [string] $Arch) {
     $manifestPath = Join-Path $Media 'driver-manifest.json'
     $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
     $receipt = Get-Content -LiteralPath (Join-Path $Directory 'verified-catalog.json') -Raw | ConvertFrom-Json
@@ -30,7 +30,9 @@ function Confirm-SignedInput([string] $Directory, [string] $Media) {
             throw "Signed driver member differs from the manifest: $($member.Name)"
         }
     }
+    $processorArch = if ($Arch -eq 'x64') { 'amd64' } else { 'x86' }
     return [ordered]@{path = Join-Path $driver 'm1136print.inf'; hash = $manifest.files.'m1136print.inf'.sha256;
+        processorHash = $manifest.files."$processorArch/m1136_print_processor.dll".sha256.ToLowerInvariant();
         catalogHash = $receipt.catalog_sha256.ToLowerInvariant() }
 }
 
@@ -49,6 +51,36 @@ function Confirm-PrintStoreCatalog([string] $StoreInf, [string] $ExpectedHash) {
     $catalogHash = (Get-FileHash -LiteralPath $catalog -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($catalogHash -cne $ExpectedHash) { throw 'The staged print catalog differs from the signed input.' }
     return $catalogHash
+}
+
+function Get-M1136ProcessorRegistration {
+    $environment = if ([Environment]::Is64BitOperatingSystem) { 'Windows x64' } else { 'Windows NT x86' }
+    $key = "HKLM:\SYSTEM\CurrentControlSet\Control\Print\Environments\$environment\Print Processors\M1136Imf"
+    $registered = [M1136PrintProcessorProbe]::IsRegistered()
+    if ($registered -ne (Test-Path -LiteralPath $key)) { throw 'Spooler and registry disagree on the M1136 print processor.' }
+    if ($registered) {
+        $driver = Get-ItemPropertyValue -LiteralPath $key -Name Driver
+        if ($driver -isnot [string] -or [string]::IsNullOrWhiteSpace($driver)) { throw 'Invalid M1136 print processor driver value.' }
+        return $driver
+    }
+}
+
+function Get-M1136ProcessorPath {
+    Join-Path ([M1136PrintProcessorProbe]::GetDirectory()) 'm1136_print_processor.dll'
+}
+
+function Set-M1136ProcessorRegistration([string] $Path, [bool] $Enable) {
+    if ($Enable) { [M1136PrintProcessorProbe]::Register($Path) }
+    else { [M1136PrintProcessorProbe]::RemoveRegistration() }
+}
+
+function Confirm-M1136Processor([string] $Path, [string] $ExpectedHash, [string] $Registration) {
+    if ($Registration -and $Registration -ne [IO.Path]::GetFileName($Path) -and $Registration -ne $Path) {
+        throw 'The M1136 print processor points to a different DLL.'
+    }
+    $hash = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($hash -cne $ExpectedHash) { throw 'The installed M1136 print processor differs from the signed input.' }
+    return $hash
 }
 
 function Get-PrintQueueEvidence([string] $Queue, [string] $Driver, [string] $Port, [string] $PublishedInf, $InputFiles) {
@@ -120,16 +152,17 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
     if ((Get-Service Spooler).Status -ne 'Running' -or -not (Test-Path -LiteralPath $probe -PathType Leaf)) {
         throw 'The Spooler and the native GDI test executable are required.'
     }
-    $inputFiles = Confirm-SignedInput $Directory $Media
+    $inputFiles = Confirm-SignedInput $Directory $Media $arch
     if ((Test-Path -LiteralPath $output) -or
         @(Get-Printer | Where-Object Name -eq $queue).Count -or
         @(Get-PrinterPort | Where-Object Name -eq $port).Count -or
         @(Get-PrinterDriver | Where-Object Name -eq $name).Count -or
-        @(Get-PublishedPrintPackage $inputFiles.hash).Count) {
+        @(Get-PublishedPrintPackage $inputFiles.hash).Count -or (Get-M1136ProcessorRegistration)) {
         throw 'The acceptance paths or driver already exist in this guest.'
     }
     New-Item -Path $output -ItemType Directory | Out-Null
-    $row = [ordered]@{result = 'print-acceptance-incomplete'; queue = $queue; port = $port; rollback_complete = $false}
+    $row = [ordered]@{result = 'print-acceptance-incomplete'; queue = $queue; port = $port; rollback_complete = $false;
+        processor_before_install = $false}
     $queueAdded = $portAdded = $driverAdded = $false
     $package = $null
     try {
@@ -146,6 +179,16 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
 
         $driverAdded = $true
         Add-PrinterDriver -Name $name -InfPath $package.OriginalFileName
+        $processorPath = Get-M1136ProcessorPath
+        $registration = Get-M1136ProcessorRegistration
+        if (-not $registration) {
+            $null = Confirm-M1136Processor $processorPath $inputFiles.processorHash
+            Set-M1136ProcessorRegistration $processorPath $true
+            $registration = Get-M1136ProcessorRegistration
+        }
+        if (-not $registration) { throw 'Spooler did not register the M1136 print processor.' }
+        $row['processor_architecture'] = $arch
+        $row['processor_sha256'] = Confirm-M1136Processor $processorPath $inputFiles.processorHash $registration
         $portAdded = $true
         Add-PrinterPort -Name $port
         $queueAdded = $true
@@ -161,6 +204,9 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
         if ($process.ExitCode -ne 0) { throw "The GDI test application returned $($process.ExitCode)." }
         $id = Get-GdiJobId $trace
         $job = Wait-TestJob $queue $id $port
+        $registration = Get-M1136ProcessorRegistration
+        if (-not $registration) { throw 'The M1136 print processor registration disappeared during the job.' }
+        $null = Confirm-M1136Processor $processorPath $inputFiles.processorHash $registration
         $row['binding_after'] = Get-PrintQueueEvidence $queue $name $port $package.Driver $inputFiles
         $row['job_id'] = $id
         $row['job_status'] = [string]$job.JobStatus
@@ -171,6 +217,14 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
             if ($queueAdded -and @(Get-Printer | Where-Object Name -eq $queue).Count) { Remove-Printer -Name $queue }
             if ($portAdded -and @(Get-PrinterPort | Where-Object Name -eq $port).Count) { Remove-PrinterPort -Name $port }
             if ($driverAdded -and @(Get-PrinterDriver | Where-Object Name -eq $name).Count) { Remove-PrinterDriver -Name $name }
+            if ($driverAdded) {
+                $registration = Get-M1136ProcessorRegistration
+                if ($registration) {
+                    $processorPath = Get-M1136ProcessorPath
+                    $null = Confirm-M1136Processor $processorPath $inputFiles.processorHash $registration
+                    Set-M1136ProcessorRegistration $processorPath $false
+                }
+            }
             if ($null -ne $package) {
                 $deleteOutput = & pnputil.exe /delete-driver $package.Driver
                 $deleteWait = $LASTEXITCODE
@@ -183,6 +237,8 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
             if (@(Get-Printer | Where-Object Name -eq $queue).Count -or
                 @(Get-PrinterPort | Where-Object Name -eq $port).Count -or
                 @(Get-PrinterDriver | Where-Object Name -eq $name).Count) { throw 'Test spooler resources remain.' }
+            $row['processor_after_rollback'] = [bool](Get-M1136ProcessorRegistration)
+            if ($row.processor_after_rollback) { throw 'The test print processor is still registered.' }
             $row['rollback_complete'] = $true
         } finally {
             $row | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $output 'acceptance.json') -Encoding ASCII
@@ -192,5 +248,7 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
 }
 
 if ($MyInvocation.InvocationName -ne '.') {
+    if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'Run from native Windows PowerShell.' }
+    if (-not ('M1136PrintProcessorProbe' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'PrintProcessorProbe.cs') }
     Invoke-PrintAcceptance $SignedDirectory $PSScriptRoot
 }

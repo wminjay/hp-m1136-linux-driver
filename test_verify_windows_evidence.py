@@ -5,11 +5,25 @@ import struct
 from tempfile import TemporaryDirectory
 import unittest
 
-from tools.verify_windows_evidence import (TWAIN_IMAGE_PASS, TWAIN_PASS, verify_print_binding, verify_twain, verify_wia_image,
-                                           verify_wia_raw_image, verify_wia_usbscan, wia_baseline_restored)
+from tools.verify_windows_evidence import (TWAIN_IMAGE_PASS, TWAIN_PASS, verify_print_binding, verify_print_processor,
+                                           verify_twain, verify_wia_image, verify_wia_raw_image, verify_wia_usbscan,
+                                           wia_baseline_restored)
 
 
 class PrintBindingTests(unittest.TestCase):
+    def test_processor_digest_and_registration_match_the_native_package(self):
+        manifest = {'files': {'x86/m1136_print_processor.dll': {'sha256': '11' * 32},
+                              'amd64/m1136_print_processor.dll': {'sha256': '22' * 32}}}
+        for arch, digest in (('x86', '11' * 32), ('x64', '22' * 32)):
+            receipt = dict(processor_architecture=arch, processor_sha256=digest,
+                           processor_before_install=False, processor_after_rollback=False)
+            with self.subTest(arch=arch):
+                self.assertEqual(verify_print_processor(receipt, manifest)['sha256'], digest)
+                for change in (dict(processor_after_rollback=True), dict(processor_before_install=0),
+                               dict(processor_architecture='ARM64'), dict(processor_sha256='33' * 32)):
+                    with self.assertRaises(ValueError):
+                        verify_print_processor(receipt | change, manifest)
+
     def test_requires_both_observations_signed_catalog_and_operation_logs(self):
         catalog = 'ab' * 32
         binding = dict(queue='M1136 GDI Validation', driver='M1136 Independent Print',

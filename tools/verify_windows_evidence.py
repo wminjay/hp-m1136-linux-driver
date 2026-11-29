@@ -79,7 +79,17 @@ def verify_print_binding(acceptance, signing, names):
     return expected
 
 
-def verify_print(directory, export, decoder, source_manifest, *, require_binding=False):
+def verify_print_processor(acceptance, manifest):
+    architecture = acceptance.get('processor_architecture')
+    package_arch = {'x86': 'x86', 'x64': 'amd64'}.get(architecture)
+    if (package_arch is None or acceptance.get('processor_before_install') is not False
+            or acceptance.get('processor_after_rollback') is not False
+            or acceptance.get('processor_sha256') != manifest['files'][f'{package_arch}/m1136_print_processor.dll']['sha256'].lower()):
+        raise ValueError('Print processor evidence does not confirm the signed DLL and restored registration')
+    return dict(architecture=architecture, sha256=acceptance['processor_sha256'], rollback_complete=True)
+
+
+def verify_print(directory, export, decoder, source_manifest, *, require_binding=False, require_processor=False):
     """Bind the exported file-port result to its signing receipt and known media."""
     required = {'print-capture.zjs', 'print-trace.log', 'print-acceptance.json',
                 'print-signing.json', 'test-signing.cer'}
@@ -111,11 +121,17 @@ def verify_print(directory, export, decoder, source_manifest, *, require_binding
     if type(acceptance['job_id']) is not int or acceptance['job_id'] != gdi.read_trace(trace)[2]:
         raise ValueError('Print acceptance receipt does not match the GDI job ID')
     binding = None
-    if require_binding or {'binding_before', 'binding_after'}.intersection(acceptance):
+    processor = None
+    processor_fields = {'processor_architecture', 'processor_sha256', 'processor_before_install', 'processor_after_rollback'}
+    if require_processor or processor_fields.intersection(acceptance):
+        processor = verify_print_processor(acceptance, manifest)
+    if require_binding or processor is not None or {'binding_before', 'binding_after'}.intersection(acceptance):
         binding = verify_print_binding(acceptance, signing, hashes.keys())
     result = gdi.verify(gdi.read_bounded(directory / 'print-capture.zjs', MAX_STREAM), trace, decoder.resolve())
     if binding is not None:
         result['queue_binding'] = binding
+    if processor is not None:
+        result['print_processor'] = processor
     return result
 
 
@@ -374,6 +390,7 @@ def main():
     parser.add_argument('--gdi-decoder', type=Path, help='check exported GDI pixels and rollback with this JBIG decoder')
     parser.add_argument('--print-manifest', type=Path, help='original print/driver-manifest.json from the acceptance ISO')
     parser.add_argument('--print-binding', action='store_true', help='require verified Spooler queue and signed driver store binding')
+    parser.add_argument('--print-processor', action='store_true', help='require proof of the installed processor DLL and registration cleanup')
     parser.add_argument('--wia-manifest', type=Path, help='check WIA binding and rollback with the original WIA driver manifest')
     parser.add_argument('--wia-image', action='store_true', help='require a verified WIA image in addition to the binding')
     parser.add_argument('--wia-filter-tone', action='store_true', help='require a verified filtered WIA RAW tone capture')
@@ -383,8 +400,8 @@ def main():
     args = parser.parse_args()
     if bool(args.gdi_decoder) != bool(args.print_manifest):
         parser.error('--gdi-decoder and --print-manifest must be used together')
-    if args.print_binding and not args.print_manifest:
-        parser.error('--print-binding requires --gdi-decoder and --print-manifest')
+    if (args.print_binding or args.print_processor) and not args.print_manifest:
+        parser.error('--print-binding and --print-processor require --gdi-decoder and --print-manifest')
     if (args.wia_image or args.wia_filter_tone or args.wia_usbscan) and not args.wia_manifest:
         parser.error('--wia-image, --wia-filter-tone and --wia-usbscan require --wia-manifest')
     if args.twain_image and not args.twain_manifest:
@@ -393,7 +410,8 @@ def main():
         result = verify(args.directory, args.token)
         if args.gdi_decoder:
             result['print_file_port'] = verify_print(args.directory, result, args.gdi_decoder, args.print_manifest,
-                                                     require_binding=args.print_binding)
+                                                     require_binding=args.print_binding,
+                                                     require_processor=args.print_processor)
         if args.wia_manifest:
             result['wia_binding'] = verify_wia(args.directory, result, args.wia_manifest, require_image=args.wia_image,
                                                require_filter_tone=args.wia_filter_tone, require_usbscan=args.wia_usbscan)
