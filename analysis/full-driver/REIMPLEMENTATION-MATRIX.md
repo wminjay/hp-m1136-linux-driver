@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P04/S07/W02 已用微软 LTSC 2021 x64 安装镜像核对 WIA 和打印候选的直接导入。两套完整系统映像均找到 113 条导入对应的导出，七条命名转发查到目标，另有一条 API set 版本映射待原生确认。WinPE 缺两个系统服务 DLL，x86 原生目标仍需同架构映像。[Windows 依赖核对](../reimplementation/windows-system-imports/REPORT.md)
+
 S04/S05/U01 串行化 Pi 的同一轮异常重连恢复，原子发布恢复收据，核对已完成的收据并只启动仍缺失的服务。Mac 和 Pi 模型通过。实机只读复查仍拒绝旧 USB 地址，生产恢复待重连。[重连重试验收](../reimplementation/linux-scan-reconnect-retry/REPORT.md)
 
 P01/P02/U01/U02 的 Pi `0.1.0~lab5` 安装包已用隔离 CUPS 文件端口处理同一张 A4 实体候选。捕获作业通过独立 USB 后端的格式检查，只有一页一份，JBIG 解码与 Pi 的 CUPS 光栅逐字节相同。生产直连和物理纸面待实测。[单页验收报告](../reimplementation/print-cups-single-sheet/REPORT.md)

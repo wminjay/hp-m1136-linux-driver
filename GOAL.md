@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+已核对 Windows LTSC 2021 安装镜像中的 x64 WIA 和打印候选依赖。完整系统镜像具备 113 条直接导入所对应的导出，WinPE 缺少 `wiaservc.dll` 和 `spoolss.dll`。系统实际加载、安装及 x86 原生目标仍待验收。[Windows 依赖核对](analysis/reimplementation/windows-system-imports/REPORT.md)
+
 Pi 的扫描异常重连恢复支持安全重试。已完成的恢复可按原收据复核，部分完成时仅重启尚未恢复的服务，并拒绝沿用旧收据清除新扫描的锁。实机仍等待设备重新枚举。[重连重试验收](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md)
 
 Pi 上安装的 `0.1.0~lab5` 已通过单页 A4 PDF 的隔离 CUPS 文件端口验收。作业为单面一页一份，独立 JBIG 解码与 Pi 的光栅逐字节相同。实体打印等待 USB 重连和服务恢复。[单页验收报告](analysis/reimplementation/print-cups-single-sheet/REPORT.md)
