@@ -1,5 +1,17 @@
 # 独立 PRINT/EWS 管理读取已在 Pi 跑通
 
+## lab27 三个只读端点的实体 USB 验收
+
+Pi 上的 lab27 以普通用户通过 EWS 接口逐一读取三个固定端点，每个端点实际发送一次 GET。全部返回 HTTP 200，原始回复可以按已安装的解析器重算。文件清单、USB IN/OUT 字节和接口释放经独立回执核验。每次查询前后，独立 CUPS、AirSane 和四个旧单元的状态与调用 ID、空闲队列、共享 USB 占用和原打印回执均一致。未发送打印、扫描或设置命令。[端点回执](../../../toolchain/windows-driver-lab/pi-ews-live.Lp2sC5/verified.jsonl) · [私有原始记录](../../../toolchain/windows-driver-lab/pi-ews-live.Lp2sC5/raw-and-receipts.tar.gz)
+
+| 端点 | 原始 HTTP 回复 | 设备报告 |
+| --- | ---: | --- |
+| `DiscoveryTree.xml` | 8854 字节 | 30 个资源 |
+| `ProductStatusDyn.xml` | 2009 字节 | `incorrectCartridge` |
+| `MediaHandlingDyn.xml` | 1515 字节 | `Tray1`，附件列表为空 |
+
+`incorrectCartridge` 是设备返回的状态类别，未独立核验墨粉盒状况。发现清单还包括产品配置、打印配置、耗材能力和扫描状态等资源。本次仅记录这些 URI。
+
 ## EWS 资源发现
 
 新增 `m1136-management --discovery-tree`，通过设备的 EWS USB 接口发送一次固定的 `GET /DevMgmt/DiscoveryTree.xml`。解析返回的资源和接口清单，按设备报告顺序记录 URI、类型、修订和原始 HTTP 回复。完整 HTTP 404 保留状态码，损坏的 XML 保留诊断，合法空清单返回空列表。报告中的 URI 只作记录，不用于发起其他请求。原来三个管理计划兼容。[HP Web Jetadmin 文档](https://kaas.hpcloud.hp.com/pdf-public/pdf_2788027_en-US-1.pdf) · [DiscoveryTree 公开响应示例](https://github.com/manuc66/node-hp-scan-to/issues/1107) · [协议实现](../../../driver_reimplementation/management_protocol.py)

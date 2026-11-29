@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+M05 的 Pi lab27 在实体 USB 上完成资源发现、产品状态和纸盒附件三个固定 GET。均返回 HTTP 200，原始字节和接口释放通过回执核验，生产服务和队列保持原状态。[EWS 实体验收](../reimplementation/management-usb/REPORT.md)
+
 S06/W02 的 Windows 验收介质可导出 TWAIN x86 和 x64 的枚举、关闭及数据源移除回执。Mac 来宾模型和主机核验已通过，79 个介质文件读回一致。完整 Windows 原生运行和图像传输待验收。[TWAIN 导出验收](../reimplementation/windows-lab-external/REPORT.md)
 
 G04/G05 的 Pi lab27 对应源码在 ARMv6 重建出逐字节相同的安装包，并与系统已安装文件清单核对。隔离 dpkg 验证安装、升级、回滚和卸载，模拟 USB 占用及打印回执保留，生产状态一致。[安装包验收](../reimplementation/linux-deb/REPORT.md)
@@ -442,7 +444,7 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 | M02 | 电源设置/RecentChange及发送时机 | 独立离线命令生成；未发送Linux设置写入 | 单独授权的可逆写入、读回、恢复和掉电保持；不扰动当前15/0 |
 | M03 | 状态/页数 | 独立PRINT传输及INFO匹配查询实机采集到10407、ONLINE=TRUE、5761页；UTF-8 DISPLAY和不匹配/异步回复原样保留 | 完整状态映射、未知值、异步通知/陈旧回复关联、Windows显示/错误语义；PJL无本次请求唯一编号 |
 | M04 | 耗材EWS XML | 独立EWS原生传输与严格HTTP/XML解析已实机通过；HTTP200、3121字节原回复、报告余量60%、正常关闭与恢复 | 更多有效/异常数据、状态语义；未知百分比不能变0，报告百分比不是独立物理测量 |
-| M05 | EWS产品配置及其他管理接口 | 只读选项 `--product-status`、`--media-handling` 和 `--discovery-tree` 使用固定 GET，保留原始回复以及设备报告的状态、纸盒、附件和资源清单。Pi 安装包通过分段 HTTP 200、404 和兼容性合成核验。[验收记录](../reimplementation/management-usb/REPORT.md) | 三个端点的真实 USB 响应、其余产品配置及其他端点待验证 |
+| M05 | EWS产品配置及其他管理接口 | `--product-status`、`--media-handling` 和 `--discovery-tree` 在 Pi 获得三个 HTTP 200 实体 USB 回复，核对原始状态、纸盒、附件、资源清单及接口释放。分段 HTTP 200、404 和兼容性合成核验通过。[验收记录](../reimplementation/management-usb/REPORT.md) | 其余产品配置及其他端点待验证 |
 
 ## 扫描与客户端接口
 
