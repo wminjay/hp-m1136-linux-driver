@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P01/P02/P04/G03 在原生 x86 WinPE 载入当前候选的设备 DLL，核对 DDI 表并用系统 GDI 验证 80 个 PDEV、480 个图案位图、560 次句柄退休和一次 ResetPDEV。设备与文档模型同时通过。主表面关联、像素读回及队列仍开放。[x86 打印 DDI 验收](../reimplementation/print-ddi-x86/REPORT.md)
+
 P04/S06/S07/W02 已启动独立 x86 WinPE 并通过官方 DSM 的绑定数据源发现、打开、能力读取和关闭。完整 x86 WIM 所有 114 条 WIA 和打印直接导入均找到对应导出。完整系统中的服务加载、安装和真实 USB 采集仍待验收。[x86 验收](../reimplementation/windows-x86-driver-lab/REPORT.md)
 
 P04/W02 在 WinPE x64 验证打印处理器的四个 `KERNEL32` 同步导入和 `l1-2-0` API set 动态解析。两条调用路径均返回预期超时，四个相关系统文件与完整安装 WIM 一致。Spooler 内加载和并发作业仍待实测。[同步 API 验收](../reimplementation/print-sync-winpe/REPORT.md)

@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+已在原生 x86 WinPE 装载当前打印候选的设备 DLL。系统 GDI 验证 80 个 PDEV、480 个图案位图、560 次句柄退休和一次 ResetPDEV，另通过 160 份设备及 46 页文档模型。真实队列、主表面像素和纸面仍待验收。[x86 打印 DDI 验收](analysis/reimplementation/print-ddi-x86/REPORT.md)
+
 Windows x64 打印处理器的同步 API 已在 WinPE 原生通过。探针验证 `KERNEL32` 静态导入和 `l1-2-0` 动态加载，相关系统库及 API set 表与完整安装镜像逐字节相同。Spooler 加载和队列仍待完整系统验收。[同步 API 验收](analysis/reimplementation/print-sync-winpe/REPORT.md)
 
 已核对 Windows LTSC 2021 安装镜像中的 x64 和 x86 WIA 及打印候选依赖。两种架构的完整系统映像分别具备 113 和 114 条直接导入对应的导出。WinPE 缺少 `wiaservc.dll` 和 `spoolss.dll`，实际服务加载和安装仍待验收。[x64 依赖核对](analysis/reimplementation/windows-system-imports/REPORT.md) · [x86 依赖核对](analysis/reimplementation/windows-x86-driver-lab/REPORT.md)
