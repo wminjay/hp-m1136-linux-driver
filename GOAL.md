@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**Windows 交互式打印首选项：** 配置 DLL 已将纸型、纸盒、份数和省墨接入 CPSUI。模型验证确认后经过 DEVMODE 校验进入打印链，并覆盖取消、只读和失败。x86/x64 ABI 与候选包已核对，完整 Windows 属性页、队列安装和物理设备仍待验收。[验证报告](analysis/reimplementation/print-document-ui/REPORT.md)
+
 **Windows DEVMODE 版本转换：** 配置 DLL 已支持当前默认值、旧公开 W 模式迁移及 NT 3.51 回退，保留可识别的省墨与 RET 选项，修复默认名称槽尾字节。完整配置界面、真实 Windows 和纸面仍待验收。[验证报告](analysis/reimplementation/print-devmode-convert/REPORT.md)
 
 **Windows 打印设备能力：** 配置 DLL 导出纸型、尺寸、名称、纸盒、介质、分辨率和模式信息。六个列表与原 GC 输出逐字节一致，独立安装候选已更新。Windows 应用、属性页与设备继续待验收。[验证报告](analysis/reimplementation/print-device-capabilities/REPORT.md)

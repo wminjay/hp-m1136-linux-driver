@@ -6,6 +6,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef TEST_PRINT_SHEETS
+#include "print_document_ui_win32.h"
+#endif
 
 struct driver_info {
     uint32_t version;
@@ -401,6 +404,137 @@ static void compare_original_capabilities(const char *path) {
     puts("Six Win32 list selectors matched the original GC payload");
 }
 
+#ifdef TEST_PRINT_SHEETS
+static struct pui_page *sheet_page;
+static int reject_page, messages;
+
+int GetModuleHandleExW(uint32_t flags, const uint16_t *address, void **instance) {
+    assert(flags == 6 && address && instance);
+    *instance = (void *)(uintptr_t)1;
+    return 1;
+}
+
+int MessageBoxW(void *window, const uint16_t *message, const uint16_t *title, uint32_t flags) {
+    (void)window;
+    assert(message && title && flags == 0x30);
+    messages++;
+    return 1;
+}
+
+static intptr_t PQ_CALL add_page(void *handle, uint32_t operation, intptr_t data, intptr_t extra) {
+    assert(handle == (void *)(uintptr_t)2 && operation == 3 && extra);
+    int32_t *added = (void *)extra;
+    if (reject_page) {
+        *added = -1;
+        return 0;
+    }
+    sheet_page = (void *)data;
+    assert(sheet_page && sheet_page->size == sizeof(*sheet_page));
+    assert(sheet_page->instance && sheet_page->items && sheet_page->count == 4);
+    assert(sheet_page->pages == (void *)(uintptr_t)4);
+    *added = 1;
+    return 3;
+}
+
+static void check_sheets(void) {
+    struct pui_document doc = {.size = sizeof(doc), .printer = &printer};
+    assert(DrvDocumentPropertySheets(NULL, (intptr_t)&doc) == MODE_BYTES);
+    assert(doc.output_bytes == MODE_BYTES);
+    unsigned char mode[MODE_BYTES], original[MODE_BYTES];
+    doc.output = mode;
+    doc.mode = 2;
+    doc.output_bytes = 0;
+    assert(DrvDocumentPropertySheets(NULL, (intptr_t)&doc) == 1);
+    assert(word(mode + 78) == 9 && gm_confirm(mode, sizeof(mode), PP_UNICODE));
+    memcpy(original, mode, MODE_BYTES);
+    doc.input = original;
+    doc.mode = 10;
+    original[220 + 0x180] |= 8;
+    assert(gm_sign(original, MODE_BYTES, PP_UNICODE));
+    assert(DrvDocumentPropertySheets(NULL, (intptr_t)&doc) == 1 && (mode[220 + 0x180] & 8));
+
+    struct pui_info info = {.size = sizeof(info), .version = 0x100, .flags = 1,
+        .sheet = (void *)(uintptr_t)2, .compose = add_page};
+    struct pui_header header = {.size = sizeof(header)};
+    info.reason = 1;
+    assert(DrvDocumentPropertySheets(&info, (intptr_t)&header) == 1);
+    assert(header.title && (header.flags & 2));
+    doc.mode = 14;
+    info.reason = 0;
+    assert(DrvDocumentPropertySheets(&info, (intptr_t)&doc) == 1);
+    assert(info.data && allocations == 1 && sheet_page->flags == 1);
+    struct pui_option *items = sheet_page->items;
+    assert(items[0].type->count == 18 && items[0].selected.index == 2);
+    assert(items[1].type->count >= 2 && items[1].selected.index == 0);
+    assert(items[2].type->kind == 2 && items[2].type->choices[1].parameter == 999);
+    assert(items[3].selected.index == 1);
+
+    memset(mode, 0x5a, MODE_BYTES);
+    items[0].selected.index = 0; /* Letter */
+    items[1].selected.index = 1; /* Manual feed */
+    items[2].selected.index = 0;
+    items[3].selected.index = 1;
+    struct pui_callback event = {.size = sizeof(event), .reason = 6,
+        .items = items, .count = 4, .data = sheet_page->data};
+    assert(sheet_page->callback(&event) == 3 && messages == 1 && mode[0] == 0x5a);
+    items[2].selected.index = 7;
+    assert(sheet_page->callback(&event) == 4 && event.result == 1 && mode[0] == 0x5a);
+    struct pui_result result = {.size = sizeof(result), .page = (void *)(uintptr_t)9, .result = 1};
+    info.reason = 3;
+    assert(!DrvDocumentPropertySheets(&info, (intptr_t)&result) && mode[0] == 0x5a);
+    result.page = (void *)(uintptr_t)3;
+    assert(DrvDocumentPropertySheets(&info, (intptr_t)&result) == 1 && info.result == 1);
+    assert(word(mode + 78) == 1 && word(mode + 80) == 2794 && word(mode + 82) == 2159);
+    assert(word(mode + 86) == 7 && word(mode + 88) == 4 && (mode[220 + 0x180] & 8));
+    assert(gm_confirm(mode, sizeof(mode), PP_UNICODE));
+    struct pm_create_dc create = {.mode = mode};
+    unsigned char *packed = NULL;
+    assert(DrvDocumentEvent(&printer, NULL, PM_CREATE_DC_PRE, sizeof(create), &create, 0, &packed));
+    struct pd_config config;
+    assert(packed && pd_parse_devmode(packed, 220 + 820 + PC_IMAGE_BYTES, 0, &config));
+    assert(config.copies == 7 && word(packed + 78) == 1 && word(packed + 88) == 4);
+    assert(packed[220 + 0x180] & 8);
+    assert(DrvDocumentEvent(NULL, NULL, PM_CREATE_DC_POST, sizeof(packed), &packed, 0, NULL));
+    info.reason = 2;
+    assert(DrvDocumentPropertySheets(&info, 0) == 1 && !info.data && !allocations);
+
+    memset(mode, 0x5a, MODE_BYTES);
+    doc.mode = 6;
+    info.reason = 0;
+    assert(DrvDocumentPropertySheets(&info, (intptr_t)&doc) == 1);
+    event.items = sheet_page->items;
+    event.data = sheet_page->data;
+    assert(sheet_page->callback(&event) == 4);
+    result.result = 0;
+    info.reason = 3;
+    assert(DrvDocumentPropertySheets(&info, (intptr_t)&result) == 1 && !info.result);
+    for (size_t i = 0; i < MODE_BYTES; i++) assert(mode[i] == 0x5a);
+    info.reason = 2;
+    assert(DrvDocumentPropertySheets(&info, 1) == 1 && !allocations);
+
+    doc.mode = 0x26;
+    info.reason = 0;
+    assert(DrvDocumentPropertySheets(&info, (intptr_t)&doc) == 1 && !sheet_page->flags);
+    for (unsigned i = 0; i < 4; i++) assert(sheet_page->items[i].flags & 0x20);
+    event.items = sheet_page->items;
+    event.data = sheet_page->data;
+    assert(sheet_page->callback(&event) == 4);
+    result.result = 1;
+    info.reason = 3;
+    assert(DrvDocumentPropertySheets(&info, (intptr_t)&result) == 1 && mode[0] == 0x5a);
+    info.reason = 2;
+    assert(DrvDocumentPropertySheets(&info, 1) == 1 && !allocations);
+
+    reject_page = 1;
+    info.reason = 0;
+    assert(DrvDocumentPropertySheets(&info, (intptr_t)&doc) == -1 && !info.data && !allocations);
+    reject_page = 0;
+    doc.mode = 0x40000006;
+    assert(DrvDocumentPropertySheets(&info, (intptr_t)&doc) == -1 && !info.data && !allocations);
+    puts("Document sheets exercised direct calls, apply, cancel, read-only and retirement");
+}
+#endif
+
 static void verify_event(unsigned char *input, int expect_dark, int reset) {
     struct pm_create_dc create = {.mode = input};
     unsigned char *packed = NULL;
@@ -505,6 +639,9 @@ int main(int argc, char **argv) {
     bad_pointer = 0;
     check_capabilities();
     check_conversion();
+#ifdef TEST_PRINT_SHEETS
+    check_sheets();
+#endif
     if (argc == 3) compare_original_capabilities(argv[2]);
     free(bytes);
     printf("Win32 queue model passed (%u metadata calls, %u closed files, %u queue value reads)\n",

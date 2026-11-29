@@ -423,6 +423,17 @@ finish:
     return error;
 }
 
+int pq_copy_document_mode(void *handle, const unsigned char *input,
+                          unsigned char *output, int32_t capacity) {
+    struct pq_state queue = {0};
+    uint32_t error = PQ_ERROR_INVALID_DATA;
+    if (open_queue(handle, &queue))
+        error = convert_mode(&queue, input, output, &capacity,
+            input ? PQ_CDM_CONVERT351 : PQ_CDM_DRIVER_DEFAULT);
+    close_queue(&queue);
+    return !error;
+}
+
 int PQ_CALL DrvConvertDevMode(const uint16_t *printer, const unsigned char *input,
                              unsigned char *output, int32_t *needed, uint32_t operation) {
     if (!printer || !*printer || !needed ||

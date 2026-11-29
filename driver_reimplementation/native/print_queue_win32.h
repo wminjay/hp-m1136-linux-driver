@@ -17,6 +17,8 @@ uint32_t PQ_CALL DrvDeviceCapabilities(void *, const uint16_t *, uint16_t, void 
                                        const unsigned char *);
 int PQ_CALL DrvConvertDevMode(const uint16_t *, const unsigned char *, unsigned char *,
                              int32_t *, uint32_t);
+/* Internal current-mode preparation for the document property sheet. */
+int pq_copy_document_mode(void *, const unsigned char *, unsigned char *, int32_t);
 
 /* Non-interactive size query, default output and public DEVMODEW merge. The
  * caller allocates output using the returned size and supplies complete

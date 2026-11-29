@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P02/P04 Windows 交互式打印首选项：** `DrvDocumentPropertySheets` 接入独立配置 DLL，编辑纸型、纸盒、份数和省墨。模型验证确认后的 W DEVMODE 能经 `DrvDocumentEvent` 进入打印参数解析。双架构 SDK 结构断言和候选包重建通过，实际 Windows 属性页、打印机管理页和设备验收仍开放。[验证报告](../reimplementation/print-document-ui/REPORT.md)
+
 **P02 Windows DEVMODE 转换：** 新增默认、旧公共字段迁移、私有省墨与 RET 保留、短缓冲重试和同址输出。真实配置应用、交互属性和包安装仍待验证。[验证报告](../reimplementation/print-devmode-convert/REPORT.md)
 
 **P02 Windows 设备能力：** 独立配置模块提供一致的纸张、盒、介质、分辨率和默认 W 模式属性查询。六个列表通过原厂输出对照。完整配置 UI、原生 Windows 应用和设备结果仍待验证。[验证报告](../reimplementation/print-device-capabilities/REPORT.md)

@@ -20,8 +20,8 @@ COMPONENTS = {
     "queue": (
         "m1136_print_config.dll",
         {"DrvDocumentEvent", "DrvDocumentProperties", "DrvPrinterEvent", "DrvDeviceCapabilities",
-         "DrvConvertDevMode"},
-        {"kernel32.dll", "ntdll.dll", "winspool.drv"},
+         "DrvConvertDevMode", "DrvDocumentPropertySheets"},
+        {"kernel32.dll", "ntdll.dll", "winspool.drv", "user32.dll"},
     ),
     "processor": (
         "m1136_print_processor.dll",
