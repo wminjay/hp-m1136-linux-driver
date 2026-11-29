@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+原生 x86 WinPE 的官方 TWAIN DSM 2.5.1 已通过新版单页探针验收。合成图像导出为 300 × 300 的 BMP，逐字节比较通过，数据源和 DSM 正常关闭。完整 Windows 安装与真实 USB 采集仍待验收。[x86 单页原生验收](analysis/reimplementation/windows-x86-driver-lab/REPORT.md)
+
 Pi 系统已安装 lab26 和独立 AirSane 线稿包。旧 CUPS 和 AirSane 单元已通过未确认 USB 占用时的实际启动拦截。lab25 的 EWS 资源发现和 AirSane 的 `BlackAndWhite1` 已通过软件验收。实体 USB 与完整 Windows 验收待完成。[启动检查](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md) · [EWS 管理验收](analysis/reimplementation/management-usb/REPORT.md) · [AirSane 线稿验收](analysis/reimplementation/linux-airsane-service/REPORT.md)
 
 lab20 的独立 CUPS 纯文本路径通过 ASCII 和选定简体中文的文件端口及字形核验。安装包推荐提供汉字映射所需的字体。[Pi 纯文本验收](analysis/reimplementation/linux-cups-service/REPORT.md)

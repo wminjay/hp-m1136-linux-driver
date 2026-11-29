@@ -110,7 +110,12 @@ int sw_start(struct sw_context *c,uint32_t kind,const void *bytes,uint32_t lengt
         const unsigned char *p=bytes;if(!p)return failed(r);
         count(&stats.writes);
         if(wire.phase==3) {
-            if(length!=100 || word(p+12)!=300 || (word(p+60)!=6 && word(p+60)!=10))return failed(r);
+#ifdef M1136_ONE_PAGE_PROBE_FIXTURE
+            const uint32_t fixture_dpi=150;
+#else
+            const uint32_t fixture_dpi=300;
+#endif
+            if(length!=100 || word(p+12)!=fixture_dpi || (word(p+60)!=6 && word(p+60)!=10))return failed(r);
             copy(wire.settings,p,100);wire.reply=7;wire.phase=4;
         } else {
             if(length!=32 || word(p)!=AC_MAGIC)return failed(r);

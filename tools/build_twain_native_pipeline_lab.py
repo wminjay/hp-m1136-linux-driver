@@ -27,6 +27,8 @@ def main():
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--arch', choices=('x86', 'x64'), required=True)
     parser.add_argument('--real-dsm-client', action='store_true')
+    parser.add_argument('--one-page-probe-source', action='store_true',
+                        help='prepare one 150 dpi synthetic page for the standalone probe')
     parser.add_argument('--linker-library-path')
     args = parser.parse_args()
     if any(not p.is_absolute() for p in (args.clang, args.dlltool, args.linker)):
@@ -66,7 +68,9 @@ def main():
              *(['-mno-sse', '-mno-sse2'] if x86 else ['-fasynchronous-unwind-tables']), '-c']
     objects = [*STEMS, 'test_twain_native_pipeline_source', 'test_twain_native_pipeline_wire']
     for stem in [*objects, client, *([] if args.real_dsm_client else ['test_twain_native_pipeline_dsm'])]:
-        command('compile-'+stem, flags+[stem+'.c', '-o', stem+'.obj'])
+        fixture = ['-DM1136_ONE_PAGE_PROBE_FIXTURE'] if args.one_page_probe_source and stem in (
+            'test_twain_native_pipeline_source', 'test_twain_native_pipeline_wire') else []
+        command('compile-'+stem, flags+fixture+[stem+'.c', '-o', stem+'.obj'])
     kernel = set()
     for name in ('scanner_kernel32.def', 'twain_kernel32.def', 'twain_file_kernel32.def'):
         kernel.update(line.strip() for line in (work/name).read_text().splitlines() if '@' in line)
@@ -122,7 +126,8 @@ def main():
     result = {'result': 'cross-built-not-executed', 'arch': args.arch,
         'production_units': len(STEMS), 'artifacts': artifacts,
         'sources': {n: hashlib.sha256((work/n).read_bytes()).hexdigest() for n in sorted(sources)},
-        'pe_executions': 0, 'physical_transport': False, 'production_async': True, 'production_protocol': True,
+        'pe_executions': 0, 'physical_transport': False, 'one_page_probe_source': args.one_page_probe_source,
+        'production_async': True, 'production_protocol': True,
         'dsm_loader': True, 'DSM_implementation': 'external-official-DSM-required' if args.real_dsm_client else 'test-not-real-DSM', 'driver_complete': False, 'commands': commands}
     (work/'build-result.json').write_text(json.dumps(result, indent=2)+'\n')
     print(json.dumps({'arch': args.arch, 'artifacts': artifacts, 'pe_executions': 0}))

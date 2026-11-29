@@ -43,3 +43,24 @@ EMPTY_DIR_EXIT=0
 ```
 
 新版 x86 探针 SHA-256 为 `3a341369ac8b340d91ef8eb4460b330146dae2b4f363bccb1b617fe7fde06e2c`。本轮没有连接实体设备，也没有启动图像传输。完整 Windows 安装、x64 新版探针及实体扫描仍待验证。[本轮验收介质](../../../toolchain/windows-driver-lab/windows-twain-native-x86.VJpDCh/new.iso)
+
+## 单页原生图像和任务收尾
+
+在相同的隔离 x86 WinPE 中使用官方 DSM 2.5.1、实际 TWAIN 数据源入口和流式解码。测试源通过 `tools.build_twain_native_pipeline_lab --one-page-probe-source` 构建，用合成传输替代 USB。探针关闭数据源界面，将传输数量设为 1，使用原生图像传输并在 RAM 盘写入 300 × 300、150 dpi 的 24 位 BMP。独立比较程序对照预先生成的 270,054 字节 BMP 核对完整文件。[介质及组件摘要](../../../toolchain/windows-driver-lab/windows-twain-stream-x86.kqQVa9/hashes-r3.txt)
+
+首次运行在收尾阶段失败，且 WinPE 中缺少 `fc`。加入独立比较程序后，第二次运行的 BMP 逐字节一致，同时观察到任务仍未结束时 `DAT_PENDINGXFERS/MSG_GET` 返回 `TWRC_FAILURE` 和 `TWCC_OPERATIONERROR`。探针更新后，在 15 秒窗口内处理 Windows 消息并重试该状态，取得待传页数为零后完成最终 `MSG_ENDXFER`。已知额外页数和其他错误仍中止采集。9 项探针模型覆盖短暂错误、终止错误和超时，另有 9 项 TWAIN 回归与 7 项验收证据测试通过。
+
+第三次运行的控制台目视抄录如下。
+
+```text
+Microsoft Windows [Version 10.0.19041.1288]
+ARCH=x86
+SYNTHETIC_SCAN_SOURCE=1
+PASS Independent M1136 native BMP transfer, source and DSM closed
+PROBE_EXIT=0
+EXACT_BMP_COMPARE_EXIT=0
+RETIRE_EXIT=0
+EMPTY_DIR_EXIT=0
+```
+
+已关机并逐字节核对恢复后的原数据光盘。重新生成的通用验收 ISO 包含更新后的 x86 和 x64 探针，79 个文件读回一致。本轮仅运行 x86 探针，使用合成图像。完整 Windows 安装与实体 USB 采集仍待验收。[通用验收 ISO](../../../toolchain/windows-driver-lab/windows-twain-stream-x86.kqQVa9/guest-r3-verified/m1136-windows-acceptance.iso) · [介质清单](../../../toolchain/windows-driver-lab/windows-twain-stream-x86.kqQVa9/guest-r3-verified/media-result.json) · [关机状态](../../../toolchain/windows-driver-lab/windows-twain-stream-x86.kqQVa9/vm-after.txt)

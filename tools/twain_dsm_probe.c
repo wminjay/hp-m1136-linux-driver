@@ -70,6 +70,13 @@ static void report_failure(const char *stage,const char *cleanup) {
     if(cleanup) {out("CLEANUP-FAIL ");out(cleanup);out("\r\n");}
 }
 
+static void report_value(const char *label,uint16_t value) {
+    const char digits[]="0123456789abcdef";
+    char text[9]={'0','x',0,0,0,0,'\r','\n',0};
+    for(unsigned n=0;n<4;n++)text[2+n]=digits[(value>>(12-4*n))&15];
+    out(label);out(text);
+}
+
 static int set_one(dsm_entry entry,struct tw_identity *app,struct tw_identity *source,uint16_t cap,
                    uint16_t type,uint32_t value) {
     void *handle=GlobalAlloc(2,sizeof(struct tw_onevalue));
@@ -125,6 +132,50 @@ static int write_bitmap(const wchar_t *path,const unsigned char *dib,size_t capa
     return valid;
 }
 
+static int end_transfer(dsm_entry entry,struct tw_identity *app,struct tw_identity *source,
+                        struct tw_pending *pending) {
+    uint16_t rc=entry(app,source,TWC_CONTROL,TWC_PENDING,TWC_ENDXFER,pending);
+    if(rc!=TWC_SUCCESS) {report_value("ENDXFER return ",rc);return 0;}
+    if(pending->count!=UINT16_MAX) {
+        if(pending->count)report_value("ENDXFER pending count ",pending->count);
+        return pending->count==0;
+    }
+
+    /* The streaming source can complete a page before it has read EndJob. */
+    uint32_t start=GetTickCount();
+    while(GetTickCount()-start<15000u) {
+        struct win_message message;
+        if(PeekMessageW(&message,NULL,0,0,1)) {
+            if(message.message==0x12)return 0;
+            struct tw_event event={&message,0};
+            rc=entry(app,source,TWC_CONTROL,TWC_EVENT,TWC_PROCESSEVENT,&event);
+            if(rc==TWC_NOTDSEVENT) {TranslateMessage(&message);DispatchMessageW(&message);}
+            else if(rc!=TWC_DSEVENT) {report_value("EndJob event return ",rc);return 0;}
+        }
+        rc=entry(app,source,TWC_CONTROL,TWC_PENDING,TWC_GET,pending);
+        if(rc!=TWC_SUCCESS) {
+            struct tw_status status={0};
+            if(rc!=TWC_FAILURE ||
+               entry(app,source,TWC_CONTROL,TWC_STATUS,TWC_GET,&status)!=TWC_SUCCESS ||
+               status.condition!=TWC_CC_OPERATIONERROR) {
+                report_value("Pending GET return ",rc);
+                report_value("Pending GET condition ",status.condition);
+                return 0;
+            }
+            /* The source can report OPERATIONERROR while EndJob is still in flight. */
+            Sleep(10);continue;
+        }
+        if(pending->count==0) {
+            rc=entry(app,source,TWC_CONTROL,TWC_PENDING,TWC_ENDXFER,pending);
+            if(rc!=TWC_SUCCESS)report_value("Final ENDXFER return ",rc);
+            return rc==TWC_SUCCESS && pending->count==0;
+        }
+        if(pending->count!=UINT16_MAX) {report_value("Unexpected pending count ",pending->count);return 0;}
+        Sleep(10);
+    }
+    out("Timed out waiting for EndJob\r\n");return 0;
+}
+
 static const char *capture(dsm_entry entry,struct tw_identity *app,struct tw_identity *source,void *window,
                            const wchar_t *path,const char **cleanup) {
     if(!set_one(entry,app,source,CAP_XFERCOUNT,TWTY_INT16,1) ||
@@ -140,17 +191,19 @@ static const char *capture(dsm_entry entry,struct tw_identity *app,struct tw_ide
             stage="DAT_IMAGENATIVEXFER";
             void *image=NULL;
             uint16_t result=entry(app,source,TWC_IMAGE,TWC_IMAGE_NATIVE,TWC_GET,&image);
-            if(result==TWC_XFERDONE || result==TWC_CANCEL) {
-                if(entry(app,source,TWC_CONTROL,TWC_PENDING,TWC_ENDXFER,&pending)!=TWC_SUCCESS || pending.count)
-                    *cleanup="MSG_ENDXFER";
-                else if(result==TWC_XFERDONE && image) {
-                    stage="write native BMP";
-                    size_t bytes=GlobalSize(image);
-                    const unsigned char *dib=GlobalLock(image);
-                    if(dib) {if(write_bitmap(path,dib,bytes,&info))stage=NULL;GlobalUnlock(image);}
-                }
+            if(result==TWC_XFERDONE && image) {
+                stage="write native BMP";
+                size_t bytes=GlobalSize(image);
+                const unsigned char *dib=GlobalLock(image);
+                if(dib) {if(write_bitmap(path,dib,bytes,&info))stage=NULL;GlobalUnlock(image);}
             }
             if(image && GlobalFree(image)!=NULL)*cleanup="free native DIB";
+            if((result==TWC_XFERDONE || result==TWC_CANCEL) && !end_transfer(entry,app,source,&pending)) {
+                struct tw_status status={0};
+                if(entry(app,source,TWC_CONTROL,TWC_STATUS,TWC_GET,&status)==TWC_SUCCESS)
+                    report_value("ENDXFER condition ",status.condition);
+                *cleanup="MSG_ENDXFER";
+            }
         }
     }
     if(stage || *cleanup)(void)entry(app,source,TWC_CONTROL,TWC_PENDING,TWC_RESET,&pending);
