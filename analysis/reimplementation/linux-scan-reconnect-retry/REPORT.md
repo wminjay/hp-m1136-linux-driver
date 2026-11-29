@@ -6,6 +6,8 @@
 
 Mac 通过 37 项扫描恢复和打印相关回归。Pi ARMv6 通过 14 项恢复模型，覆盖启动期间的设备锁、部分启动清理、拒绝带作业数据的 spool 以及目标一致性。Pi 上实查已安装的 lab22 单元、模板和 spool 均通过只读检查。用原实扫收据进行完整预检时，工具仍拒绝故障时的地址 6。生产服务、队列和扫描占用的快照一致，本轮用纸 0 张。[Pi 验收](../../../toolchain/windows-driver-lab/pi-independent-recovery.6be10L/pi-test.txt)
 
+在同一台 Pi 上进一步用模拟重连、私有扫描回执和占用文件演练恢复。实际 systemd 启动了已安装的 lab22 CUPS 和 AirSane 独立单元，两者均达到 `active`。启动期间另一个独立打开的句柄无法取得私有占用文件锁，恢复完成回执通过重复校验。通过实际 Unix 套接字查询到 `M1136Independent` 队列无待处理作业，eSCL 能力接口返回 M1136 型号。演练后六个单元均恢复停用状态，原扫描占用、实扫恢复回执、配置和 spool 文件的快照一致。USB 仍为地址 6，本轮用纸 0 张。[Pi 服务启动记录](../../../toolchain/windows-driver-lab/pi-native-independent-recovery.cIvdKB/pi-test.txt)
+
 恢复现在核对固定 USB 端口的最后一次连接事件。后续断开会使较早的连接失效。新收据同时记录系统启动 ID 和该次连接的单调时钟时间，设备地址被复用时也能识别另一条连接。清除扫描占用前重新核对设备和连接事件。已有旧格式收据仍可读取。[恢复实现](../../../tools/scan_recover_reconnect.py)
 
 Mac 通过 14 项扫描窗口与重连测试，Pi ARMv6 通过 10 项重连模型。Pi 上的只读实测用原故障收据核对连接，再次拒绝故障时的 USB 地址 6。`scan` 占用保持原样。实体重连后的恢复、打印与扫描仍待验收，本轮用纸 0 张。[Pi 回归和实机预检](../../../toolchain/windows-driver-lab/pi-reconnect-continuity.z5OBLu/pi-regression.txt)

@@ -1,6 +1,6 @@
 # 全范围复刻与验收矩阵
 
-S04/S05/U01/G05 的 Pi 重连恢复可选择直接启动独立服务，检查模板和待处理文档，在启动期间持有设备锁，经 Pi 模型验证部分启动失败时可清理和重试。已安装单元的实机只读检查通过，完整切换待重连。[恢复验收](../reimplementation/linux-scan-reconnect-retry/REPORT.md)
+S04/S05/U01/G05 的 Pi 重连恢复可选择直接启动独立服务，检查模板和待处理文档，在启动期间持有设备锁，经 Pi 模型验证部分启动失败时可清理和重试。Pi 使用模拟重连记录实际启动了 lab22 独立 CUPS 和 AirSane，核对了无待处理作业和 eSCL 型号，正式切换等待实体重连。[恢复验收](../reimplementation/linux-scan-reconnect-retry/REPORT.md)
 
 P01/P04 的 Pi 纯文本路径已验证选定的 UTF-8 简体汉字。安装 CUPS 映射所需的字体后，实际文件端口生成两页 ZJS，独立解码核对倒序字形。lab20 将字体加入推荐依赖。[中文文本验收](../reimplementation/linux-cups-service/REPORT.md)
 
