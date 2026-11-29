@@ -78,9 +78,9 @@ def execute_capture(output, data, rect, address, library_path, library_pin, devi
             (require_paused if admit is None else admit)(address)
             from driver_reimplementation.scanner_linux import Library,LinuxBackend
             library=Library(library_path.resolve(strict=True),library_pin)
-            lease.begin('scan')
-            result=run(output,data,rect,lambda:LinuxBackend(library,address),expected_rows=expected_rows,
-                       expected_width=expected_width,stop=lambda:stopped,mode=mode,dpi=dpi)
+            lease.begin('scan-query')
+            result=run(output,data,rect,lambda:LinuxBackend(library,address),expected_rows=expected_rows,expected_width=expected_width,
+                       stop=lambda:stopped,mode=mode,dpi=dpi,before_lock=lambda:lease.begin('scan'))
             if (result['result'] in (*CANCELLED, 'scan-complete-and-closed',
                                      'settings-changed-before-lock','scan-rejected-and-closed') and
                     result['protocol_ownership']=='none' and result['local_closed'] and result['query_local_closed'] and

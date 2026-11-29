@@ -17,12 +17,13 @@ class UsbLease:
 
     def begin(self, channel):
         """Persist the intended protocol action before allowing its first OUT."""
-        if channel not in ('print', 'scan', 'scan-settings', 'management'):
+        if channel not in ('print', 'scan', 'scan-query', 'scan-settings', 'management'):
             raise ValueError('Unknown USB operation')
         data = (channel + '\n').encode('ascii')
         if self._fd is not None:
             if os.pwrite(self._fd, data, 0) != len(data):
                 raise OSError('Cannot record USB lease intent')
+            os.ftruncate(self._fd, len(data))
             os.fsync(self._fd)
 
     def settle(self):

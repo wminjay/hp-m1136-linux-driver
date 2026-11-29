@@ -48,7 +48,7 @@ def plan(template,rect,expected_rows=None,expected_width=None,*,mode='Gray8',dpi
 
 
 def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=None,expected_width=None,stop=lambda:False,
-        mode='Gray8',dpi=150):
+        mode='Gray8',dpi=150,before_lock=lambda:None):
     prepared=plan(template,rect,expected_rows,expected_width,mode=mode,dpi=dpi)
     settings=flatbed_settings(ScanJobSettings.from_wire(template),rect,mode,dpi=dpi)
     capture=None;query=None;backend=None;query_backend=None;cancel_requested=False
@@ -120,6 +120,7 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                     files.event('cancelled-after-settings')
                     result.update(result='cancelled-after-settings',cancel_requested=True)
                 else:
+                    before_lock()
                     backend=backend_factory()
                     capture=SinglePageCapture(settings,backend,clock,expected_rows=expected_rows,expected_width=expected_width)
                     files.event('scan-channel-open-intent');capture.begin();native('capture',backend)

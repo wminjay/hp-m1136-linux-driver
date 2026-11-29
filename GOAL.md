@@ -2,7 +2,7 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
-Pi 已复现活动扫描时的 USB 断开。相同打印机重新枚举后，扫描设置 GET 仍收到 I/O 错误。恢复候选新增设置响应门槛。Pi 保留新扫描占用和故障证据，整机断电后的恢复以及新扫描待验收。[实机断连记录](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md)
+Pi 已复现活动扫描时的 USB 断开。相同打印机重新枚举后，扫描设置 GET 仍收到 I/O 错误。lab35 候选已区分只读 GET 阶段和活动扫描占用，Pi 通过 ARMv6 恢复回归。现有 lab33 故障仍保留占用和证据，打印机整机断电后的恢复和新扫描待验收。[实机断连记录](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md)
 
 Pi 已核验同一进程中彩色 JPEG、偏移灰度 PNG、一位线稿 PNG 和再次彩色 JPEG 的连续实扫。并发取图实测发现错误的 Idle 状态，补齐 SANE 句柄登记后，竞争请求收到 503，原作业和扫描仪均保持 Processing。[并发与连续扫描](analysis/reimplementation/linux-airsane-service/REPORT.md)
 

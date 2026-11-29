@@ -44,7 +44,7 @@ def main(argv=None):
         if not os.path.samestat(lease.lstat(), os.fstat(args.lease_fd)):
             raise ValueError('Unexpected recovery lease')
         fcntl.flock(args.lease_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if os.pread(args.lease_fd, 6, 0) != b'scan\n':
+        if os.pread(args.lease_fd, 12, 0) not in (b'scan\n', b'scan-query\n'):
             raise ValueError('Expected pending scan')
         require_legacy_idle()
         require_scanner_identity(args.address)

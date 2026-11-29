@@ -52,7 +52,11 @@ class CaptureRun(unittest.TestCase):
         return events
 
     def test_complete_private_files_raw_frames_and_pgm(self):
-        result=self.perform(self.factory());self.assertEqual(result['result'],'scan-complete-and-closed')
+        def before_lock():
+            query, = self.calls
+            self.assertEqual(query.events[-1][0], 'close')
+            self.assertFalse((self.output/'command-000000.bin').exists())
+        result=self.perform(self.factory(),before_lock=before_lock);self.assertEqual(result['result'],'scan-complete-and-closed')
         self.assertTrue(result['protocol_complete']);self.assertTrue(result['local_closed']);self.assertFalse(result['native_pending'])
         self.assertEqual((self.output/'image.pgm').read_bytes(),b'P5\n3 2\n255\nabcdef')
         self.assertEqual((self.output/'device-settings.bin').read_bytes(),TEMPLATE)
@@ -234,7 +238,7 @@ class CaptureRun(unittest.TestCase):
             stack.enter_context(contextlib.redirect_stdout(out))
             self.assertEqual(main(args),130)
         self.assertEqual(json.loads(out.getvalue())['result'],'cancelled-after-settings')
-        lease.begin.assert_called_once_with('scan')
+        lease.begin.assert_called_once_with('scan-query')
         lease.settle.assert_called_once_with()
 
 

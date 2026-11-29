@@ -193,9 +193,9 @@ def reconnect(old, new, since, scan_boot=None, detach_window=None):
     return connection_identity(boot, last_connection)
 
 
-def management_connection(new, since):
+def pending_connection(new, since):
     boot = current_boot_id()
-    # A management lease has no old address receipt. Require both USB identities.
+    # This lease has no saved address. Require both USB identities.
     return connection_identity(boot, reboot_reconnect(kernel_connections(boot, ()), new, since))
 
 
@@ -254,19 +254,20 @@ def start_independent(current, desired):
         raise
 
 
-def recover_management(restore):
+def recover_pending(channel, restore):
     require(os.uname().nodename == 'printpi' and os.geteuid() == 0, 'Requires root on printpi')
-    marker = b'management\n'
+    require(channel in ('management', 'scan-query'), 'Unknown pending recovery channel')
+    marker = (channel + '\n').encode('ascii')
     fd = os.open(LEASE, (os.O_RDWR if restore else os.O_RDONLY) | os.O_NOFOLLOW | os.O_NONBLOCK)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         info = os.fstat(fd)
         require(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_gid == grp.getgrnam('lp').gr_gid and
-                stat.S_IMODE(info.st_mode) == 0o660 and info.st_nlink == 1, 'Unexpected management lease file')
-        require(os.pread(fd, len(marker) + 1, 0) == marker, 'Expected exactly one pending management lease')
+                stat.S_IMODE(info.st_mode) == 0o660 and info.st_nlink == 1, 'Unexpected USB lease file')
+        require(os.pread(fd, len(marker) + 1, 0) == marker, f'Expected exactly one pending {channel} lease')
         since = max(info.st_mtime_ns, info.st_ctime_ns) // 1000
         new = address()
-        connection = management_connection(new, since)
+        connection = pending_connection(new, since)
         legacy = states()
         require(legacy.keys() == set(UNITS) and all(row['ActiveState'] == 'inactive' and not row.get('Job')
                                                    for row in legacy.values()), 'Expected all legacy services idle')
@@ -274,18 +275,31 @@ def recover_management(restore):
         require(stat.S_ISCHR(node.stat().st_mode), 'Missing reconnected USB device node')
         users = subprocess.run(('/usr/bin/fuser', str(node)), capture_output=True, timeout=15)
         require(users.returncode == 1 and not users.stdout and not users.stderr, 'USB hold check failed')
+        if channel == 'scan-query':
+            expect_independent_idle()
+            if restore:
+                require_scan_settings(new, fd)
+                expect_independent_idle()
+                require(states() == legacy, 'Legacy services changed during recovery')
         require(os.path.samestat(info, LEASE.lstat()) and address() == new and
-                management_connection(new, since) == connection, 'The lease or USB connection changed during recovery')
+                pending_connection(new, since) == connection, 'The lease or USB connection changed during recovery')
         final = os.fstat(fd)
         require((info.st_mtime_ns, info.st_ctime_ns) == (final.st_mtime_ns, final.st_ctime_ns) and
-                os.pread(fd, len(marker) + 1, 0) == marker, 'The management marker changed during recovery')
+                os.pread(fd, len(marker) + 1, 0) == marker, 'The USB marker changed during recovery')
         if restore:
             os.ftruncate(fd, 0)
             os.fsync(fd)
-        return dict(previous_lease='management', lease_inode=info.st_ino, lease_device=info.st_dev,
+        return dict(previous_lease=channel, lease_inode=info.st_ino, lease_device=info.st_dev,
                     lease_modified_usec=since, new_address=new, connection=connection, restored=restore)
     finally:
         os.close(fd)
+
+
+def expect_independent_idle():
+    current = independent_states()
+    require(current.keys() == set(INDEPENDENT_UNITS) and
+            all(row['ActiveState'] == 'inactive' and not row.get('Job') for row in current.values()),
+            'Expected all independent services idle')
 
 
 def save(control, name, record):
@@ -427,11 +441,14 @@ if __name__ == '__main__':
     mode.add_argument('--check-independent', action='store_true', help='verify independent recovery without changing state')
     mode.add_argument('--check-management', action='store_true', help='verify a pending management lease and USB reconnect')
     mode.add_argument('--restore-management', action='store_true', help='clear a verified pending management lease')
+    mode.add_argument('--check-scan-query', action='store_true', help='check reconnect for a pending read-only scan settings query')
+    mode.add_argument('--restore-scan-query', action='store_true', help='clear a pending scan-query lease after settings respond')
     args = parser.parse_args()
     try:
-        if args.check_management or args.restore_management:
-            require(args.control is None and args.child_sha256 is None, 'Management recovery takes no scan receipt')
-            result = recover_management(args.restore_management)
+        if args.check_management or args.restore_management or args.check_scan_query or args.restore_scan_query:
+            require(args.control is None and args.child_sha256 is None, 'Pending channel recovery takes no scan receipt')
+            channel = 'scan-query' if args.check_scan_query or args.restore_scan_query else 'management'
+            result = recover_pending(channel, args.restore_management or args.restore_scan_query)
         else:
             require(args.control is not None and re.fullmatch('[0-9a-f]{64}', args.child_sha256 or ''),
                     'Expected the scan control directory and recorded child SHA-256')

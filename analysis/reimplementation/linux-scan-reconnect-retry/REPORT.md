@@ -1,5 +1,15 @@
 # Pi 扫描异常重连的恢复重试
 
+## 设置 GET 与扫描占用分开记录
+
+基线为 `ddd0316`。采集入口先持久化 `scan-query`，执行读取设置。完成设置响应和本地接口关闭后，入口在访问扫描通道前持久化 `scan`。刻意在设置阶段取消仍按原逻辑清除占用。进程若在任何转换点退出，无法核对的占用会继续拦截服务。[采集入口](../../../tools/scan_capture_once.py) · [共享占用](../../../driver_reimplementation/usb_lease.py)
+
+`m1136-usb-recover --check-scan-query` 核对标记、同一打印机在事件之后的断开与接回，以及无运行中的打印扫描服务。恢复模式 `--restore-scan-query` 在原文件锁内重新读取一次设备设置，响应完整且关闭成功后再复查连接并清除标记。之后由操作者选择启动原服务或独立服务。活动扫描保留既有的根进程回执要求。[恢复工具](../../../tools/scan_recover_reconnect.py)
+
+Mac 的 129 项回归和 Pi ARMv6 的 31 项恢复测试通过。lab35 已在 Pi 构建并暂存，软件包 SHA-256 为 `74eb89ef705b664e8a6feb2029c2e00796e4a67e923e5054f3350961ecf33a6b`。实际运行候选包的两个新入口时，均拒绝将现有 lab33 的 `scan` 占用认成 `scan-query`。原占用仍为 5 字节，当前系统仍运行 lab33。[构建回执](../../../toolchain/windows-driver-lab/pi-scan-query-recovery.hLgrJb/pi-build.txt) · [候选包核验](../../../toolchain/windows-driver-lab/pi-scan-query-recovery.hLgrJb/pi-package-check.txt)
+
+现有 lab33 故障的原始记录已单独核对，完整 GET 之后只有本地关闭。一次性恢复预检将该记录绑定至当前占用和打印机身份。打印机仍在地址 6，当前 Pi 内核没有新的断开和接回。整机断电后的设置响应、解除占用和新扫描仍待实机验证。[现场记录摘要](../../../toolchain/windows-driver-lab/pi-scan-query-recovery.hLgrJb/pi-pending-query-evidence.txt) · [一次性预检](../../../toolchain/windows-driver-lab/pi-scan-query-recovery.hLgrJb/pi-legacy-query-check.txt)
+
 ## 采集中 USB 断开与重新枚举
 
 基线为 `fe38356`。第一次维护预检在接触设备前退出，因为它要求旧 AirSane 运行。扫描入口现在对已经停止、没有主进程的旧 AirSane 核对前后状态，并继续检查 CUPS 无待处理作业和 USB 无其他占用。打印入口仍要求旧 AirSane 正常运行。Pi 上的 41 项封装采集模型通过。[预检回执](../scan-usb/capture-execution/20261129-191448-b52789/ssh.stdout) · [采集准备回执](../scan-usb/capture-entry-prep/20261129-191708-d9a37d/ssh.stdout)
