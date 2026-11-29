@@ -200,6 +200,17 @@ class WiaRawTests(unittest.TestCase):
                             verify_wia_raw_image(path, probe)
             path.write_bytes(page)
             probe['image'].update(bytes=len(page), sha256=hashlib.sha256(page).hexdigest())
+            probe['capture_profile'] = 'one-inch-raw-bgr-cancel-recovery'
+            recovery = dict(cancel_hresult=1, cancel_percent=1, cancelled_bytes=0, cancelled_end_transfers=1,
+                            retry_encoding_statuses=75, retry_max_encoding_bytes=0, retry_end_streams=1,
+                            retry_end_stream_bytes=len(page), retry_end_transfers=1)
+            probe['cancel_recovery'] = recovery
+            self.assertEqual(verify_wia_raw_image(path, probe)['cancel_recovery'], recovery)
+            for change in (dict(cancel_hresult=0), dict(cancel_percent=100), dict(cancelled_bytes=1),
+                           dict(cancelled_end_transfers=0), dict(retry_end_stream_bytes=80),
+                           dict(retry_end_transfers=True), dict(retry_encoding_statuses=0)):
+                with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'cancelled transfer'):
+                    verify_wia_raw_image(path, probe | dict(cancel_recovery=recovery | change))
             probe['raw_negotiation']['bmp_restored'] = False
             with self.assertRaisesRegex(ValueError, 'format negotiation'):
                 verify_wia_raw_image(path, probe)

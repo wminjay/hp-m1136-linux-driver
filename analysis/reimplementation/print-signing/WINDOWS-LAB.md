@@ -70,6 +70,12 @@ To verify that the 0.2.0.1 image filter participates in the download, run the RA
 & D:\wia\test_wia_binding.ps1 -InstanceId $instanceId -SignedDirectory C:\M1136-SignedWia -OutputDirectory C:\M1136-Wia-Filter -CaptureTestPage -CaptureRaw -CaptureFilterTone
 ```
 
+To check cancellation and recovery with the 0.2.0.2 filter, use the same sheet and keep a contrast mark inside the first inch. The client cancels the first download during buffered image encoding. It checks the cancellation result and the empty application stream, then downloads a complete RAW page from the same WIA flatbed object. Only the recovered page is saved. Export that page and its receipt, and pass `--wia-cancel-recovery` to the host verifier. [WIA stream transfer and callbacks](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/wia/-wia-transferring-image-data-in-wia2)
+
+```powershell
+& D:\wia\test_wia_binding.ps1 -InstanceId $instanceId -SignedDirectory C:\M1136-SignedWia -OutputDirectory C:\M1136-Wia-Recovery -CaptureTestPage -CaptureRaw -CaptureCancelRecovery
+```
+
 ## TWAIN
 
 The x86 and x64 probe directories each have an official TWAIN DSM 2.5.1 DLL beside the native probe. From the guest's elevated native Windows PowerShell console, run the probe with a new evidence directory.

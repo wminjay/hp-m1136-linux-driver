@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+WIA 0.2.0.2 验收介质新增客户端取消与重新下载探针。它核对取消回执、空应用流及同一平板对象随后下载的完整 RAW 图像。主机和来宾脚本模型通过，完整 Windows 的实际回调待验收。[WIA 取消与重新下载](analysis/reimplementation/wia-acquire/REPORT.md#wia-客户端取消与重新下载)
+
 WIA 0.2.0.2 修复滤镜预览取消、跳过项及下载中断后再次传输。已重建 x86/x64 候选与验收介质，完整 Windows 的服务回调和实体扫描待验收。[滤镜取消记录](analysis/reimplementation/image-filter-win32/REPORT.md#wia-预览取消与下一次传输)
 
 Windows 打印候选的验收已接通 `M1136Imf` 处理器的注册和撤销，并核对安装 DLL 与签名包的摘要。合成回执可从 ISO 导出并在主机核验，真实 Spooler 的安装和回滚待验证。[打印处理器生命周期](analysis/reimplementation/windows-lab-external/REPORT.md#m1136imf-打印处理器的注册与回滚)

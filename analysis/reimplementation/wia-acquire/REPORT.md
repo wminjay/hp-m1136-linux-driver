@@ -1,5 +1,11 @@
 # WIA2 平板采集、BMP 与应用流接线
 
+## WIA 客户端取消与重新下载
+
+`-CaptureCancelRecovery` 使用现有 75 × 75 RAW BGR 配置。第一次 `IWiaTransfer::Download` 期间，应用回调收到滤镜缓冲中的编码进度后返回 `S_FALSE` 请求取消。探针核对下载返回值、结束通知和空应用流。随后在同一 WIA 平板对象上使用新流重新下载，核对完整的 RAW 头、各行填充、17,180 字节的流末计数和最终切回 BMP。验收核对同一 USBScan 绑定和两架构客户端使用的本机滤镜摘要。此步骤测试的是 WIA 编码阶段取消。设备活动采集时的 USB 取消需单独实测。[来宾说明](../print-signing/WINDOWS-LAB.md) · [Microsoft WIA 2.0 流接口](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/wia/-wia-transferring-image-data-in-wia2)
+
+26 项相关主机回归、七个 PowerShell 绑定模型和读回的 C# 回调模型通过。主机接受完整合成导出，并拒绝错误取消结果、取消后写入、缺少取消证据及缺少 USBScan 绑定的回执。新版 ISO 读回核对 83 个文件，SHA-256 为 `fe501318a9ce79ee2ad51063d5746b7ea9ee789ca2824583440a65cb4cd31b10`。完整 Windows 的实际下载与实体扫描仍待验收。[C# 模型](../../../toolchain/windows-driver-lab/wia-cancel-client.fCQoTk/callback-model.txt) · [脚本模型](../../../toolchain/windows-driver-lab/wia-cancel-client.fCQoTk/binding-model.txt) · [主机核验结果](../../../toolchain/windows-driver-lab/wia-cancel-client.fCQoTk/retry-good-verified.txt) · [新版 ISO](../../../toolchain/windows-driver-lab/wia-cancel-client.fCQoTk/acceptance/m1136-windows-acceptance.iso)
+
 ## WIA 0.2.0.1 滤镜下载验收
 
 验收 ISO 已纳入 0.2.0.1 的两架构滤镜和签名介质。应用探针可在原有 75 × 75 RAW BGR 单次下载中设置亮度 0、对比度 −1000，核对属性读回、每个 BGR 样本的近中灰范围及流末尾的字节计数。采集器产生像素时不使用这两个属性，滤镜负责色调。应用端要求编码阶段已有进度通知但图像字节累计为零，唯一的流结束通知累计为 17,180 字节。下载结束后切回 BMP 并复查对比度已恢复。主机可要求两种应用位数回执中的滤镜摘要均与绑定架构吻合。[来宾步骤](../print-signing/WINDOWS-LAB.md) · [WIA 滤镜回调契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wia_lh/nf-wia_lh-iwiatransfercallback-transfercallback)

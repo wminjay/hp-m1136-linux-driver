@@ -13,7 +13,8 @@ param(
     [string] $CaptureTestPagePath,
     [switch] $CaptureAsymmetricDpi,
     [switch] $CaptureRaw,
-    [switch] $CaptureFilterTone
+    [switch] $CaptureFilterTone,
+    [switch] $CaptureCancelRecovery
 )
 
 Set-StrictMode -Version 3.0
@@ -37,10 +38,11 @@ function Set-WiaProperty($Item, [int] $Id, [int] $Value) {
 }
 
 function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath, [bool] $Asymmetric = $false,
-    [bool] $Raw = $false, [bool] $FilterTone = $false) {
+    [bool] $Raw = $false, [bool] $FilterTone = $false, [bool] $CancelRecovery = $false) {
     if (($Asymmetric -or $Raw) -and -not $CapturePath) { throw 'The selected profile requires a capture output path.' }
     if ($Asymmetric -and $Raw) { throw 'Choose one WIA capture profile.' }
     if ($FilterTone -and -not $Raw) { throw 'The filter tone profile requires RAW capture.' }
+    if ($CancelRecovery -and (-not $Raw -or $FilterTone)) { throw 'Cancel recovery requires its own RAW capture profile.' }
     $matches = @(foreach ($info in $Manager.DeviceInfos) {
         # WIA_DIP_PNP_ID identifies the exact USB interface instance.
         if ([int]$info.Type -eq 1 -and (Get-WiaProperty $info 16) -eq $Target) { $info }
@@ -50,9 +52,13 @@ function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath
         if (Test-Path -LiteralPath $CapturePath) { throw 'Choose a fresh WIA RAW output path.' }
         if (-not ('WiaRawProbe' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'WiaRawProbe.cs') }
         $tone = $null
+        $recovery = $null
         if ($FilterTone) {
             $tone = [WiaRawProbe]::CaptureTone([string]$matches[0].DeviceID)
             [byte[]] $page = $tone.Page
+        } elseif ($CancelRecovery) {
+            $recovery = [WiaRawProbe]::CaptureAfterCancellation([string]$matches[0].DeviceID)
+            [byte[]] $page = $recovery.Page
         } else {
             [byte[]] $page = [WiaRawProbe]::Capture([string]$matches[0].DeviceID)
         }
@@ -72,6 +78,15 @@ function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath
             $result['filter_tone'] = [ordered]@{ brightness = 0; contrast = -1000; contrast_restored = $true
                 encoding_statuses = $tone.EncodingStatuses; max_encoding_bytes = $tone.MaxEncodingBytes
                 end_of_streams = $tone.EndOfStreams; end_of_stream_bytes = $tone.EndOfStreamBytes }
+        }
+        if ($CancelRecovery) {
+            $result['capture_profile'] = 'one-inch-raw-bgr-cancel-recovery'
+            $result['cancel_recovery'] = [ordered]@{
+                cancel_hresult = $recovery.Cancellation.Result; cancel_percent = $recovery.Cancellation.Percent
+                cancelled_bytes = $recovery.Cancellation.Bytes; cancelled_end_transfers = $recovery.Cancellation.EndOfTransfers
+                retry_encoding_statuses = $recovery.EncodingStatuses; retry_max_encoding_bytes = $recovery.MaxEncodingBytes
+                retry_end_streams = $recovery.EndOfStreams; retry_end_stream_bytes = $recovery.EndOfStreamBytes
+                retry_end_transfers = $recovery.EndOfTransfers }
         }
         return $result
     }
@@ -199,11 +214,12 @@ function Confirm-DriverBinding([string] $Target, [string] $Inf) {
 
 if ($MyInvocation.InvocationName -ne '.') {
     $binding = Confirm-DriverBinding $InstanceId $PublishedInf
-    if ($CaptureFilterTone -and -not $binding.ContainsKey('native_filter_dll_sha256')) {
-        throw 'The filter tone profile requires the installed candidate image filter.'
+    if (($CaptureFilterTone -or $CaptureCancelRecovery) -and -not $binding.ContainsKey('native_filter_dll_sha256')) {
+        throw 'The selected profile requires the installed candidate image filter.'
     }
     $manager = New-Object -ComObject 'WIA.DeviceManager'
-    $properties = Get-FlatbedProperties $manager $InstanceId $CaptureTestPagePath $CaptureAsymmetricDpi.IsPresent $CaptureRaw.IsPresent $CaptureFilterTone.IsPresent
+    $properties = Get-FlatbedProperties $manager $InstanceId $CaptureTestPagePath $CaptureAsymmetricDpi.IsPresent $CaptureRaw.IsPresent `
+        $CaptureFilterTone.IsPresent $CaptureCancelRecovery.IsPresent
     $properties['instance_id'] = $InstanceId
     $properties['published_inf'] = $PublishedInf
     foreach ($key in $binding.Keys) { $properties[$key] = $binding[$key] }

@@ -91,10 +91,16 @@ public static class WiaRawProbe
     public sealed class Destination : ITransferCallback, IDisposable
     {
         IStream stream;
+        readonly bool cancelDuringEncoding;
+        public int CancelPercent { get; private set; }
+        public int EndOfTransfers { get; private set; }
         public int EncodingStatuses { get; private set; }
         public long MaxEncodingBytes { get; private set; }
         public int EndOfStreams { get; private set; }
         public long EndOfStreamBytes { get; private set; }
+
+        public Destination() : this(false) { }
+        public Destination(bool cancelDuringEncoding) { this.cancelDuringEncoding = cancelDuringEncoding; }
 
         public int TransferCallback(int flags, IntPtr parameters)
         {
@@ -102,18 +108,25 @@ public static class WiaRawProbe
             int message = Marshal.ReadInt32(parameters, 0);
             int percent = Marshal.ReadInt32(parameters, 4);
             long bytes = Marshal.ReadInt64(parameters, 8);
+            int error = Marshal.ReadInt32(parameters, 16);
             if (bytes < 0) return unchecked((int)0x80004005);
             if (message == 1 && percent > 0)
             {
                 EncodingStatuses++;
                 MaxEncodingBytes = Math.Max(MaxEncodingBytes, bytes);
+                if (error >= 0 && cancelDuringEncoding && CancelPercent == 0 && stream != null && percent < 100)
+                {
+                    CancelPercent = percent;
+                    return 1;
+                }
             }
             if (message == 2)
             {
                 EndOfStreams++;
                 EndOfStreamBytes = bytes;
             }
-            return Math.Min(0, Marshal.ReadInt32(parameters, 16));
+            if (message == 3) EndOfTransfers++;
+            return Math.Min(0, error);
         }
 
         public int GetNextStream(int flags, string name, string fullName, out IStream destination)
@@ -130,13 +143,27 @@ public static class WiaRawProbe
             return hr;
         }
 
-        public byte[] ReadPage()
+        long StreamLength()
         {
             Require(stream != null, "WIA did not supply a RAW stream");
             STATSTG stat;
             stream.Stat(out stat, 1);
-            Require(stat.cbSize == PageBytes, "Unexpected RAW stream length");
-            byte[] page = new byte[(int)stat.cbSize];
+            return stat.cbSize;
+        }
+
+        public CancelCapture ReadCancellation(int result)
+        {
+            Require(result == 1 && CancelPercent > 0 && MaxEncodingBytes == 0 && EndOfStreamBytes == 0 && EndOfTransfers == 1,
+                "WIA did not acknowledge cancellation during buffered encoding");
+            long bytes = StreamLength();
+            Require(bytes == 0, "Cancelled WIA download wrote to the application stream");
+            return new CancelCapture { Result = result, Percent = CancelPercent, Bytes = bytes, EndOfTransfers = EndOfTransfers };
+        }
+
+        public byte[] ReadPage()
+        {
+            Require(StreamLength() == PageBytes, "Unexpected RAW stream length");
+            byte[] page = new byte[PageBytes];
             IntPtr count = Marshal.AllocCoTaskMem(4);
             try
             {
@@ -152,6 +179,14 @@ public static class WiaRawProbe
         public void Dispose() { Release(stream); stream = null; }
     }
 
+    public sealed class CancelCapture
+    {
+        public int Result { get; internal set; }
+        public int Percent { get; internal set; }
+        public long Bytes { get; internal set; }
+        public int EndOfTransfers { get; internal set; }
+    }
+
     public sealed class ToneCapture
     {
         public byte[] Page { get; internal set; }
@@ -159,6 +194,8 @@ public static class WiaRawProbe
         public long MaxEncodingBytes { get; internal set; }
         public int EndOfStreams { get; internal set; }
         public long EndOfStreamBytes { get; internal set; }
+        public int EndOfTransfers { get; internal set; }
+        public CancelCapture Cancellation { get; internal set; }
     }
 
     [DllImport("ole32.dll", ExactSpelling = true)]
@@ -274,8 +311,7 @@ public static class WiaRawProbe
     public static void VerifyTone(byte[] page, int encodingStatuses, long maxEncodingBytes, int endOfStreams, long endOfStreamBytes)
     {
         VerifyPage(page);
-        Require(encodingStatuses > 0 && maxEncodingBytes == 0 && endOfStreams == 1 && endOfStreamBytes == PageBytes,
-            "Expected the WIA filter to hold encoded bytes until END_OF_STREAM");
+        VerifyBufferedTransfer(encodingStatuses, maxEncodingBytes, endOfStreams, endOfStreamBytes);
         for (int y = 0; y < 75; y++)
             for (int sample = 0; sample < 225; sample++)
             {
@@ -285,10 +321,17 @@ public static class WiaRawProbe
             }
     }
 
-    public static byte[] Capture(string deviceId) { return CaptureCore(deviceId, false).Page; }
-    public static ToneCapture CaptureTone(string deviceId) { return CaptureCore(deviceId, true); }
+    static void VerifyBufferedTransfer(int statuses, long statusBytes, int streams, long streamBytes)
+    {
+        Require(statuses > 0 && statusBytes == 0 && streams == 1 && streamBytes == PageBytes,
+            "Expected the WIA filter to hold encoded bytes until END_OF_STREAM");
+    }
 
-    static ToneCapture CaptureCore(string deviceId, bool tone)
+    public static byte[] Capture(string deviceId) { return CaptureCore(deviceId, false, false).Page; }
+    public static ToneCapture CaptureTone(string deviceId) { return CaptureCore(deviceId, true, false); }
+    public static ToneCapture CaptureAfterCancellation(string deviceId) { return CaptureCore(deviceId, false, true); }
+
+    static ToneCapture CaptureCore(string deviceId, bool tone, bool cancel)
     {
         Require(!String.IsNullOrEmpty(deviceId), "Missing WIA device ID");
         Require(Marshal.SizeOf(typeof(Spec)) == IntPtr.Size * 2 &&
@@ -319,6 +362,13 @@ public static class WiaRawProbe
             if (tone) WriteLongs(properties, new[] {0x1007, 0x180a, 0x180b}, new[] {7, 0, ToneContrast});
             else WriteLongs(properties, new[] {0x1007}, new[] {7});
             VerifyProperties(properties, Raw, 7, tone ? (int?)ToneContrast : null);
+            CancelCapture cancellation = null;
+            if (cancel)
+            {
+                using (Destination callback = new Destination(true))
+                    cancellation = callback.ReadCancellation(transfer.Download(0, callback));
+                VerifyProperties(properties, Raw, 7);
+            }
             ToneCapture capture;
             using (Destination callback = new Destination())
             {
@@ -326,11 +376,18 @@ public static class WiaRawProbe
                 capture = new ToneCapture {
                     Page = callback.ReadPage(), EncodingStatuses = callback.EncodingStatuses,
                     MaxEncodingBytes = callback.MaxEncodingBytes, EndOfStreams = callback.EndOfStreams,
-                    EndOfStreamBytes = callback.EndOfStreamBytes
+                    EndOfStreamBytes = callback.EndOfStreamBytes, EndOfTransfers = callback.EndOfTransfers,
+                    Cancellation = cancellation
                 };
                 if (tone) VerifyTone(capture.Page, capture.EncodingStatuses, capture.MaxEncodingBytes,
                     capture.EndOfStreams, capture.EndOfStreamBytes);
                 else VerifyPage(capture.Page);
+                if (cancel)
+                {
+                    VerifyBufferedTransfer(capture.EncodingStatuses, capture.MaxEncodingBytes,
+                        capture.EndOfStreams, capture.EndOfStreamBytes);
+                    Require(capture.EndOfTransfers == 1, "Expected the recovery download to end once");
+                }
             }
             WriteFormat(properties, Bmp);
             if (tone) WriteLongs(properties, new[] {0x180b}, new[] {0});
