@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**打印 INF 原生验证：** 在外置测试机的 WinPE x64 中修订打印候选，微软 InfVerif 常规和签名要求检查均返回 0，无诊断。x86/x64 候选已重建，CAT 签名、完整 Windows 队列安装和卸载回滚仍待验收。[验证报告](analysis/reimplementation/print-infverif/REPORT.md)
+
 **完整 Windows 验收机：** 已将隔离测试机导出为外置盘上的独立副本，官方 LTSC x64 安装程序已到许可页。已准备并读回核对打印 INF 与服务探测介质。系统安装与原生队列验证仍开放。[环境记录](analysis/reimplementation/windows-lab-external/REPORT.md)
 
 **Windows IMF 灰阶和彩色光栅：** 打印处理器现可将整页 BGR24 的灰阶、彩色和抗锯齿像素转换为单色点阵。正负行距和分块读取模型、三张原尺寸 A4 回归与候选包复建通过。真实 Windows 队列、纸面和原厂半色调对照待验收。[验证报告](analysis/reimplementation/print-imf-halftone/REPORT.md)

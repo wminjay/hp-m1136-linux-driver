@@ -7,6 +7,7 @@ ClassGUID={4D36E979-E325-11CE-BFC1-08002BE10318}
 Provider=%Provider%
 DriverVer=01/01/2024,0.1.0.0
 CatalogFile=m1136print.cat
+PnpLockdown=1
 
 [Manufacturer]
 %Provider%=Models,NTx86,NTamd64
@@ -19,13 +20,14 @@ CatalogFile=m1136print.cat
 
 [M1136Install]
 CopyFiles=DriverFiles,ProcessorFiles
-DataSection=M1136PrintData
-
-[M1136PrintData]
 DriverFile=m1136_print_device.dll
 ConfigFile=m1136_print_config.dll
 DataFile=m1136print.sdd
 PrintProcessor="M1136Imf,m1136_print_processor.dll"
+
+[M1136Install.Services]
+; The printer class installer and spooler load the user-mode DLLs.
+AddService=,2
 
 [DriverFiles]
 m1136_print_device.dll

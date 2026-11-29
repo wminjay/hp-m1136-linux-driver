@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P02/P04 Windows 打印安装元数据：** 当前 v3 INF 已在 WinPE x64 实际通过 WDK InfVerif `/v` 和 `/h /v`。仅 INF 变更，双架构候选两次重建一致。签名、完整系统的队列生命周期、属性页与设备验收继续开放。[验证报告](../reimplementation/print-infverif/REPORT.md)
+
 **Windows 原生验收环境：** 外置卷上已注册隔离 x64 虚拟机副本，并从官方 LTSC 镜像启动安装。已创建打印候选与 InfVerif 的只读测试介质。完整系统、打印 Spooler、扫描服务以及驱动安装结果仍待取得。[环境记录](../reimplementation/windows-lab-external/REPORT.md)
 
 **P01/P04 Windows IMF 单色渲染：** 全页 BGR24 路径新增 BT.601 亮度与 Bayer 4×4 半色调。包含灰阶和彩色像素的正负行距作业均与固定点阵直接编码一致。x86/x64 候选已更新，Windows 原生应用、实机纸面和原厂半色调对照继续开放。[验证报告](../reimplementation/print-imf-halftone/REPORT.md)
