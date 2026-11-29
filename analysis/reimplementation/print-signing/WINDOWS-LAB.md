@@ -23,6 +23,12 @@ The GDI script tests the Windows Spooler with a file port. It saves the generate
 
 ## WIA
 
+To check whether WDK Inf2Cat can generate the WIA catalog before provisioning a signing certificate, use `-CatalogOnly` with a fresh directory. The output contains the unsigned catalog and `unsigned-catalog.json` alongside the tool logs. The receipt records the input manifest, target list, staged members and catalog hash. Use the signed workflow for installation. [Microsoft Inf2Cat](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/inf2cat)
+
+```powershell
+& D:\wia\sign_catalog.ps1 -OutputDirectory C:\M1136-UnsignedCatalog -CatalogOnly
+```
+
 ```powershell
 & D:\wia\tools\infverif\infverif.exe /h /v D:\wia\driver\m1136wia.inf
 & D:\wia\sign_catalog.ps1 -OutputDirectory C:\M1136-SignedWia -CertificateThumbprint $thumbprint

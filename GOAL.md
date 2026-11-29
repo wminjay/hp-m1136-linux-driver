@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+WIA 0.2.0.1 新增未签名目录生成入口。现有 WinPE 实测缺少 Inf2Cat 所需的 .NET 运行库，完整 Windows 的目录生成及签名待验收。[目录生成记录](analysis/reimplementation/print-signing/REPORT.md)
+
 WIA 0.2.0.1 验收 ISO 已加入单次 RAW 下载的滤镜色调探针。主机和来宾脚本模型通过，核对滤镜摘要、RAW 像素和流结束字节。x64 WinPE 已用系统 GDI+ 核对近中灰数值范围。完整 Windows 的滤镜加载和实体扫描待验收。[下载验收](analysis/reimplementation/wia-acquire/REPORT.md)
 
 WIA 安装候选 0.2.0.1 已为 x86 和 x64 打包独立图像滤镜。新版 INF 经 WinPE 原生 InfVerif 校验通过。新版签名、完整 Windows 的 WIA 扩展加载和实体扫描待验收。[安装候选](analysis/reimplementation/wia-installation/REPORT.md)

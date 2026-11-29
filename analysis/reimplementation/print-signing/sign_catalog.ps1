@@ -1,17 +1,23 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Create and verify a Windows driver catalog with an existing signing certificate.
-[CmdletBinding()]
+# Generate a Windows driver catalog and optionally sign it with an existing certificate.
+[CmdletBinding(DefaultParameterSetName = 'Sign')]
 param(
     [Parameter(Mandatory = $true)]
     [string] $OutputDirectory,
 
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory = $true, ParameterSetName = 'Sign')]
     [ValidatePattern('\A[0-9A-Fa-f]{40}\z')]
-    [string] $CertificateThumbprint
+    [string] $CertificateThumbprint,
+
+    [Parameter(Mandatory = $true, ParameterSetName = 'CatalogOnly')]
+    [switch] $CatalogOnly
 )
 
 Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
+if ($PSCmdlet.ParameterSetName -eq 'CatalogOnly' -and -not $CatalogOnly) {
+    throw 'Use -CatalogOnly to generate an unsigned catalog or supply a signing certificate thumbprint.'
+}
 
 $inputDriver = Join-Path $PSScriptRoot 'driver'
 $inf2cat = Join-Path $PSScriptRoot 'tools/inf2cat/Inf2Cat.exe'
@@ -60,7 +66,8 @@ function Assert-DriverFiles([string] $Directory) {
 }
 
 Assert-DriverFiles $inputDriver
-foreach ($tool in @($inf2cat, $signTool)) {
+$tools = if ($CatalogOnly) { @($inf2cat) } else { @($inf2cat, $signTool) }
+foreach ($tool in $tools) {
     if (-not (Test-Path -LiteralPath $tool -PathType Leaf)) { throw "Missing tool: $tool" }
 }
 
@@ -90,6 +97,20 @@ $catalogPath = Join-Path $driver $catalog
 Invoke-SigningTool $inf2cat 'inf2cat' @('/driver:.', "/os:$targets", '/verbose')
 if (-not (Test-Path -LiteralPath $catalogPath -PathType Leaf) -or (Get-Item -LiteralPath $catalogPath).Length -eq 0) {
     throw 'Inf2Cat did not create the catalog named in the INF.'
+}
+Assert-DriverFiles $driver
+if ($CatalogOnly) {
+    $receipt = [ordered]@{
+        catalog = $catalog
+        catalog_sha256 = (Get-FileHash -LiteralPath $catalogPath -Algorithm SHA256).Hash
+        source_manifest_sha256 = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash
+        inf2cat_targets = $targets
+        staged_members = $members
+        signed = $false
+    }
+    $receipt | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $output 'unsigned-catalog.json') -Encoding ASCII
+    $receipt | ConvertTo-Json
+    return
 }
 Invoke-SigningTool $signTool 'sign' @('sign', '/v', '/fd', 'SHA256', '/s', 'My', '/sha1', $CertificateThumbprint, $catalog)
 Invoke-SigningTool $signTool 'verify-catalog' @('verify', '/pa', '/v', $catalog)
