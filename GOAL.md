@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Windows GDI 文件端口验收已核对驱动存储签名目录，以及打印前后的 Spooler 队列、驱动和 IMF 路由。合成回执和六页打印流通过主机验证，完整 Windows 安装及实际打印待验收。[打印绑定回执](analysis/reimplementation/windows-lab-external/REPORT.md#gdi-打印队列与驱动存储回执)
+
 WIA 验收可在卸载候选后对未恢复的扫描接口执行一次定向 PnP 重新枚举，并核对是否恢复原驱动。主机将该操作的退出结果与导出日志一并验证。完整 Windows 的原生回滚待验收。[WIA 回滚记录](analysis/reimplementation/windows-lab-external/REPORT.md#wia-卸载后的定向重新枚举)
 
 WIA 实机验收入口现在核对应用探测前后的 `usbscan` 服务、USB 父设备和已发布 INF，并确认原服务和绑定已恢复。新版 ISO 的 82 个文件和 28 个 PowerShell 模型通过验证。完整 Windows 的驱动安装和实体扫描待验收。[WIA USBScan 回执](analysis/reimplementation/windows-lab-external/REPORT.md#wia-usbscan-绑定与恢复)

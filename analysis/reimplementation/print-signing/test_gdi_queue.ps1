@@ -30,7 +30,8 @@ function Confirm-SignedInput([string] $Directory, [string] $Media) {
             throw "Signed driver member differs from the manifest: $($member.Name)"
         }
     }
-    return [ordered]@{path = Join-Path $driver 'm1136print.inf'; hash = $manifest.files.'m1136print.inf'.sha256}
+    return [ordered]@{path = Join-Path $driver 'm1136print.inf'; hash = $manifest.files.'m1136print.inf'.sha256;
+        catalogHash = $receipt.catalog_sha256.ToLowerInvariant() }
 }
 
 function Get-PublishedPrintPackage([string] $InfHash) {
@@ -41,6 +42,33 @@ function Get-PublishedPrintPackage([string] $InfHash) {
     foreach ($entry in $packages) {
         if ((Get-FileHash -LiteralPath $entry.OriginalFileName -Algorithm SHA256).Hash -eq $InfHash) { $entry }
     }
+}
+
+function Confirm-PrintStoreCatalog([string] $StoreInf, [string] $ExpectedHash) {
+    $catalog = Join-Path (Split-Path -Parent $StoreInf) 'm1136print.cat'
+    $catalogHash = (Get-FileHash -LiteralPath $catalog -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($catalogHash -cne $ExpectedHash) { throw 'The staged print catalog differs from the signed input.' }
+    return $catalogHash
+}
+
+function Get-PrintQueueEvidence([string] $Queue, [string] $Driver, [string] $Port, [string] $PublishedInf, $InputFiles) {
+    $packages = @(Get-PublishedPrintPackage $InputFiles.hash)
+    if ($packages.Count -ne 1 -or $packages[0].Driver -ne $PublishedInf) {
+        throw 'The driver store no longer reports the staged M1136 INF.'
+    }
+    $catalogHash = Confirm-PrintStoreCatalog $packages[0].OriginalFileName $InputFiles.catalogHash
+
+    $queues = @(Get-CimInstance -ClassName Win32_Printer -Filter "Name = '$Queue'")
+    if ($queues.Count -ne 1 -or $queues[0].Name -ne $Queue) { throw 'Expected one matching Spooler queue.' }
+    $actual = $queues[0]
+    if ($actual.DriverName -ne $Driver -or $actual.PortName -ne $Port -or
+        $actual.PrintProcessor -ne 'M1136Imf' -or $actual.PrintJobDataType -ne 'IMF' -or
+        -not $actual.Local -or $actual.Shared -or -not ($actual.Attributes -band 0x100)) {
+        throw 'The Spooler queue is not bound to the requested local IMF file port and driver.'
+    }
+    [ordered]@{ queue = $Queue; driver = $Driver; port = $Port; processor = 'M1136Imf'; datatype = 'IMF';
+        local = $true; shared = $false; keep_printed_jobs = $true; published_inf = $PublishedInf.ToLowerInvariant();
+        catalog_sha256 = $catalogHash }
 }
 
 function Get-GdiJobId([string] $Trace) {
@@ -114,6 +142,7 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
             $row['published_inf'] = $package.Driver
         }
         if ($stageWait -ne 0 -or $null -eq $package) { throw "Driver store staging was not confirmed ($stageWait)." }
+        $null = Confirm-PrintStoreCatalog $package.OriginalFileName $inputFiles.catalogHash
 
         $driverAdded = $true
         Add-PrinterDriver -Name $name -InfPath $package.OriginalFileName
@@ -121,6 +150,7 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
         Add-PrinterPort -Name $port
         $queueAdded = $true
         Add-Printer -Name $queue -DriverName $name -PortName $port -PrintProcessor M1136Imf -Datatype IMF -KeepPrintedJobs
+        $row['binding_before'] = Get-PrintQueueEvidence $queue $name $port $package.Driver $inputFiles
         $process = Start-Process -FilePath $probe -PassThru -RedirectStandardOutput $trace `
             -RedirectStandardError (Join-Path $output 'gdi.stderr')
         if (-not $process.WaitForExit(120000)) {
@@ -131,6 +161,7 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
         if ($process.ExitCode -ne 0) { throw "The GDI test application returned $($process.ExitCode)." }
         $id = Get-GdiJobId $trace
         $job = Wait-TestJob $queue $id $port
+        $row['binding_after'] = Get-PrintQueueEvidence $queue $name $port $package.Driver $inputFiles
         $row['job_id'] = $id
         $row['job_status'] = [string]$job.JobStatus
         $row['capture_sha256'] = (Get-FileHash -LiteralPath $port -Algorithm SHA256).Hash
@@ -144,19 +175,20 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
                 $deleteOutput = & pnputil.exe /delete-driver $package.Driver
                 $deleteWait = $LASTEXITCODE
                 $deleteOutput | Set-Content -LiteralPath (Join-Path $output 'pnputil-delete.log')
-                if ($deleteWait -ne 0 -or @(Get-PublishedPrintPackage $inputFiles.hash).Count) {
+                if ($deleteWait -ne 0) {
                     throw "Driver store rollback was not confirmed ($deleteWait)."
                 }
             }
+            if (@(Get-PublishedPrintPackage $inputFiles.hash).Count) { throw 'A matching print package remains in the driver store.' }
             if (@(Get-Printer | Where-Object Name -eq $queue).Count -or
                 @(Get-PrinterPort | Where-Object Name -eq $port).Count -or
                 @(Get-PrinterDriver | Where-Object Name -eq $name).Count) { throw 'Test spooler resources remain.' }
             $row['rollback_complete'] = $true
         } finally {
-            $row | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $output 'acceptance.json') -Encoding ASCII
+            $row | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $output 'acceptance.json') -Encoding ASCII
         }
     }
-    $row | ConvertTo-Json
+    $row | ConvertTo-Json -Depth 4
 }
 
 if ($MyInvocation.InvocationName -ne '.') {

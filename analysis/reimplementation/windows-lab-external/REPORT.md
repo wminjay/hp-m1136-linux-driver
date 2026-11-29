@@ -65,3 +65,9 @@ WIA 来宾脚本在运行应用探针前后记录 `MI_02` 的设备实例、USB 
 卸载已绑定的 WIA 候选后，脚本先等待原驱动自动恢复。若原先正常的扫描接口仍无绑定且问题代码为 28，脚本确认 USB 父设备及兄弟接口与事先记录一致、候选已清理，再要求 PnP 重新枚举该 USB 父设备一次。只有原 INF、服务、状态和其他接口都恢复才认定回滚。主机核对回执中的重新枚举退出码和单独导出的日志。[Windows 验收说明](../print-signing/WINDOWS-LAB.md) · [PnPUtil 定向重新枚举语法](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/pnputil-command-syntax#scan-devices)
 
 新版 ISO 读回核对 82 个文件，SHA-256 为 `333b5b1aa1dcddc9740971244e3522ebd0fcfc4aab472f9dec4f7214a4085437`。24 项本机回归和 35 个 PowerShell 模型通过，其中 7 个覆盖重新枚举、命令失败、接口持续未绑定、不同驱动已绑定、父设备或兄弟接口变化、候选包仍在。主机接受完整的合成回执，拒绝缺少日志、只有日志及非零退出码的三份导出，旧回执仍可核验。完整 Windows 的原生回滚待验证。[PowerShell 模型日志](../../../toolchain/windows-driver-lab/wia-rollback-rescan.8q1qfh/binding-model.txt) · [主机核验记录](../../../toolchain/windows-driver-lab/wia-rollback-rescan.8q1qfh/verify-results.txt) · [新版验收 ISO](../../../toolchain/windows-driver-lab/wia-rollback-rescan.8q1qfh/acceptance/m1136-windows-acceptance.iso)
+
+## GDI 打印队列与驱动存储回执
+
+GDI 脚本在注册驱动前核对驱动存储签名目录的摘要。作业前后读回队列的独立驱动、专用本地文件端口、`M1136Imf` 处理器、`IMF` 类型及作业保留状态。卸载后复查同一 INF 的包是否仍在驱动存储。主机 `--print-binding` 选项要求两份观测与签名回执一致，并要求导出 PnPUtil 的添加和删除日志。[Windows 验收说明](../print-signing/WINDOWS-LAB.md) · [Windows 打印队列属性](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-printer)
+
+新版 ISO 的 82 个文件通过读回核对，SHA-256 为 `f80d087c2eed2a93c3e89e0e269ef89ce4341ef5493cf50eeecf754f6091e0d7`。25 项相关回归和 11 个 PowerShell 检查通过。发生端口变化、类型变化或目录文件不匹配时测试失败，出现多个匹配的包时保留现场并记录回滚失败。合成导出中的六页数据逐像素核对通过，缺少日志或绑定不符的导出被拒绝。合成回执使用 Windows 路径分隔符以复现来宾输出。完整 Windows 的 Spooler 注册、队列作业与回滚待验收。[PowerShell 模型](../../../toolchain/windows-driver-lab/print-binding-evidence.hp1AIu/binding-model.txt) · [驱动存储歧义模型](../../../toolchain/windows-driver-lab/print-binding-evidence.hp1AIu/ambiguous-model.txt) · [主机核验结果](../../../toolchain/windows-driver-lab/print-binding-evidence.hp1AIu/good-verified.txt) · [新版验收 ISO](../../../toolchain/windows-driver-lab/print-binding-evidence.hp1AIu/acceptance/m1136-windows-acceptance.iso)

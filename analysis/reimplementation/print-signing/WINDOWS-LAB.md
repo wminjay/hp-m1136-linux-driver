@@ -19,7 +19,7 @@ Run `D:\print\probe.cmd` and save the output for the OS build, Spooler and WIA s
 & D:\print\test_gdi_queue.ps1 -SignedDirectory C:\M1136-SignedPrint
 ```
 
-The GDI script tests the Windows Spooler with a file port. It saves the generated print stream and attempts to remove the test resources before returning. Physical printer output is a separate test.
+The GDI script checks the staged catalog against the signed input before registering the driver. It reads the Spooler queue before submission and after completion to confirm the local file port, driver, `M1136Imf` print processor, `IMF` data type and retained-job setting. It saves the print stream and verifies cleanup of the queue, port, driver and package. Physical printer output is a separate test. [Windows printer properties](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-printer)
 
 ## WIA
 
@@ -94,6 +94,8 @@ $files = @{
     'print-trace.log' = 'C:\M1136-GDI-Lab\gdi.log'
     'print-acceptance.json' = 'C:\M1136-GDI-Lab\acceptance.json'
     'print-signing.json' = 'C:\M1136-SignedPrint\verified-catalog.json'
+    'print-pnp-add.log' = 'C:\M1136-GDI-Lab\pnputil-add.log'
+    'print-pnp-delete.log' = 'C:\M1136-GDI-Lab\pnputil-delete.log'
     'wia-signing.json' = 'C:\M1136-SignedWia\verified-catalog.json'
     'test-signing.cer' = 'C:\M1136-Lab-Certificate\m1136-lab-signing.cer'
     'wia-acceptance.json' = 'C:\M1136-Wia-Test\wia-acceptance.json'
@@ -123,7 +125,7 @@ Shut down the guest before opening the disk on the Mac. Mount it read-only and u
 
 ```sh
 python3 -m tools.verify_windows_evidence "$run_directory" --token "$token" \
-  --gdi-decoder "$decoder" --print-manifest "$media/print/driver-manifest.json" \
+  --gdi-decoder "$decoder" --print-manifest "$media/print/driver-manifest.json" --print-binding \
   --wia-manifest "$media/wia/driver-manifest.json" --twain-manifest "$media/twain/PACKAGE.json"
 ```
 

@@ -5,8 +5,28 @@ import struct
 from tempfile import TemporaryDirectory
 import unittest
 
-from tools.verify_windows_evidence import (TWAIN_IMAGE_PASS, TWAIN_PASS, verify_twain, verify_wia_image,
+from tools.verify_windows_evidence import (TWAIN_IMAGE_PASS, TWAIN_PASS, verify_print_binding, verify_twain, verify_wia_image,
                                            verify_wia_raw_image, verify_wia_usbscan, wia_baseline_restored)
+
+
+class PrintBindingTests(unittest.TestCase):
+    def test_requires_both_observations_signed_catalog_and_operation_logs(self):
+        catalog = 'ab' * 32
+        binding = dict(queue='M1136 GDI Validation', driver='M1136 Independent Print',
+                       port=r'C:\M1136-GDI-Lab\collated.zjs', processor='M1136Imf', datatype='IMF',
+                       local=True, shared=False, keep_printed_jobs=True, published_inf='oem34.inf',
+                       catalog_sha256=catalog)
+        acceptance = dict(queue=binding['queue'], port=binding['port'], published_inf='OEM34.INF',
+                          binding_before=binding, binding_after=binding.copy())
+        signing = dict(catalog_sha256=catalog.upper())
+        logs = {'print-pnp-add.log', 'print-pnp-delete.log'}
+        self.assertEqual(verify_print_binding(acceptance, signing, logs), binding)
+        with self.assertRaises(ValueError):
+            verify_print_binding(acceptance, signing, {'print-pnp-add.log'})
+        for change in (None, dict(binding, catalog_sha256='cd' * 32), dict(binding, processor='winprint'),
+                       dict(binding, datatype='RAW'), dict(binding, local=1), dict(binding, shared=True)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                verify_print_binding(acceptance | dict(binding_after=change), signing, logs)
 
 
 class WiaBaselineTests(unittest.TestCase):

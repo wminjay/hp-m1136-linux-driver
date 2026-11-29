@@ -63,9 +63,23 @@ def verify_signing(directory, receipt, catalog, manifest_bytes, members):
             or sorted(signing['verified_members']) != sorted(members)
             or signing['signer_thumbprint'].upper() != thumbprint):
         raise ValueError(f'{receipt} does not match the exported certificate and source manifest')
+    return signing
 
 
-def verify_print(directory, export, decoder, source_manifest):
+def verify_print_binding(acceptance, signing, names):
+    expected = dict(queue=acceptance['queue'], driver='M1136 Independent Print', port=acceptance['port'],
+                    processor='M1136Imf', datatype='IMF', local=True, shared=False, keep_printed_jobs=True,
+                    published_inf=acceptance['published_inf'].lower(), catalog_sha256=signing['catalog_sha256'].lower())
+    if not {'print-pnp-add.log', 'print-pnp-delete.log'}.issubset(names):
+        raise ValueError('Missing print driver store operation logs')
+    for phase in ('binding_before', 'binding_after'):
+        binding = acceptance.get(phase)
+        if (binding != expected or any(type(binding[key]) is not bool for key in ('local', 'shared', 'keep_printed_jobs'))):
+            raise ValueError('Print queue binding does not match the signed local IMF file-port candidate')
+    return expected
+
+
+def verify_print(directory, export, decoder, source_manifest, *, require_binding=False):
     """Bind the exported file-port result to its signing receipt and known media."""
     required = {'print-capture.zjs', 'print-trace.log', 'print-acceptance.json',
                 'print-signing.json', 'test-signing.cer'}
@@ -76,7 +90,7 @@ def verify_print(directory, export, decoder, source_manifest):
     manifest = json.loads(manifest_bytes)
     if manifest['driver'] != 'M1136 Independent Print' or manifest['catalog'] != 'pending':
         raise ValueError('Expected the print candidate source manifest')
-    verify_signing(directory, 'print-signing.json', 'm1136print.cat', manifest_bytes, manifest['files'])
+    signing = verify_signing(directory, 'print-signing.json', 'm1136print.cat', manifest_bytes, manifest['files'])
     acceptance = json.loads(gdi.read_bounded(directory / 'print-acceptance.json', 65536))
     status = acceptance['job_status']
     if re.fullmatch(r'[0-9]{1,10}', status):
@@ -96,7 +110,13 @@ def verify_print(directory, export, decoder, source_manifest):
     trace = gdi.read_bounded(directory / 'print-trace.log', 1024)
     if type(acceptance['job_id']) is not int or acceptance['job_id'] != gdi.read_trace(trace)[2]:
         raise ValueError('Print acceptance receipt does not match the GDI job ID')
-    return gdi.verify(gdi.read_bounded(directory / 'print-capture.zjs', MAX_STREAM), trace, decoder.resolve())
+    binding = None
+    if require_binding or {'binding_before', 'binding_after'}.intersection(acceptance):
+        binding = verify_print_binding(acceptance, signing, hashes.keys())
+    result = gdi.verify(gdi.read_bounded(directory / 'print-capture.zjs', MAX_STREAM), trace, decoder.resolve())
+    if binding is not None:
+        result['queue_binding'] = binding
+    return result
 
 
 def verify_scan_bitmap(path, image, source):
@@ -353,6 +373,7 @@ def main():
     parser.add_argument('--token', type=uuid.UUID, required=True)
     parser.add_argument('--gdi-decoder', type=Path, help='check exported GDI pixels and rollback with this JBIG decoder')
     parser.add_argument('--print-manifest', type=Path, help='original print/driver-manifest.json from the acceptance ISO')
+    parser.add_argument('--print-binding', action='store_true', help='require verified Spooler queue and signed driver store binding')
     parser.add_argument('--wia-manifest', type=Path, help='check WIA binding and rollback with the original WIA driver manifest')
     parser.add_argument('--wia-image', action='store_true', help='require a verified WIA image in addition to the binding')
     parser.add_argument('--wia-filter-tone', action='store_true', help='require a verified filtered WIA RAW tone capture')
@@ -362,6 +383,8 @@ def main():
     args = parser.parse_args()
     if bool(args.gdi_decoder) != bool(args.print_manifest):
         parser.error('--gdi-decoder and --print-manifest must be used together')
+    if args.print_binding and not args.print_manifest:
+        parser.error('--print-binding requires --gdi-decoder and --print-manifest')
     if (args.wia_image or args.wia_filter_tone or args.wia_usbscan) and not args.wia_manifest:
         parser.error('--wia-image, --wia-filter-tone and --wia-usbscan require --wia-manifest')
     if args.twain_image and not args.twain_manifest:
@@ -369,7 +392,8 @@ def main():
     try:
         result = verify(args.directory, args.token)
         if args.gdi_decoder:
-            result['print_file_port'] = verify_print(args.directory, result, args.gdi_decoder, args.print_manifest)
+            result['print_file_port'] = verify_print(args.directory, result, args.gdi_decoder, args.print_manifest,
+                                                     require_binding=args.print_binding)
         if args.wia_manifest:
             result['wia_binding'] = verify_wia(args.directory, result, args.wia_manifest, require_image=args.wia_image,
                                                require_filter_tone=args.wia_filter_tone, require_usbscan=args.wia_usbscan)
