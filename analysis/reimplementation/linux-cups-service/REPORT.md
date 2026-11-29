@@ -1,5 +1,9 @@
 # Pi 独立 CUPS 服务
 
+## 多页、多份与逐份整理
+
+用同一份三页、150 dpi A4 PWG Raster 合成文档在 Pi 的 lab17 私有 CUPS 文件端口提交三个作业。每个源页用不同数量的黑条标记。单份输出顺序为 `1,2,3`，两份逐份整理为 `1,2,3,1,2,3`，两份不整理为 `1,1,2,2,3,3`。三个 ZJS 作业的每个已编码页均为设备份数一。独立 JBIG 解码确认三个逻辑页在所有重复位置的像素与各自的单份输出逐字节一致，输出均为 A4、600 dpi。私有调度器已停止，生产快照一致，实体纸面及最大份数待验收。本轮用纸 0 张。[Pi 文件端口测试](../../../toolchain/windows-driver-lab/pi-cups-collation.7W7BI4/pi-fileport.txt) · [页序与像素核验](../../../toolchain/windows-driver-lab/pi-cups-collation.7W7BI4/verified.txt)
+
 ## PWG Raster 和 Apple Raster 输入
 
 在 Pi 用 libcups 从同一幅 150 dpi A4 灰度测试图生成 PWG Raster 和 Apple Raster。隔离队列从现行 lab17 解出 PPD 和私有筛选器目录。CUPS 日志确认以 `image/pwg-raster` 和 `image/urf` 排队，均经过 `rastertopdf` 和独立 `rastertom1136` 到达文件端口。该路径使用现有 lab17 组件。[Pi 文件端口测试](../../../toolchain/windows-driver-lab/pi-cups-raster.IjYWx6/pi-fileport.txt)
