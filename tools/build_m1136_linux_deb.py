@@ -34,7 +34,8 @@ COMMANDS = {
     'm1136-scan-settings': ('scan_configure_once', 'libscan_usb_linux.so'),
     'm1136-management': ('management_once', 'libdevice_usb_linux.so'),
 }
-COMMAND_MODULES = ('print_first_page_issue', *(module for module, _ in COMMANDS.values()))
+COMMAND_MODULES = ('print_first_page_issue', 'm1136_legacy_guard', *(module for module, _ in COMMANDS.values()))
+LEGACY_UNITS = ('airsaned.service', 'cups.service', 'cups.socket', 'cups.path')
 
 
 def source_archive(output, version, epoch):
@@ -47,6 +48,8 @@ def source_archive(output, version, epoch):
         'driver_reimplementation/licenses/JBIG-GPL-2.0.txt',
         'driver_reimplementation/systemd/m1136-airsaned.service',
         'driver_reimplementation/systemd/m1136-cupsd.service',
+        'driver_reimplementation/systemd/m1136-legacy-usb-guard.service',
+        'driver_reimplementation/systemd/legacy-usb-guard.conf',
         *(f'tools/{name}.py' for name in COMMAND_MODULES),
         *(f'driver_reimplementation/{name}.py' for name in MODULES),
         *(f'driver_reimplementation/native/{name}' for name in (
@@ -110,6 +113,15 @@ def build(stage, output, version, arch, cc, cups_headers, epoch):
     copy(NATIVE / 'm1136-cups.ppd', stage / f'usr/share/ppd/{PACKAGE}/m1136.ppd')
     for name in ('m1136-airsaned.service', 'm1136-cupsd.service'):
         copy(NATIVE.parent / 'systemd' / name, stage / 'lib/systemd/system' / name)
+    systemd = stage / 'lib/systemd/system'
+    copy(NATIVE.parent / 'systemd/m1136-legacy-usb-guard.service', systemd / 'm1136-legacy-usb-guard.service')
+    for name in LEGACY_UNITS:
+        copy(NATIVE.parent / 'systemd/legacy-usb-guard.conf', systemd / f'{name}.d/50-m1136-usb-guard.conf')
+    generate(runtime / 'legacy-usb-guard', f'''#!/bin/sh
+set -eu
+entry=$(readlink -f -- "$0")
+exec /usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from tools.m1136_legacy_guard import main; raise SystemExit(main())' "$(dirname "$entry")" "$@"
+''', 0o555)
     sane_conf = stage / f'usr/share/{PACKAGE}/sane'
     generate(sane_conf / 'dll.conf', 'm1136\n')
     for name in ('options.conf', 'ignore.conf'):
@@ -178,8 +190,21 @@ if [ "$1" = configure ]; then
         systemd-tmpfiles --root="$DPKG_ROOT" --create {PACKAGE}.conf
     else
         systemd-tmpfiles --create {PACKAGE}.conf
+        if [ -d /run/systemd/system ]; then
+            systemctl daemon-reload
+        fi
     fi
 fi
+''', 0o755)
+    generate(stage / 'DEBIAN/postrm', '''#!/bin/sh
+set -eu
+case "$1" in
+    upgrade|remove|purge)
+        if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
+            systemctl daemon-reload
+        fi
+        ;;
+esac
 ''', 0o755)
     generate(stage / 'DEBIAN/control', f'''Package: {PACKAGE}
 Version: {version}
@@ -211,7 +236,7 @@ def main():
     destination.add_argument('--output', type=Path, help='binary Debian package')
     destination.add_argument('--source-output', type=Path, help='corresponding source tar.gz')
     parser.add_argument('--epoch', type=int, required=True)
-    parser.add_argument('--version', default='0.1.0~lab25')
+    parser.add_argument('--version', default='0.1.0~lab26')
     parser.add_argument('--cc', default='cc')
     parser.add_argument('--cups-include', type=Path)
     args = parser.parse_args()

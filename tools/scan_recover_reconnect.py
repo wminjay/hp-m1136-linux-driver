@@ -122,6 +122,11 @@ def independent_states():
     return service_states(INDEPENDENT_UNITS)
 
 
+def service_configuration(row):
+    return (row['LoadState'], row['UnitFileState'],
+            frozenset(row['Triggers'].split()), frozenset(row['TriggeredBy'].split()))
+
+
 def validate_independent_setup(current):
     for unit in INDEPENDENT_UNITS:
         row = current[unit]
@@ -200,8 +205,7 @@ def recover(control, digest, restore, *, independent=False):
                 stat.S_IMODE(info.st_mode) == 0o660 and info.st_nlink == 1, 'Unexpected scan lease')
         require(os.path.samestat(info, LEASE.lstat()) and address() == new, 'Lease or device changed')
         current = states()
-        keys = ('LoadState', 'UnitFileState', 'Triggers', 'TriggeredBy')
-        require(all(all(current[unit][key] == original[unit][key] for key in keys) for unit in UNITS),
+        require(all(service_configuration(current[unit]) == service_configuration(original[unit]) for unit in UNITS),
                 'Service configuration differs from the paused scan window')
         if independent:
             current.update(independent_states())

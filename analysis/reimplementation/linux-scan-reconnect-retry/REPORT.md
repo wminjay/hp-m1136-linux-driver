@@ -1,5 +1,15 @@
 # Pi 扫描异常重连的恢复重试
 
+## 开机期间保留未确认的 USB 占用
+
+Pi 的四个旧 CUPS、AirSane 单元仍设置为开机启用。lab26 为 `cups.service`、`cups.socket`、`cups.path` 和 `airsaned.service` 加入同一项有序 systemd 依赖。启动这些单元前，单次检查复用独立驱动的 USB 占用文件验证。文件中仍有未确认事务、文件正在被占用或无法核对时，启动依赖返回失败。检查成功后退出，下一次启动会重新验证。包安装或移除时重载单元定义，既有启用设置不变。[启动检查](../../../tools/m1136_legacy_guard.py) · [systemd 依赖规则](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html)
+
+Pi 用实际 systemd 派发隔离服务、套接字和路径单元。写入合成 `scan` 时三种单元均被拒绝，锁住空文件时套接字也被拒绝，清空合成标记并释放文件锁后同一批单元通过。Mac 通过 39 项恢复、网络、打印和扫描回归。[Pi 隔离日志](../../../toolchain/windows-driver-lab/pi-legacy-boot-guard.gjFfuT/pi-isolated.txt)
+
+首次部署在四个旧单元被成功拦截后自动回滚。systemd 重载改变了两个 CUPS 触发器的显示顺序，触发集合一致。部署快照和重连恢复已按触发器成员比较，并继续拒绝实际成员变化。[首轮安装回执](../../../toolchain/windows-driver-lab/pi-legacy-boot-guard.gjFfuT/pi-first-install.txt) · [恢复测试](../../../toolchain/windows-driver-lab/pi-legacy-boot-guard.gjFfuT/pi-recovery-test.txt)
+
+Pi 已安装 lab26。实际启动请求因原 `scan` 占用被 systemd 拒绝，四个旧单元保持停用。依赖、设备身份、占用文件、队列数据及配置均核对一致。Pi 的 15 项恢复模型通过。完整重启、实体重连以及后续打印和扫描仍待验证，用纸 0 张。[系统安装及启动检查](../../../toolchain/windows-driver-lab/pi-legacy-boot-guard.gjFfuT/pi-install.txt) · [对应源码](../../../toolchain/windows-driver-lab/pi-legacy-boot-guard.gjFfuT/m1136-independent_0.1.0~lab26_source.tar.gz)
+
 ## 重连后直接启用独立服务
 
 恢复工具新增 `--check-independent` 和 `--restore-independent`。核对原实扫回执和新连接后，验证包内的独立 systemd 单元、扫描模板及其摘要，并检查独立 CUPS spool 中没有作业数据文件。已取消作业的历史可保留。恢复时保留设备文件锁直到两个独立服务的启动核对结束，旧 CUPS 和 AirSane 继续暂停，原配置保持原样。恢复意图记录独立服务目标。若第一次启动只有部分成功，停止本次启动的单元，保留意图以便同一连接重试。原有 `--restore` 仍可用于选择恢复旧服务的窗口。[恢复工具](../../../tools/scan_recover_reconnect.py)

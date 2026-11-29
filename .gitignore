@@ -26,6 +26,9 @@
 !/driver_reimplementation/data/*.json
 !/driver_reimplementation/licenses/
 !/driver_reimplementation/licenses/*.txt
+!/driver_reimplementation/systemd/
+!/driver_reimplementation/systemd/m1136-legacy-usb-guard.service
+!/driver_reimplementation/systemd/legacy-usb-guard.conf
 !/driver_reimplementation/kernel/
 !/driver_reimplementation/kernel/*.c
 !/driver_reimplementation/kernel/*.h

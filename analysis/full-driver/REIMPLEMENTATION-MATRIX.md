@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+U01/G05 的 Pi lab26 在生产 systemd 上验证未确认的 USB 占用拒绝启动四个旧 CUPS 和 AirSane 单元。隔离单元证明占用解除后可启动，完整 Pi 重启和实体 USB 恢复待验证。[启动检查验收](../reimplementation/linux-scan-reconnect-retry/REPORT.md)
+
 S05/S08 的 AirSane 线稿包已在 Pi lab24 装载。实际 systemd 服务公布 `BlackAndWhite1`，隔离环境已验证合成 PNG/PDF 的 1 位像素及 JPEG、灰度和彩色输出。实体采集待重连。[AirSane 线稿验收](../reimplementation/linux-airsane-service/REPORT.md)
 
 S03/S05 的 Pi SANE 后端新增 `Lineart`。Pi 的 `scanimage` 使用合成灰度帧验证 1 位 PBM 的阈值、行尾填充及异常流拒绝，真实设备采集仍待重连。[线稿验收](../reimplementation/linux-sane-backend/REPORT.md)

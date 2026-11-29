@@ -242,6 +242,16 @@ class ReconnectRetryTests(unittest.TestCase):
         self.assertEqual(list(self.control.iterdir()), [])
         self.assertEqual(self.starts, [])
 
+    def test_reload_may_reorder_but_must_not_change_trigger_membership(self):
+        self.original['cups.service']['TriggeredBy'] = 'cups.path cups.socket'
+        self.current['cups.service']['TriggeredBy'] = 'cups.socket cups.path'
+        result = self.run_recovery(restore=False, independent=True)
+        self.assertFalse(result['restored'])
+        self.current['cups.service']['TriggeredBy'] = 'cups.socket'
+        with self.assertRaisesRegex(ValueError, 'Service configuration differs'):
+            self.run_recovery(restore=False, independent=True)
+        self.assertEqual(self.lease.read_bytes(), b'scan\n')
+
 
 if __name__ == '__main__':
     unittest.main()

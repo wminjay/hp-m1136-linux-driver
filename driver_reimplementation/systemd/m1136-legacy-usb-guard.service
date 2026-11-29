@@ -1,0 +1,14 @@
+[Unit]
+Description=Check M1136 USB ownership before legacy print and scan activation
+DefaultDependencies=no
+RequiresMountsFor=/var/lib/m1136-independent
+After=systemd-tmpfiles-setup.service
+Before=shutdown.target
+Conflicts=shutdown.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/m1136-independent/legacy-usb-guard /var/lib/m1136-independent/usb.lease
+NoNewPrivileges=yes
+TimeoutStartSec=10s
