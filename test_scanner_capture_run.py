@@ -10,7 +10,7 @@ from unittest import mock
 
 from driver_reimplementation.scanner_capture_files import CaptureFiles
 from driver_reimplementation.scanner_capture_run import run
-from driver_reimplementation.scanner_settings import ScanRect
+from driver_reimplementation.scanner_settings import ScanJobSettings,ScanRect
 from driver_reimplementation.scanner_transport import ReadResult
 from driver_reimplementation.scanner_transport_simulation import ScriptedBackend,ManualClock
 from test_scanner_capture import frame,settings,stream
@@ -65,12 +65,28 @@ class CaptureRun(unittest.TestCase):
         self.assertEqual(len(self.calls),count)
 
     def test_changed_template_stops_before_scan_and_preserves_actual_reply(self):
-        changed=TEMPLATE[:-1]+bytes([TEMPLATE[-1]^1])
+        for offset, value in ((0x20, 1), (0x38, 0x100), (0x58, 99)):
+            with self.subTest(offset=offset):
+                self.output=self.parent/f'changed-{offset}'
+                self.calls.clear()
+                changed=ScanJobSettings.from_wire(TEMPLATE).with_words({offset:value}).to_wire()
+                result=self.perform(self.factory(query_payload=changed))
+                self.assertEqual(result['result'],'settings-changed-before-lock');self.assertFalse(result['scan_may_have_started'])
+                self.assertTrue(result['local_closed']);self.assertEqual(len(self.calls),1)
+                self.assertEqual((self.output/'device-settings.bin').read_bytes(),changed);self.verify()
+                self.assertFalse((self.output/'image.pgm').exists())
+
+    def test_prior_job_fields_are_replaced_before_matching_the_reviewed_set(self):
+        changed=ScanJobSettings.from_wire(TEMPLATE).with_words(
+            {0x0c:600,0x3c:10,0x40:9,0x44:8,0x48:750,0x4c:350,0x60:1}).to_wire()
         result=self.perform(self.factory(query_payload=changed))
-        self.assertEqual(result['result'],'settings-changed-before-lock');self.assertFalse(result['scan_may_have_started'])
-        self.assertTrue(result['local_closed']);self.assertEqual(len(self.calls),1)
-        self.assertEqual((self.output/'device-settings.bin').read_bytes(),changed);self.verify()
-        self.assertFalse((self.output/'image.pgm').exists())
+        self.assertEqual(result['result'],'scan-complete-and-closed')
+        self.assertEqual((self.output/'reviewed-template.bin').read_bytes(),TEMPLATE)
+        self.assertEqual((self.output/'device-settings.bin').read_bytes(),changed)
+        request=(self.output/'requested-settings.bin').read_bytes()
+        self.assertEqual((self.output/'command-000001.bin').read_bytes()[32:],request)
+        self.assertEqual(request,settings().with_words({0x0c:150,0x3c:6,0x40:0,0x44:0,0x48:100,0x4c:100,0x60:0}).to_wire())
+        self.verify()
 
     def test_missing_pixel_bytes_remain_partial_without_a_completed_image(self):
         result=self.perform(self.factory(frames=stream((b'abcXdef',))))

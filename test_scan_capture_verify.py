@@ -35,7 +35,8 @@ class Verify(unittest.TestCase):
     def setUp(self):
         self.directory=tempfile.TemporaryDirectory();self.addCleanup(self.directory.cleanup)
         self.output=Path(self.directory.name)/'scan';clock=ManualClock();template=settings().to_wire()
-        self.backends=[RecordedBackend(clock,incoming=frame(6,template).to_wire()),
+        prior=settings().with_words({0x0c:300,0x3c:10,0x48:90,0x4c:80,0x60:1}).to_wire()
+        self.backends=[RecordedBackend(clock,incoming=frame(6,prior).to_wire()),
                        RecordedBackend(clock,incoming=b''.join(f.to_wire() for f in stream((b'abcXde',b'fY'))))]
         self.index=0
         def factory():
@@ -56,6 +57,16 @@ class Verify(unittest.TestCase):
     def test_normal_raw_counts_frames_and_pixels_agree(self):
         r=self.assess();self.assertEqual(r['classification'],'known-scan-normal');self.assertEqual((r['width'],r['height']),(3,2))
         self.assertFalse(r['physical_roi_verified'])
+
+    def test_preserved_get_bytes_cannot_change_in_a_success_receipt(self):
+        query=next(path for path in self.output.glob('query-native-*.bin') if path.stat().st_size==100)
+        altered=bytearray(query.read_bytes());altered[0x20]^=1
+        query.write_bytes(altered)
+        (self.output/'device-settings.bin').write_bytes(altered)
+        (self.output/'query-reply.bin').write_bytes(frame(6,bytes(altered)).to_wire())
+        self.reseal()
+        with self.assertRaisesRegex(ValueError,'fresh GET comparison'):
+            self.assess()
 
     def test_rgb_ppm_uses_all_complete_brg_rows(self):
         source = b'123XabcYABCZ456XdefYDEFZ'
@@ -183,7 +194,8 @@ class Verify(unittest.TestCase):
 
     def test_known_complete_settings_change_can_close_without_taking_scan_lock(self):
         output=self.output.parent/'changed';clock=ManualClock();template=settings().to_wire()
-        changed=template[:-1]+bytes([template[-1]^1]);backend=RecordedBackend(clock,incoming=frame(6,changed).to_wire())
+        changed=settings().with_words({0x20:1}).to_wire()
+        backend=RecordedBackend(clock,incoming=frame(6,changed).to_wire())
         result=run(output,template,ScanRect(0,0,100,100),lambda:backend,clock=clock,expected_width=3,expected_rows=2)
         checked=verify(output,encoded(result),b'',2,result['plan'],expected_ids=(os.geteuid(),os.getegid()))
         self.assertEqual(checked['classification'],'known-settings-changed-before-lock')

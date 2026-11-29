@@ -35,8 +35,15 @@ class Configure(unittest.TestCase):
     def test_fragmented_control_responses(self):
         result=self.perform(read_sizes=(1,2,3,4,5)*100);self.assertTrue(result['configuration_complete']);self.assess(result)
     def test_changed_settings_close_before_lock(self):
-        result=self.perform(template=TEMPLATE[:-1]+b'\x01');self.assertFalse(result['configuration_complete']);self.assertEqual(len(self.used),1)
+        changed=settings().with_words({0x20:1}).to_wire()
+        result=self.perform(template=changed);self.assertFalse(result['configuration_complete']);self.assertEqual(len(self.used),1)
         self.assertEqual(self.assess(result,2)['classification'],'known-settings-changed-before-lock');self.assertEqual(self.operations(),[])
+    def test_prior_job_fields_leave_the_guarded_set_unchanged(self):
+        previous=settings().with_words({0x0c:300,0x3c:10,0x48:90,0x60:1}).to_wire()
+        result=self.perform(template=previous)
+        self.assertTrue(result['configuration_complete'])
+        self.assertEqual(self.operations(),[0,7,1])
+        self.assertEqual(self.assess(result)['classification'],'known-settings-acknowledged-released-without-start')
     def test_guard_rejects_start_and_disallowed_constructor_before_io(self):
         backend=RecordedBackend(self.clock);guard=ConfigurationBackend(backend,(header(6),))
         with self.assertRaises(ValueError):guard.write(backend.handle,header(2),100)

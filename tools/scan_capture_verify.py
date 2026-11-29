@@ -95,32 +95,43 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
         need(len(data)>=32,'frame header');header=struct.unpack('>8I',data[:32])
         need(header[0]==0x41535001 and header[4]==0 and header[5]==len(data)-32,'frame shape/status')
         return header[1],memoryview(data)[32:]
+    comparison = result.get('settings_comparison', 'exact-get-v1')
+    need(comparison in ('exact-get-v1', 'projected-set-v1'), 'settings comparison policy')
+    if result['result'] != 'cancelled-before-open':
+        fresh, reviewed = files['device-settings.bin'], files['reviewed-template.bin']
+        need(len(fresh)==len(reviewed)==100 and writes.get('query')==[32] and
+             b''.join(received.get('query',[]))==files['query-reply.bin'] and
+             frame(files['query-reply.bin'])==(6,fresh) and
+             hashlib.sha256(reviewed).hexdigest()==plan['template_sha256'], 'fresh GET evidence')
+        settings_match = fresh == reviewed
+        if comparison == 'projected-set-v1':
+            def project(data):
+                projected = bytearray(data)
+                struct.pack_into('>I', projected, 0x0c, dpi)
+                struct.pack_into('>5I', projected, 0x3c, layout, *plan['rect'])
+                struct.pack_into('>I', projected, 0x60, int(color))
+                return projected
+            planned = project(reviewed)
+            need(planned==files['requested-settings.bin'] and
+                 hashlib.sha256(planned).hexdigest()==plan['settings_sha256'], 'reviewed SET evidence')
+            settings_match = project(fresh) == planned
+        need(settings_match != changed, 'fresh GET comparison')
     if result['result']=='cancelled-before-open':
         need(not contexts and not frames and not intents and result['scan_may_have_started'] is False,'cancel before device open')
     elif changed or cancelled_after_settings:
-        need(set(contexts)=={'query'} and writes.get('query')==[32] and not frames and not intents and
-             result['scan_may_have_started'] is False and result['protocol_complete'] is False and
-             b''.join(received.get('query',[]))==files['query-reply.bin'] and
-             frame(files['query-reply.bin'])==(6,files['device-settings.bin']) and len(files['device-settings.bin'])==100 and
-             len(files['reviewed-template.bin'])==100 and
-             hashlib.sha256(files['reviewed-template.bin']).hexdigest()==plan['template_sha256'],
+        need(set(contexts)=={'query'} and not frames and not intents and
+             result['scan_may_have_started'] is False and result['protocol_complete'] is False,
              'settings-only native evidence before resource lock')
-        if changed:
-            need(files['device-settings.bin']!=files['reviewed-template.bin'], 'known settings change before resource lock')
-        else:
+        if cancelled_after_settings:
             markers = [event['event'] for event in events if event['event'] in
                        ('settings-match-return', 'cancelled-after-settings', 'scan-channel-open-intent')]
             query_ops = [item['operation'] for item in contexts['query']]
-            need(files['device-settings.bin']==files['reviewed-template.bin'] and result.get('cancel_requested') is True and
+            need(result.get('cancel_requested') is True and
                  files.get('query-command.bin')==struct.pack('>8I',0x41535001,6,0,0,0,0,0,0) and
                  query_ops[:2]==['open','write'] and all(op=='read' for op in query_ops[2:-1]) and
                  markers==['settings-match-return', 'cancelled-after-settings'], 'cancel after known settings close')
     else:
-        need(set(contexts)=={'query','capture'} and writes.get('query')==[32] and
-             b''.join(received.get('query',[]))==files['query-reply.bin'] and
-             frame(files['query-reply.bin'])==(6,files['reviewed-template.bin']) and
-             len(files['reviewed-template.bin'])==100 and
-             hashlib.sha256(files['reviewed-template.bin']).hexdigest()==plan['template_sha256'],'fresh matching GET evidence')
+        need(set(contexts)=={'query','capture'}, 'fresh matching GET and capture contexts')
         need(stream_digest(received.get('capture',[]))==stream_digest(frames),'native IN and parsed frames differ')
         counts=[];operations=[]
         for command in intents:

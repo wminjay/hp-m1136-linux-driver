@@ -1,5 +1,19 @@
 # Pi 独立 CUPS 单页暂挂演练
 
+## 实体灰度扫描
+
+用户确认非敏感测试页已在平板上。已安装的 lab30 第一次取得了完整 GET，发现设备当前 DPI、格式和区域与旧模板不同，于是在 LOCK 前停止。USB 读取和释放正常。eSCL 返回 503，未发送 START，未生成图像。旧模板和新 GET 各为 100 字节。其余字段一致，用两份输入生成的本次 SET 也逐字节相同。[第一次采集回执](../../../toolchain/windows-driver-lab/twain-native-memory.ch0VQA/pi-scan.txt) · [GET 差异](../../../toolchain/windows-driver-lab/twain-native-memory.ch0VQA/pi-settings-delta.txt)
+
+候选在 GET 后生成完整设置，与已核对的 SET 逐字节比较。旧 DPI、图像格式、区域及色彩标志可以变化，保留字段、平板来源或能力上限变化仍会阻止 LOCK。独立回执核验器重新生成两份 SET 并比对，沿用旧回执的原始 GET 比较规则。覆盖改写字段变化、保留字段变化、配置入口及源、范围检查的 167 项主机回归通过。[采集实现](../../../driver_reimplementation/scanner_capture_run.py) · [回执核验器](../../../tools/scan_capture_verify.py)
+
+在 Pi 的独立 AirSane 单元中临时加载候选模块，沿用系统原模板。新的一次 eSCL 请求以 150 dpi 扫描 A4 灰度，`ScanJobs` 返回 HTTP 201，`NextDocument` 返回 HTTP 200 和 1240 × 1760 的单页 PNG。独立校验将 176 个图像帧与 USB 原始输入逐字节核对。每行源跨度 1248 字节，共 2,196,480 个源字节。移除设备行填充后的 2,182,400 个像素与 PGM 和 PNG 全部相同。协议 EndPage、EndSheet、EndJob 和 RELEASE，以及原生接口释放和关闭均确认。共享占用归零，临时模块移除，六项服务恢复到采集前的状态，原打印队列空闲。本轮用纸 0 张。物理尺寸校准待验收，图像与原始帧保存在 Pi 私有目录。[实扫回执](../../../toolchain/windows-driver-lab/twain-native-memory.ch0VQA/pi-candidate-scan.txt) · [原帧核验](../../../toolchain/windows-driver-lab/twain-native-memory.ch0VQA/pi-candidate-verified.json)
+
+Pi 使用缓存的 CUPS 开发头文件构建并安装 `0.1.0~lab31`。对比安装包确认仅扫描采集模块的文件内容变化。实机升级在共享 USB 文件锁下进行，系统包校验、服务调用 ID、扫描模板、原打印回执和空闲队列均通过前后比较。[ARM 安装包](../../../toolchain/windows-driver-lab/twain-native-memory.ch0VQA/m1136-independent_0.1.0~lab31_armhf.deb) · [对应源码](../../../toolchain/windows-driver-lab/twain-native-memory.ch0VQA/m1136-independent_0.1.0~lab31_source.tar.gz) · [构建摘要](../../../toolchain/windows-driver-lab/twain-native-memory.ch0VQA/pi-build-lab31-sdk.txt) · [部署回执](../../../toolchain/windows-driver-lab/twain-native-memory.ch0VQA/pi-deploy-lab31.txt)
+
+## lab31 实体彩色扫描
+
+安装后的候选以原模板接续灰度作业，从同一张测试页取得 150 dpi A4 RGB24 PNG。eSCL 取图返回 HTTP 200，设备报告 1248 × 1753。独立验收器把 117 个原始图像帧和 6,570,204 字节 USB 输入比对，按 BRG 现场布局重组 6,563,232 字节 RGB 像素，并与 PPM 和 PNG 逐字节比较。GET、设备所报区域和格式、结束事件、RELEASE、原生关闭、空占用及原服务状态均核对。该页复用已有纸张，未增加打印作业。灰度结果为 1240 × 1760，两个尺寸均来自设备回报，实际物理覆盖范围仍待校准。另有 204 项扫描桥接、像素行、传输、维护窗口和网络相关回归通过。[实体彩色回执](../../../toolchain/windows-driver-lab/twain-native-memory.ch0VQA/pi-rgb-scan.txt)
+
 ## lab27 自动接管打印接口
 
 独立 CUPS 核对设备地址、固定端口、序列号和接口描述符后，可临时解除打印接口 `1-1.3:1.0` 的 `usblp` 绑定，完成释放后恢复并核对绑定。恢复失败会作为清理失败返回，保留共享 USB 占用。扫描与管理保留原有的严格接口申请。[原生实现](../../../driver_reimplementation/native/device_usb_linux.c) · [libusb 1.0.26 Linux 实现](https://raw.githubusercontent.com/libusb/libusb/v1.0.26/libusb/os/linux_usbfs.c)

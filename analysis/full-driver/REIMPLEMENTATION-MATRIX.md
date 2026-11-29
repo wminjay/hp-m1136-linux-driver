@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S01–S05/U01/S08 的 Pi 独立 SANE／AirSane 完成 150 dpi A4 灰度和彩色实体采集。设备 GET 的旧作业字段经规范化产生完全相同的已审查 SET。灰度的 176 个图像帧和彩色的 117 个图像帧各自与 USB 原始输入和 eSCL PNG 像素一致。彩色使用系统已安装的 lab31。协议及接口释放、原服务恢复均通过。更多模式、尺寸量测和异常恢复继续验收。[实体扫描验收](../reimplementation/linux-print-held-one-sheet/REPORT.md)
+
 S06/W02 的官方 DSM 2.5.1 在 x86 和 x64 WinPE 各通过 20 页合成图像的真实 Win32 句柄容量、拒绝后解锁和同页重试。完整系统和实体 USBSCAN 仍待验收。[TWAIN 原生句柄验收](../reimplementation/twain-export-staging/REPORT.md)
 
 S02/S03/S07 的 WIA 采集对齐 75 和 150 dpi 的选区起点，避免设备向下取整跨度时丢失边缘像素。合成设置记录、BMP 和 RAW 像素及不足覆盖失败通过检查，两架构候选已重新打包。设备实际取整仍待实测。[WIA 选区验收](../reimplementation/wia-acquire/REPORT.md)
@@ -470,14 +472,14 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 
 | ID | 范围/主要材料 | 当前独立程度与证据 | 待完成的验收 |
 |---|---|---|---|
-| S01 | Marvell/ASP 32字节消息头 | 独立头/帧编解码、有界增量分帧；新增真实SCAN GET6的32字节头及100字节负载，无损解析并回编码一致 | 真实图像/事件流、更多操作和错误消息；帧EOF不等于作业完成 |
-| S02 | 100字节作业设置、get/set/default | 独立25字无损编解码、WIA字段变换；GET6已在Pi真实读取100字节模板；保留未知字的150dpi Gray8/1英寸区域SET已获真机ACK并释放 | 剩余字段语义/设备回报、设置读回、更多模式和真实图像；未发送default，通用返回区域不等于平板/ADF能力 |
-| S03 | 24字节图像子头、行布局、图像传输 | 独立Python编解码/行重组及原帧/PGM入口；新增原生C Gray6/BRG10重组、源padding保留和TWAIN快照绑定，本地/Pi合成及19例Python对照通过 | 尚无独立真实图像；实际子头/模式、行数/源字节、更多布局及Windows运行仍需验收 |
-| S04 | 资源锁定、开始、取消、中止、事件状态机 | Python桥接/一次性文件入口已有；新增原生GET→LOCK→SET→START→图像/结束→RELEASE及Windows采集绑定，ACK3/ABORT4取消完成分别验证；Pi最终核心/绑定合成场景通过；新增GET/LOCK/SET/启动前取消/RELEASE真机成功 | START与完整图像、启动后取消/异常/恢复、并发及更多原始分支未验收；本轮只验证未启动作业的资源链路 |
-| S05 | 灰度/彩色、dpi/区域、图像格式 | 既有栈150dpi Gray A4/Mac JPEG成功；独立C Gray/BRG、Gray6→BW1 与三模式/传输的亮度处理、动态75–1200dpi候选、六单位协商与原始区域换算已接线，本地及Pi合成验证 | 独立实扫；亮度/阈值的实机与预览界面、更高插值及其余图像编辑、palette、更多容器、物理位置/缩放/颜色与重复性；保留原非标准单位换算，部分大页组合受预算限制，软件候选不等于实测能力 |
-| S06 | TWAIN数据源及会话接口 | 独立C会话/17项能力子集、可配置DPI/BW-Gray-RGB/亮度/ROI、六单位/物理尺寸、USBSCAN/ASP快照绑定和NATIVE/FILE/MEMORY；单位类型/当前默认值/应用路由、亮度原容器/默认值、BW1 对齐/位深、DIB所有权、BMP24行写入、原坐标/RESET/文件设置异常行为及API结构已核对，Windows只交叉编译 | 真实图像/Windows运行、其余能力/默认值/状态、palette/高 DPI 和不等轴成图、CRT locale 变体、完整传输/UI/DSM、多个设备、并发/恢复及其余原始行为；不关闭 |
+| S01 | Marvell/ASP 32字节消息头 | 独立头/帧编解码、有界增量分帧。Pi 已核对 GET6 的 32 字节头、100 字节负载以及实扫图像和结束事件的完整帧 | 更多操作、错误消息和其他模式的实体帧序 |
+| S02 | 100字节作业设置、get/set/default | 独立25字无损编解码及 WIA 字段变换。Pi 取得实体 GET6 模板，验证 1 英寸 Gray8 区域的 SET 和释放。150 dpi A4 灰度实扫核对设备报告的分辨率、格式和区域 | 剩余字段语义、默认设置和更多模式。设备支持的平板范围待物理测量 |
+| S03 | 24字节图像子头、行布局、图像传输 | 独立 Python 编解码、行重组及原帧/PNM 入口，原生 C 实现 Gray6/BRG10 重组、源填充保留和 TWAIN 快照绑定。Pi 的 A4 Gray8/RGB8 实扫从 176/117 个原始图像帧验证每个像素 | 其他模式及布局的实体图像，Windows USBSCAN 运行 |
+| S04 | 资源锁定、开始、取消、中止、事件状态机 | 已接通 Python 及 Windows 采集。Pi A4 灰度实扫确认 GET、LOCK、SET、START、完整图像、结束事件、RELEASE 和接口关闭。启动前取消已通过实机。ACK3 和 ABORT4 的协议取消已通过模型 | 启动后取消、异常恢复、并发及其他分支的实机验证 |
+| S05 | 灰度/彩色、dpi/区域、图像格式 | Pi 独立 SANE／AirSane 已完成 150 dpi A4 Gray8/RGB8 实扫，PGM/PPM 与 eSCL PNG 逐像素一致。原生 Gray/BRG、Gray6→BW1、亮度处理、75–1200 dpi 软件候选、六单位协商和区域换算已接线并通过选定的合成验证 | 线稿、其他分辨率与区域、亮度/阈值、预览、更多图像编辑和容器的实机验证。物理位置、缩放、颜色及重复性待量测 |
+| S06 | TWAIN数据源及会话接口 | 独立 C 会话、可配置 DPI/BW-Gray-RGB/亮度/ROI、六单位、USBSCAN/ASP 绑定及 NATIVE/FILE/MEMORY。x86 与 x64 WinPE 官方 DSM 已通过四种像素类型的合成传输及每架构 20 页的原生句柄检查 | 完整 Windows 安装和实际 USB 图像、其余能力/默认值/状态、palette/高 DPI 和不等轴成图、CRT locale 变体、完整传输/界面、多个设备、并发及恢复 |
 | S07 | WIA设备属性、回调、COM边界 | 独立属性/WIASERVC、COM、树/项属性、STI端口、平板采集/回调、写属性/删除等已接线；96流场景/46合成图像、当前源码Pi32位和包内源码复建已有证据。独立HPImgFlt系统属性/流、RAW、预览及原四导出已实现并交叉构建，[滤镜证据](../reimplementation/image-filter-win32/REPORT.md) | Windows真实端口/服务/事件/安装、WIA桥接、真实图像及滤镜像素效果、RAW公布/属性联动、Feeder/Film/多页/存储、非对称DPI、WIA1、完整取消/恢复/并发及剩余包功能；不关闭 |
-| S08 | eSCL/Bonjour共享 | 使用上游AirSane；Mac图像捕捉成功 | 这是部署验收，不计为本项目复刻TWAIN/WIA或移除HP插件 |
+| S08 | eSCL/Bonjour共享 | Mac 图像捕捉已在隔离 LAN 服务接收合成页。Pi 的上游 AirSane 集成独立 SANE 后端已验证本地 eSCL 的 150 dpi A4 灰度和彩色实体传输 | Mac 客户端使用独立后端完成实体传输、更多格式及长期服务验收 |
 
 ## 已开始实现的支持逻辑
 

@@ -2,8 +2,8 @@
 """One caller-authorized scan attempt with private files and explicit outcomes.
 
 Injected backend factories make tests device-free. Production callers must
-coordinate services/identity first. No retries or resets. A fresh GET must match
-the reviewed template before any protocol LOCK/SET/START is attempted.
+coordinate services/identity first. No retries or resets. A fresh GET must
+produce the reviewed SET before any protocol LOCK/SET/START is attempted.
 """
 from dataclasses import asdict,is_dataclass
 from enum import Enum
@@ -54,7 +54,8 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
     capture=None;query=None;backend=None;query_backend=None;cancel_requested=False
     frame_cursor=0;command_cursor=0;native_cursors={}
     result=dict(result='scan-not-completed',plan=prepared,scan_may_have_started=False,protocol_complete=False,
-                protocol_ownership='none',local_closed=False,physical_roi_verified=False,safe_to_retry=False)
+                protocol_ownership='none',local_closed=False,physical_roi_verified=False,safe_to_retry=False,
+                settings_comparison='projected-set-v1')
     with CaptureFiles(output,full_color=(dpi==300 and mode=='RGB8')) as files:
         files.put('plan.json',encoded(prepared));files.put('reviewed-template.bin',template);files.put('requested-settings.bin',settings.to_wire())
         files.event('attempt-reserved',template_sha256=prepared['template_sha256'],settings_sha256=prepared['settings_sha256'])
@@ -108,7 +109,12 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                     raise ValueError('Unexpected settings reply')
                 files.put('device-settings.bin',reply.payload)
                 files.event('settings-channel-close-intent');query.close(clock()+5000);native('query',query_backend)
-                if reply.payload!=template:raise SettingsChanged('Device settings changed from reviewed template')
+                try:
+                    fresh_settings = flatbed_settings(ScanJobSettings.from_wire(reply.payload), rect, mode, dpi=dpi)
+                except ValueError as exc:
+                    raise SettingsChanged('Device settings no longer support the reviewed scan') from exc
+                if fresh_settings != settings:
+                    raise SettingsChanged('Device settings changed bytes preserved in the reviewed SET')
                 files.event('settings-match-return')
                 if stop():
                     files.event('cancelled-after-settings')
