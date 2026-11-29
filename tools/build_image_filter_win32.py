@@ -35,7 +35,8 @@ def main():
     flags=[a.clang,'--target='+target,'-std=c11','-Wall','-Wextra','-Werror','-O2','-ffreestanding',
            *([] if x86 else ['-fasynchronous-unwind-tables']),'-ffp-contract=off','-fno-builtin','-fno-stack-protector','-fno-ident','-c']
     for stem in ('image_filter','image_filter_win32'):run('compile-'+stem,flags+[stem+'.c','-o',stem+'.obj'])
-    imports={**IMPORTS,'client_kernel32':('LoadLibraryW@4','GetProcAddress@8','FreeLibrary@4','ExitProcess@4','GetStdHandle@4','WriteFile@20')}
+    imports={**IMPORTS,'client_kernel32':('LoadLibraryW@4','GetProcAddress@8','FreeLibrary@4','ExitProcess@4','GetStdHandle@4','WriteFile@20','GetLastError@0'),
+             'ole32':('CreateStreamOnHGlobal@12',)}
     for library,names in imports.items():
         if not x86:names=tuple(n.split('@')[0] for n in names)
         (work/(library+'.def')).write_text('LIBRARY '+('KERNEL32' if library=='client_kernel32' else library.upper())+'.dll\nEXPORTS\n'+''.join('    '+n+'\n' for n in names))
@@ -50,7 +51,7 @@ def main():
     run('link-dll',[a.linker,*link,'/dll','/noentry','/opt:ref','/opt:icf','/def:engine.def','/out:m1136_image_filter_core_partial.dll',
                     '/implib:m1136_image_filter_core_partial.lib','image_filter.obj','image_filter_win32.obj','gdiplus.lib','kernel32.lib','msvcrt.lib'],True)
     run('compile-client',flags+['test_image_filter_windows.c','-o','client.obj'])
-    run('link-client',[a.linker,*link,'/subsystem:console,6.00','/entry:imf_probe_main','/out:test-image-filter.exe','client.obj','client_kernel32.lib'],True)
+    run('link-client',[a.linker,*link,'/subsystem:console,6.00','/entry:imf_probe_main','/out:test-image-filter.exe','client.obj','client_kernel32.lib','ole32.lib'],True)
     artifacts={}
     for n in ('m1136_image_filter_core_partial.dll','test-image-filter.exe'):
         data=(work/n).read_bytes();artifacts[n]=dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())

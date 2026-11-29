@@ -1,5 +1,13 @@
 # HPImgFlt 图像处理核心移植
 
+## x86 和 x64 WinPE 原生 GDI+ 验收
+
+基线为 `4cf73b6`。在两台隔离 WinPE 10.0.19041.1288 来宾上，新的双架构探针加载独立滤镜核心，使用系统 OLE32 内存流传入 5×4 彩色合成 BMP，并由系统 GDI+ 解码、绘制和返回 BMP24。每种架构核对五份输出的文件头、尺寸、字节数及 258 个颜色通道值。原样、亮度、裁剪和 90 度旋转的最大通道误差为零。对比度相对参考整数公式的最大差为一个码值。两台来宾均返回零。[探针源码](../../../test_image_filter_windows.c) · [x86 控制台抄录](../../../toolchain/windows-driver-lab/wia-filter-native.lueQ84/x86-console-transcription.txt) · [x64 控制台抄录](../../../toolchain/windows-driver-lab/wia-filter-native.lueQ84/x64-console-transcription.txt) · [微软 WIA 图像处理说明](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/image-processing)
+
+Mac 的 13 项滤镜回归通过。测试 ISO 的五份文件均读回核对，其中四份 PE 通过架构、导入及 x64 展开表检查。两台测试机已关机，两份配置和原光盘通过 SHA-256 恢复核验。WinPE 此次直接调用处理核心，完整 Windows 的 WIA 扩展加载、RAW 滤镜调用、纠偏及实体扫描仍待验收。[复跑介质](../../../toolchain/windows-driver-lab/wia-filter-native.lueQ84/m1136-filter.iso) · [ISO 和成员摘要](../../../toolchain/windows-driver-lab/wia-filter-native.lueQ84/image-filter-sha256.txt) · [关闭状态](../../../toolchain/windows-driver-lab/wia-filter-native.lueQ84/vm-after.txt)
+
+## 初版核心移植记录
+
 已新增独立C亮度/对比度、几何规划、GDI+处理及BMP24流输出核心，并构建x86/x64部分DLL和ABI探针。**尚未接入原滤镜COM类工厂、WIA回调、缓存流、RAW转换或预览，也未执行Windows PE或处理真实GDI+图像；完整HPImgFlt和整个驱动仍未完成。** 原包处理分层沿用[上一阶段证据](../wia-processing-inputs/filter-registration.json)。
 
 ## 来源与数值语义
