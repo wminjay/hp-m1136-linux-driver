@@ -56,22 +56,28 @@ static void *allocate(void *context,uint32_t n) {(void)context;void *heap=GetPro
 static int deallocate(void *context,void *p) {(void)context;void *heap=GetProcessHeap();return !heap || !HeapFree(heap,0,p);}
 static int32_t new_stream(void *context,struct imf_stream **out) {(void)context;return CreateStreamOnHGlobal(NULL,1,out);}
 static int32_t process(void *context,struct ifc_job *job,const struct imf_request *r,const struct ifc_guid *format,struct imf_stream *in,struct imf_stream *out) {
-    (void)context;return ifc_process_job(&ifc_default_services,job,r,format,in,out);
+    return ifc_process_job(context?context:&ifc_default_services,job,r,format,in,out);
 }
 static int32_t process_preview(void *context,struct ifc_job *job,const struct imf_request *r,const struct ifc_guid *format,struct imf_stream *in,struct ifc_callback *app,const uint16_t *name,const uint16_t *full) {
-    (void)context;return ifc_process_preview(&ifc_default_services,job,r,format,in,app,name,full);
+    return ifc_process_preview(context?context:&ifc_default_services,job,r,format,in,app,name,full);
 }
-const struct ifc_services ifc_default_services={NULL,64u*1024*1024,allocate,deallocate,new_stream,category,find,read_long,read_guid,read_string,free_string,apply,process,process_preview};
-static struct ifc_factory factory;
+#define FILTER_SERVICES(context,scan_raw) {context,64u*1024*1024,allocate,deallocate,new_stream,category,find,read_long,read_guid,read_string,free_string,apply,process,process_preview,scan_raw}
+const struct ifc_services ifc_default_services=FILTER_SERVICES(NULL,0);
+static const struct ifc_services scan_services=FILTER_SERVICES((void *)&scan_services,1);
+static struct ifc_factory factory,scan_factory;
 static atomic_int initialized;
 int32_t IMF_CALL DllGetClassObject(const struct ifc_guid *clsid,const struct ifc_guid *iid,void **out) {
     if(atomic_load_explicit(&initialized,memory_order_acquire)!=2) {
         int expected=0;
         if(!atomic_compare_exchange_strong_explicit(&initialized,&expected,1,memory_order_acq_rel,memory_order_acquire)) {
             if(expected!=2) {if(out)*out=NULL;return IMF_UNEXPECTED;}
-        } else {ifc_factory_initialize(&factory,&ifc_default_services);atomic_store_explicit(&initialized,2,memory_order_release);}
+        } else {
+            ifc_factory_initialize(&factory,&ifc_default_services);
+            ifc_factory_initialize(&scan_factory,&scan_services);
+            atomic_store_explicit(&initialized,2,memory_order_release);
+        }
     }
-    return ifc_get_class_object(&factory,clsid,iid,out);
+    return ifc_get_class_object(clsid && clsid->a==ifc_scan_clsid.a?&scan_factory:&factory,clsid,iid,out);
 }
 int32_t IMF_CALL DllCanUnloadNow(void) {return ifc_can_unload();}
 /* Both acquired registration exports were no-ops returning S_OK. INF-based

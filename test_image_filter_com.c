@@ -125,7 +125,7 @@ static struct ifc_factory factory;
 static void setup(void) {
     root=(struct object){{&object_vt},1};item=root;app_callback.iface.vt=&app_vt;app_callback.refs=1;
     f.app=(struct memory){{&mem_vt},1,0,0,0,{0}};
-    services=(struct ifc_services){&f,4096,allocate,deallocate,new_stream,category,find,read_long,read_guid,read_string,free_string,apply,process,NULL};
+    services=(struct ifc_services){&f,4096,allocate,deallocate,new_stream,category,find,read_long,read_guid,read_string,free_string,apply,process,NULL,0};
     ifc_factory_initialize(&factory,&services);assert(ifc_can_unload()==0);
     struct ifc_factory *owned=NULL;assert(ifc_get_class_object(&factory,&ifc_clsid,&ifc_iid_factory,(void **)&owned)==0 && owned==&factory && ifc_can_unload()==1);
     assert(owned->vt->create(owned,NULL,&ifc_iid_filter,(void **)&f.filter)==0);

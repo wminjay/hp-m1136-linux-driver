@@ -1,5 +1,17 @@
 # HPImgFlt默认Windows接线、RAW与原名导出
 
+## 独立扫描器的彩色 RAW 流
+
+基线为 `db64c90`。通过独立 COM CLSID `0820FCB8-4B73-4D18-B73C-C62F6B5410EC` 选择扫描器 RAW 路径。它读取完整的 24 位 RGB 或 BGR 图像，核对格式头、对齐行跨度、图像长度和流结尾。RGB 在送入 GDI+ 前转换为 BMP 的 BGR，输出再还原 RAW 的色序和行序。输出保留两轴 DPI，清零行填充。普通 RAW 下载使用采集器已应用的旋转，预览旋转 90 或 270 度时交换 DPI。旧 CLSID 继续提供已核对过的原厂头行为。[RAW 流处理](../../../driver_reimplementation/native/image_filter_raw.c) · [RAW 头处理](../../../driver_reimplementation/native/image_filter_raw_header.c) · [微软 RAW 传输](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/raw-format-data-transfer)
+
+Mac 的 15 项回归通过，主机使用独立采集器合成传输生成的 11 种彩色 RAW 核对新滤镜输入，覆盖 RGB、BGR、四向旋转、非对称 DPI 和长条选区。Pi ARMv6 通过 61 个默认适配场景、61 个既有 COM 场景和 14,404 项原厂头数值检查。新场景涵盖截断、尾部、偏移或行跨度不符时拒绝，并检查坏 RAW 预览未申请应用输出流。[采集器接口对照](../../../toolchain/windows-driver-lab/wia-filter-scan-raw.SkKfY7/acquisition-contract.json) · [Pi 回执](pi-validation/20261129-205058-04adf4/ssh.stdout)
+
+x86 和 x64 WinPE 原生运行同版 DLL 的两个 COM 类工厂。探针另将同一实现链接到测试程序，经系统 OLE32 和 GDI+ 将自上向下的 RGB 与自下向上的 BGR 各往返一次。两份 300×150 dpi 输出的完整头部和像素逐字节匹配，行填充正确清零，两台来宾均返回零。测试 ISO 读回核对 5 个文件，SHA-256 为 `0b5c282d5ee8503c7f9fbdf6345e66aff12824bd8997dc5112163d7c315f0c13`。两台来宾均已关机，原光盘及配置摘要已复查。[验证 ISO](../../../toolchain/windows-driver-lab/wia-filter-scan-raw.SkKfY7/m1136-raw-filter.iso) · [x86 控制台抄录](../../../toolchain/windows-driver-lab/wia-filter-scan-raw.SkKfY7/x86-console-transcription.txt) · [x64 控制台抄录](../../../toolchain/windows-driver-lab/wia-filter-scan-raw.SkKfY7/x64-console-transcription.txt) · [恢复记录](../../../toolchain/windows-driver-lab/wia-filter-scan-raw.SkKfY7/restored-vm-files.txt)
+
+灰度和一位线稿的滤镜输出、WIA 服务自动加载与实体扫描仍待验收。独立 CLSID 尚未写入安装 INF。
+
+## 初版接线记录
+
 2026-11-26。**整个驱动仍未完成。** 本轮将可移植滤镜接到系统属性、内存流、BSTR/PROPVARIANT、既有GDI+处理核心及RAW包装，并按原名/序号导出类工厂。两架构模块、测试和源码包已经构建。**所有执行测试使用合成Windows/GDI/WIA接口；没有执行Windows PE、真实GDI+图像或设备扫描，也没有安装驱动。**
 
 [源码包](m1136-image-filter-default-partial.zip)、[构建说明](BUILD.md)、[包摘要](package-result.json)、[最终核对](final-check.json)。产物名为`m1136_image_filter_partial.dll`，不是可直接替换的完整HP安装包。

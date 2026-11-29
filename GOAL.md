@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+独立彩色 RAW 滤镜入口已接通扫描器的 RGB／BGR、两轴 DPI、行序和 DWORD 对齐。x86 和 x64 WinPE 通过系统 GDI+ 的图像往返验收，主机读入现有采集器生成的 11 种彩色 RAW。灰度、注册到 WIA 服务后的整链和实体扫描仍待验收。[RAW 滤镜](analysis/reimplementation/image-filter-win32/REPORT.md)
+
 图像滤镜核心在 x86 和 x64 WinPE 调用系统 GDI+，对合成 BMP 的原样输出、亮度、对比度、裁剪和旋转逐像素验收通过。完整 Windows 的 WIA 滤镜加载、处理链和实扫仍待验收。[GDI+ 原生验收](analysis/reimplementation/image-filter-core/REPORT.md)
 
 Windows 验收介质新增 WIA 2 RAW BGR 应用探针。它从应用侧检查 BMP／RAW 枚举、格式切换、属性读回和交给 `IStream` 的图像。ISO 读回、脚本模型和主机证据核验通过，完整 Windows 和实体 USB 验收待执行。[RAW 应用探针](analysis/reimplementation/wia-acquire/REPORT.md)

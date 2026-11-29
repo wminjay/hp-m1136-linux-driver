@@ -23,6 +23,7 @@ struct property {struct ifw_property iface;unsigned refs;};
 struct callback {struct ifc_callback iface;unsigned refs;};
 static struct {
     unsigned raw,preview,heap_calls,heap_fail,heap_frees,heap_free_fail,live,stream_calls,stream_fail,stream_dirty;
+    unsigned scan,rgb,bottom,rotation;
     unsigned reads,read_fail,read_dirty,query_fail,query_dirty,clears,clear_fail,wrong_type,string_fail,read_false,guid_null,empty_dirty;
     unsigned bstr_allocs,bstr_frees,variants_allocated,variants_freed,app_writes,write_fail,short_write,over_write;
     unsigned messages,decode,apply,property_ids[32],cache_read_fail,payload,tail_fail,nexts,next_fail,next_dirty;
@@ -89,14 +90,31 @@ static void source_raw(unsigned char *p,uint32_t payload) {
     memset(p,0,80+payload);put32(p,0x57415257);put32(p+4,0x10000);put32(p+8,80);put32(p+12,300);put32(p+16,150);put32(p+20,3);put32(p+24,2);put32(p+28,123);put32(p+32,24);put32(p+36,3);put32(p+40,7);p[44]=p[45]=p[46]=8;put32(p+60,2);put32(p+64,999);put32(p+68,payload);
     for(uint32_t i=0;i<payload;i++)p[80+i]=(unsigned char)(i*13+7);
 }
+static uint32_t scan_source(unsigned char *p,const char *test) {
+    put32(p+28,12);put32(p+40,w.rgb?6:7);put32(p+60,w.bottom?2:1);put32(p+64,80);
+    if(strstr(test,"invalid-stride"))put32(p+28,9);
+    if(strstr(test,"invalid-offset"))put32(p+64,84);
+    if(strstr(test,"invalid-order"))put32(p+60,0);
+    if(strstr(test,"invalid-dpi"))put32(p+16,0);
+    if(strstr(test,"invalid-gray")) {p[32]=8;p[36]=1;p[40]=2;}
+    if(strstr(test,"invalid-tail")) {p[104]=42;return 105;}
+    return strstr(test,"invalid-short")?103:104;
+}
 uint32_t GdipCreateBitmapFromStreamICM(struct imf_stream *p,void **out) {
     struct memory *m=(void *)p;w.decode++;assert(m->refs && m->size==54+w.payload && (!w.raw || m->pos==0));
-    assert(m->data[0]=='B' && m->data[1]=='M' && get32(m->data+18)==3 && get32(m->data+22)==2);
-    if(w.raw) {
+    assert(m->data[0]=='B' && m->data[1]=='M' && get32(m->data+18)==3);
+    assert(get32(m->data+22)==(w.scan && !w.bottom?UINT32_MAX-1:2));
+    if(w.scan) {
+        assert(get32(m->data+2)==78 && get32(m->data+34)==24 && get32(m->data+38)==11811 && get32(m->data+42)==5906);
+        for(uint32_t i=0;i<24;i++) {
+            uint32_t c=i%3,at=w.rgb && i%12<9?i+2-2*c:i;
+            assert(m->data[54+i]==(i%12<9?(unsigned char)(at*13+7):0));
+        }
+    } else if(w.raw) {
         assert(get32(m->data+2)==14 && get32(m->data+34)==w.payload);
         assert(get32(m->data+38)==(sizeof(void *)==4?11810u:11811u));
     }
-    for(uint32_t i=0;i<w.payload;i++)assert(m->data[54+i]==(unsigned char)(i*13+7));
+    if(!w.scan)for(uint32_t i=0;i<w.payload;i++)assert(m->data[54+i]==(unsigned char)(i*13+7));
     gdif.accepted_input=p;return fixture_decode(p,out);
 }
 static uint32_t item_add(void *self) {return ++((struct item *)self)->refs;}
@@ -122,7 +140,8 @@ static int32_t read_properties(void *self,uint32_t count,const struct ifw_spec *
         out->type=72;out->value.pointer=malloc(16);assert(out->value.pointer);w.variants_allocated++;
         *(struct ifc_guid *)out->value.pointer=id==0x101d?category_guid:w.raw?ifc_format_raw:bmp_guid;break;
     case 0x180a:out->value.integer=-321;break;case 0x180b:out->value.integer=654;break;
-    case 0x180d:case 0x1812:case 0x1813:out->value.integer=0;break;
+    case 0x180d:out->value.integer=(int32_t)w.rotation;break;
+    case 0x1812:case 0x1813:out->value.integer=0;break;
     case 0x1805:out->value.integer=10;break;case 0x1806:out->value.integer=20;break;
     case 0x1807:out->value.integer=3;break;case 0x1808:out->value.integer=2;break;case 0x1008:out->value.integer=24;break;
     case 0x1817:case 0x1818:out->value.integer=1;break;case 0x1815:case 0x1816:out->value.integer=100;break;
@@ -163,10 +182,13 @@ static void finish_default(int blocked) {
 }
 int main(int argc,char **argv) {
     assert(argc==2);const char *test=argv[1];w.raw=strstr(test,"raw")!=NULL;w.preview=strstr(test,"preview")!=NULL;w.payload=!strcmp(test,"raw-multichunk")?200005:24;
+    w.scan=strstr(test,"scan-raw")!=NULL;w.rgb=strstr(test,"rgb")!=NULL;w.bottom=strstr(test,"bottom")!=NULL;
+    w.rotation=w.scan && strstr(test,"rotate")?1:0;
     w.root=(struct item){{&item_vt},1};w.child=w.root;w.properties=(struct property){{&property_vt},1};w.app_callback=(struct callback){{&callback_vt},1};w.app=(struct memory){{&memory_vt},1,0,0,0,{0}};
     unsigned output_offset=strstr(test,"output-offset")?(w.raw?5:7):0;
     if(output_offset) {memset(w.app.data,0x5a,7);w.app.size=7;w.app.pos=5;}
     gdif.source_width=3;gdif.source_height=2;gdif.request=(struct imf_request){-321,654,0,0,0,0,0,0,0,64u*1024*1024};
+    if(w.preview)gdif.request.rotation=(int32_t)w.rotation;
     assert(imf_tone(sizeof(void *)==4?IMF_X86:IMF_X64,-321,654,&gdif.expected)==0);
     if(!strncmp(test,"read-fail-",10))w.read_fail=(unsigned)strtoul(test+10,NULL,10);
     if(!strcmp(test,"read-dirty")) {w.read_fail=1;w.read_dirty=1;}
@@ -191,7 +213,7 @@ int main(int argc,char **argv) {
     if(!strcmp(test,"raw-output-over"))w.over_write=1;
     int blocked=w.read_dirty||w.query_dirty||w.clear_fail||w.stream_dirty||w.heap_free_fail||w.empty_dirty||w.next_dirty;
     assert(DllCanUnloadNow()==0 && DllRegisterServer()==0 && DllUnregisterServer()==0);
-    struct ifc_factory *factory=NULL;assert(DllGetClassObject(&ifc_clsid,&ifc_iid_factory,(void **)&factory)==0 && factory);
+    struct ifc_factory *factory=NULL;assert(DllGetClassObject(w.scan?&ifc_scan_clsid:&ifc_clsid,&ifc_iid_factory,(void **)&factory)==0 && factory);
     int32_t hr=factory->vt->create(factory,NULL,&ifc_iid_filter,(void **)&w.filter);assert(factory->vt->unknown.release(factory)==1);
     if(w.heap_fail==1) {assert(hr==IMF_NOMEM && !w.filter && DllCanUnloadNow()==0);goto done;}
     assert(hr==0 && w.filter->vt->unknown.query(w.filter,&ifc_iid_callback,(void **)&w.callback)==0);
@@ -199,9 +221,11 @@ int main(int argc,char **argv) {
     if(w.preview) {
         w.input=(struct memory){{&memory_vt},1,99,0,w.payload+(w.raw?80:54),{0}};
         if(w.raw)source_raw(w.input.data,w.payload);else source_bmp(w.input.data,w.payload);
+        if(w.scan)w.input.size=scan_source(w.input.data,test);
         if(!strcmp(test,"preview-raw-invalid"))w.input.data[44]=7;
         struct ifc_rect extent={10,20,13,22};hr=w.filter->vt->preview(w.filter,0,&w.child,extent,&w.input.iface);
         if(!strcmp(test,"preview-raw-invalid"))assert(!w.nexts && !w.decode && w.app.refs==1 && !w.app_writes);
+        if(w.scan && strstr(test,"invalid"))assert(!w.nexts && !w.decode && !w.app_writes);
     } else {
         struct imf_stream *cache=NULL;hr=w.callback->vt->next(w.callback,0,name,name,&cache);
         if(hr>=0) {
@@ -209,7 +233,8 @@ int main(int argc,char **argv) {
             if(!strcmp(test,"raw-invalid"))source[44]=7;
             if(!strcmp(test,"raw-dimension-overflow"))put32(source+20,0x80000000u);
             if(!strcmp(test,"raw-dpi-overflow"))put32(source+12,UINT32_MAX);
-            uint32_t actual=0;assert(cache->vt->write(cache,source,w.payload+(w.raw?80:54),&actual)==0 && actual==w.payload+(w.raw?80:54));
+            uint32_t bytes=w.scan?scan_source(source,test):w.payload+(w.raw?80:54);
+            uint32_t actual=0;assert(cache->vt->write(cache,source,bytes,&actual)==0 && actual==bytes);
             struct ifc_params progress={1,50,1234,0};assert(w.callback->vt->message(w.callback,0,&progress)==0 && !progress.transferred);
             progress.message=2;hr=w.callback->vt->message(w.callback,0,&progress);assert(progress.transferred==w.notified);cache->vt->release(cache);
             unsigned decodes=w.decode;assert(w.callback->vt->message(w.callback,0,&progress)==0 && w.decode==decodes);
@@ -220,11 +245,28 @@ int main(int argc,char **argv) {
         assert(hr==0 && w.decode==1 && w.app.size==output_offset+(w.raw?104u:78u));
         for(unsigned i=0;i<output_offset;i++)assert(w.app.data[i]==0x5a);
         unsigned char *p=w.app.data+output_offset;
-        if(w.raw)assert(get32(p)==0x57415257 && get32(p+28)==9 && get32(p+40)==6 && get32(p+56)==24 && get32(p+68)==24 && !get32(p+12) && !get32(p+16));
-        else assert(p[0]=='B' && p[1]=='M' && get32(p+2)==78);
-        assert(p[(w.raw?80:54)]==3 && p[(w.raw?80:54)+1]==8 && p[(w.raw?80:54)+2]==12);
-        static const unsigned char pixels[]={3,8,12,4,8,13,5,8,14,0xe7,0xe7,0xe7,3,7,11,4,7,12,5,7,13,0xe7,0xe7,0xe7};
-        assert(!memcmp(p+(w.raw?80:54),pixels,sizeof(pixels)));
+        if(w.scan) {
+            int rotate=w.preview && w.rotation;
+            uint32_t width=rotate?2:3,height=rotate?3:2,stride=rotate?8:12;
+            assert(get32(p)==0x57415257 && get32(p+12)==(rotate?150u:300u) && get32(p+16)==(rotate?300u:150u));
+            assert(get32(p+20)==width && get32(p+24)==height && get32(p+28)==stride && get32(p+40)==(w.rgb?6u:7u));
+            assert(get32(p+56)==0 && get32(p+60)==(w.bottom?2u:1u) && get32(p+64)==80 && get32(p+68)==24);
+            for(uint32_t y=0;y<height;y++) {
+                uint32_t source_y=w.bottom?height-1-y:y;
+                const unsigned char *row=p+80+y*stride;
+                for(uint32_t x=0;x<width;x++) {
+                    assert(row[x*3]==(w.rgb?x+source_y+11:x+3));
+                    assert(row[x*3+1]==source_y+7);
+                    assert(row[x*3+2]==(w.rgb?x+3:x+source_y+11));
+                }
+                for(uint32_t x=width*3;x<stride;x++)assert(row[x]==0);
+            }
+        } else {
+            if(w.raw)assert(get32(p)==0x57415257 && get32(p+28)==9 && get32(p+40)==6 && get32(p+56)==24 && get32(p+68)==24 && !get32(p+12) && !get32(p+16));
+            else assert(p[0]=='B' && p[1]=='M' && get32(p+2)==78);
+            static const unsigned char pixels[]={3,8,12,4,8,13,5,8,14,0xe7,0xe7,0xe7,3,7,11,4,7,12,5,7,13,0xe7,0xe7,0xe7};
+            assert(!memcmp(p+(w.raw?80:54),pixels,sizeof(pixels)));
+        }
     }
     if(w.write_fail==2)assert(w.notified==80);
     if(w.short_write)assert(w.notified==79);

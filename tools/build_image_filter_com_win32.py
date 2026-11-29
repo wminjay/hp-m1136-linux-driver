@@ -36,7 +36,9 @@ def main():
     link=['/nodefaultlib','/machine:'+a.arch,'/subsystem:windows,6.00','/dynamicbase','/nxcompat','/Brepro',*(['/safeseh'] if x86 else ['/highentropyva'])]
     run('link-dll',[a.linker,*link,'/dll','/noentry','/opt:ref','/opt:icf','/def:filter.def','/out:m1136_image_filter_partial.dll','/implib:m1136_image_filter_partial.lib',*(n+'.obj' for n in stems),*(n+'.lib' for n in imports)],True)
     run('compile-client',flags+['test_image_filter_default_windows.c','-o','client.obj'])
-    run('link-client',[a.linker,*link,'/subsystem:console,6.00','/entry:ifw_probe_main','/out:test-image-filter-com.exe','client.obj','client_kernel32.lib'],True)
+    run('link-client',[a.linker,*link,'/subsystem:console,6.00','/entry:ifw_probe_main','/out:test-image-filter-com.exe',
+                       'client.obj','image_filter.obj','image_filter_win32.obj','image_filter_raw_header.obj','image_filter_raw.obj',
+                       'client_kernel32.lib','kernel32.lib','gdiplus.lib','msvcrt.lib','ole32.lib'],True)
     artifacts={}
     for n in ('m1136_image_filter_partial.dll','test-image-filter-com.exe'):
         b=(work/n).read_bytes();artifacts[n]=dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())

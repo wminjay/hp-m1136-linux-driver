@@ -42,3 +42,49 @@ int32_t ifr_header(uint32_t mode,uint32_t direction,const unsigned char *in,unsi
      */
     put(out+56,u32(in+34));put(out+60,2);put(out+64,80);put(out+68,u32(in+34));return 0;
 }
+
+static int32_t scan_dimensions(struct ifr_scan_layout *layout) {
+    if(!layout->width || layout->width>IFR_SCAN_MAX_ROW/3 || !layout->height)return IMF_INVALIDARG;
+    layout->stride=(layout->width*3+3)&~3u;
+    if(layout->height>(INT32_MAX-80u)/layout->stride)return IMF_INVALIDARG;
+    layout->size=layout->height*layout->stride;
+    return 0;
+}
+
+int32_t ifr_scan_to_bmp(const unsigned char *raw,unsigned char *bmp,struct ifr_scan_layout *out) {
+    if(!raw || !bmp || !out)return IMF_INVALIDARG;
+    struct ifr_scan_layout layout={u32(raw+12),u32(raw+16),u32(raw+20),u32(raw+24),0,0,u32(raw+40),u32(raw+60)};
+    if(u32(raw)!=0x57415257 || u32(raw+4)!=0x10000 || u32(raw+8)!=80 ||
+        !layout.x_dpi || !layout.y_dpi || layout.x_dpi>1200 || layout.y_dpi>1200 ||
+        u32(raw+32)!=24 || u32(raw+36)!=3 || (layout.datatype!=6 && layout.datatype!=7) ||
+        u32(raw+44)!=0x00080808 || u32(raw+48) || u32(raw+52) ||
+        (layout.line_order!=1 && layout.line_order!=2) || u32(raw+64)!=80 || u32(raw+72) || u32(raw+76))
+        return IMF_INVALIDARG;
+    if(scan_dimensions(&layout)<0 || u32(raw+28)!=layout.stride || u32(raw+68)!=layout.size)return IMF_INVALIDARG;
+    zero(bmp,54);
+    bmp[0]='B';bmp[1]='M';put(bmp+2,54+layout.size);put(bmp+10,54);put(bmp+14,40);
+    put(bmp+18,layout.width);put(bmp+22,layout.line_order==1?(uint32_t)-(int32_t)layout.height:layout.height);
+    bmp[26]=1;bmp[28]=24;put(bmp+34,layout.size);
+    put(bmp+38,(layout.x_dpi*10000+127)/254);put(bmp+42,(layout.y_dpi*10000+127)/254);
+    *out=layout;
+    return 0;
+}
+
+int32_t ifr_scan_from_bmp(const unsigned char *bmp,const struct ifr_scan_layout *input,int32_t rotation,
+    unsigned char *raw,struct ifr_scan_layout *out) {
+    if(!bmp || !input || !raw || !out || rotation<0 || rotation>3)return IMF_INVALIDARG;
+    struct ifr_scan_layout layout=*input;
+    layout.width=u32(bmp+18);layout.height=u32(bmp+22);
+    if(bmp[0]!='B' || bmp[1]!='M' || u32(bmp+10)!=54 || u32(bmp+14)!=40 ||
+        bmp[26]!=1 || bmp[27] || bmp[28]!=24 || bmp[29] || u32(bmp+30) ||
+        scan_dimensions(&layout)<0 || u32(bmp+2)!=54+layout.size || u32(bmp+34)!=layout.size)
+        return IMF_INVALIDARG;
+    if(rotation&1) {layout.x_dpi=input->y_dpi;layout.y_dpi=input->x_dpi;}
+    zero(raw,80);
+    put(raw,0x57415257);put(raw+4,0x10000);put(raw+8,80);
+    put(raw+12,layout.x_dpi);put(raw+16,layout.y_dpi);put(raw+20,layout.width);put(raw+24,layout.height);
+    put(raw+28,layout.stride);put(raw+32,24);put(raw+36,3);put(raw+40,layout.datatype);put(raw+44,0x00080808);
+    put(raw+60,layout.line_order);put(raw+64,80);put(raw+68,layout.size);
+    *out=layout;
+    return 0;
+}

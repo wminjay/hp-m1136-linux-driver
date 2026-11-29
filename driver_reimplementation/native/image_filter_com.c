@@ -2,6 +2,7 @@
 #include "image_filter_com.h"
 #include <stdatomic.h>
 const struct ifc_guid ifc_clsid={0xae169625,0x6478,0x4a84,{0xa4,0x25,0x71,0x52,0x16,0x09,0xec,0x5b}};
+const struct ifc_guid ifc_scan_clsid={0x0820fcb8,0x4b73,0x4d18,{0xb7,0x3c,0xc6,0x2f,0x6b,0x54,0x10,0xec}};
 const struct ifc_guid ifc_iid_unknown={0,0,0,{0xc0,0,0,0,0,0,0,0x46}};
 const struct ifc_guid ifc_iid_factory={1,0,0,{0xc0,0,0,0,0,0,0,0x46}};
 const struct ifc_guid ifc_iid_stream={12,0,0,{0xc0,0,0,0,0,0,0,0x46}};
@@ -217,6 +218,8 @@ static int32_t IMF_CALL next(void *self,int32_t flags,const uint16_t *name,const
     if(hr>=0)hr=read_guid(f,item,0x100a,&format);
     int bypass=hr>=0 && (same(&category,&ifc_category_file)||same(&category,&ifc_category_folder));
     if(hr>=0 && !bypass)hr=read_tone(f,item,&request);
+    /* Independent RAW downloads already carry the minidriver's rotation. */
+    if(hr>=0 && s->scan_raw && same(&format,&ifc_format_raw))request.rotation=0;
     int32_t unused;
     const uint32_t ids[]={0x1807,0x1808,0x1008};
     for(unsigned i=0;i<3 && hr>=0 && !bypass;i++)hr=read_long(f,item,ids[i],&unused);
@@ -331,6 +334,6 @@ void ifc_factory_initialize(struct ifc_factory *f,const struct ifc_services *s) 
 int32_t ifc_get_class_object(struct ifc_factory *f,const struct ifc_guid *clsid,const struct ifc_guid *iid,void **out) {
     if(!out)return IFC_POINTER;
     *out=NULL;if(!f||!clsid||!iid)return IMF_INVALIDARG;
-    if(!same(clsid,&ifc_clsid))return IFC_NOCLASS;
+    if(!same(clsid,f->services && f->services->scan_raw?&ifc_scan_clsid:&ifc_clsid))return IFC_NOCLASS;
     return factory_query(f,iid,out);
 }
