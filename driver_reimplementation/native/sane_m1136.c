@@ -291,8 +291,7 @@ static SANE_Status acquire(struct scanner *s, size_t limit) {
         if (waited > 0 || (waited < 0 && errno != EINTR)) break;
         if (!waited) (void)poll(NULL, 0, 100);
     }
-    if (s->cancelled) result = SANE_STATUS_CANCELLED;
-    else if (waited != child || !WIFEXITED(status)) result = SANE_STATUS_IO_ERROR;
+    if (waited != child || !WIFEXITED(status)) result = SANE_STATUS_IO_ERROR;
     else if (WEXITSTATUS(status)) {
         switch (WEXITSTATUS(status)) {
         case 3: result = SANE_STATUS_DEVICE_BUSY; break;
@@ -301,6 +300,8 @@ static SANE_Status acquire(struct scanner *s, size_t limit) {
         case 130: result = SANE_STATUS_CANCELLED; break;
         default: result = SANE_STATUS_IO_ERROR; break;
         }
+    } else if (result == SANE_STATUS_GOOD && s->cancelled) {
+        result = SANE_STATUS_CANCELLED;
     }
     if (result == SANE_STATUS_GOOD && s->mode == MODE_LINEART) {
         pack_lineart(s);

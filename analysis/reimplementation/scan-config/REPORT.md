@@ -4,7 +4,7 @@
 
 在 Pi 上通过已安装的独立采集命令发起 150 dpi A4 灰度扫描。验证程序持有实际采集子进程的 pidfd，观察 START 意图后向该进程发送一次 SIGTERM。原始 USB 帧给出 START 应答，设备收到 CANCEL3 后回 ABORT4，再确认 RELEASE1。父进程实测退出码为 130，协议所有权和共享 USB 占用归零。保留 1,004,400 个部分像素供核验，完整 PGM 未生成。[实体取消回执](../../../toolchain/windows-driver-lab/pi-scan-active-cancel.G8H8Dh/pi-cancel.txt) · [信号及复核](../../../toolchain/windows-driver-lab/pi-scan-active-cancel.G8H8Dh/pi-reverify.txt)
 
-后续使用同一张测试页，通过已安装的 AirSane 服务发起新的 150 dpi 灰度选区。设备确认区域为 `[100,100,300,300]` 百分之一英寸。源行跨度为 304 字节，每行有效宽度为 296 像素。30 个 USB 图像帧重组后的 296 × 300 像素逐字节匹配 PGM 和 eSCL PNG。两次窗口均恢复原打印服务，队列为空，零新增打印页。通过 eSCL 请求取消运行中作业仍待独立验收。[取消后实扫](../../../toolchain/windows-driver-lab/pi-scan-active-cancel.G8H8Dh/recovery.tb8jKh/pi-scan.txt)
+后续使用同一张测试页，通过已安装的 AirSane 服务发起新的 150 dpi 灰度选区。设备确认区域为 `[100,100,300,300]` 百分之一英寸。源行跨度为 304 字节，每行有效宽度为 296 像素。30 个 USB 图像帧重组后的 296 × 300 像素逐字节匹配 PGM 和 eSCL PNG。两次窗口均恢复原打印服务，队列为空，零新增打印页。[取消后实扫](../../../toolchain/windows-driver-lab/pi-scan-active-cancel.G8H8Dh/recovery.tb8jKh/pi-scan.txt) · [后续 eSCL 取消验收](../linux-airsane-service/REPORT.md)
 
 维护回执核验器现在要求已接纳的取消事件及与实际命令相符的终止帧。发出 CANCEL3 的活动作业必须在 RELEASE 确认前收到 ACK3 或 ABORT4。START 应答尚未到达时则可依据先到的 ABORT 或作业结束帧确认。219 项相关回归通过，原始取消回执也通过新校验器。[回执校验器](../../../tools/scan_capture_verify.py) · [Pi 复核](../../../toolchain/windows-driver-lab/pi-scan-active-cancel.G8H8Dh/pi-reverify.txt)
 

@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Pi 的独立 eSCL 已确认活动作业取消。HTTP DELETE 接到 USB CANCEL，设备返回 ABORT 并确认 RELEASE，活动取图返回 404。随后同一服务进程完成新扫描并通过原始像素对照。隔离测试另验证 I/O 失败返回 503。[eSCL 取消验收](analysis/reimplementation/linux-airsane-service/REPORT.md)
+
 Pi 已完成 300 dpi A4 灰度整页实扫，2480 × 3506 的 PGM 和 eSCL PNG 均与 USB 源像素一致。另一次 150 dpi 采集在 START 后收到 CANCEL 的 ABORT 回执和 RELEASE 确认，下一次 eSCL 选区作业完成并通过像素校验。[灰度整页](analysis/reimplementation/linux-scan-300/REPORT.md) · [取消与恢复](analysis/reimplementation/scan-config/REPORT.md)
 
 Mac 图像捕捉通过 Bonjour 和 Pi 独立 AirSane 保存 150 dpi 和 300 dpi A4 实扫彩色 JPEG，尺寸分别为 1248 × 1753 和 2480 × 3506。300 dpi 取图以 HTTP 102 保持连接，待采集及归档完成后返回最终图像。更多客户端、格式和长期运行待验收。[Mac 实体验收](analysis/reimplementation/mac-native-graphics/REPORT.md)

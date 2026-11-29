@@ -1,5 +1,17 @@
 # Pi 独立 AirSane 服务协调
 
+## eSCL 活动作业取消
+
+HTTP DELETE 发起 SANE 异步取消。正在运行的采集和句柄关闭由作业的工作线程顺序完成。底层以采集进程退出结果区分确认取消与未解决的设备 I/O。隔离验收覆盖待处理作业、活动作业、I/O 失败、重复取消和已完成作业。确认取消的取图返回 404，I/O 失败的取图返回 503，两者响应体均为空。下一次合成扫描的像素与已知输入一致，已完成作业仍保留完成状态。[AirSane 补丁](cancel-v0.4.16.patch) · [SANE 取消契约](https://www.sane-project.org/html/doc012.html) · [隔离验收](../../../toolchain/windows-driver-lab/airsane-cancel.RT63xP/synthetic.txt)
+
+Pi 实体验收使用 lab33 的 SANE 后端和 `0.4.16+lineart4` 的 AirSane 候选。150 dpi 整页灰度作业在 START 后收到 eSCL DELETE。USB 帧确认 CANCEL3、ABORT4 和 RELEASE1，136 个设备图像帧保留在私有归档中。DELETE 返回 200，原取图连接先收到两次 102，最终返回 404 和空响应体。重复取图返回 404，共享 USB 占用归零。[设备与 HTTP 回执](../../../toolchain/windows-driver-lab/airsane-cancel.RT63xP/physical.txt)
+
+同一个服务进程继续处理新的灰度选区。设备回报 `[100,100,300,300]` 百分之一英寸，30 个 USB 图像帧重组后的 296 × 300 像素与 PGM 和 eSCL PNG 逐字节一致。ARMv6 的 C 测试确认已取消与 I/O 失败返回不同状态，再用同一句柄核对完整 RGB 图像。219 项主机回归通过。实体断连仍待验收。[恢复与清理](../../../toolchain/windows-driver-lab/airsane-cancel.RT63xP/physical.txt) · [ARMv6 测试](../../../toolchain/windows-driver-lab/airsane-cancel.RT63xP/lab33-build.txt)
+
+Pi 已安装 lab33 和 AirSane `0.4.16+lineart4`。lab33 相对 lab32 的数据载荷只更换了 SANE 后端。AirSane 在 ARMv6 增量构建中复用了经核对的未改动对象，包内附对应上游归档和四份补丁。两个包的实测二进制摘要与安装后的文件匹配，动态链接和包完整性检查通过，安装前后的原打印服务实例与队列状态通过核对。[lab33 构建](../../../toolchain/windows-driver-lab/airsane-cancel.RT63xP/lab33-build.txt) · [AirSane 打包](../../../toolchain/windows-driver-lab/airsane-cancel.RT63xP/package.txt) · [部署回执](../../../toolchain/windows-driver-lab/airsane-cancel.RT63xP/deploy.txt)
+
+用已安装版本从 Mac 图像捕捉发起 300 dpi A4 彩色扫描，在 Pi 已记录 START 意图且 USB 占用非空时点击取消。Mac 恢复待扫且未保存文件，AirSane 记下 DELETE 200 和取图 200、8,272 字节。USB 证据显示正常整页采集和 RELEASE，未发送 CANCEL。访问日志的时间对应请求完成，尚需核对 Mac 的 DELETE 到达及取图连接关闭时间，才能定位为何界面取消未及时传到设备。用户的 US Letter 和 Pictures 设置已恢复，临时监听已撤下。[Mac 取图日志](../../../toolchain/windows-driver-lab/airsane-cancel.RT63xP/mac/journal.txt) · [USB 结果摘要](../../../toolchain/windows-driver-lab/airsane-cancel.RT63xP/mac/observed.json) · [服务清理](../../../toolchain/windows-driver-lab/airsane-cancel.RT63xP/mac/window.txt)
+
 ## eSCL 整页取图等待
 
 独立 AirSane 在 HTTP/1.1 的 `NextDocument` 等待设备读取及证据归档时，每隔 15 秒发送一次无响应体的 HTTP 102。最终响应继续依据 SANE 启动与读图结果。ARMv6 隔离验收覆盖快速成功、延迟成功、延迟失败及 HTTP/1.0。响应序列分别是 200、102→200、102→503 和 200。逐字节验证三份成功的合成 PNG，并确认延迟失败的响应体为空。[源码补丁](processing-v0.4.16.patch) · [隔离验收记录](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/processing-candidate/verify-processing.txt) · [HTTP 1xx 语义](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.2)

@@ -9,7 +9,7 @@ import time
 
 def cancelled(_signum, _frame):
     Path('worker.term').touch()
-    raise SystemExit(130)
+    raise SystemExit(2 if Path('worker.fail').exists() else 130)
 
 
 if sys.argv[1] == 'Gray8':

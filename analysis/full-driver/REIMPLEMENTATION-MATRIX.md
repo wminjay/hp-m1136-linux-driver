@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S04/S08 的独立 eSCL 活动取消已通过 Pi/M1136 实验。DELETE 后取得设备 ABORT 和 RELEASE，原取图以空响应体结束，同一服务进程的下一次取图通过像素校验。[eSCL 取消验收](../reimplementation/linux-airsane-service/REPORT.md)
+
 S04/S05 的 Pi lab32 完成 START 后实体取消及后续独立 eSCL 作业，同时核对 300 dpi A4 整页灰度的 USB 源像素、PGM 和 PNG。[取消与恢复](../reimplementation/scan-config/REPORT.md) · [灰度整页](../reimplementation/linux-scan-300/REPORT.md)
 
 S05/S08 的 Mac 图像捕捉经 Bonjour 完成 150 dpi 和 300 dpi A4 实扫彩色 JPEG。300 dpi 连接在采集及归档期间收到五次 HTTP 102，随后收到 2480 × 3506 的整页图像。[Mac 实体验收](../reimplementation/mac-native-graphics/REPORT.md)
@@ -489,7 +491,7 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 | S01 | Marvell/ASP 32字节消息头 | 独立头/帧编解码、有界增量分帧。Pi 已核对 GET6 的 32 字节头、100 字节负载以及实扫图像和结束事件的完整帧 | 更多操作、错误消息和其他模式的实体帧序 |
 | S02 | 100字节作业设置、get/set/default | 独立25字无损编解码及 WIA 字段变换。Pi 取得实体 GET6 模板，验证 1 英寸 Gray8 区域的 SET 和释放。150 dpi A4 灰度实扫核对设备报告的分辨率、格式和区域 | 剩余字段语义、默认设置和更多模式。设备支持的平板范围待物理测量 |
 | S03 | 24字节图像子头、行布局、图像传输 | 独立 Python 编解码、行重组及原帧/PNM 入口，原生 C 实现 Gray6/BRG10 重组、源填充保留和 TWAIN 快照绑定。Pi 的 A4 Gray8/RGB8 实扫从 176/117 个原始图像帧验证每个像素 | 其他模式及布局的实体图像，Windows USBSCAN 运行 |
-| S04 | 资源锁定、开始、取消、中止、事件状态机 | 已接通 Python 及 Windows 采集。Pi 已实测启动前取消及活动扫描的 CANCEL3→ABORT4→RELEASE1。取消后的新 eSCL 请求完成选区实扫。ACK3 路径通过模型 | eSCL 发起的活动取消、实体 ACK3、断连恢复、并发及其他分支的实机验证 |
+| S04 | 资源锁定、开始、取消、中止、事件状态机 | 已接通 Python 及 Windows 采集。Pi 已实测启动前取消，以及命令行和 eSCL 发起的活动扫描 CANCEL3→ABORT4→RELEASE1。eSCL 取消后同一个服务进程完成新选区实扫。ACK3 路径通过模型 | Mac 界面取消、实体 ACK3、断连恢复、并发及其他分支的实机验证 |
 | S05 | 灰度/彩色、dpi/区域、图像格式 | Pi 独立 SANE／AirSane 已完成 150 dpi A4 Gray8、RGB8 和 BlackAndWhite1、300 dpi A4 Gray8 和 RGB8 以及 300 dpi Gray8 偏移选区。PNM 和 eSCL PNG 已与原始帧逐像素核对，线稿另验阈值 128 与 PNG 位深。亮度处理、75–1200 dpi 软件候选、六单位协商和区域换算通过选定的合成验证 | 其他分辨率与区域、亮度和可调阈值、预览、更多图像编辑和容器的实机验证。物理位置、缩放、颜色及重复性待量测 |
 | S06 | TWAIN数据源及会话接口 | 独立 C 会话、可配置 DPI/BW-Gray-RGB/亮度/ROI、六单位、USBSCAN/ASP 绑定及 NATIVE/FILE/MEMORY。x86 与 x64 WinPE 官方 DSM 已通过四种像素类型的合成传输及每架构 20 页的原生句柄检查 | 完整 Windows 安装和实际 USB 图像、其余能力/默认值/状态、palette/高 DPI 和不等轴成图、CRT locale 变体、完整传输/界面、多个设备、并发及恢复 |
 | S07 | WIA设备属性、回调、COM边界 | 独立属性/WIASERVC、COM、树/项属性、STI端口、平板采集/回调、写属性/删除等已接线；96流场景/46合成图像、当前源码Pi32位和包内源码复建已有证据。独立HPImgFlt系统属性/流、RAW、预览及原四导出已实现并交叉构建，[滤镜证据](../reimplementation/image-filter-win32/REPORT.md) | Windows真实端口/服务/事件/安装、WIA桥接、真实图像及滤镜像素效果、RAW公布/属性联动、Feeder/Film/多页/存储、非对称DPI、WIA1、完整取消/恢复/并发及剩余包功能；不关闭 |

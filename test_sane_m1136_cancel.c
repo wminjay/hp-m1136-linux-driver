@@ -59,6 +59,13 @@ int main(int argc, char **argv) {
     SANE_Int count;
     check(sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_CANCELLED && !count,
           "cancelled job yields no pixels");
+    check(unlink("worker.ready") == 0 && unlink("worker.term") == 0, "reset worker markers");
+    FILE *failure = fopen("worker.fail", "w");
+    check(failure && fclose(failure) == 0, "configure unresolved cancellation");
+    check(pthread_create(&canceller, NULL, cancel_once_ready, handle) == 0, "spawn failure-path canceller");
+    check(sane_m1136_start(handle) == SANE_STATUS_IO_ERROR, "worker failure survives concurrent cancellation");
+    check(pthread_join(canceller, NULL) == 0, "join failure-path canceller");
+    check(access("worker.term", F_OK) == 0, "failing worker handled SIGTERM");
     char mode[8] = "Color";
     check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, mode, NULL) == SANE_STATUS_GOOD,
           "set RGB mode for next job");
@@ -69,6 +76,6 @@ int main(int argc, char **argv) {
     check(sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_EOF && !count,
           "terminal image read");
     sane_m1136_close(handle);
-    puts("Worker handled SIGTERM, frontend signal settings survived, and the next scan returned exact pixels.");
+    puts("Confirmed cancellation, preserved worker failure, and verified exact pixels on the next scan.");
     return 0;
 }

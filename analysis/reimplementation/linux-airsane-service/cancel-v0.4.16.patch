@@ -1,0 +1,233 @@
+--- a/server/scanjob.cpp
++++ b/server/scanjob.cpp
+@@ -31,6 +31,7 @@
+ #include <regex>
+ #include <stdexcept>
+ #include <limits>
++#include <mutex>
+ 
+ #include <sane/saneopts.h>
+ 
+@@ -109,6 +110,7 @@
+   SANE_Status openSession();
+   void startSession();
+   void closeSession();
++  void finishCancellation();
+ 
+   bool beginTransfer();
+   void finishTransfer(std::ostream&);
+@@ -134,6 +136,8 @@
+ 
+   std::atomic<int> mKind, mImagesCompleted;
+   std::shared_ptr<sanecpp::session> mpSession;
++  std::atomic<bool> mCancelRequested {false};
++  std::mutex mTransferMutex, mSessionMutex;
+ 
+   OptionsFile::Options mDeviceOptions;
+   std::vector<uint16_t> mGammaTable;
+@@ -510,7 +514,7 @@
+       mAdfStatus = status;
+       break;
+     case SANE_STATUS_CANCELLED:
+-      mState = aborted;
++      mState = canceled;
+       mStateReason = PWG_JOB_CANCELED_BY_USER;
+       break;
+     case SANE_STATUS_EOF:
+@@ -549,7 +553,7 @@
+       mState = aborted;
+       mStateReason = PWG_ERRORS_DETECTED;
+   }
+-  if (mState == aborted)
++  if (mState == aborted || mState == canceled)
+     closeSession();
+ }
+ 
+@@ -593,6 +597,7 @@
+     Private* p = nullptr;
+   } functionCall;
+   functionCall.p = p;
++  std::lock_guard<std::mutex> lock(p->mTransferMutex);
+   p->mWorkerThread.executeSynchronously(functionCall);
+   return functionCall.result;
+ }
+@@ -600,7 +605,9 @@
+ bool
+ ScanJob::Private::beginTransfer()
+ {
+-  if(!atomicTransition(pending, processing))
++  if (mCancelRequested && isPending())
++    finishCancellation();
++  if (!atomicTransition(pending, processing))
+     return false;
+   if (!mpSession) {
+     const auto status = openSession();
+@@ -611,7 +618,10 @@
+     }
+     mpSession->dump_options();
+   }
+-  startSession();
++  if (!mCancelRequested)
++    startSession();
++  if (mCancelRequested)
++    finishCancellation();
+   if (!isProcessing()) {
+     closeSession();
+     return false;
+@@ -624,7 +634,10 @@
+ {
+   SANE_Status status = SANE_STATUS_GOOD;
+   assert(!mpSession);
+-  mpSession = mpScanner->open();
++  {
++    std::lock_guard<std::mutex> lock(mSessionMutex);
++    mpSession = mpScanner->open();
++  }
+   status = mpSession->status();
+   if (status == SANE_STATUS_GOOD) {
+ 
+@@ -695,9 +708,21 @@
+ void
+ ScanJob::Private::closeSession()
+ {
++  std::lock_guard<std::mutex> lock(mSessionMutex);
+   if (mpSession)
+     mpSession->cancel();
+   mpSession.reset();
++}
++
++void
++ScanJob::Private::finishCancellation()
++{
++  closeSession();
++  if (mState == aborted || mState == completed)
++    return;
++  mStateReason = PWG_JOB_CANCELED_BY_USER;
++  mState = canceled;
++  mLastActive = ::time(nullptr);
+ }
+ 
+ ScanJob&
+@@ -714,6 +739,7 @@
+   } functionCall;
+   functionCall.p = p;
+   functionCall.pOs = &os;
++  std::lock_guard<std::mutex> lock(p->mTransferMutex);
+   p->mWorkerThread.executeSynchronously(functionCall);
+   return *this;
+ }
+@@ -853,6 +879,10 @@
+       }
+     }
+   }
++  if (mCancelRequested) {
++    finishCancellation();
++    return;
++  }
+   if (pEncoder)
+       pEncoder->endDocument();
+   mLastActive = ::time(nullptr);
+@@ -861,9 +891,27 @@
+ ScanJob&
+ ScanJob::cancel()
+ {
+-  p->mState = canceled;
+-  p->mStateReason = PWG_JOB_CANCELED_BY_USER;
+-  p->closeSession();
++  if (p->isFinished())
++    return *this;
++  p->mCancelRequested = true;
++  // Only the worker closes the handle. Keep it open while signaling SANE.
++  {
++    std::lock_guard<std::mutex> lock(p->mSessionMutex);
++    if (p->mpSession)
++      p->mpSession->requestCancel();
++  }
++  std::lock_guard<std::mutex> lock(p->mTransferMutex);
++  struct : WorkerThread::Callable
++  {
++    void onCall() override
++    {
++      if (p->mState != completed)
++        p->finishCancellation();
++    }
++    Private* p = nullptr;
++  } functionCall;
++  functionCall.p = p;
++  p->mWorkerThread.executeSynchronously(functionCall);
+   return *this;
+ }
+ 
+@@ -918,7 +966,7 @@
+ bool
+ ScanJob::Private::isProcessing() const
+ {
+-  return mState == processing;
++  return !mCancelRequested && mState == processing;
+ }
+ 
+ bool
+--- a/server/scanner.cpp
++++ b/server/scanner.cpp
+@@ -953,11 +953,10 @@
+ bool
+ Scanner::cancelJob(const std::string& uuid)
+ {
+-  std::lock_guard<std::mutex> lock(p->mJobsMutex);
+-  auto i = p->mJobs.find(uuid);
+-  if (i == p->mJobs.end())
++  auto job = getJob(uuid);
++  if (!job)
+     return false;
+-  i->second->cancel();
++  job->cancel();
+   return true;
+ }
+ 
+--- a/server/server.cpp
++++ b/server/server.cpp
+@@ -651,7 +651,10 @@
+         } else {
+           started = job->beginTransfer();
+         }
+-        if (started) {
++        if (job->state() == ScanJob::canceled) {
++          response.setStatus(HttpServer::HTTP_NOT_FOUND);
++          response.send();
++        } else if (started) {
+           response.setStatus(HttpServer::HTTP_OK);
+           response.setHeader(HttpServer::HTTP_HEADER_CONTENT_TYPE, job->documentFormat());
+           response.setHeader(HttpServer::HTTP_HEADER_TRANSFER_ENCODING, "chunked");
+--- a/sanecpp/sanecpp.cpp
++++ b/sanecpp/sanecpp.cpp
+@@ -620,12 +620,19 @@
+   return *this;
+ }
+ 
++void
++session::requestCancel()
++{
++  if (m_device)
++    ::sane_cancel(m_device.get());
++}
++
+ session&
+ session::cancel()
+ {
+   if (m_device) {
+     log << "sane_cancel(" << m_device.get() << ")" << std::endl;
+-    ::sane_cancel(m_device.get());
++    requestCancel();
+     std::unique_lock<std::mutex> lock(m_session_state_mutex);
+     while (m_session_state == reading) {
+         m_session_state_changed.wait(lock);
+--- a/sanecpp/sanecpp.h
++++ b/sanecpp/sanecpp.h
+@@ -171,6 +171,7 @@
+   const SANE_Parameters* parameters() const { return &m_parameters; }
+ 
+   session& start();
++  void requestCancel();
+   session& cancel();
+   session& read(std::vector<char>&);
+   const session& dump_options() const;
