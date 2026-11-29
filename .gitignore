@@ -53,6 +53,7 @@
 !/analysis/reimplementation/*/*.py
 !/analysis/reimplementation/*/*.md
 !/analysis/reimplementation/print-signing/sign_catalog.ps1
+!/analysis/reimplementation/print-signing/probe_wia.ps1
 !/analysis/reimplementation/print-collate-pi/fixture.c
 !/analysis/reimplementation/print-collate-pi/job.bin
 !/analysis/reimplementation/print-cups-usb/job.bin

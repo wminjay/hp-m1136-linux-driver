@@ -95,6 +95,7 @@ def main():
         for name in ('COPYING', 'README.md'):
             shutil.copyfile(args.wia_candidate / name, media / name)
         extract_tools(args.wdk, 'c/tools//10.0.26100.0/x64/', ('infverif.exe',), media / 'tools' / 'infverif')
+        shutil.copyfile(Path(__file__).with_name('probe_wia.ps1'), media / 'probe_wia.ps1')
     else:
         shutil.copytree(args.gdi_media, media)
     if tree_hashes(media / 'driver') != driver_hashes:

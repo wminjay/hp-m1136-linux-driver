@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S07/W02 的 Windows WIA 介质新增应用端检查，用具体 MI_02 实例和发布 INF 绑定驱动，再通过 WIA 枚举平板项。已完成 ISO 读回及模型测试，原生 COM、PnP 和扫描传输仍待验收。[WIA 应用验收报告](../reimplementation/wia-client-probe/REPORT.md)
+
 S02/S03/U01 在 Pi 以 lab4 对实际扫描的 USB 入站记录进行离线回放，前八帧与存档逐字节相同，已损坏的尾部被拒绝。独立验收现将设备回报的选项与扫描计划绑定。完整实扫和重连恢复仍待验收。[扫描回放报告](../reimplementation/linux-scan-replay/REPORT.md)
 
 U01/S05 增加扫描启动前失败的服务恢复。停止失败和占用检查失败均可恢复原运行集合，原本停止的服务仍保持停止。已进入启动调用的失败保留现场。本轮通过主机和 Pi 模型验证。[扫描启动失败恢复](../reimplementation/linux-scan-prelaunch/REPORT.md)
