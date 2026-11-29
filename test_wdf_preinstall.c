@@ -4,11 +4,12 @@
 #include <stdio.h>
 #include <string.h>
 
-static char manager, service, parameters;
+static char manager, service, parameters, uninstall;
 static struct {
     uint32_t mapping_error, manager_error, service_error, state, next_state, field_error, disk_error;
+    uint32_t os_error, uninstall_error, last_error;
     struct wf_version disk, running;
-    unsigned manager_open, service_open, key_open, queries, fields;
+    unsigned manager_open, service_open, key_open, queries, fields, os_checks, uninstall_reads;
     const uint16_t *mapped;
 } fixture;
 
@@ -31,7 +32,35 @@ static void reset(void)
 
 uint32_t GetLastError(void)
 {
+    if (fixture.last_error)
+        return fixture.last_error;
     return !fixture.manager_open ? fixture.manager_error : fixture.service_error;
+}
+
+struct wf_os_version {
+    uint32_t size, major, minor, build, platform;
+    uint16_t service_pack[128], sp_major, sp_minor, suite;
+    uint8_t product, reserved;
+};
+
+uint64_t VerSetConditionMask(uint64_t prior, uint32_t type, uint8_t condition)
+{
+    assert(condition == 3);
+    if (type == 2) {
+        assert(!prior);
+        return 24;
+    }
+    assert(type == 1 && prior == 24);
+    return 27;
+}
+
+int VerifyVersionInfoW(struct wf_os_version *version, uint32_t type, uint64_t condition)
+{
+    assert(version->size == 284 && version->major == 6 && !version->minor);
+    assert(type == 3 && condition == 27);
+    fixture.os_checks++;
+    fixture.last_error = fixture.os_error;
+    return !fixture.os_error;
 }
 
 void *OpenSCManagerW(const uint16_t *machine, const uint16_t *database, uint32_t access)
@@ -74,7 +103,17 @@ int CloseServiceHandle(void *handle)
 
 uint32_t RegOpenKeyExW(void *root, const uint16_t *key, uint32_t options, uint32_t access, void **out)
 {
-    assert(root == (void *)(intptr_t)(int32_t)0x80000002u && !options && access == 1 && !fixture.key_open);
+    assert(root == (void *)(intptr_t)(int32_t)0x80000002u && !options && !fixture.key_open);
+    if (access == 0x20019) {
+        assert(equal(key, u"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Wdf01009"));
+        fixture.uninstall_reads++;
+        if (fixture.uninstall_error)
+            return fixture.uninstall_error;
+        fixture.key_open = 1;
+        *out = &uninstall;
+        return 0;
+    }
+    assert(access == 1);
     assert(equal(key, u"System\\CurrentControlSet\\Services\\WdfLegacy\\Parameters"));
     fixture.key_open = 1;
     *out = &parameters;
@@ -109,7 +148,7 @@ uint32_t RegGetValueW(void *root, const uint16_t *key, const uint16_t *name, uin
 
 uint32_t RegCloseKey(void *key)
 {
-    assert(key == &parameters && fixture.key_open);
+    assert((key == &parameters || key == &uninstall) && fixture.key_open);
     fixture.key_open = 0;
     return 0;
 }
@@ -161,6 +200,7 @@ int main(void)
     reset();
     assert(wf_windows_assess_preinstall(&target, -1, &plan) == 0);
     assert(plan.install == WF_INSTALL_CURRENT && plan.reboot == WF_REBOOT_REQUIRED);
+    assert(!fixture.os_checks && !fixture.uninstall_reads);
     reset();
     fixture.disk_error = 13;
     assert(wf_windows_assess_preinstall(&target, -1, &plan) == 13 && !fixture.queries);
@@ -169,6 +209,59 @@ int main(void)
     fixture.disk_error = 2;
     assert(wf_windows_assess_preinstall(&target, -1, &plan) == 0 && !fixture.queries);
     assert(plan.install == WF_INSTALL_REQUIRED && plan.reboot == WF_REBOOT_CLEAR);
+
+    reset();
+    fixture.disk = target;
+    fixture.state = 1;
+    assert(wf_windows_assess_preinstall(&target, -1, &plan) == 0);
+    assert(plan.install == WF_INSTALL_CURRENT && plan.reboot == WF_REBOOT_CLEAR);
+    assert(fixture.os_checks == 1 && !fixture.uninstall_reads);
+
+    reset();
+    fixture.disk = target;
+    fixture.service_error = 1060;
+    assert(wf_windows_assess_preinstall(&target, -1, &plan) == 0);
+    assert(plan.install == WF_INSTALL_REQUIRED && plan.reboot == WF_REBOOT_CLEAR);
+    assert(fixture.os_checks == 1 && !fixture.uninstall_reads);
+
+    reset();
+    fixture.disk = target;
+    fixture.disk.build_known = 0;
+    assert(wf_windows_assess_preinstall(&target, -1, &plan) == 0);
+    assert(plan.install == WF_INSTALL_UNDETERMINED && plan.reboot == WF_REBOOT_REQUIRED);
+    assert(!fixture.os_checks && !fixture.uninstall_reads);
+
+    const uint32_t entry_status[] = {0, 2, 3, 5};
+    for (unsigned i = 0; i < sizeof(entry_status) / sizeof(*entry_status); i++) {
+        reset();
+        fixture.disk = target;
+        fixture.os_error = 1150;
+        fixture.uninstall_error = entry_status[i];
+        plan = (struct wf_preinstall_plan){WF_INSTALL_UNDETERMINED, WF_REBOOT_UNDETERMINED};
+        assert(wf_windows_assess_preinstall(&target, -1, &plan) == (i == 3 ? 5 : 0));
+        assert(fixture.os_checks == 1 && fixture.uninstall_reads == 1);
+        assert(plan.install == (i == 0 ? WF_INSTALL_CURRENT : i == 3 ? WF_INSTALL_UNDETERMINED : WF_INSTALL_REQUIRED));
+        assert(plan.reboot == (i == 3 ? WF_REBOOT_UNDETERMINED : WF_REBOOT_REQUIRED));
+    }
+    reset();
+    fixture.disk = target;
+    fixture.os_error = 1150;
+    fixture.service_error = 1060;
+    assert(wf_windows_assess_preinstall(&target, -1, &plan) == 0);
+    assert(plan.install == WF_INSTALL_REQUIRED && plan.reboot == WF_REBOOT_CLEAR);
+    assert(fixture.os_checks == 1 && fixture.uninstall_reads == 1);
+
+    reset();
+    fixture.disk = target;
+    fixture.os_error = 87;
+    plan = (struct wf_preinstall_plan){WF_INSTALL_UNDETERMINED, WF_REBOOT_UNDETERMINED};
+    assert(wf_windows_assess_preinstall(&target, -1, &plan) == 87);
+    assert(plan.install == WF_INSTALL_UNDETERMINED && !fixture.uninstall_reads);
+    reset();
+    fixture.disk = target;
+    fixture.os_error = 87;
+    assert(wf_windows_assess_preinstall(&target, 0, &plan) == 0);
+    assert(!fixture.os_checks && plan.install == WF_INSTALL_REQUIRED);
 
     const struct wf_running_version stopped = {WF_SERVICE_STOPPED, {0}};
     const struct wf_running_version partial = {WF_SERVICE_RUNNING, {1, 9, 0, 0}};

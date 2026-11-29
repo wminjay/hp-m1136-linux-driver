@@ -32,7 +32,7 @@ def main():
         imports = {'kernel32': {'GetWindowsDirectoryW': 8, 'GetLastError': 0, 'GetStdHandle': 4, 'WriteFile': 20,
                                'ExitProcess': 4, 'GetModuleFileNameW': 12, 'LoadLibraryExW': 12, 'FreeLibrary': 4,
                                'FindResourceW': 12, 'SizeofResource': 8, 'LoadResource': 8, 'LockResource': 4,
-                               'CompareStringOrdinal': 20},
+                               'CompareStringOrdinal': 20, 'VerSetConditionMask': 16, 'VerifyVersionInfoW': 16},
                    'user32': {'LoadStringW': 16},
                    'advapi32': {'OpenSCManagerW': 12, 'OpenServiceW': 12, 'QueryServiceStatusEx': 20,
                                 'CloseServiceHandle': 4, 'RegGetValueW': 28, 'RegOpenKeyExW': 20, 'RegCloseKey': 4},

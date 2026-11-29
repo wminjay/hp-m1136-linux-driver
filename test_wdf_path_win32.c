@@ -176,6 +176,21 @@ static void check_preinstall(void)
         print_status(plan.reboot);
     }
     print("\r\n");
+    status = wf_windows_installed_version(1, 9, &disk);
+    if (status || !disk.build_known) {
+        print("FAIL exact disk KMDF version, status ");
+        print_status(status);
+        print("\r\n");
+        ExitProcess(18);
+    }
+    status = wf_windows_assess_preinstall(&disk, -1, &plan);
+    if (status || plan.install != WF_INSTALL_CURRENT || plan.reboot != WF_REBOOT_CLEAR) {
+        print("FAIL exact disk KMDF assessment, status ");
+        print_status(status);
+        print("\r\n");
+        ExitProcess(19);
+    }
+    print("PASS exact disk KMDF version and service eligibility\r\n");
 }
 
 void mainCRTStartup(void)

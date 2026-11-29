@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "wdf_preinstall.h"
+#include "wdf_path.h"
 
 #if defined(_WIN32)
 #define WF_IMPORT __declspec(dllimport)
@@ -18,12 +19,22 @@ WF_IMPORT uint32_t WF_CALL RegGetValueW(void *, const uint16_t *, const uint16_t
 WF_IMPORT uint32_t WF_CALL RegOpenKeyExW(void *, const uint16_t *, uint32_t, uint32_t, void **);
 WF_IMPORT uint32_t WF_CALL RegCloseKey(void *);
 
+struct wf_os_version {
+    uint32_t size, major, minor, build, platform;
+    uint16_t service_pack[128], sp_major, sp_minor, suite;
+    uint8_t product, reserved;
+};
+_Static_assert(sizeof(struct wf_os_version) == 284, "OSVERSIONINFOEXW");
+WF_IMPORT uint64_t WF_CALL VerSetConditionMask(uint64_t, uint32_t, uint8_t);
+WF_IMPORT int WF_CALL VerifyVersionInfoW(struct wf_os_version *, uint32_t, uint64_t);
+
 #define WF_HKLM ((void *)(intptr_t)(int32_t)0x80000002u)
 enum {
     WF_FILE_NOT_FOUND = 2, WF_PATH_NOT_FOUND = 3, WF_INVALID_DATA = 13, WF_INVALID_PARAMETER = 87,
     WF_MODULE_NOT_FOUND = 126,
-    WF_BUSY = 170, WF_SERVICE_DOES_NOT_EXIST = 1060, WF_CONNECT = 1, WF_QUERY_STATUS = 4,
-    WF_KEY_QUERY_VALUE = 1, WF_RRF_SZ = 2, WF_RRF_DWORD = 16, WF_STOPPED = 1, WF_RUNNING = 4,
+    WF_BUSY = 170, WF_OLD_WIN_VERSION = 1150, WF_SERVICE_DOES_NOT_EXIST = 1060, WF_CONNECT = 1, WF_QUERY_STATUS = 4,
+    WF_KEY_QUERY_VALUE = 1, WF_KEY_READ = 0x20019, WF_RRF_SZ = 2, WF_RRF_DWORD = 16, WF_STOPPED = 1, WF_RUNNING = 4,
+    WF_OS_MINOR = 1, WF_OS_MAJOR = 2, WF_OS_GREATER_EQUAL = 3,
     WF_SERVICE_NAME_CAPACITY = 20,
 };
 
@@ -139,6 +150,47 @@ uint32_t wf_windows_running_version(struct wf_running_version *output)
     return status;
 }
 
+static uint32_t check_equal_eligibility(const struct wf_version *candidate,
+                                       const struct wf_running_version *running, int *eligible)
+{
+    struct wf_os_version vista;
+    /* Keep this initialization freestanding for the WinPE probe. */
+    volatile unsigned char *bytes = (volatile unsigned char *)&vista;
+    for (unsigned i = 0; i < sizeof(vista); i++)
+        bytes[i] = 0;
+    vista.size = sizeof(vista);
+    vista.major = 6;
+    uint64_t condition = VerSetConditionMask(0, WF_OS_MAJOR, WF_OS_GREATER_EQUAL);
+    condition = VerSetConditionMask(condition, WF_OS_MINOR, WF_OS_GREATER_EQUAL);
+    if (!VerifyVersionInfoW(&vista, WF_OS_MAJOR | WF_OS_MINOR, condition)) {
+        uint32_t status = GetLastError();
+        if (status != WF_OLD_WIN_VERSION)
+            return status;
+
+        static const uint16_t prefix[] = u"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Wdf";
+        enum { PREFIX_UNITS = sizeof(prefix) / sizeof(*prefix) - 1, VERSION_CAPACITY = 15 };
+        uint16_t key[PREFIX_UNITS + VERSION_CAPACITY];
+        for (unsigned i = 0; i < PREFIX_UNITS; i++)
+            key[i] = prefix[i];
+        status = wf_version_base36(candidate->major, candidate->minor, key + PREFIX_UNITS, VERSION_CAPACITY);
+        if (status)
+            return status;
+        void *entry = 0;
+        status = RegOpenKeyExW(WF_HKLM, key, 0, WF_KEY_READ, &entry);
+        if (status == WF_FILE_NOT_FOUND || status == WF_PATH_NOT_FOUND) {
+            *eligible = 0;
+            return 0;
+        }
+        if (status)
+            return status;
+        status = RegCloseKey(entry);
+        if (status)
+            return status;
+    }
+    *eligible = running->state != WF_SERVICE_ABSENT;
+    return 0;
+}
+
 uint32_t wf_windows_assess_preinstall(const struct wf_version *candidate, int equal_eligible,
                                      struct wf_preinstall_plan *plan)
 {
@@ -154,6 +206,8 @@ uint32_t wf_windows_assess_preinstall(const struct wf_version *candidate, int eq
         return status;
     struct wf_running_version running;
     status = wf_windows_running_version(&running);
+    if (!status && equal_eligible < 0 && wf_compare_version(&disk, candidate) == WF_VERSION_EQUAL)
+        status = check_equal_eligibility(candidate, &running, &equal_eligible);
     if (!status)
         *plan = wf_plan_preinstall(candidate, &disk, &running, equal_eligible);
     return status;

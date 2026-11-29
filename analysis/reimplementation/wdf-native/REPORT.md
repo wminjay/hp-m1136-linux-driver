@@ -1,5 +1,11 @@
 # KMDF 版本、驱动名与目录
 
+## 同版本框架复用条件
+
+两架构原安装器在磁盘与候选的主版本、次版本和构建号完全相同时，检查 KMDF 服务能否打开。低于 Windows 6.0 的系统还要求存在候选版本的卸载登记，KMDF 1.9 对应 `HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Wdf01009`。独立实现复用运行版本检查取得的服务状态，再用 Windows 版本 API 判断是否查询登记。服务停止时仍可满足存在性条件。权限等读取错误原样返回并保留调用者的结果，安装与重启分别判断。[原 x86 版本与卸载登记](../../full-driver/decompiled/WdfCoInstaller01009.dll-14c-7a6bf1f950/pseudocode.c#L4450) · [原 x64 版本与服务检查](../../full-driver/decompiled/WdfCoInstaller01009.dll-8664-18487b4ff9/pseudocode.c#L4263) · [Windows 版本检查 API](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-verifyversioninfow)
+
+x86、x64 WinPE 10.0.19041.1288 读取磁盘上框架的完整版本后，用该版本触发同版本分支。两台来宾均确认可复用、无需重启，原 EWS INF 回归也通过。Mac 通过 78 项相关测试，另用 ASan/UBSan 验证服务缺失、旧系统卸载登记存在及缺失、权限错误和构建号不全。低于 Windows 6.0 的分支已通过模拟，原生旧系统和实际安装仍待验收。两台来宾已关机并恢复原数据盘，14 个测试文件经 ISO 读回一致。[WinPE 控制台](../../../toolchain/windows-driver-lab/wdf-eligibility.UGseeI/observed-console.txt) · [主机测试](../../../toolchain/windows-driver-lab/wdf-eligibility.UGseeI/host-tests.txt) · [Sanitizer 回执](../../../toolchain/windows-driver-lab/wdf-eligibility.UGseeI/sanitizers.txt) · [数据盘恢复](../../../toolchain/windows-driver-lab/wdf-eligibility.UGseeI/vm-restored.json)
+
 ## 读取 INF 声明的 KMDF 版本
 
 Win32 检查通过 SetupAPI 选择当前架构适用的 `DDInstall` 节，再从对应的 `.Wdf` 节按名称找到 `KmdfService`。该服务引用的节必须有一条 `KmdfLibraryVersion`，版本格式为十进制 `major.minor`。候选包必须满足同主版本且次版本不低于声明值，候选的构建号用于后续本机框架比较。[独立实现](../../../driver_reimplementation/native/wdf_inf_win32.c) · [原 x64 节解析](../../full-driver/decompiled/WdfCoInstaller01009.dll-8664-18487b4ff9/pseudocode.c#L390) · [实际安装节 API](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdigetactualsectiontoinstallw) · [微软 KMDF INF 文档](https://learn.microsoft.com/en-us/windows-hardware/drivers/wdf/installing-the-framework-s-co-installer)
@@ -8,7 +14,7 @@ x86、x64 WinPE 10.0.19041.1288 均从原版 `mvusbews.inf` 读出 KMDF 1.9。�
 
 ## 安装前的服务和运行版本检查
 
-独立检查按包内 KMDF 主版本 1 的路径读取服务映射。映射缺失时使用 `Wdf01000`。通过 SCM 查询服务，运行时才读取服务参数下的三个 DWORD，并在读取后复查状态。缺少字段、权限错误或状态过渡返回原始错误或 `ERROR_BUSY`。与原安装器的更新和重启分支一致，磁盘上已有较新框架时，仍单独判断内存中有无较旧框架。同版本是否可沿用依赖旧系统和服务条件，由调用者提供证据，未知时保留未确定结果。[原 x86 判断](../../full-driver/decompiled/WdfCoInstaller01009.dll-14c-7a6bf1f950/pseudocode.c#L1033) · [原 x64 判断](../../full-driver/decompiled/WdfCoInstaller01009.dll-8664-18487b4ff9/pseudocode.c#L918) · [注册表 API](https://learn.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-reggetvaluew) · [SCM 状态 API](https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-queryservicestatusex)
+独立检查按包内 KMDF 主版本 1 的路径读取服务映射。映射缺失时使用 `Wdf01000`。通过 SCM 查询服务，运行时才读取服务参数下的三个 DWORD，并在读取后复查状态。缺少字段、权限错误或状态过渡返回原始错误或 `ERROR_BUSY`。与原安装器的更新和重启分支一致，磁盘上已有较新框架时，仍单独判断内存中有无较旧框架。[原 x86 判断](../../full-driver/decompiled/WdfCoInstaller01009.dll-14c-7a6bf1f950/pseudocode.c#L1033) · [原 x64 判断](../../full-driver/decompiled/WdfCoInstaller01009.dll-8664-18487b4ff9/pseudocode.c#L918) · [注册表 API](https://learn.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-reggetvaluew) · [SCM 状态 API](https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-queryservicestatusex)
 
 x86、x64 WinPE 10.0.19041.1288 均通过实际注册表、SCM 和磁盘资源读取，报告 KMDF 1.31.0 正在运行，并判定无需为 1.9.7600 候选更新框架或因此重启。x64 用 `reg query` 复核三个字段。两台来宾正常关机，原数据镜像已恢复。Mac 通过 64 项相关测试，ASan/UBSan 模拟覆盖旧运行版本、服务与映射缺失、权限或读取错误及状态变化。完整安装、旧系统同版本条件和实际重启仍待验收。[WinPE 控制台](../../../toolchain/windows-driver-lab/wdf-preinstall.I1KS6w/observed-console.txt) · [来宾恢复](../../../toolchain/windows-driver-lab/wdf-preinstall.I1KS6w/vm-restored.json) · [主机测试](../../../toolchain/windows-driver-lab/wdf-preinstall.I1KS6w/host-tests.txt) · [测试 ISO](../../../toolchain/windows-driver-lab/wdf-preinstall.I1KS6w/wdf-preinstall.iso)
 

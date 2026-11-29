@@ -39,6 +39,8 @@ struct wf_preinstall_plan wf_plan_preinstall(const struct wf_version *candidate,
 /* Read the KMDF major-1 service mapping and service parameters on the local
  * machine. Failure preserves output and returns a Win32 status. */
 uint32_t wf_windows_running_version(struct wf_running_version *output);
+/* With equal_eligible = -1, check the service and legacy uninstall entry as
+ * needed when the disk and candidate versions are identical. */
 uint32_t wf_windows_assess_preinstall(const struct wf_version *candidate, int equal_eligible,
                                      struct wf_preinstall_plan *plan);
 /* Resolve the native install section and read one selected KMDF service.

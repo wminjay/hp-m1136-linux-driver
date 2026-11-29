@@ -385,6 +385,7 @@ class NativePathTests(unittest.TestCase):
             subprocess.run([shutil.which('cc'), '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2', '-I', str(native),
                             str(root / 'test_wdf_preinstall.c'), str(native / 'wdf_preinstall.c'),
                             str(native / 'wdf_preinstall_win32.c'), str(native / 'wdf_version.c'),
+                            str(native / 'wdf_path.c'),
                             '-o', str(program)], check=True)
             result = subprocess.run([str(program)], capture_output=True, text=True, check=True)
             self.assertEqual(result.stdout, 'KMDF preinstall state scenarios passed\n')
