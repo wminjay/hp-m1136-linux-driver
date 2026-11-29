@@ -17,8 +17,10 @@ for fmt in ('bmp','raw'):
 for case in ('brightness','contrast','tone-limits','tone-limits-reverse','tone-int32'):OUTPUTS[case]=spec()
 OUTPUTS['tone-raw-color']=spec('raw','color',rotation=1)
 OUTPUTS['tone-bmp-mono']=spec('bmp','mono',width=9,threshold=105)
+OUTPUTS['bmp-edge-75']=spec(width=1,height=3,y=2,extent=(1,1),dpi=75)
+OUTPUTS['raw-edge-150']=spec('raw',width=3,height=1,x=2,extent=(1,1))
 FAULTS=('rotation','negative-rotation','compression','raw-color-type','bmp-raw-type','threshold','resolution','invalid-roi','format','feeder','bad-variant','brightness-variant','contrast-variant','read-false','next-false','next-fail','query-fail','clear-fail','dirty-query','dirty-stream','cancel','callback-fail','cancel-output','output-callback-fail','short-write','write-fail','pending','missing-row','upload','uninitialized','invalid',*[f'alloc-{i}' for i in range(1,7)],*[f'free-{i}' for i in range(1,7)],*[f'service-{i}' for i in range(1,8)])
-CASES=(*OUTPUTS,*FAULTS)
+CASES=(*OUTPUTS,'crop-short-cover',*FAULTS)
 STEMS=('wia_properties','wia_acquire','wia_acquire_win32','scanner_acquire','scanner_usb_win32','scanner_capture_port_win32')
 
 class Acquire(unittest.TestCase):

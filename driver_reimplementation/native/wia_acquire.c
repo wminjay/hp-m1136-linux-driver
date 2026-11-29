@@ -72,6 +72,10 @@ static int32_t prepare(struct wq_state *s,void *item,struct wq_transfer *t) {
     w->bits=w->color?24:(type==0 || (w->raw && type==2 && t->depth==1))?1:8;
     if(w->bits==1) {int32_t threshold=0;hr=s->services.read_long(c,item,0x180f,&threshold);if(hr<0)return hr;if(threshold<0 || threshold>255)return WA_INVALIDARG;w->threshold=(uint32_t)threshold;}
     uint32_t d=(uint32_t)dpi,left=(uint32_t)x*100/d,top=(uint32_t)y*100/d;
+    /* The transport rectangle uses hundredths of an inch. Start on a
+       whole-pixel boundary so truncating the span cannot drop an edge pixel. */
+    uint32_t origin_grid=d==75?4:d==150?2:1;
+    left-=left%origin_grid;top-=top%origin_grid;
     uint32_t right=((uint32_t)(x+width)*100+d-1)/d,bottom=((uint32_t)(y+height)*100+d-1)/d;
     if(left>=right || top>=bottom || right>850 || bottom>1169)return WA_INVALIDARG;
     uint32_t cover_width=((right-left)*d+99)/100,cover_rows=((bottom-top)*d+99)/100,components=w->color?3:1;

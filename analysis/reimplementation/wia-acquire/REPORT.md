@@ -65,3 +65,11 @@ RAW、Feeder/Film、多页、文件/文件夹 upload/download、非零亮度/对
 [独立仅源码验证](independent-source-validation/result.json)从 ZIP 的 source 重建四个 PE，均逐字节一致，包内四项检查也通过；构建不需要原厂材料。Windows 客户端只把 NULL acquisition 的预期改为参数错误，不提供真实服务上下文，也未执行。[最终核验](final-check.json)检查当前摘要、原始属性 ID/回调 IID/指令、资源、布局、源码包和报告链接。
 
 完整 Windows 运行/服务/安装、真实独立图像、剩余采集模式/图像算法与 UI/SDK、全包 x86/x64 和打印/异常恢复范围继续开放。真实图像仍待非敏感/空白原稿状态；本轮不关闭完整驱动目标。
+
+## 75 和 150 dpi 的 WIA 选区边缘
+
+基线为 `666b41f`。WIA 应用以像素指定选区，设备请求使用百分之一英寸。原来分别对起点和终点取整，起点仍可能落在像素之间。例如，75 dpi 下请求从像素 2 开始的一行时，旧请求的纵向范围为设备单位 2 到 4。设备若向下取整跨度，返回 1 行，按原点换算后的本地裁切却需要 2 行。
+
+采集起点现在向下对齐至同时是整像素的设备坐标，75 dpi 每 4 个设备单位对齐一次，150 dpi 每 2 个单位对齐一次。终点仍向上取整，返回图像仍按应用原始选区裁切。合成传输返回覆盖不足时，端口释放后仍报告失败，应用流不写入图像。数学枚举验证这两个分辨率在允许的横纵范围内共 2,938,160 个整数像素区间在跨度向下取整时仍被覆盖。[覆盖计算结果](../../../toolchain/windows-driver-lab/wia-roi-grid.gZKpOc/geometry-proof.txt)
+
+新回归在修改前复现了实际 SET 坐标断言失败。修改后，优化和 ASan/UBSan 构建均通过设备坐标、75 dpi BMP 输出像素、150 dpi RAW 输出像素及覆盖不足时无输出的检查。WIA 采集、COM、安装元数据共 10 项 Python 测试通过。两架构 DLL 已重新构建并打包，通用 ISO 的 79 个文件读回一致，两份 DLL 与编译产物逐字节一致。16 项绑定模型已用该介质复测。真实设备的取整、完整 Windows 安装及实际采集仍待验收。[新版候选 ZIP](../../../toolchain/windows-driver-lab/wia-roi-grid.gZKpOc/package/m1136-wia-scanner-unsigned.zip) · [验收介质清单](../../../toolchain/windows-driver-lab/wia-roi-grid.gZKpOc/guest/media-result.json) · [绑定模型](../../../toolchain/windows-driver-lab/wia-roi-grid.gZKpOc/binding-model.txt)
