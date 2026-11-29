@@ -1,5 +1,13 @@
 # Pi 独立驱动系统部署
 
+## lab16 已安装服务冒烟验收
+
+Pi 系统实际安装的 `m1136-cupsd.service` 和 `m1136-airsaned.service` 同时启动。已将原实扫核对过的模板和摘要安装到 `/etc/m1136-independent`，由 root 所有。CUPS 和 AirSane 使用各自的 Unix socket，LAN 文件尚未配置。eSCL 返回独立设备名、Gray8、RGB24、150/300 dpi 及 `Idle` 状态。没有发送扫描请求，也没有出现采集目录。[服务测试记录](../../../toolchain/windows-driver-lab/pi-lab16-services.wqNpTo/pi-smoke.txt)
+
+CUPS 的 `M1136Independent` 接收一份单页、单面 A4 PDF。原始 IPP 状态为 `pending-held`，暂挂期限为 `indefinite`。该作业随后取消，队列无待处理作业，匹配的 CUPS 日志无筛选器或后端启动记录。共享 USB 占用在整个测试期间处于锁定状态。两服务在测试后停止，原服务、监听、队列配置及扫描占用的快照一致。初始化的独立队列和扫描模板保留。设备仍为故障时的 USB 地址 6，实物验收待重连，本轮用纸 0 张。[最终状态和 CUPS 日志](../../../toolchain/windows-driver-lab/pi-lab16-services.wqNpTo/pi-final.txt)
+
+独立 CUPS 启动日志显示私有筛选器目录缺少盲文、部分矢量转换和 `rastertopwg` 的入口。该次验收覆盖 PDF 的暂挂与取消，实际转换及其他格式需按各自入口验证。
+
 ## lab15 系统升级
 
 在 Pi 上将系统安装从 lab9 升级到 `m1136-independent 0.1.0~lab15`。候选来自对应源码包的 ARMv6 重建，SHA-256 为 `00f1f235fe01e01700fb0f571f2f0a68c6796aa9f0cc5af6deca9e49317e8484`。升级前验证两个版本的软件包摘要，并在 Pi 的私有部署记录中保留两者。`dpkg -V` 和 `cupstestppd` 均通过。普通用户用已安装入口生成了 A4 整页 300 dpi 彩色计划和五项管理读取计划，两次均未加载原生库、打开 USB 或创建采集目录。[部署记录](../../../toolchain/windows-driver-lab/linux-deb-production.ibRTTm/pi-production-install.txt) · [对应源码](../linux-deb/REPORT.md)

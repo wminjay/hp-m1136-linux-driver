@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P04/S04/S08 的 Pi 系统已安装服务通过本地启动。独立 CUPS 接收并取消一份暂挂的单页 PDF，独立 AirSane 返回扫描能力。原 USB 占用保持，验收后两服务停止。实物输出与采集仍待重连。[Pi 服务验收](../reimplementation/linux-deb-deploy/REPORT.md)
+
 S04/S05 的 lab16 修复了前端屏蔽 SIGTERM 导致采集进程无法处理取消的问题。Pi 原生回归验证同句柄可继续取得完整合成图像。系统升级保留待恢复占用。真实 USB 取消仍待验收。[SANE 原生回归与升级](../reimplementation/linux-sane-backend/REPORT.md)
 
 S04/S05/U01 的 Pi 重连恢复已纳入端口最后连接事件和当前连接标识。Pi 回归覆盖连接已断开、地址被复用和清除占用前连接变化，实际设备仍等待重连。[重连验收](../reimplementation/linux-scan-reconnect-retry/REPORT.md)

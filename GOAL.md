@@ -4,6 +4,8 @@
 
 Pi 系统已安装 lab16，可计划 300 dpi 整页彩色扫描。SANE 采集进程的取消信号修复通过 Pi 原生回归。原扫描占用和服务状态均通过升级前后核对。Mac“预览”列出独立打印队列，“图像捕捉”通过临时服务保存了 2550×3294 的合成彩色图像。实体 USB 与完整 Windows 验收待完成。[Pi SANE 回归与升级](analysis/reimplementation/linux-sane-backend/REPORT.md) · [Mac 图形应用验收](analysis/reimplementation/mac-native-graphics/REPORT.md)
 
+lab16 安装后的实际独立 CUPS 和 AirSane 已在 Pi 通过本地服务验收。原样张 PDF 暂挂后取消，eSCL 返回扫描能力。独立 CUPS 队列已初始化，扫描模板已就位，原扫描占用保留，两个独立服务现已停止。[Pi 服务验收](analysis/reimplementation/linux-deb-deploy/REPORT.md)
+
 Pi 的 lab14 候选加入可选 LAN 配置。Mac 通过 Bonjour 发现独立打印和扫描服务，IPP 暂挂 PDF 与 Apple Raster 作业，eSCL 合成图像逐字节核验通过。实体 USB 与完整 Windows 验收仍开放。[Mac 网络验收](analysis/reimplementation/linux-lan-profile/REPORT.md)
 
 Pi 的 lab13 候选提供独立 CUPS 服务和本地队列。与独立 AirSane 在实际 systemd 进程中联合演练，扫描持锁时 CUPS 暂挂真实 PDF 作业，重启后继续暂挂。打印持锁时 AirSane 返回 HTTP 503。生产仍为 lab9，实机和 Mac 发现待验收。[独立 CUPS 服务验收](analysis/reimplementation/linux-cups-service/REPORT.md)
