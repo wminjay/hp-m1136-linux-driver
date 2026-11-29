@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**最新P02上下文增量：** [完整GetDDMInfo计算与五种页面变换](../reimplementation/print-context/REPORT.md)新增独立C构造核心，640份完整原GC入口实际走过原GC/SD校验、SD参数及几何辅助分支，五种模式各128份；独立重跑完全一致。本机O2/ASan+UBSan、Pi32位O0/O2与隔离源码包通过，另640份非对齐输入和1723项边界检查；596份计算结果经合成W封装进入生产PDEV解析器，44份正确容量拒绝。上下文地址为引用标记，配置服务、原GC ABI/标准默认/完整W包装、原渲染/FED、spooler/安装和全驱动仍开放。
+
 **最新P02 GC规则增量：** [模式校验/加和确认与3号标签工作副本接线](../reimplementation/print-mode-validation/REPORT.md)在960份原GC数据上实现独立C规则，含真实SD子校验及失败子替身；本机两版、Pi32位O0/O2和隔离包通过。子校验失败时仍保留修改和新校验值，原Confirm尺寸/版本门槛未放宽。配置服务、GC完整默认与GetDDMInfo扩展、方向缩放/渲染、原模块ABI、spooler/安装和P01/P02/全驱动仍未完成。
 
 **最新P02 SD流程增量：** [DevParams计算与656份完整原入口对照](../reimplementation/print-devparams/REPORT.md)新增独立C控制流程，原SD实际调用重定位的原GC几何函数；本机O2/ASan+UBSan、Pi32位O0/O2通过1312次A/W布局、缺失打印机/零DPI状态及602份PDEV解析接线。配置服务与完整W载体扩展头仍为合成，原SD导出ABI/GC配置和私有DEVMODE生成未接通；方向/缩放、原渲染、spooler/安装及P01/P02/全驱动继续开放。
