@@ -1,5 +1,13 @@
 # WIA2 平板采集、BMP 与应用流接线
 
+## WIA 取消与设备中止的返回值
+
+应用发来的取消请求以采集层的终态为准。已确认的取消返回 `S_FALSE`。如果设备已完成采集，应用仍可在图像写入前取消。设备主动 ABORT 后才到达的应用取消或回调错误不能覆盖设备错误。设备在收到 CANCEL 后失去响应时，驱动只回收应用流和回调，保留待确认的 USB 端口状态并拒绝在同一状态上再次采集。[WIA 返回值实现](../../../driver_reimplementation/native/wia_acquire.c) · [Microsoft WIA 采集接口](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wiamindr_lh/nf-wiamindr_lh-iwiaminidrv-drvacquireitemdata)
+
+两项设备主动中止的竞态在旧版复现。新版合成链路还覆盖正常结束后应用取消，以及已发出 CANCEL 但未收到响应。主机 30 项相关回归通过。`0.2.0.4` 的 x86 和 x64 微型驱动已重建，签名工具 ISO 和合并验收 ISO 分别读回 30 和 83 个文件。合并 ISO SHA-256 为 `2162c232a2432a582737e455fedcaa6af7efce7a7157ced334d8d5fb82c646dc`。完整 Windows 的 USB 回执与恢复待实机验证。[旧版复现](../../../toolchain/windows-driver-lab/wia-cancel-outcome.qKH5SV/baseline-regression.txt) · [未签名候选包](../../../toolchain/windows-driver-lab/wia-cancel-outcome.qKH5SV/package/m1136-wia-scanner-unsigned.zip) · [新版验收介质](../../../toolchain/windows-driver-lab/wia-cancel-outcome.qKH5SV/acceptance/m1136-windows-acceptance.iso)
+
+Pi ARMv6 通过 107 个合成采集场景和 51 幅图像的独立解码。主机用新版微型驱动的摘要通过合成取消恢复回执核验。Pi 上的打印机仍使用原 USB 地址，实体扫描占用仍在。[Pi 测试](../../../toolchain/windows-driver-lab/wia-cancel-outcome.qKH5SV/pi-tests.txt) · [回执核验](../../../toolchain/windows-driver-lab/wia-cancel-outcome.qKH5SV/verify-updated-receipt.txt)
+
 ## WIA 活动采集时取消
 
 借用 USBSCAN 端口的采集层在收到 START 确认、扫描仍活动时报告该状态。WIA 首次观察到此状态便向应用报告零进度，无需等待 100 毫秒或完整图像行。应用返回 `S_FALSE` 时走既有设备 CANCEL 路径。合成回归把时钟固定在 100 毫秒以内，核对 START 回执后、完整图像帧到达前发出 CANCEL，再核对 ABORT、RELEASE 和空应用流。随后用同一个微型驱动状态、设备和事件句柄重扫，并独立解码新 BMP。旧版在该模型中等到图像帧读完才发出 CANCEL。[WIA 状态实现](../../../driver_reimplementation/native/wia_acquire.c) · [借用端口实现](../../../driver_reimplementation/native/scanner_capture_port_win32.c) · [Microsoft 取消回调](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wiamindr_lh/nf-wiamindr_lh-iwiaminidrvtransfercallback-sendmessage)

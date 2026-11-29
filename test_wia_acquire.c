@@ -97,6 +97,12 @@ int main(int argc,char **argv) {
     else if(!strcmp(name,"dirty-query")) {qf.query_hr=QF_FAIL;qf.dirty_query=1;}
     else if(!strcmp(name,"dirty-stream")) {qf.next_hr=QF_FAIL;qf.dirty_stream=1;}
     else if(!strcmp(name,"cancel"))qf.cancel_at=1;
+    else if(!strcmp(name,"abort-racing-cancel") || !strcmp(name,"abort-racing-callback-failure")) {
+        f.scenario=DEVICE_ABORT;f.freeze_clock=f.advance_clock_on_end=1;qf.cancel_at=3;
+        if(!strcmp(name,"abort-racing-callback-failure"))qf.message_hr=QF_FAIL;
+    }
+    else if(!strcmp(name,"cancel-after-scan-end")) {f.freeze_clock=f.advance_clock_on_end=1;qf.cancel_at=4;}
+    else if(!strcmp(name,"cancel-reply-pending")) {f.scenario=CANCEL_REPLY_PENDING;f.freeze_clock=1;qf.cancel_at=2;}
     else if(!strcmp(name,"callback-fail")) {qf.cancel_at=1;qf.message_hr=QF_FAIL;}
     else if(!strcmp(name,"cancel-output"))qf.cancel_on_write=1;
     else if(!strcmp(name,"output-callback-fail")) {qf.cancel_on_write=1;qf.message_hr=QF_FAIL;}
@@ -136,6 +142,12 @@ int main(int argc,char **argv) {
             } else assert(hr!=0);
         }
         if(!strcmp(name,"cancel") || !strcmp(name,"callback-fail"))assert(!f.starts && !f.calls && !qf.bytes && hr==(!strcmp(name,"cancel")?1:QF_FAIL));
+        if(f.advance_clock_on_end) {
+            assert(qf.messages==qf.cancel_at && f.starts==1 && f.releases==1 && !f.protocol_cancels && !qf.writes && !retained);
+            assert(hr==(f.scenario==DEVICE_ABORT?(int32_t)0x80210001u:1));
+        }
+        if(f.scenario==CANCEL_REPLY_PENDING)
+            assert(retained && f.protocol_cancels==1 && f.cancels==1 && !f.releases && !qf.writes && !qf.stream_refs && !qf.callback_refs);
         if(qf.cancel_on_write)assert(hr==(qf.message_hr?qf.message_hr:1) && f.starts==1 && f.releases==1 && !f.protocol_cancels && qf.writes==1 && qf.bytes);
         if(!strcmp(name,"short-write"))assert(hr==(int32_t)0x8003001du && qf.writes==2);
         if(!strcmp(name,"write-fail"))assert(hr==QF_FAIL && qf.writes==2);

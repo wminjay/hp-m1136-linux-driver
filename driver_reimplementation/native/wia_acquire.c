@@ -187,11 +187,14 @@ int32_t wq_acquire(struct wq_state *s,struct wh_state *hardware,void *item,int32
     w->stream_owned=1;
     hardware->acquiring=1;int result=s->services.capture(&w->capture,&w->request,&w->page,&w->result,progress,s);
     if(result==CP_UNKNOWN) {(void)close_interfaces(s);block(s);return WA_UNEXPECTED;}
-    if(w->callback_hr)hr=w->callback_hr;
-    else if(result==CP_CANCELLED)hr=1;
+    if(result==CP_CANCELLED)hr=1;
+    else if(result==CP_OK)hr=w->callback_hr?w->callback_hr:image(s,t);
+    /* A failed callback can itself be the reason for a settled cancellation.
+       A device abort or transport failure is a separate acquisition result. */
+    else if(result==CP_FAILED && w->callback_hr && w->callback_hr!=1 &&
+            (w->result.engine_action==AC_CANCELLED || w->result.engine_action==AC_DONE))hr=w->callback_hr;
     else if(result==CP_NOMEM)hr=WA_OUTOFMEMORY;
-    else if(result!=CP_OK)hr=result==CP_ARGUMENT?WA_INVALIDARG:WQ_IO;
-    else hr=image(s,t);
+    else hr=result==CP_ARGUMENT?WA_INVALIDARG:WQ_IO;
 done:
     if(s->blocked) {(void)close_interfaces(s);return WA_UNEXPECTED;}
     if(wq_close(s))return WA_UNEXPECTED;

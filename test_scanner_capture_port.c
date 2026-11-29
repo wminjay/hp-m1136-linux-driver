@@ -5,10 +5,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-enum {NORMAL,SHORT_SET,MISSING_ROW,PENDING_FOREVER,SHORT_GET,DEVICE_ABORT,TRAILING,LARGE_READ,RESET_GET};
+enum {NORMAL,SHORT_SET,MISSING_ROW,PENDING_FOREVER,SHORT_GET,DEVICE_ABORT,TRAILING,LARGE_READ,RESET_GET,CANCEL_REPLY_PENDING};
 static struct {
     int scenario;uint32_t error,clock,kind,size,queued,offset,read_index,await_settings;
-    unsigned calls,opens,closes,posts,cancels,starts,releases,live,freeze_clock;
+    unsigned calls,opens,closes,posts,cancels,starts,releases,live,freeze_clock,advance_clock_on_end;
     uint32_t start_ack_end,image_end,protocol_cancels,cancel_at_offset;
     uint32_t selected_dpi,selected_pixel,top,left,bottom,right,image_width,image_height;
     void *allocations[32];
@@ -66,7 +66,15 @@ int HeapFree(void *heap,uint32_t flags,void *p) {
 }
 uint32_t GetLastError(void) {return f.error;}
 uint32_t GetCurrentThreadId(void) {return 41;}
-uint32_t GetTickCount(void) {if(!f.freeze_clock)f.clock+=f.scenario==PENDING_FOREVER?1000:1;return f.clock;}
+static int stalled(void) {
+    return f.scenario==PENDING_FOREVER || (f.scenario==CANCEL_REPLY_PENDING && f.protocol_cancels && f.kind==SW_READ);
+}
+uint32_t GetTickCount(void) {
+    if(stalled())f.clock+=1000;
+    else if(f.advance_clock_on_end && f.starts && !f.releases && f.offset==f.queued)f.clock+=100;
+    else if(!f.freeze_clock)f.clock++;
+    return f.clock;
+}
 void *CreateFileW(const uint16_t *p,uint32_t a,uint32_t b,void *c,uint32_t d,uint32_t e,void *g) {(void)p;(void)a;(void)b;(void)c;(void)d;(void)e;(void)g;abort();}
 void *CreateEventW(void *a,int b,int c,const uint16_t *d) {(void)a;(void)b;(void)c;(void)d;abort();}
 int ResetEvent(void *event) {assert(event==(void *)30);if(f.scenario==RESET_GET) {f.error=6;return 0;}return 1;}
@@ -80,7 +88,7 @@ int WriteFile(void *h,const void *p,uint32_t n,uint32_t *count,struct sw_overlap
 int DeviceIoControl(void *h,uint32_t c,void *in,uint32_t n,void *out,uint32_t m,uint32_t *count,struct sw_overlapped *o) {
     (void)h;(void)c;(void)in;(void)n;(void)out;(void)m;(void)count;(void)o;abort();
 }
-uint32_t WaitForSingleObject(void *event,uint32_t ms) {assert(event==(void *)30 && ms==100);return f.scenario==PENDING_FOREVER?258:0;}
+uint32_t WaitForSingleObject(void *event,uint32_t ms) {assert(event==(void *)30 && ms==100);return stalled()?258:0;}
 int GetOverlappedResult(void *h,struct sw_overlapped *o,uint32_t *count,int wait) {
     assert(h==(void *)20 && o==f.operation && o->event==(void *)30 && !wait);*f.count=0xedededed;
     if(f.kind==SW_WRITE) {
