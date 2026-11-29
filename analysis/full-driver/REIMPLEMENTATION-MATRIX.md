@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**最新P01独立接收基础：** [ZIMF接收库与文档核心回调接线](../reimplementation/print-zimf-receiver/REPORT.md)已在本机两版、Pi32位两版和WinPE x64自身DLL通过48组分块、46标签、927拒绝/截断和20契约检查。原GC32分帧入口的渲染分派是明确替身，实际取得20次运行/235记录及原标签访问；7份29页生产文档核心→新接收库的元数据/原像素摘要一致。泛型记录保留绘图含义给下游处理，原FED/字形/矢量和最终编码未实现；12项pz接口不关闭原Imf/完整GC ABI，P01/P02、spooler/安装和全驱动继续开放。
+
 **最新P01/P02文档链路：** [四项文档DDI、原ZIMF/整页24bpp记录与Reset迁移](../reimplementation/print-ddi-document/REPORT.md)已进入生产C设备对象，表中现10项。10份原SD32+GC32标签指令完整流（46页、3Reset）在本机两版、Pi32位两版及WinPE x64模型逐字节一致，另34项输出/取消、6项分配和21项无效状态通过；160/113设备回归和原生80PDEV/480位图/560退休句柄通过。原待刷标签Reset返回0但实际迁移的缺陷已记录，新实现成功返回1；原生像素读回仍0。GC的WritePrinter路由/解释及最终编码仍依赖原模块且本轮没有真实调用，原绘图hooks/完整参数、系统注册/spooler/安装与全驱动继续开放。
 
 **最新P01/P02设备基础：** [私有DEVMODE与六项PDEV/表面DDI](../reimplementation/print-ddi-device/REPORT.md)取得160份原SD32能力表对照；本机两版、Pi32位O0/O2与WinPE x64模型均通过160份对照及113项场景，双架构各198项公开SDK布局断言通过。WinPE自身DLL实际创建80个PDEV、480个图案位图，560次已退休句柄检查通过；EngLockSurface/GetDIBits无法读回，不计原生像素通过。主表面关联仅为模型，原24项DDI中本轮只提供6项基础入口；StartDoc/SendPage/EndDoc、原渲染、完整参数/Reset迁移、spooler和安装仍缺，P01/P02及全驱动保持开放。

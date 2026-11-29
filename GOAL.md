@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**最新独立打印接收增量：** [ZIMF分帧、标签/源位图读取及生产文档核心接线](analysis/reimplementation/print-zimf-receiver/REPORT.md)新增无原厂依赖的C接收库。原GC32分帧入口在显式分派替身下取得10份文档/235记录、20次分块对照，46组原标签访问通过；没有执行原渲染器。新库在本机优化/ASan+UBSan、Pi32位O0/O2和WinPE x64实际通过48组分块、927项拒绝/截断与20项契约检查；7份/29页生产文档核心经接收回调得到相同元数据/像素摘要。12个pz导出不是原Imf ABI；原绘图/字体/FED、DEVMODE参数解析、ZJS接线、真实spooler/注册安装及整个驱动仍开放。
+
 **最新打印文档DDI增量：** [原ZIMF文档/24bpp位图记录与作业迁移](analysis/reimplementation/print-ddi-document/REPORT.md)已接StartDoc/StartPage/SendPage/EndDoc，设备表扩为10项。10份原SD32+GC32标签指令生成的完整文档流、共46页/3次Reset，在本机优化/ASan+UBSan、Pi32位O0/O2和WinPE x64资源/输出模型逐字节通过；34项I/O/取消故障、6项分配失败、21项无效状态及原160/113设备回归通过。原生80个PDEV/480个位图/560次退休句柄复测通过。文档模型没有调用真实GC输出或spooler；生产输出入口仍依赖原GC及对应处理链路，独立GC/ZIMF解释、原渲染/完整DDI、系统注册和整个驱动仍开放。
 
 **最新打印设备DDI增量：** [私有DEVMODE、能力表及PDEV/位图生命周期](analysis/reimplementation/print-ddi-device/REPORT.md)新增独立C实现和六项设备/表面DDI。160份原SD32指令观察在本机优化/ASan+UBSan、Pi32位O0/O2和WinPE x64的资源模型通过，另有113项边界/失败场景；双架构各198项SDK布局断言通过。WinPE实际完成80个PDEV、480个真实图案位图及560次已退休句柄检查，像素读回不可用，不能算原生像素验证。仅设备基础，尚未接StartDoc/SendPage、原渲染或spooler；主表面关联只通过模型，完整DDI/DEVMODE/Windows安装和整个驱动仍开放。
