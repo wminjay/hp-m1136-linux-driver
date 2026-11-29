@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**Windows 打印目录签名：** 已准备当前候选的 Inf2Cat、SignTool 和验收介质。签名脚本对八个目录成员的核验和失败路径通过主机流程测试。正式来宾 CAT、信任验证和安装回滚待完成。[签名介质](analysis/reimplementation/print-signing/REPORT.md)
+
 **Windows Spooler 逐份整理验收：** 已构建双架构 GDI 探针和文件端口输出核验器。全尺寸合成输出经独立 JBIG 解码逐像素通过，新 ISO 已读回核对。完整来宾签名安装、GDI 作业、设备出纸和独立实扫仍待验收。[验证报告](analysis/reimplementation/print-spooler-gdi/REPORT.md)
 
 **Windows 多页逐份整理：** 打印首选项与 DEVMODE 接通整理请求。三页两份作业的顺序及容量边界通过处理器模型，x86/x64 候选已更新。真实队列及设备页序待验收。[验证报告](analysis/reimplementation/print-collate/REPORT.md)

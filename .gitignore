@@ -51,6 +51,7 @@
 !/analysis/reimplementation/*/
 !/analysis/reimplementation/*/*.py
 !/analysis/reimplementation/*/*.md
+!/analysis/reimplementation/print-signing/sign_catalog.ps1
 
 # Reviewed synthetic private-DEVMODE fixture and original instruction observations.
 !/analysis/reimplementation/print-ddi-device/original-01/

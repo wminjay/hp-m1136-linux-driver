@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P02/P04 Windows 打印目录签名：** 微软工具、候选和目录签名脚本已放入读回核验的 ISO。主机执行验证候选摘要、工具调度、八个成员的检查和失败记录。来宾原生 CAT 签名、驱动存储和 Spooler 安装回滚仍待验证。[签名介质](../reimplementation/print-signing/REPORT.md)
+
 **P01/P02/P04 Windows Spooler 验收探针：** GDI 客户端可提交带逐份整理请求的三页作业，主机核验器检查捕获的页序、设备份数和解码像素。双架构构建及合成正反例通过，实际系统捕获、安装回滚与物理输出待验收。[验证报告](../reimplementation/print-spooler-gdi/REPORT.md)
 
 **P01/P02/P04 Windows 逐份整理：** 通过重复完整的已压缩页序列支持多份作业，逐页设备份数为 1。Windows 配置与处理器模型覆盖旧模式、作业顺序和输出边界。原生应用、Spooler 及设备上的份数与页序继续开放。[验证报告](../reimplementation/print-collate/REPORT.md)
