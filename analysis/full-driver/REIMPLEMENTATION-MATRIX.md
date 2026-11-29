@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P01/P02/U01/U02 的 Pi `0.1.0~lab5` 安装包已用隔离 CUPS 文件端口处理同一张 A4 实体候选。捕获作业通过独立 USB 后端的格式检查，只有一页一份，JBIG 解码与 Pi 的 CUPS 光栅逐字节相同。生产直连和物理纸面待实测。[单页验收报告](../reimplementation/print-cups-single-sheet/REPORT.md)
+
 S06/W02/G04 在隔离 WinPE x64 使用官方 DSM 2.5.1 枚举并打开绑定 USBSCAN 的数据源，读回 `CAP_XFERCOUNT=-1`，关闭数据源与 DSM，再移除 RAM 中的发现路径。x86 原生运行、完整 Windows 上的安装与真实图像传输仍待验收。[WinPE 验收报告](../reimplementation/twain-production-winpe/REPORT.md)
 
 S04/S05 的封存扫描执行入口已将图像结果与服务恢复状态共同用于退出判定。通过封存启动代码的模型测试覆盖正常图像、取消、图像拒绝和设置变化。设备确认仍待实扫。[扫描退出状态验收](../reimplementation/linux-scan-exit-status/REPORT.md)
