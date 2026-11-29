@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P04/U01/U02 的 armhf 包已安装到 Pi。CUPS 根据 USB 端口和设备身份发现打印机。设备离线时，后端在装载原生库和记录发送尝试前让作业进入 HOLD。Pi 隔离调度器验证了共享锁未确认状态下的作业保留。实机队列、纸面及独立图像扫描继续开放。[部署报告](../reimplementation/linux-deb-deploy/REPORT.md)
+
 **P04/U01/U02 Pi 打印和扫描安装候选：** 同一 armhf 包固定原生库摘要并为各入口配置共享锁。Pi 两次构建一致，隔离 dpkg 安装、重装、卸载及 CUPS 保留作业通过。系统常驻部署与设备验收仍开放。[安装报告](../reimplementation/linux-deb/REPORT.md)
 
 **U01/U02 Linux USB 跨入口协调：** 配置同一共享设备锁后，独立打印、扫描和管理入口互斥，未确认操作记录可跨进程退出保留。Pi 不同服务用户的真实进程验证通过，常驻部署与实机扫描待验收。[验证报告](../reimplementation/usb-shared-lease/REPORT.md)

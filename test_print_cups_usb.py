@@ -1,5 +1,6 @@
 """CUPS job framing and durable PRINT replay guard with a modeled device."""
 from contextlib import nullcontext
+from io import BytesIO, StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -26,6 +27,36 @@ class CupsUsbTests(unittest.TestCase):
 
     def submit(self, job=JOB, job_id='1', stop=lambda: False):
         return cups.write_once(self.state, 'Lab', job_id, job, self.factory, stop)
+
+    def test_discovery_requires_the_configured_device_at_the_known_port(self):
+        entries = {'devnum': '5', 'busnum': '1', 'devpath': '1.3', 'idVendor': '03f0',
+                   'idProduct': '042a', 'serial': '000000000QHDAGR6PR1a'}
+        for key, value in entries.items():
+            (self.state / key).write_text(value + '\n', encoding='ascii')
+        self.assertEqual(cups.device_address(self.state), 5)
+        (self.state / 'serial').write_text('different\n', encoding='ascii')
+        with self.assertRaisesRegex(OSError, 'unavailable on USB'):
+            cups.device_address(self.state)
+
+    def test_discovery_does_not_advertise_an_absent_usb_device(self):
+        with patch.object(cups, 'device_address', side_effect=FileNotFoundError), \
+                patch('sys.argv', ['m1136usb', '--library', '/absent.so', '--sha256', '0' * 64,
+                                   '--state', str(self.state)]), patch('builtins.print') as output:
+            self.assertEqual(cups.main(), cups.OK)
+        output.assert_not_called()
+
+    def test_absent_usb_device_holds_job_without_recording_an_attempt(self):
+        command = ['m1136usb', '--library', '/absent.so', '--sha256', '0' * 64,
+                   '--state', str(self.state), '1', 'lab', 'Test', '1', '']
+        with patch('sys.argv', command), patch.dict('os.environ', DEVICE_URI=cups.URI, PRINTER='Lab'), \
+                patch('sys.stdin', Mock(buffer=BytesIO(JOB))), patch('sys.stderr', new_callable=StringIO) as errors, \
+                patch.object(cups, 'device_address', side_effect=FileNotFoundError('USB unavailable')), \
+                patch.object(cups, 'DeviceLibrary') as library, patch.object(cups.signal, 'signal'):
+            self.assertEqual(cups.main(), cups.HOLD)
+        library.assert_not_called()
+        self.assertIn('USB unavailable', errors.getvalue())
+        self.assertFalse((self.state / 'Lab.1.attempt').exists())
+        self.assertFalse((self.state / 'device.pending').exists())
 
     def test_whole_write_releases_and_repeated_id_does_not_open(self):
         self.assertEqual(self.submit(), cups.OK)

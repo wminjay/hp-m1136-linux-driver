@@ -22,6 +22,25 @@ OK, HOLD, CANCEL = 0, 3, 5  # cups/backend.h
 USB_BLOCK = 65536
 SIZE_LIMIT = zjs.MAX_STREAM
 EMPTY_END = (zjs.Chunk(zjs.END_JBIG, (), b''), zjs.Chunk(zjs.END_PAGE, (), b''))
+USB_PORT = Path('/sys/bus/usb/devices/1-1.3')
+
+
+def device_address(port=USB_PORT):
+    def field(name):
+        return (port / name).read_text(encoding='ascii').strip()
+
+    identity = {'busnum': '1', 'devpath': '1.3', 'idVendor': '03f0', 'idProduct': '042a',
+                'serial': '000000000QHDAGR6PR1a'}
+    try:
+        address = field('devnum')
+        same_device = all(field(name) == value for name, value in identity.items())
+        if not same_device or not re.fullmatch(r'[0-9]{1,3}', address) or not 1 <= int(address) <= 127:
+            raise OSError('Unexpected M1136 USB identity')
+        if field('devnum') != address:
+            raise OSError('M1136 USB address changed')
+    except (OSError, UnicodeError) as exc:
+        raise OSError('Configured M1136 is unavailable on USB') from exc
+    return int(address)
 
 
 def check_job(job):
@@ -139,6 +158,10 @@ def main():
     parser.add_argument('job', nargs='*')
     args = parser.parse_args()
     if not args.job:
+        try:
+            device_address()
+        except OSError:
+            return OK
         print(f'direct {URI} "HP LaserJet M1136" "M1136 Independent USB"')
         return OK
     if len(args.job) not in (5, 6) or os.getenv('DEVICE_URI') != URI:
@@ -150,7 +173,7 @@ def main():
         canceled = True
 
     def device():
-        address = int(Path('/sys/bus/usb/devices/1-1.3/devnum').read_text(encoding='ascii'))
+        address = device_address()
         return DeviceBackend(DeviceLibrary(args.library, args.sha256), address, 0)
 
     signal.signal(signal.SIGTERM, stop)

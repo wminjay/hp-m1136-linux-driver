@@ -1,0 +1,21 @@
+# Pi 独立驱动系统部署
+
+基线为 `f032620`。独立 CUPS 后端发现现在读取 sysfs，并按总线、端口、产品 ID、序列号和设备地址确认配置的 M1136。两次设备地址读取必须一致。离线时发现入口正常退出且不发布 URI。已配置队列的作业若遇到设备离线则进入 HOLD，发生在装载原生库及写入尝试记录之前。原生库在打开接口时仍检查设备身份。
+
+## 构建和隔离验收
+
+Pi 实际 ARMv6 上使用相同源码、编译依赖和时间戳 `1795937285` 构建两次。包 `m1136-independent_0.1.0~lab2_armhf.deb` 为 92432 字节，两次产物逐字节一致。本机副本也通过 SHA-256 校验。54 项打印、扫描及相关维护入口回归通过，其中覆盖设备身份不符、离线发现、离线作业 HOLD 及发送记录检查。[安装包](../../../toolchain/windows-driver-lab/m1136-linux-deb-lab2.c5OC3T/m1136-independent_0.1.0~lab2_armhf.deb)
+
+```text
+SHA-256  1aa8b039b5150a67f5838371e677a18cb84dabbb9087f660eaab56ccd4492ec7
+```
+
+在 Pi 的隔离 dpkg 根目录验证安装、重装和卸载，并以服务账户装载两个 USB 原生库。离线发现输出为空。重装保留既有持久记录，独立 CUPS 调度器将 PDF 测试作业 `PackagedLab-1` 无限期保留，后端给出的具体原因是预置的共享锁未确认标记。未进行 USB 传输。卸载移除程序并保留状态文件。[隔离验收记录](../../../toolchain/windows-driver-lab/m1136-linux-deb-lab2.c5OC3T/pi-isolated-lab2.txt)
+
+## Pi 系统验收
+
+已在 Pi 系统安装 `m1136-independent 0.1.0~lab2 armhf`。dpkg 文件核对无输出，PPD 通过 `cupstestppd`，共享 USB 锁和打印状态目录的所有权及权限符合预期。以 `lp` 调用后端及通过当前 CUPS 调度器发现设备，两个入口都未列出离线设备。三个维护入口可启动，管理入口的默认计划模式通过。[系统安装记录](../../../toolchain/windows-driver-lab/m1136-linux-deb-lab2.c5OC3T/pi-production-install.txt)
+
+现有 `HP_M1136` 队列保持原 `hp:/usb/` 路由并处于空闲状态。CUPS 的 service、path、socket 和 AirSane 前后启动标识与状态一致，四项均为 active。
+
+Pi 当时未枚举目标 USB 设备。已安装版本的独立队列、纸面和扫描图像验收需要设备重新连通。外置 Windows LTSC 测试副本仍停在许可页，完整系统的打印和扫描验收继续开放。[Windows 环境记录](../windows-lab-external/REPORT.md)
