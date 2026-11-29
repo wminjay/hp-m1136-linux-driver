@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P01/P04 Windows IMF 单色渲染：** 全页 BGR24 路径新增 BT.601 亮度与 Bayer 4×4 半色调。包含灰阶和彩色像素的正负行距作业均与固定点阵直接编码一致。x86/x64 候选已更新，Windows 原生应用、实机纸面和原厂半色调对照继续开放。[验证报告](../reimplementation/print-imf-halftone/REPORT.md)
+
 **P02/P04 Windows 交互式打印首选项：** `DrvDocumentPropertySheets` 接入独立配置 DLL，编辑纸型、纸盒、份数和省墨。模型验证确认后的 W DEVMODE 能经 `DrvDocumentEvent` 进入打印参数解析。双架构 SDK 结构断言和候选包重建通过，实际 Windows 属性页、打印机管理页和设备验收仍开放。[验证报告](../reimplementation/print-document-ui/REPORT.md)
 
 **P02 Windows DEVMODE 转换：** 新增默认、旧公共字段迁移、私有省墨与 RET 保留、短缓冲重试和同址输出。真实配置应用、交互属性和包安装仍待验证。[验证报告](../reimplementation/print-devmode-convert/REPORT.md)

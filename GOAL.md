@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**Windows IMF 灰阶和彩色光栅：** 打印处理器现可将整页 BGR24 的灰阶、彩色和抗锯齿像素转换为单色点阵。正负行距和分块读取模型、三张原尺寸 A4 回归与候选包复建通过。真实 Windows 队列、纸面和原厂半色调对照待验收。[验证报告](analysis/reimplementation/print-imf-halftone/REPORT.md)
+
 **Windows 交互式打印首选项：** 配置 DLL 已将纸型、纸盒、份数和省墨接入 CPSUI。模型验证确认后经过 DEVMODE 校验进入打印链，并覆盖取消、只读和失败。x86/x64 ABI 与候选包已核对，完整 Windows 属性页、队列安装和物理设备仍待验收。[验证报告](analysis/reimplementation/print-document-ui/REPORT.md)
 
 **Windows DEVMODE 版本转换：** 配置 DLL 已支持当前默认值、旧公开 W 模式迁移及 NT 3.51 回退，保留可识别的省墨与 RET 选项，修复默认名称槽尾字节。完整配置界面、真实 Windows 和纸面仍待验收。[验证报告](analysis/reimplementation/print-devmode-convert/REPORT.md)

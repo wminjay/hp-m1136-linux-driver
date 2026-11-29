@@ -16,7 +16,7 @@ struct job_reader {
     enum job_phase phase;
     uint32_t expected_pages, page_count, bit_bytes, error, copies;
     uint32_t capacity, workspace, position;
-    uint32_t row, column, channel, pixel, raster_active;
+    uint32_t row, column, channel, luma, raster_active;
 };
 
 static int range(const void *p, uint32_t n) {
@@ -236,6 +236,10 @@ static uint32_t begin_record(void *context, const struct pz_record *record) {
 }
 
 static uint32_t raster_data(void *context, uint32_t offset, const unsigned char *data, uint32_t count) {
+    static const uint16_t weight[] = {114, 587, 299}; /* Full-range BGR, BT.601 luma. */
+    static const uint8_t rank[4][4] = {
+        {0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}
+    };
     struct job_reader *job = context;
     const struct pz_raster *raster = &job->raster;
     uint32_t stride = job->page.bitmap.width / 8;
@@ -250,18 +254,25 @@ static uint32_t raster_data(void *context, uint32_t offset, const unsigned char 
             count -= skip;
             job->column += skip;
         } else {
-            unsigned char value = *data++;
+            uint32_t value = *data++;
             count--;
-            if (!job->channel) {
-                if (value != 0 && value != 255) return reject(job, PZ_UNSUPPORTED);
-                job->pixel = value;
-            } else if (value != job->pixel) {
-                return reject(job, PZ_UNSUPPORTED);
+            if (job->settings) {
+                if (!job->channel) {
+                    if (value != 0 && value != 255) return reject(job, PZ_UNSUPPORTED);
+                    job->luma = value;
+                } else if (value != job->luma) {
+                    return reject(job, PZ_UNSUPPORTED);
+                }
+            } else {
+                if (!job->channel) job->luma = 0;
+                job->luma += value * weight[job->channel];
             }
             if (++job->channel == 3) {
                 uint32_t x = job->column / 3;
                 uint32_t y = raster->flags == 0x90 ? raster->height - 1 - job->row : job->row;
-                if (!value) bits[y * stride + x / 8] |= (unsigned char)(0x80 >> (x % 8));
+                uint32_t threshold = 8u + 16u * rank[y % 4][x % 4];
+                if (job->settings ? !value : job->luma + 500u < threshold * 1000u)
+                    bits[y * stride + x / 8] |= (unsigned char)(0x80 >> (x % 8));
                 job->channel = 0;
             }
             job->column++;

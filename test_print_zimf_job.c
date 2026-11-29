@@ -97,6 +97,27 @@ static unsigned char *page_mode(uint32_t page) {
     return (unsigned char *)mode.data;
 }
 
+static void mixed_patch(unsigned char *pixels, unsigned char *bits,
+    uint32_t height, uint32_t stride, uint32_t bit_stride, int bottom_up) {
+    static const unsigned char bgr[][3] = {
+        {128, 128, 128}, {255, 0, 0}, {0, 255, 0}, {0, 0, 255},
+        {7, 7, 7}, {8, 8, 8}, {0, 0, 0}, {255, 255, 255}
+    };
+    static const unsigned char golden[][4] = {
+        {0x57, 0x15, 0xf7, 0xf0},
+        {0xaf, 0xab, 0xff, 0xf0},
+        {0x5d, 0x55, 0xff, 0xf0},
+        {0xaf, 0xaf, 0xff, 0xf0}
+    };
+    for (uint32_t y = 0; y < 4; y++) {
+        uint32_t row = bottom_up ? height - 1 - y : y;
+        for (size_t i = 0; i < sizeof(bgr) / sizeof(*bgr); i++)
+            for (uint32_t x = 0; x < 4; x++)
+                memcpy(pixels + row * stride + (4 * i + x) * 3, bgr[i], 3);
+        memcpy(bits + y * bit_stride, golden[y], sizeof(golden[y]));
+    }
+}
+
 int main(void) {
     enum {PUBLIC = 220, PRIVATE = 0x334};
     unsigned char mode[PUBLIC + PRIVATE] = {0};
@@ -223,9 +244,6 @@ int main(void) {
     check_mode_rejection(mode1 + PUBLIC + 0x174, 0x200, PZ_FORMAT);
     check_mode_rejection(mode2 + PUBLIC + 0x140, 2, PZ_UNSUPPORTED);
     printf("2 mode-derived pages, %u output bytes, 9 mode rejection checks\n", expected_bytes);
-#ifdef TEST_PRINT_PROCESSOR
-    check_print_processor(wire, wire_bytes, expected, expected_bytes);
-#endif
     put32(mode2 + PUBLIC + 0x40, 1);
     pages[1].resolution_y = 400;
     assert(pj_build_job(pages, 2, 2, expected, sizeof(expected), &expected_bytes, scratch, sizeof(scratch)) == PJ_OK);
@@ -246,5 +264,17 @@ int main(void) {
         assert(used == expected_bytes && !memcmp(output, expected, used) && !outstanding);
     }
     puts("18 HPM1130SD.SDD paper IDs mapped to M1136 PPD codes");
+
+    mixed_patch(first + 228, packed[0], height, strides[0], pages[0].bitmap.width / 8, 0);
+    mixed_patch(second + 228, packed[1], height, strides[1], pages[1].bitmap.width / 8, 1);
+    check_failure(wire_bytes, 2, sizeof(output), PZ_UNSUPPORTED);
+    assert(pj_build_job(pages, 2, 2, expected, sizeof(expected),
+        &expected_bytes, scratch, sizeof(scratch)) == PJ_OK);
+    assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, sizeof(output), &used) == PZ_OK);
+    assert(used == expected_bytes && !memcmp(output, expected, used) && !outstanding);
+    puts("Mixed BGR and threshold boundaries passed with both row directions");
+#ifdef TEST_PRINT_PROCESSOR
+    check_print_processor(wire, wire_bytes, expected, expected_bytes);
+#endif
     return 0;
 }

@@ -28,6 +28,8 @@ uint32_t pz_build_job(const struct pz_allocator *allocator,
 /* Same input/output ownership. Read SD's per-page W DEVMODE and confirm the
  * page count against the document index record. Supports M1136 portrait,
  * plain paper, simplex and one consistent device-copy count across the job.
+ * Full-range BGR24 is reduced to monochrome with BT.601 luma and Bayer 4×4
+ * ordered dithering, anchored at the top-left of the logical page.
  * PJ_MAX_PIXELS applies per page. Up to PJ_MAX_PAGES, within the ZIMF stream
  * length and output capacity limits. Complete pages are staged privately.
  * The fixed encoder profile uses 128-row stripes and two-line TP.
