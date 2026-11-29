@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import struct
 import subprocess
 import uuid
 
@@ -11,8 +12,9 @@ from driver_reimplementation.print_zjs import MAX_STREAM
 from tools import verify_print_spooler_gdi as gdi
 
 
-NAME = re.compile(r'[a-z0-9][a-z0-9_-]{0,47}\.(?:json|log|txt|zjs)|test-signing\.cer')
+NAME = re.compile(r'[a-z0-9][a-z0-9_-]{0,47}\.(?:json|log|txt|zjs)|test-signing\.cer|wia-scan\.bmp')
 MAX_BYTES = 96 * 1024 * 1024
+MAX_WIA_IMAGE = 16 * 1024 * 1024
 TWAIN_PASS = b'PASS Independent M1136 capture, CAP_XFERCOUNT=-1, source and DSM closed'
 
 
@@ -37,6 +39,7 @@ def verify(directory, token):
         expected = entry['bytes']
         if (type(expected) is not int or expected < 0 or total + expected > MAX_BYTES
                 or (path.name == 'test-signing.cer' and not 1 <= expected <= 16 * 1024)
+                or (path.name == 'wia-scan.bmp' and not 54 <= expected <= MAX_WIA_IMAGE)
                 or path.is_symlink() or not path.is_file() or path.stat().st_size != expected):
             raise ValueError(f'Unexpected file type or size: {path.name}')
         total += expected
@@ -93,11 +96,37 @@ def verify_print(directory, export, decoder, source_manifest):
     return gdi.verify(gdi.read_bounded(directory / 'print-capture.zjs', MAX_STREAM), trace, decoder.resolve())
 
 
-def verify_wia(directory, export, source_manifest):
+def verify_wia_image(path, native_probe):
+    image = native_probe['image']
+    raw = gdi.read_bounded(path, MAX_WIA_IMAGE)
+    if (image['format'] != 'BMP' or len(raw) < 54 or len(raw) != image['bytes']
+            or image['sha256'] != hashlib.sha256(raw).hexdigest()):
+        raise ValueError('WIA image does not match the transfer receipt')
+    signature, file_size, _, _, offset = struct.unpack_from('<2sIHHI', raw)
+    dib_size, width, signed_height, planes, bits, compression, pixels_size = struct.unpack_from('<IiiHHII', raw, 14)
+    height = abs(signed_height)
+    if (signature != b'BM' or file_size != len(raw) or dib_size not in (40, 108, 124)
+            or not 14 + dib_size <= offset < len(raw) or planes != 1 or bits != 24 or compression != 0
+            or not 1 <= width <= 2000 or not 1 <= height <= 2000
+            or (width, height) != (image['width'], image['height'])
+            or (width, height) != (native_probe['width'], native_probe['height'])
+            or (native_probe['x_dpi'], native_probe['y_dpi'], native_probe['depth'], native_probe['data_type']) != (75, 75, 24, 3)):
+        raise ValueError('Unexpected WIA bitmap geometry or pixel format')
+    stride = (width * 3 + 3) & ~3
+    if len(raw) - offset != stride * height or pixels_size not in (0, stride * height):
+        raise ValueError('WIA bitmap does not contain the complete pixel array')
+    uniform_row = raw[offset:offset + 3] * width
+    if all(raw[row:row + width * 3] == uniform_row for row in range(offset, len(raw), stride)):
+        raise ValueError('WIA bitmap has no spatial pixel variation')
+    return dict(width=width, height=height, bits_per_pixel=bits, sha256=image['sha256'])
+
+
+def verify_wia(directory, export, source_manifest, *, require_image=False):
     """Check binding/rollback receipts and both application clients on x64."""
     required = {'wia-acceptance.json', 'wia-signing.json', 'test-signing.cer',
                 'wia-pnp-add.log', 'wia-pnp-delete.log'}
-    if missing := required - {entry['name'] for entry in export['files']}:
+    names = {entry['name'] for entry in export['files']}
+    if missing := required - names:
         raise ValueError(f'Missing WIA acceptance evidence: {", ".join(sorted(missing))}')
     manifest_bytes = gdi.read_bounded(source_manifest, 65536)
     manifest = json.loads(manifest_bytes)
@@ -126,7 +155,13 @@ def verify_wia(directory, export, source_manifest):
            or probe['published_inf'].casefold() != published.casefold()
            or probe['native_dll_sha256'].lower() != candidate_hash.lower() for probe in probes):
         raise ValueError('WIA application probe does not match the bound driver or source manifest')
-    return dict(client_bitness=bitness, rollback_complete=True)
+    result = dict(client_bitness=bitness, rollback_complete=True)
+    captures = [probe for probe in probes if 'image' in probe]
+    if require_image or captures or 'wia-scan.bmp' in names:
+        if captures != [probes[0]] or 'wia-scan.bmp' not in names:
+            raise ValueError('Expected one native WIA image receipt and its exported bitmap')
+        result['image'] = verify_wia_image(directory / 'wia-scan.bmp', probes[0])
+    return result
 
 
 def verify_twain(directory, export, source_manifest):
@@ -168,16 +203,19 @@ def main():
     parser.add_argument('--gdi-decoder', type=Path, help='check exported GDI pixels and rollback with this JBIG decoder')
     parser.add_argument('--print-manifest', type=Path, help='original print/driver-manifest.json from the acceptance ISO')
     parser.add_argument('--wia-manifest', type=Path, help='check WIA binding and rollback with the original WIA driver manifest')
+    parser.add_argument('--wia-image', action='store_true', help='require a verified WIA bitmap in addition to the binding')
     parser.add_argument('--twain-manifest', type=Path, help='check TWAIN discovery and rollback with the original twain/PACKAGE.json and adjacent DSMs')
     args = parser.parse_args()
     if bool(args.gdi_decoder) != bool(args.print_manifest):
         parser.error('--gdi-decoder and --print-manifest must be used together')
+    if args.wia_image and not args.wia_manifest:
+        parser.error('--wia-image requires --wia-manifest')
     try:
         result = verify(args.directory, args.token)
         if args.gdi_decoder:
             result['print_file_port'] = verify_print(args.directory, result, args.gdi_decoder, args.print_manifest)
         if args.wia_manifest:
-            result['wia_binding'] = verify_wia(args.directory, result, args.wia_manifest)
+            result['wia_binding'] = verify_wia(args.directory, result, args.wia_manifest, require_image=args.wia_image)
         if args.twain_manifest:
             result['twain_enumeration'] = verify_twain(args.directory, result, args.twain_manifest)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired) as error:

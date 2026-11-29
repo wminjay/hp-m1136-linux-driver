@@ -1,10 +1,46 @@
 import hashlib
 import json
 from pathlib import Path
+import struct
 from tempfile import TemporaryDirectory
 import unittest
 
-from tools.verify_windows_evidence import TWAIN_PASS, verify_twain
+from tools.verify_windows_evidence import TWAIN_PASS, verify_twain, verify_wia_image
+
+
+class WiaImageTests(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / 'wia-scan.bmp'
+        self.probe = dict(x_dpi=75, y_dpi=75, depth=24, data_type=3, width=2, height=2)
+
+    def bitmap(self, pixels):
+        raw = struct.pack('<2sIHHI', b'BM', 54 + len(pixels), 0, 0, 54)
+        raw += struct.pack('<IiiHHIIiiII', 40, 2, 2, 1, 24, 0, len(pixels), 2953, 2953, 0, 0) + pixels
+        self.path.write_bytes(raw)
+        self.probe['image'] = dict(format='BMP', bytes=len(raw), width=2, height=2,
+                                   sha256=hashlib.sha256(raw).hexdigest())
+
+    def test_verifies_complete_bitmap_and_ignores_row_padding(self):
+        self.bitmap(b'\x00\x00\x00\xff\xff\xff\x00\x00' * 2)
+        self.assertEqual(verify_wia_image(self.path, self.probe)['bits_per_pixel'], 24)
+        self.probe['width'] = 3
+        with self.assertRaisesRegex(ValueError, 'bitmap geometry'):
+            verify_wia_image(self.path, self.probe)
+
+    def test_rejects_truncated_bitmap_even_if_receipt_hash_matches(self):
+        self.bitmap(b'\x00' * 15)
+        with self.assertRaisesRegex(ValueError, 'complete pixel array'):
+            verify_wia_image(self.path, self.probe)
+
+    def test_rejects_uniform_pixels_and_wrong_digest(self):
+        self.bitmap((b'\x00\x50\xff' * 2 + b'\x00\xff') * 2)
+        with self.assertRaisesRegex(ValueError, 'no spatial pixel variation'):
+            verify_wia_image(self.path, self.probe)
+        self.probe['image']['sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'does not match the transfer receipt'):
+            verify_wia_image(self.path, self.probe)
 
 
 class TwainEvidenceTests(unittest.TestCase):

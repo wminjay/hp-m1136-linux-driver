@@ -4,7 +4,8 @@
 param(
     [Parameter(Mandatory = $true)][ValidatePattern('\AUSB\\VID_03F0&PID_042A&MI_02\\[0-9A-Z&_-]+\z')][string] $InstanceId,
     [Parameter(Mandatory = $true)][string] $SignedDirectory,
-    [Parameter(Mandatory = $true)][string] $OutputDirectory
+    [Parameter(Mandatory = $true)][string] $OutputDirectory,
+    [switch] $CaptureTestPage
 )
 
 Set-StrictMode -Version 3.0
@@ -73,9 +74,11 @@ function Test-WiaRemnants {
     (Test-Path -LiteralPath (Join-Path $env:SystemRoot 'System32\m1136_wia2_com_partial.dll'))
 }
 
-function Invoke-WiaProbe([string] $Media, [string] $Target, [string] $Inf) {
+function Invoke-WiaProbe([string] $Media, [string] $Target, [string] $Inf, [string] $CapturePath) {
     $scriptPath = Join-Path $Media 'probe_wia.ps1'
-    $native = & $scriptPath -InstanceId $Target -PublishedInf $Inf | ConvertFrom-Json
+    $arguments = @{ InstanceId = $Target; PublishedInf = $Inf }
+    if ($CapturePath) { $arguments.CaptureTestPagePath = $CapturePath }
+    $native = & $scriptPath @arguments | ConvertFrom-Json
     $results = @($native)
     if ([Environment]::Is64BitOperatingSystem) {
         $powershell32 = Join-Path $env:SystemRoot 'SysWOW64\WindowsPowerShell\v1.0\powershell.exe'
@@ -93,7 +96,7 @@ function Invoke-WiaProbe([string] $Media, [string] $Target, [string] $Inf) {
     $results
 }
 
-function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Output, [string] $Media) {
+function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Output, [string] $Media, [bool] $Capture = $false) {
     if (Test-Path -LiteralPath $Output) { throw 'Choose a new WIA evidence directory.' }
     $inputFiles = Read-SignedWia $Signed $Media
     $before = Get-M1136Bindings $Target
@@ -103,7 +106,7 @@ function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Outp
         throw 'Expected a healthy baseline scan driver and an unused WIA candidate in this guest.'
     }
     $peerBaseline = ConvertTo-Json -InputObject $before.peers -Compress
-    New-Item -Path $Output -ItemType Directory | Out-Null
+    $Output = (New-Item -Path $Output -ItemType Directory).FullName
     $row = [ordered]@{ result = 'wia-acceptance-incomplete'; instance_id = $Target; previous_inf = $previous;
         published_inf = $null; peers_before = $before.peers; rollback_complete = $false }
     $attempted = $false
@@ -134,7 +137,11 @@ function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Outp
             (ConvertTo-Json -InputObject $bound.peers -Compress) -cne $peerBaseline) {
             throw "WIA staging did not produce the requested binding and preserve the other interfaces ($code)."
         }
-        $row.probes = @(Invoke-WiaProbe $Media $Target $published)
+        $capturePath = if ($Capture) { Join-Path $Output 'wia-scan.bmp' } else { '' }
+        $row.probes = @(Invoke-WiaProbe $Media $Target $published $capturePath)
+        if ($Capture -and ($null -eq $row.probes[0].PSObject.Properties['image'])) {
+            throw 'The native WIA probe did not record an image transfer.'
+        }
         $row.result = 'wia-binding-and-flatbed-verified'
     } catch {
         $row.test_error = $_.Exception.Message
@@ -173,5 +180,5 @@ function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Outp
 
 if ($MyInvocation.InvocationName -ne '.') {
     if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'Run from native Windows PowerShell.' }
-    Invoke-WiaAcceptance $InstanceId $SignedDirectory $OutputDirectory $PSScriptRoot
+    Invoke-WiaAcceptance $InstanceId $SignedDirectory $OutputDirectory $PSScriptRoot $CaptureTestPage.IsPresent
 }

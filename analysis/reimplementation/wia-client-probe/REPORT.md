@@ -11,3 +11,9 @@
 Mac 上的 PowerShell 通过七个模型用例，覆盖成功属性读取、目标缺失和重复、平板项缺失和重复、必需属性缺失，以及 PnP 发布 INF 不匹配。含探针的 WIA 签名 ISO 有 28 个文件，经 ISO 读回与输入内容一致。ISO SHA-256 为 `064bd6604219c016a1cfe9ffdf66822868ef6c27a406147e8ebe67bdc8f31302`。[验收介质](../../../toolchain/windows-driver-lab/wia-client-probe.5SZLlk/guest/m1136-wia-signing.iso)
 
 在验收来宾安装实际候选后，从 ISO 运行 `probe_wia.ps1 -InstanceId <MI_02完整实例ID> -PublishedInf <实际oemNN.inf>`。保留原生及 32 位 Windows PowerShell 的结果以验证同一个设备实例。当前尚未执行 Windows 探针、PnP 安装、图像传输或回滚。[Windows 扫描候选安装流程](../../../driver_reimplementation/WINDOWS-SCANNER.md)
+
+## 单页 BMP 采集验收
+
+完整 Windows 介质的绑定脚本新增 `-CaptureTestPage`。显式启用后，原生 WIA 客户端以候选默认的 75 dpi 彩色设置请求一次 BMP，维持同一次驱动安装和回滚。查看平板属性的默认调用不采集图像，x64 系统的 32 位联检也仅查询属性。主机验收器将 `wia-scan.bmp` 与签名绑定的原生客户端回执关联，独立核对摘要、尺寸、24 位像素、逐行完整性和像素变化。[验收步骤](../print-signing/WINDOWS-LAB.md) · [Microsoft WIA Transfer](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/wiaaut/-wiaaut-iitem-transfer)
+
+Mac 上使用 ISO 读回的脚本和模拟 WIA 对象完成一次 BMP 取图及证据导出。已有输出路径被拒绝，默认枚举没有触发取图。主机验收器核对 2×2 合成图像，同时验证打印样本和 WIA 回滚。11 项绑定与回滚模型通过，包括缺少采集回执时仍回滚。6 项主机回归通过。新版 ISO 为 16691200 字节，79 个文件通过读回核对，SHA-256 为 `a4188239104ff044225701038e5a6f880459dfe938bf505c4e3a281f225b2428`。实际 Windows 来宾、WIA 传输和实体纸面仍待验证。[模拟取图与导出](../../../toolchain/windows-driver-lab/windows-wia-image.L0xCcg/port-model.txt) · [绑定模型](../../../toolchain/windows-driver-lab/windows-wia-image.L0xCcg/binding-model.txt) · [新版 ISO](../../../toolchain/windows-driver-lab/windows-wia-image.L0xCcg/guest/m1136-windows-acceptance.iso)

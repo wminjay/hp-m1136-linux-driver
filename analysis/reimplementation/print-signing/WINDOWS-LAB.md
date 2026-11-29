@@ -34,7 +34,13 @@ With one M1136 connected, set `$instanceId` to its actual `USB\VID_03F0&PID_042A
 & D:\wia\test_wia_binding.ps1 -InstanceId $instanceId -SignedDirectory C:\M1136-SignedWia -OutputDirectory C:\M1136-Wia-Test
 ```
 
-The test exports the previous OEM scan driver if applicable, verifies the signed candidate, checks that Windows bound it to the selected interface, and reads the WIA flatbed properties from native and, on x64, 32-bit clients. It then removes the verified candidate and checks that the previous binding and other M1136 interfaces are restored. If Windows chooses a higher-ranked driver, the test records the failure. Save the receipt and PnP logs, plus the guest's `setupapi.dev.log`. Scans that produce images require a separate test.
+The test exports the previous OEM scan driver if applicable, verifies the signed candidate, checks that Windows bound it to the selected interface, and reads the WIA flatbed properties from native and, on x64, 32-bit clients. It then removes the verified candidate and checks that the previous binding and other M1136 interfaces are restored. If Windows chooses a higher-ranked driver, the test records the failure. Save the receipt and PnP logs, plus the guest's `setupapi.dev.log`.
+
+For the image test, place the non-sensitive test sheet on the platen before running the binding test with `-CaptureTestPage` and a new evidence directory. The native client requests one BMP at the candidate's default 75 dpi color setting. The 32-bit client on x64 only enumerates the flatbed. The receipt binds `wia-scan.bmp` to the native probe and the same installation and rollback run. [Microsoft WIA transfer method](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/wiaaut/-wiaaut-iitem-transfer)
+
+```powershell
+& D:\wia\test_wia_binding.ps1 -InstanceId $instanceId -SignedDirectory C:\M1136-SignedWia -OutputDirectory C:\M1136-Wia-Image -CaptureTestPage
+```
 
 ## TWAIN
 
@@ -71,6 +77,8 @@ $files = @{
 
 The export manifest records missing inputs alongside hashes of copied files.
 
+For the WIA image test, use the files from `C:\M1136-Wia-Image` in the export mapping, including `wia-acceptance.json`, `pnputil-add.log` and `pnputil-delete.log`. Add `'wia-scan.bmp' = 'C:\M1136-Wia-Image\wia-scan.bmp'` to the mapping before exporting.
+
 After the test drivers have been removed, remove this run’s certificate before shutting down the guest. The public `.cer` stays in the run directory for evidence.
 
 ```powershell
@@ -86,5 +94,7 @@ python3 -m tools.verify_windows_evidence "$run_directory" --token "$token" \
 ```
 
 For an export containing a subset of the tests, use those tests' options. With no test-specific options, the verifier checks the file inventory and hashes. The GDI decoder is the independent JBIG executable described in the [GDI acceptance report](../print-spooler-gdi/REPORT.md).
+
+For image acceptance, include `--wia-image` with `--wia-manifest`. The host verifies the signed binding and rollback, then independently checks the bitmap dimensions, 24-bit pixels and complete row data. Review the acquired page for legibility and test marks on the guest or from the read-only export.
 
 See Microsoft’s guidance on the [test certificate stores](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/installing-test-certificates).

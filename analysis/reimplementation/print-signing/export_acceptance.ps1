@@ -24,7 +24,7 @@ function Export-LabEvidence([string] $Root, [guid] $ExpectedToken, [string] $Run
     $total = 0L
     foreach ($name in ($Sources.Keys | Sort-Object)) {
         if (($name -cnotmatch '\A[a-z0-9][a-z0-9_-]{0,47}\.(json|log|txt|zjs)\z' -and
-             $name -cne 'test-signing.cer') -or $name -eq 'manifest.json') {
+             $name -cnotin @('test-signing.cer', 'wia-scan.bmp')) -or $name -eq 'manifest.json') {
             throw "Invalid evidence filename: $name"
         }
         $path = $Sources[$name]
@@ -32,6 +32,9 @@ function Export-LabEvidence([string] $Root, [guid] $ExpectedToken, [string] $Run
         $file = Get-Item -LiteralPath $path -Force
         if ($file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
             throw "Expected a regular evidence file: $name"
+        }
+        if ($name -ceq 'wia-scan.bmp' -and ($file.Length -lt 54 -or $file.Length -gt 16MB)) {
+            throw 'Unexpected WIA bitmap size.'
         }
         if ($name -ceq 'test-signing.cer' -and ($file.Length -gt 16KB -or
             [Security.Cryptography.X509Certificates.X509Certificate2]::GetCertContentType($file.FullName) -ne

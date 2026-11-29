@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Read-only WIA application acceptance after driver installation.
+# WIA application acceptance after driver installation.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
@@ -8,7 +8,9 @@ param(
 
     [Parameter(Mandatory = $true)]
     [ValidatePattern('\Aoem[0-9]+\.inf\z')]
-    [string] $PublishedInf
+    [string] $PublishedInf,
+
+    [string] $CaptureTestPagePath
 )
 
 Set-StrictMode -Version 3.0
@@ -21,7 +23,7 @@ function Get-WiaProperty($Item, [int] $Id) {
     return $null
 }
 
-function Get-FlatbedProperties($Manager, [string] $Target) {
+function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath) {
     $matches = @(foreach ($info in $Manager.DeviceInfos) {
         # WIA_DIP_PNP_ID identifies the exact USB interface instance.
         if ([int]$info.Type -eq 1 -and (Get-WiaProperty $info 16) -eq $Target) { $info }
@@ -47,6 +49,23 @@ function Get-FlatbedProperties($Manager, [string] $Target) {
         if ($null -eq $result[$name] -or [int]$result[$name] -le 0) { throw "Missing or invalid WIA property: $name" }
     }
     if ($null -eq $result.data_type -or -not $result.device_id) { throw 'Missing WIA device ID or data type.' }
+    if ($CapturePath) {
+        if ((Test-Path -LiteralPath $CapturePath) -or [int]$result.depth -ne 24 -or [int]$result.data_type -ne 3 -or
+            [int]$result.x_dpi -ne 75 -or [int]$result.y_dpi -ne 75) {
+            throw 'Expected a fresh output path and the default 75 dpi color flatbed profile.'
+        }
+        $bmpFormat = '{B96B3CAB-0728-11D3-9D7B-0000F81EF32E}'
+        $image = $bed.Transfer($bmpFormat)
+        if ($null -eq $image -or [guid]$image.FormatID -ne [guid]$bmpFormat -or
+            [int]$image.Width -ne [int]$result.width -or [int]$image.Height -ne [int]$result.height) {
+            throw 'WIA did not return the requested BMP dimensions and format.'
+        }
+        $null = $image.SaveFile($CapturePath)
+        $saved = Get-Item -LiteralPath $CapturePath
+        if ($saved.Length -lt 54 -or $saved.Length -gt 16MB) { throw 'Unexpected WIA bitmap size.' }
+        $result['image'] = [ordered]@{ format = 'BMP'; width = [int]$image.Width; height = [int]$image.Height;
+            bytes = $saved.Length; sha256 = (Get-FileHash -LiteralPath $saved.FullName).Hash.ToLowerInvariant() }
+    }
     return $result
 }
 
@@ -97,7 +116,7 @@ function Confirm-DriverBinding([string] $Target, [string] $Inf) {
 if ($MyInvocation.InvocationName -ne '.') {
     $installedHash = Confirm-DriverBinding $InstanceId $PublishedInf
     $manager = New-Object -ComObject 'WIA.DeviceManager'
-    $properties = Get-FlatbedProperties $manager $InstanceId
+    $properties = Get-FlatbedProperties $manager $InstanceId $CaptureTestPagePath
     $properties['instance_id'] = $InstanceId
     $properties['published_inf'] = $PublishedInf
     $properties['native_dll_sha256'] = $installedHash
