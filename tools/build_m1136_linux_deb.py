@@ -34,7 +34,8 @@ COMMANDS = {
     'm1136-scan-settings': ('scan_configure_once', 'libscan_usb_linux.so'),
     'm1136-management': ('management_once', 'libdevice_usb_linux.so'),
 }
-COMMAND_MODULES = ('print_first_page_issue', 'm1136_legacy_guard', *(module for module, _ in COMMANDS.values()))
+COMMAND_MODULES = ('print_first_page_issue', 'm1136_legacy_guard', 'scan_reconnect_probe',
+                   *(module for module, _ in COMMANDS.values()))
 LEGACY_UNITS = ('airsaned.service', 'cups.service', 'cups.socket', 'cups.path')
 
 
@@ -86,10 +87,12 @@ def copy(source, path, mode=0o644):
     path.chmod(mode)
 
 
-def launch_script(entry, module, library, digest, *, backend=False):
+def launch_script(entry, module, library, digest, *, backend=False, device_lock=True):
     program = f'import sys; sys.path.insert(0, sys.argv.pop(1)); from {module} import main; raise SystemExit(main())'
     pin = '--sha256' if backend else '--library-sha256'
-    options = f'--library "$base/{library}" {pin} {digest} --device-lock "$prefix{STATE}/usb.lease"'
+    options = f'--library "$base/{library}" {pin} {digest}'
+    if device_lock:
+        options += f' --device-lock "$prefix{STATE}/usb.lease"'
     if backend:
         arguments = f'{options} --state "$prefix{STATE}/print" -- "$@"'
     else:
@@ -179,6 +182,10 @@ exec "$prefix/usr/lib/cups/filter/rastertom1136" "$@"
     for name, (module, library) in COMMANDS.items():
         entry = f'/usr/bin/{name}'
         generate(stage / entry.lstrip('/'), launch_script(entry, 'tools.' + module, library, pins[library]), 0o555)
+    entry = f'{RUNTIME}/scan-reconnect-probe'
+    library = 'libscan_usb_linux.so'
+    generate(stage / entry.lstrip('/'), launch_script(
+        entry, 'tools.scan_reconnect_probe', library, pins[library], device_lock=False), 0o555)
 
     generate(stage / f'usr/lib/tmpfiles.d/{PACKAGE}.conf', f'''d {STATE} 0755 root root -
 d {STATE}/print 0700 lp lp -
@@ -238,7 +245,7 @@ def main():
     destination.add_argument('--output', type=Path, help='binary Debian package')
     destination.add_argument('--source-output', type=Path, help='corresponding source tar.gz')
     parser.add_argument('--epoch', type=int, required=True)
-    parser.add_argument('--version', default='0.1.0~lab33')
+    parser.add_argument('--version', default='0.1.0~lab34')
     parser.add_argument('--cc', default='cc')
     parser.add_argument('--cups-include', type=Path)
     args = parser.parse_args()

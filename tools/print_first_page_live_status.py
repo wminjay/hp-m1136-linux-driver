@@ -39,14 +39,20 @@ def command(args,maximum):
     return result.stdout
 
 
-def service(name):
+def service(name, *, inactive=False):
     need(name in ('cups.service','airsaned.service'),'fixed service')
+    need(not inactive or name=='airsaned.service','fixed inactive scanner')
     fields=('Id','LoadState','ActiveState','SubState','MainPID','InvocationID')
     raw=command(('/usr/bin/systemctl','show','--no-pager','--all','--property='+','.join(fields),name),4096)
     row={}
     for line in raw.decode('ascii').splitlines():
         key,sep,value=line.partition('=');need(sep and key in fields and key not in row,'service row');row[key]=value
-    need(set(row)==set(fields) and row['Id']==name and row['LoadState']=='loaded' and row['ActiveState']=='active' and
+    need(set(row)==set(fields) and row['Id']==name and row['LoadState']=='loaded','fixed service metadata')
+    if inactive:
+        need(row['ActiveState']=='inactive' and row['SubState']=='dead' and row['MainPID']=='0',
+             'legacy scanner is not inactive')
+        return None
+    need(row['ActiveState']=='active' and
          row['SubState']=='running' and re.fullmatch('[1-9][0-9]{0,9}',row['MainPID']) and
          re.fullmatch('[0-9a-f]{32}',row['InvocationID']),'existing service not running')
     pid=int(row['MainPID'])
@@ -158,12 +164,12 @@ def socket_activation(raw):
                   'Listen':'/run/cups/cups.sock (Stream)','Triggers':'cups.service'},'fixed domain socket activation')
 
 
-def survey():
+def survey(*, scanner_inactive=False):
     need(os.getuid()==os.geteuid()==0,'fixed root status producer')
     first=metadata.inspect();configuration_matches(first,first)
     activation=command(('/usr/bin/systemctl','show','--no-pager','--all','--property=Id,LoadState,ActiveState,Listen,Triggers','cups.socket'),4096)
     socket_activation(activation)
-    cups=service('cups.service');scanner=service('airsaned.service')
+    cups=service('cups.service');scanner=service('airsaned.service',inactive=scanner_inactive)
     need((cups[0],cups[2])==(first['current_service_pid'],first['current_service_invocation']),'CUPS metadata lifetime')
     counts=dict(cups_queries=0,scanner_queries=0)
     a=cups_exchange(ipp.inventory_request(),cups,counts)
@@ -172,11 +178,15 @@ def survey():
     b=cups_exchange(ipp.inventory_request(after=True),cups,counts)
     queue=ipp.reduce_queue_status(a,jobs,b,server)
     coverage=qualified_queue(queue,first['policy'])
-    scan=scanner_status(scanner,counts)
-    need(scan['classification']=='reported-idle-no-nonterminal-jobs' and scan['nonterminal_jobs']==0,'scanner reports busy or unknown')
+    if scanner is None:
+        scan=dict(classification='legacy-scanner-service-inactive')
+    else:
+        scan=scanner_status(scanner,counts)
+        need(scan['classification']=='reported-idle-no-nonterminal-jobs' and scan['nonterminal_jobs']==0,'scanner reports busy or unknown')
     second=metadata.inspect();configuration_matches(first,second)
-    need(service('cups.service')==cups and service('airsaned.service')==scanner,'service lifetime changed')
+    need(service('cups.service')==cups and service('airsaned.service',inactive=scanner_inactive)==scanner,'service lifetime changed')
     return dict(schema='m1136-fixed-first-page-live-status-v1',queue=queue,queue_coverage=coverage,scanner=scan,
-                counts=counts,cups_pid=cups[0],scanner_pid=scanner[0],policy_sha256=first['configuration_files']['/etc/cups/cupsd.conf']['sha256'],
+                counts=counts,cups_pid=cups[0],scanner_pid=None if scanner is None else scanner[0],
+                policy_sha256=first['configuration_files']['/etc/cups/cupsd.conf']['sha256'],
                 scheduler_sha256=SCHEDULER,metadata_bookends_match=True,continuous_idle_proven=False,
                 new_submissions_inhibited=False,services_modified=False,submit_permitted=False)

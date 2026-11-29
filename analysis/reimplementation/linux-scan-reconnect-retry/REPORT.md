@@ -1,5 +1,17 @@
 # Pi 扫描异常重连的恢复重试
 
+## 采集中 USB 断开与重新枚举
+
+基线为 `fe38356`。第一次维护预检在接触设备前退出，因为它要求旧 AirSane 运行。扫描入口现在对已经停止、没有主进程的旧 AirSane 核对前后状态，并继续检查 CUPS 无待处理作业和 USB 无其他占用。打印入口仍要求旧 AirSane 正常运行。Pi 上的 41 项封装采集模型通过。[预检回执](../scan-usb/capture-execution/20261129-191448-b52789/ssh.stdout) · [采集准备回执](../scan-usb/capture-entry-prep/20261129-191708-d9a37d/ssh.stdout)
+
+Pi 复用一张非敏感测试页。150 dpi 灰度采集发出 START 后，通过 Linux 的单端口控制断开打印机所在的 USB 端口。Pi 网卡持续连接。采集退出码为 2，libusb 返回 `-4`，设备 RELEASE 未确认，扫描占用保留为 5 字节。打印机缺席时，恢复检查拒绝操作。采集终止后恢复端口，同一序列号和描述符的打印机从 USB 地址 5 重新枚举为 6。用纸 0 张。[端口与采集记录](../../../toolchain/windows-driver-lab/pi-usb-detach.yTZyuA/detach.txt) · [根进程回执](../scan-usb/capture-execution/20261129-191939-c071eb/ssh.stdout) · [Linux 单端口控制实现](https://raw.githubusercontent.com/torvalds/linux/v6.12/drivers/usb/core/port.c#L93-L153)
+
+安装中的 lab33 拒绝此回执，因为断开早于终止记录。暂存版使用核对过的设备消失错误及单调时钟边界认可了采集期间的断开，并再次核对终止后的重新枚举。它清除了旧占用，启动独立 CUPS 和 AirSane，两次恢复核对结果一致。随后一项新 eSCL 作业返回 HTTP 503。USB 设置 GET 完整写入 32 字节，读取时返回 libusb I/O 错误，没有发出 LOCK、SET 或 START 命令。清理关闭了本地接口，并保留新占用。Pi 六个打印、扫描单元现均停止，USB 端口已启用，安装版本仍是 lab33 和 lineart5。[恢复和新作业记录](../../../toolchain/windows-driver-lab/pi-usb-detach.yTZyuA/restore-and-scan.txt) · [新作业原生回执](../../../toolchain/windows-driver-lab/pi-usb-detach.yTZyuA/new-scan-result.txt) · [最终状态](../../../toolchain/windows-driver-lab/pi-usb-detach.yTZyuA/pi-safe-final.txt)
+
+候选恢复工具在认可活动采集断开后，继续持有原扫描占用，由普通扫描账户执行一次设置 GET。只有收到完整响应且本地接口确认关闭，才允许清除占用。只读恢复检查仍不触碰 USB。Mac 的 36 项相关测试覆盖探测失败时保留占用、拒绝意外尾部以及拒绝不明的本地关闭。打印机整机断电后的恢复和后续完整扫描仍待验收。[恢复实现](../../../tools/scan_recover_reconnect.py) · [设置 GET 探测](../../../tools/scan_reconnect_probe.py) · [回归测试](../../../tools/test_scan_recover_reconnect.py)
+
+ARMv6 构建生成 lab34 候选包，SHA-256 为 `aed0c7526b469f548955777327fd3583edd8276ea02985275aed7862a381d4ed`。与现装 lab33 比较，包内变动限于恢复工具和两份探测文件。Pi 上以扫描服务账户运行候选包中的探测，实际取得并释放 USB 接口。设置读取未完成，退出码为 2，占用的 inode、修改时间和长度均未变化。候选包留在暂存目录，等待打印机整机断电后的验收。[Pi 探测记录](../../../toolchain/windows-driver-lab/pi-usb-detach.yTZyuA/candidate/pi-probe.txt) · [构建回执](../../../toolchain/windows-driver-lab/pi-usb-detach.yTZyuA/candidate/pi-build.txt) · [对应源码](../../../toolchain/windows-driver-lab/pi-usb-detach.yTZyuA/candidate/m1136-independent_0.1.0~lab34_source.tar.gz)
+
 ## 跨 Pi 主机重启核对打印机重连
 
 新扫描窗口在进程启动回执中记录内核启动 ID。旧回执兼容，根据主机的已记录启动时间选择核验路径。同一启动周期继续核对故障地址的断开和最新连接。Pi 重启后，恢复程序要求当前内核日志先记录匹配 VID、PID 和序列号的打印机，再记录该设备断开及同一打印机的最新连接。现场 sysfs 仍验证序列号、端口、地址及描述符。[恢复工具](../../../tools/scan_recover_reconnect.py) · [Linux USB 通知实现](https://github.com/torvalds/linux/blob/master/drivers/usb/core/hub.c)

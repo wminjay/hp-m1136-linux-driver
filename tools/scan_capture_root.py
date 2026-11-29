@@ -13,6 +13,7 @@ import stat
 import struct
 import subprocess
 import sys
+import time
 
 from tools import print_first_page_window as window
 from tools import print_first_page_live_status as live
@@ -103,7 +104,8 @@ def run(directory,package_pin,source_kind):
             need(all(final[n]['ActiveState']==original[n]['ActiveState'] for n in window.UNITS),'original active set')
             return final
         try:
-            original=window.snapshot();status=live.survey()
+            original=window.snapshot()
+            status=live.survey(scanner_inactive=original['airsaned.service']['ActiveState']=='inactive')
             need(window.snapshot()==original and status['queue_coverage']=='pinned-cups-2.4.2-valid-active-job-list','live idle bookends')
             log('window-begin',package_sha256=package_pin,units=original,source_kind_declared=source_kind,
                 queue_coverage=status['queue_coverage'],output=str(output))
@@ -129,7 +131,9 @@ def run(directory,package_pin,source_kind):
             out=os.open('child.stdout',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=root);stack.callback(os.close,out)
             err=os.open('child.stderr',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=root);stack.callback(os.close,err)
             boot_id=current_boot_id()
-            os.fsync(root);log('child-spawn-intent',uid=1000,address=p['address'],boot_id=boot_id)
+            os.fsync(root)
+            log('child-spawn-intent',uid=1000,address=p['address'],boot_id=boot_id,
+                monotonic_usec=time.monotonic_ns()//1000)
             spawn_attempted=True
             child=subprocess.Popen(('/usr/bin/python3.11','-I','-S','-B','-c',program),stdin=subprocess.DEVNULL,stdout=out,stderr=err,
                 close_fds=True,cwd='/',env=window.ENV,user=1000,group=1000,extra_groups=os.getgrouplist('jamie',1000))
@@ -138,7 +142,9 @@ def run(directory,package_pin,source_kind):
             finally:
                 if child.returncode is None:child.wait()
             os.fsync(out);os.fsync(err);stdout=os.pread(out,65537,0);stderr=os.pread(err,65537,0)
-            log('child-wait-return',returncode=code,stdout_bytes=len(stdout),stderr_bytes=len(stderr));result['child_wait']=code
+            log('child-wait-return',returncode=code,stdout_bytes=len(stdout),stderr_bytes=len(stderr),
+                monotonic_usec=time.monotonic_ns()//1000)
+            result['child_wait']=code
             need(len(stdout)<=65536 and len(stderr)<=65536,'bounded child receipt')
             result['child_stdout_sha256']=__import__('hashlib').sha256(stdout).hexdigest()
             checked=verifier.verify(output,stdout,stderr,code,p['capture'])

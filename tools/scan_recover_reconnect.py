@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import pwd
 import re
 import stat
 import subprocess
@@ -26,6 +27,7 @@ USB_EVENT = re.compile(r'usb 1-1\.3: (?:USB disconnect, device number ([0-9]+)$|
 USB_IDENTIFIERS = 'usb 1-1.3: New USB device found, idVendor=03f0, idProduct=042a,'
 USB_SERIAL_EVENT = f'usb 1-1.3: SerialNumber: {USB_SERIAL}'
 BOOT_ID = re.compile(r'[0-9a-f]{32}')
+NO_DEVICE = re.compile(r'native:-?[0-9]+;libusb:-4;release:-?[0-9]+')
 
 
 def require(condition, reason):
@@ -70,7 +72,13 @@ def inspect_window(control, digest):
             'Unexpected scan process or service receipt')
     boot = spawn.get('boot_id')
     require(boot is None or isinstance(boot, str) and BOOT_ID.fullmatch(boot), 'Invalid scan boot identity')
-    return spawn['address'], modified_ns // 1000, units, boot
+    detach_window = None
+    started, settled = spawn.get('monotonic_usec'), wait.get('monotonic_usec')
+    backend_error = result.get('transport_backend_error')
+    if (boot is not None and type(started) is int and type(settled) is int and 0 < started < settled
+            and isinstance(backend_error, str) and NO_DEVICE.fullmatch(backend_error)):
+        detach_window = (started, settled)
+    return spawn['address'], modified_ns // 1000, units, boot, detach_window
 
 
 def address():
@@ -97,19 +105,28 @@ def boot_started_usec():
     return int(value) * 10**6
 
 
-def same_boot_reconnect(rows, old, new, since):
+def same_boot_reconnect(rows, old, new, since, detach_window=None):
     detached_old = False
     last_connection = None
     for row in rows:
-        if int(row['__REALTIME_TIMESTAMP']) <= since:
+        after_failure = int(row['__REALTIME_TIMESTAMP']) > since
+        if not after_failure and detach_window is None:
             continue
         message = row.get('MESSAGE')
         match = USB_EVENT.match(message) if isinstance(message, str) else None
         if match is None:
             continue
         detached, attached = match.groups()
+        stamp = row.get('__MONOTONIC_TIMESTAMP', '')
+        monotonic = int(stamp) if isinstance(stamp, str) and stamp.isdecimal() else 0
         if detached is not None:
-            detached_old |= int(detached) == old
+            if int(detached) == old:
+                during_scan = detach_window is not None and detach_window[0] < monotonic <= detach_window[1]
+                detached_old = after_failure or during_scan
+            last_connection = None
+        elif not after_failure or (detach_window is not None and monotonic <= detach_window[1]):
+            # An early enumeration does not qualify the interrupted connection for recovery.
+            detached_old = False
             last_connection = None
         else:
             last_connection = row if detached_old and int(attached) == new else None
@@ -163,15 +180,16 @@ def connection_identity(boot, last_connection):
     return dict(boot_id=boot, attached_monotonic_usec=int(stamp))
 
 
-def reconnect(old, new, since, scan_boot=None):
+def reconnect(old, new, since, scan_boot=None, detach_window=None):
     boot = current_boot_id()
     # Historical root receipts predate the explicit boot-ID field.
     rebooted = scan_boot != boot if scan_boot is not None else boot_started_usec() > since
     if not rebooted:
         require(new != old, 'Printer still has the pre-failure USB address')
-    limit = () if rebooted else ('--since', f'@{since // 10**6}')
+    limit = () if rebooted or detach_window is not None else ('--since', f'@{since // 10**6}')
     rows = kernel_connections(boot, limit)
-    last_connection = reboot_reconnect(rows, new, since) if rebooted else same_boot_reconnect(rows, old, new, since)
+    last_connection = (reboot_reconnect(rows, new, since) if rebooted else
+                       same_boot_reconnect(rows, old, new, since, detach_window))
     return connection_identity(boot, last_connection)
 
 
@@ -295,10 +313,23 @@ def run(control, digest, restore, *, independent=False):
         os.close(fd)
 
 
+def require_scan_settings(address, lease_fd):
+    scanner = pwd.getpwnam('saned')
+    probe = '/usr/lib/m1136-independent/scan-reconnect-probe'
+    reply = subprocess.run((probe, '--address', str(address), '--lease-fd', str(lease_fd)),
+                           stdin=subprocess.DEVNULL, capture_output=True, cwd='/',
+                           user=scanner.pw_uid, group=scanner.pw_gid,
+                           extra_groups=(grp.getgrnam('lp').gr_gid, grp.getgrnam('scanner').gr_gid),
+                           pass_fds=(lease_fd,), env={'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'})
+    require(reply.returncode == 0 and not reply.stdout and not reply.stderr,
+            'SCAN settings exchange failed after USB reconnect; scan lease retained')
+
+
 def recover(control, digest, restore, *, independent=False):
-    old, since, original, scan_boot = inspect_window(control, digest)
+    old, since, original, scan_boot, detach_window = inspect_window(control, digest)
     new = address()
-    connection = reconnect(old, new, since, scan_boot)
+    reconnect_args = (old, new, since, scan_boot, detach_window)
+    connection = reconnect(*reconnect_args)
     desired = {unit: original[unit]['ActiveState'] for unit in UNITS}
     if independent:
         desired = dict.fromkeys(UNITS, 'inactive') | dict.fromkeys(INDEPENDENT_UNITS, 'active')
@@ -356,7 +387,12 @@ def recover(control, digest, restore, *, independent=False):
             validate_independent_setup(current)
         if not restore:
             return dict(evidence, restored=False)
-        require(address() == new and reconnect(old, new, since, scan_boot) == connection,
+        if pending and detach_window is not None:
+            scan_services = current if independent else current | independent_states()
+            require(all(row['ActiveState'] == 'inactive' and not row.get('Job') for row in scan_services.values()),
+                    'Pause printer and scanner services before probing SCAN')
+            require_scan_settings(new, stream.fileno())
+        require(address() == new and reconnect(*reconnect_args) == connection,
                 'The USB connection changed during recovery')
         if pending:
             if intent is None:

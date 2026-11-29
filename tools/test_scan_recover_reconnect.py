@@ -13,7 +13,50 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from tools import scan_recover_reconnect as recovery
+from driver_reimplementation.scanner_transport import CloseResult, TransportFault
+from driver_reimplementation.scanner_transport_simulation import ManualClock, ScriptedBackend
+from driver_reimplementation.scanner_wire import WireHeader, MAGIC
+from tools import scan_recover_reconnect as recovery, scan_reconnect_probe
+
+
+class ScanProbeTests(unittest.TestCase):
+    def test_probe_child_uses_scanner_service_groups_and_inherits_only_lease(self):
+        account = SimpleNamespace(pw_uid=106, pw_gid=114)
+        permissions = {'lp': SimpleNamespace(gr_gid=7), 'scanner': SimpleNamespace(gr_gid=112)}
+        rejected = subprocess.CompletedProcess([], 2, b'', b'')
+        with patch.object(recovery.pwd, 'getpwnam', return_value=account), patch.object(
+                recovery.grp, 'getgrnam', side_effect=permissions.__getitem__), patch.object(
+                recovery.subprocess, 'run', return_value=rejected) as child:
+            with self.assertRaisesRegex(ValueError, 'scan lease retained'):
+                recovery.require_scan_settings(6, 13)
+        self.assertEqual(child.call_args.args[0][1:], ('--address', '6', '--lease-fd', '13'))
+        self.assertEqual(child.call_args.kwargs['pass_fds'], (13,))
+        self.assertEqual((child.call_args.kwargs['user'], child.call_args.kwargs['group']), (106, 114))
+        self.assertEqual(child.call_args.kwargs['extra_groups'], (7, 112))
+
+    def verify(self, reply, *, trailing=b'', closes=()):
+        clock = ManualClock()
+        backend = ScriptedBackend(clock, incoming=reply, closes=closes)
+        backend.retained_spill = trailing
+        backend.possibly_inflight = False
+        self.backend = backend
+        scan_reconnect_probe.verify_settings(backend, clock)
+
+    def test_only_get_settings_is_submitted(self):
+        reply = WireHeader((MAGIC, 6, 0, 0, 0, 100, 0, 0)).to_wire() + bytes(100)
+        self.verify(reply)
+        writes = [row[1] for row in self.backend.events if row[0] == 'write']
+        self.assertEqual(writes, [WireHeader((MAGIC, 6, 0, 0, 0, 0, 0, 0)).to_wire()])
+        self.assertEqual(self.backend.events[-1][0], 'close')
+
+    def test_unusable_settings_or_uncertain_close_rejects_the_probe(self):
+        reply = WireHeader((MAGIC, 6, 0, 0, 0, 100, 0, 0)).to_wire() + bytes(100)
+        with self.assertRaises(TransportFault):
+            self.verify(b'')
+        with self.assertRaises(ValueError):
+            self.verify(reply, trailing=b'x')
+        with self.assertRaises(TransportFault):
+            self.verify(reply, closes=(CloseResult(False),))
 
 
 class KernelConnectionTests(unittest.TestCase):
@@ -34,6 +77,43 @@ class KernelConnectionTests(unittest.TestCase):
                 recovery.reconnect(6, 7, 100)
             self.assertEqual(recovery.reconnect(6, 7, 99),
                              dict(boot_id='b' * 32, attached_monotonic_usec=201))
+
+    def test_same_boot_no_device_window_accepts_active_detach_and_settled_reattach(self):
+        with self.journal('usb 1-1.3: USB disconnect, device number 6', 'unrelated',
+                          'usb 1-1.3: new high-speed USB device number 7 using dwc_otg'):
+            expected = dict(boot_id='b' * 32, attached_monotonic_usec=202)
+            self.assertEqual(recovery.reconnect(6, 7, 101, 'b'*32, (199, 201)), expected)
+            for window in ((200, 201), (198, 199), (199, 202)):
+                with self.subTest(window=window), self.assertRaisesRegex(ValueError, 'No current detach'):
+                    recovery.reconnect(6, 7, 101, 'b'*32, window)
+
+    def test_early_enumeration_invalidates_detach_during_failed_scan(self):
+        with self.journal('usb 1-1.3: USB disconnect, device number 6',
+                          'usb 1-1.3: new high-speed USB device number 7 using dwc_otg',
+                          'usb 1-1.3: USB disconnect, device number 7',
+                          'usb 1-1.3: new high-speed USB device number 8 using dwc_otg'):
+            with self.assertRaisesRegex(ValueError, 'No current detach'):
+                recovery.reconnect(6, 8, 101, 'b'*32, (199, 201))
+
+    def test_window_uses_monotonic_bounds_only_for_verified_no_device(self):
+        control = SimpleNamespace(name='root-control', lstat=lambda: SimpleNamespace(
+            st_mode=stat.S_IFDIR | 0o700, st_uid=0))
+        result = dict(result='scan-not-completed', native_pending=False, scan_may_have_started=True,
+                      protocol_ownership='lock-acknowledged-release-unconfirmed')
+        events = [dict(event='window-begin', units=dict.fromkeys(recovery.UNITS)),
+                  dict(event='child-spawn-intent', address=6, boot_id='b'*32, monotonic_usec=199),
+                  dict(event='child-wait-return', returncode=2, stderr_bytes=0, monotonic_usec=201),
+                  dict(event='window-stopped', child_spawned=True)]
+        for error, window in (('native:-7;libusb:-4;release:0', (199, 201)),
+                              ('native:-7;libusb:-7;release:0', None), (None, None)):
+            with self.subTest(error=error):
+                raw = json.dumps(dict(result, transport_backend_error=error)).encode()
+                events[2]['stdout_bytes'] = len(raw)
+                log = '\n'.join(json.dumps(dict(row, sequence=index)) for index,row in enumerate(events)).encode()
+                with patch.object(recovery, 'root_receipt',
+                                  side_effect=[(raw, 100_000), (log, 101_000)]):
+                    fact = recovery.inspect_window(control, hashlib.sha256(raw).hexdigest())
+                self.assertEqual(fact[-1], window)
 
     def test_intervening_disconnect_invalidates_stale_attach(self):
         with self.journal('usb 1-1.3: USB disconnect, device number 6',
@@ -209,7 +289,7 @@ class ReconnectRetryTests(unittest.TestCase):
             return (control / name).read_bytes(), 0
 
         for name, value in dict(LEASE=self.lease, address=lambda: 7, reconnect=lambda *_: self.connection,
-                                inspect_window=lambda *_: (6, since, self.original, None), root_receipt=root_receipt,
+                                inspect_window=lambda *_: (6, since, self.original, None, None), root_receipt=root_receipt,
                                 states=lambda: {unit: row.copy() for unit, row in self.current.items()},
                                 independent_states=lambda: {unit: row.copy() for unit, row in self.independent.items()},
                                 validate_independent_setup=lambda _: None,
@@ -226,6 +306,7 @@ class ReconnectRetryTests(unittest.TestCase):
         self.starts = []
         self.stops = []
         self.fail_during_start = False
+        self.since = since
 
     def command(self, executable, action, *units):
         self.assertEqual(executable, '/usr/bin/systemctl')
@@ -261,6 +342,28 @@ class ReconnectRetryTests(unittest.TestCase):
         self.assertEqual(self.run_recovery(restore=False), result)
         self.assertEqual(completed.stat().st_ino, receipt_inode)
         self.assertEqual(self.starts, [('airsaned.service', 'cups.service', 'cups.socket')])
+
+    def test_live_detach_requires_settings_before_clearing_lease(self):
+        def probe(new, fd):
+            self.assertEqual(new, 7)
+            self.assertEqual(os.pread(fd, 6, 0), b'scan\n')
+            with self.lease.open('rb') as lease, self.assertRaises(BlockingIOError):
+                fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            raise ValueError('SCAN settings exchange failed')
+
+        scan = (6, self.since, self.original, 'b'*32, (100, 110))
+        with patch.object(recovery, 'inspect_window', return_value=scan), patch.object(
+                recovery, 'require_scan_settings', side_effect=probe) as settings:
+            self.assertFalse(self.run_recovery(restore=False, independent=True)['restored'])
+            settings.assert_not_called()
+            with self.assertRaisesRegex(ValueError, 'SCAN settings exchange failed'):
+                self.run_recovery(independent=True)
+            self.assertEqual(self.lease.read_bytes(), b'scan\n')
+            self.assertFalse(self.starts)
+            self.assertFalse((self.control / 'reconnect-intent.json').exists())
+            settings.side_effect = None
+            self.assertTrue(self.run_recovery(independent=True)['restored'])
+            self.assertEqual(settings.call_count, 2)
 
     def test_completion_cannot_clear_a_new_scan(self):
         self.run_recovery()

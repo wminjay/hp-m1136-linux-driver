@@ -1,10 +1,22 @@
 """Coverage never follows from a zero alone or from a fresh metadata hash."""
 import copy
 import unittest
+from unittest.mock import patch
 from tools import print_first_page_live_status as status
 
 
 class Coverage(unittest.TestCase):
+    def test_inactive_legacy_scanner_requires_explicit_scan_window_and_dead_process(self):
+        raw=(b'Id=airsaned.service\nLoadState=loaded\nActiveState=inactive\nSubState=dead\n'
+             b'MainPID=0\nInvocationID=\n')
+        with patch.object(status,'command',return_value=raw):
+            self.assertIsNone(status.service('airsaned.service',inactive=True))
+            with self.assertRaises(status.StatusFault):status.service('airsaned.service')
+        for changed in (raw.replace(b'MainPID=0',b'MainPID=7'),raw.replace(b'SubState=dead',b'SubState=failed'),
+                        raw.replace(b'ActiveState=inactive',b'ActiveState=deactivating')):
+            with patch.object(status,'command',return_value=changed),self.assertRaises(status.StatusFault):
+                status.service('airsaned.service',inactive=True)
+
     def test_duplicate_or_additional_activation_listener_is_not_ignored(self):
         raw=(b'Id=cups.socket\nLoadState=loaded\nActiveState=active\nListen=/run/cups/cups.sock (Stream)\nTriggers=cups.service\n')
         status.socket_activation(raw)
