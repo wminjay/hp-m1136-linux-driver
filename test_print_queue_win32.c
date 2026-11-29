@@ -434,7 +434,7 @@ static intptr_t PQ_CALL add_page(void *handle, uint32_t operation, intptr_t data
     }
     sheet_page = (void *)data;
     assert(sheet_page && sheet_page->size == sizeof(*sheet_page));
-    assert(sheet_page->instance && sheet_page->items && sheet_page->count == 5);
+    assert(sheet_page->instance && sheet_page->items && (sheet_page->count == 5 || sheet_page->count == 6));
     assert(sheet_page->pages == (void *)(uintptr_t)4);
     *added = 1;
     return 3;
@@ -450,12 +450,20 @@ static void check_sheets(void) {
     doc.output_bytes = 0;
     assert(DrvDocumentPropertySheets(NULL, (intptr_t)&doc) == 1);
     assert(word(mode + 78) == 9 && gm_confirm(mode, sizeof(mode), PP_UNICODE));
+    int media_supported = DrvDeviceCapabilities(&printer, NULL, 6, NULL, NULL) == 2;
+    assert(((word(mode + 74) & 0x200) != 0) == media_supported);
     memcpy(original, mode, MODE_BYTES);
     doc.input = original;
     doc.mode = 10;
     original[220 + 0x180] |= 8;
     assert(gm_sign(original, MODE_BYTES, PP_UNICODE));
     assert(DrvDocumentPropertySheets(NULL, (intptr_t)&doc) == 1 && (mode[220 + 0x180] & 8));
+    if (media_supported) {
+        write_word(original + 74, word(original + 74) & ~0x0200u);
+        assert(gm_sign(original, MODE_BYTES, PP_UNICODE));
+        memcpy(stored, original, MODE_BYTES);
+        assert(DrvDocumentPropertySheets(NULL, (intptr_t)&doc) == 1 && !(word(mode + 74) & 0x200));
+    }
 
     struct pui_info info = {.size = sizeof(info), .version = 0x100, .flags = 1,
         .sheet = (void *)(uintptr_t)2, .compose = add_page};
@@ -473,6 +481,12 @@ static void check_sheets(void) {
     assert(items[2].type->kind == 2 && items[2].type->choices[1].parameter == 999);
     assert(items[3].selected.index == 1);
     assert(items[4].type->count == 2 && items[4].selected.index == 0);
+    assert(sheet_page->count == 5 + media_supported);
+    if (media_supported) {
+        assert(items[5].type->count == 12 && !items[5].selected.index);
+        assert(label_is(items[5].type->choices[3].name, "Heavy (111-130 g/m2)", 64));
+        items[5].selected.index = 3;
+    }
 
     memset(mode, 0x5a, MODE_BYTES);
     items[0].selected.index = 0; /* Letter */
@@ -481,7 +495,7 @@ static void check_sheets(void) {
     items[3].selected.index = 1;
     items[4].selected.index = 1;
     struct pui_callback event = {.size = sizeof(event), .reason = 6,
-        .items = items, .count = 5, .data = sheet_page->data};
+        .items = items, .count = sheet_page->count, .data = sheet_page->data};
     assert(sheet_page->callback(&event) == 3 && messages == 1 && mode[0] == 0x5a);
     items[2].selected.index = 7;
     assert(sheet_page->callback(&event) == 4 && event.result == 1 && mode[0] == 0x5a);
@@ -493,6 +507,7 @@ static void check_sheets(void) {
     assert(word(mode + 76) == 2 && word(mode + 78) == 1 &&
         word(mode + 80) == 2794 && word(mode + 82) == 2159);
     assert(word(mode + 86) == 7 && word(mode + 88) == 4 && (mode[220 + 0x180] & 8));
+    if (media_supported) assert(word(mode + 196) == 262 && !word(mode + 198));
     assert(gm_confirm(mode, sizeof(mode), PP_UNICODE));
     struct pm_create_dc create = {.mode = mode};
     unsigned char *packed = NULL;
@@ -501,6 +516,7 @@ static void check_sheets(void) {
     assert(packed && pd_parse_devmode(packed, 220 + 820 + PC_IMAGE_BYTES, 0, &config));
     assert(config.copies == 7 && word(packed + 78) == 1 && word(packed + 88) == 4);
     assert(word(packed + 76) == 2 && config.width > config.height);
+    if (media_supported) assert(word(packed + 196) == 262 && !word(packed + 198));
     assert(packed[220 + 0x180] & 8);
     assert(DrvDocumentEvent(NULL, NULL, PM_CREATE_DC_POST, sizeof(packed), &packed, 0, NULL));
     info.reason = 2;
@@ -523,7 +539,7 @@ static void check_sheets(void) {
     doc.mode = 0x26;
     info.reason = 0;
     assert(DrvDocumentPropertySheets(&info, (intptr_t)&doc) == 1 && !sheet_page->flags);
-    for (unsigned i = 0; i < 5; i++) assert(sheet_page->items[i].flags & 0x20);
+    for (unsigned i = 0; i < sheet_page->count; i++) assert(sheet_page->items[i].flags & 0x20);
     event.items = sheet_page->items;
     event.data = sheet_page->data;
     assert(sheet_page->callback(&event) == 4);

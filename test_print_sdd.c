@@ -304,8 +304,8 @@ static void check_pipeline(struct psdd_source *profile, int package) {
     assert(p->base.resolution_count == 1 && p->resolutions[0].x == 600 &&
            p->resolutions[0].y == 600 && !p->base.has_x);
     if (package) {
-        assert(p->validation.field_count == 9 && p->fields[8] == 14 &&
-               p->validation.media_count == 1 && p->media[0] == 1 &&
+        assert(p->validation.field_count == 10 && p->fields[8] == 14 && p->fields[9] == 26 &&
+               p->validation.media_count == 12 && p->media[0] == 1 && p->media[11] == 512 &&
                p->validation.nup_count == 1 && !p->nup[0]);
     } else {
         assert(p->validation.field_count == 9 && p->fields[8] == 16 &&
@@ -327,6 +327,7 @@ static void check_pipeline(struct psdd_source *profile, int package) {
     assert(standard[0] == 0xab && standard[sizeof(standard) - 1] == 0xab);
     assert(psdd_defaults_w(p, &pipeline.packaging, standard, sizeof(standard)));
     assert(gm_confirm(standard, sizeof(standard), PP_UNICODE));
+    if (package) assert((get_u32(standard + 72) & 0x02000000) && get_u32(standard + 196) == 1);
     assert(get_u32(standard + 220 + 0xa0) == 0x10041a);
     assert(get_u32(standard + 220 + 0x140) == 0);
     const struct pm_request request = {.event = 3, .mode = standard, .mode_bytes = sizeof(standard)};

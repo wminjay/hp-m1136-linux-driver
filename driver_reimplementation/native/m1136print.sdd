@@ -2,7 +2,7 @@
 ; DataFile for the independent M1136 IMF print pipeline.
 
 [DefaultPrinter]
-Fields=1,2,3,4,9,10,11,12,14
+Fields=1,2,3,4,9,10,11,12,14,26
 Resolution=600
 PrintQuality=600
 Color=1
@@ -10,7 +10,7 @@ Source=7
 DefaultFeed=7
 Bins=7,4
 Papers=1,5,9,7,258,11,70,13,264,263,257,43,82,20,37,34,28,27
-Media=1
+Media=1,258,282,262,283,2,265,513,267,514,515,512
 MediaType=1
 NUps=0
 Capabilities=1,2,3,4,7,9,10,11,12,13,14,16
@@ -61,6 +61,17 @@ MarginPerCM=118
 
 [MediaName]
 1=Plain Paper
+258=Light (60-74 g/m2)
+282=Mid-Weight (96-110 g/m2)
+262=Heavy (111-130 g/m2)
+283=Extra Heavy (131-175 g/m2)
+2=Transparency
+265=Labels
+513=Letterhead
+267=Envelope
+514=Preprinted
+515=Prepunched
+512=Color
 
 [DefaultPaper]
 2=1

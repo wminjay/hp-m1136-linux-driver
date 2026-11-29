@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P01/P02/P04 Windows 作业介质：** 属性页和公开模式支持原固定列表的 12 种介质。原 SD 指令确认介质属性来源和 ZJS 字段编号。独立作业按页保留选择，旧模式继续使用普通纸回退。真实队列和介质搭配仍待实机验收。[验证报告](../reimplementation/print-media/REPORT.md)
+
 **P01/P02/P04 Windows 横向输出：** 方向选择经配置 DLL、DEVMODE 与 PDEV 接入 IMF 输出，默认和反向横页可与纵页混排。原 GC 的 90°/270° 查询分支与定向点阵模型已复核。完整 Windows 队列和设备效果仍开放。[验证报告](../reimplementation/print-landscape/REPORT.md)
 
 **P02/P04 Windows 打印安装元数据：** 当前 v3 INF 已在 WinPE x64 实际通过 WDK InfVerif `/v` 和 `/h /v`。仅 INF 变更，双架构候选两次重建一致。签名、完整系统的队列生命周期、属性页与设备验收继续开放。[验证报告](../reimplementation/print-infverif/REPORT.md)

@@ -236,7 +236,7 @@ int main(void) {
     unsigned char *mode1 = page_mode(0), *mode2 = page_mode(1);
     check_mode_rejection(mode2 + 86, 0x00040003, PZ_UNSUPPORTED);
     check_mode_rejection(mode1 + 94, 0x02580002, PZ_UNSUPPORTED);
-    check_mode_rejection(mode1 + 196, 262, PZ_UNSUPPORTED);
+    check_mode_rejection(mode1 + 196, 0x10001, PZ_UNSUPPORTED);
     check_mode_rejection(mode1 + 78, 500, PZ_UNSUPPORTED);
     check_mode_rejection(mode1 + 78, 256, PZ_UNSUPPORTED);
     check_mode_rejection(mode1 + 76, 0x00090003, PZ_UNSUPPORTED);
@@ -264,6 +264,26 @@ int main(void) {
         assert(used == expected_bytes && !memcmp(output, expected, used) && !outstanding);
     }
     puts("18 HPM1130SD.SDD paper IDs mapped to M1136 PPD codes");
+
+    static const uint16_t media_types[] = {258, 282, 262, 283, 2, 265, 513, 267, 514, 515, 512};
+    for (size_t i = 0; i < sizeof(media_types) / sizeof(*media_types); i++) {
+        put32(mode2 + 196, media_types[i]);
+        pages[1].media = media_types[i];
+        assert(pj_build_job(pages, 2, 2, expected, sizeof(expected),
+            &expected_bytes, scratch, sizeof(scratch)) == PJ_OK);
+        assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, sizeof(output), &used) == PZ_OK);
+        assert(used == expected_bytes && !memcmp(output, expected, used) && !outstanding);
+    }
+    put32(mode2 + 72, word(mode2 + 72) & ~0x02000000u);
+    pages[1].media = 0;
+    assert(pj_build_job(pages, 2, 2, expected, sizeof(expected),
+        &expected_bytes, scratch, sizeof(scratch)) == PJ_OK);
+    assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, sizeof(output), &used) == PZ_OK);
+    assert(used == expected_bytes && !memcmp(output, expected, used) && !outstanding);
+    put32(mode2 + 196, 265);
+    put32(mode2 + 72, word(mode2 + 72) | 0x02000000);
+    pages[1].media = 265;
+    puts("11 media IDs matched per-page ZJS, field-absent fallback kept plain");
 
     mixed_patch(first + 228, packed[0], height, strides[0], pages[0].bitmap.width / 8, 0);
     mixed_patch(second + 228, packed[1], height, strides[1], pages[1].bitmap.width / 8, 1);

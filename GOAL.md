@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**Windows 打印介质类型：** 独立配置和 IMF 处理器接通 12 种介质。11 种新增介质通过逐页 ZJS 对照，已有普通纸输出通过 A4 回归。完整 Windows 与各种介质的实机验收仍开放。[验证报告](analysis/reimplementation/print-media/REPORT.md)
+
 **Windows 横向打印：** 首选项、W DEVMODE 和 PDEV 几何接通横向。单作业纵横混排及两种横向旋转通过点阵对照，x86/x64 候选已重建。真实 Windows 应用、队列及纸面方向待实测。[验证报告](analysis/reimplementation/print-landscape/REPORT.md)
 
 **打印 INF 原生验证：** 在外置测试机的 WinPE x64 中修订打印候选，微软 InfVerif 常规和签名要求检查均返回 0，无诊断。x86/x64 候选已重建，CAT 签名、完整 Windows 队列安装和卸载回滚仍待验收。[验证报告](analysis/reimplementation/print-infverif/REPORT.md)

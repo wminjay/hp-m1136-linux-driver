@@ -430,6 +430,15 @@ uint32_t psdd_resolve(struct psdd_config *config, const struct psdd_source *sour
     for (size_t i = 0; i < fields; ++i)
         config->fields[i] = (uint32_t)list[i];
     config->validation.media_count = (uint32_t)read_values(model_value(file, "Media"), config->media, 12, 0);
+    for (size_t i = 0; i < fields; ++i) {
+        if (config->fields[i] != 26 || !config->validation.media_count) continue;
+        int32_t preferred;
+        config->default_media = (uint32_t)config->media[0];
+        if (model_number(file, "MediaType", &preferred))
+            for (uint32_t j = 0; j < config->validation.media_count; j++)
+                if (config->media[j] == preferred) config->default_media = (uint32_t)preferred;
+        break;
+    }
     config->validation.nup_count = (uint32_t)read_values(model_value(file, "NUps"), config->nup, 32, 0);
     config->validation.quality_present = model_number(file, "PrintQuality", &config->validation.quality);
     config->validation.resolution_present = model_number(file, "Resolution", &config->validation.resolution);
@@ -480,9 +489,14 @@ int32_t psdd_defaults_w(const struct psdd_config *config, const struct pm_servic
         return 0;
     unsigned char ansi[156 + 0x334] = {0};
     struct pm_buffer result;
-    if (!services || !services->text ||
-        !gs_defaults(ansi, bytes, defaults) || !gm_sign(ansi, bytes, PP_ANSI))
+    if (!services || !services->text || !gs_defaults(ansi, bytes, defaults))
         return 0;
+    if (config->default_media && size >= 136) {
+        ansi[43] |= 2; /* DM_MEDIATYPE in the public ANSI mode. */
+        for (uint32_t i = 0; i < 4; i++)
+            ansi[132 + i] = (unsigned char)(config->default_media >> (i * 8));
+    }
+    if (!gm_sign(ansi, bytes, PP_ANSI)) return 0;
     for (uint32_t i = 0; i < bytes + 64; i++) output[i] = 0;
     return pm_convert(ansi, bytes, PP_ANSI, output, capacity, services, &result);
 }

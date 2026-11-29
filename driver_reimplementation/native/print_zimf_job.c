@@ -66,6 +66,14 @@ static uint32_t packet_kind(const struct pz_record *record, uint32_t expected,
     return !mode || mode->data;
 }
 
+static int m1136_media(uint32_t code) {
+    /* The media list used by the M1136 Windows configuration layer. */
+    static const uint16_t types[] = {1, 258, 282, 262, 283, 2, 265, 513, 267, 514, 515, 512};
+    for (size_t i = 0; i < sizeof(types) / sizeof(*types); i++)
+        if (types[i] == code) return 1;
+    return 0;
+}
+
 static uint32_t m1136_page(struct job_reader *job, const struct pz_tag *mode) {
     enum {
         DM_ORIENTATION = 1, DM_PAPERSIZE = 2, DM_SCALE = 16, DM_COPIES = 0x100,
@@ -88,6 +96,7 @@ static uint32_t m1136_page(struct job_reader *job, const struct pz_tag *mode) {
     uint32_t paper = le16(dm + 78), scale = le16(dm + 84);
     uint32_t copies = fields & DM_COPIES ? le16(dm + 86) : 1;
     uint32_t source = fields & DM_DEFAULTSOURCE ? le16(dm + 88) : 7;
+    uint32_t media = fields & DM_MEDIATYPE ? le32(dm + 196) : 1;
     uint32_t y = le16(dm + 96);
     uint32_t private_scale = le32(private_mode + 0x14c);
     if (!(fields & DM_PAPERSIZE) ||
@@ -98,7 +107,7 @@ static uint32_t m1136_page(struct job_reader *job, const struct pz_tag *mode) {
         ((fields & DM_COLOR) && le16(dm + 92) != 1) ||
         ((fields & DM_DUPLEX) && le16(dm + 94) > 1) ||
         ((fields & DM_COLLATE) && copies > 1 && le16(dm + 100) != 0) ||
-        ((fields & DM_MEDIATYPE) && le32(dm + 196) != 1) ||
+        !m1136_media(media) ||
         le32(private_mode + 0x140) > 1 || le32(private_mode + 0x148) ||
         (private_scale && private_scale != 100) ||
         (uint32_t)private_mode[0x15c] * private_mode[0x15d] > 1 ||
@@ -122,7 +131,7 @@ static uint32_t m1136_page(struct job_reader *job, const struct pz_tag *mode) {
         page->resolution_y = le32(private_mode + 0x40) == 1 ? 400 : 600;
         page->paper = papers[i].zjs;
         page->source = source == 4 ? 2 : 7;
-        page->media = 0; /* PPD plain paper. */
+        page->media = media == 1 ? 0 : media; /* Keep the device-tested PPD plain code. */
         page->toner_save = (private_mode[0x180] >> 3) & 1;
         job->copies = copies;
         job->landscape = orientation == 2 ? (private_mode[0x180] & 2 ? 90 : 270) : 0;

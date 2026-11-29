@@ -472,7 +472,9 @@ static uint32_t mode_capability(struct pq_state *queue, uint16_t capability,
     if (default_mode(queue, NULL, mode, (uint32_t)size) == 1) {
         static const uint8_t offsets[] = {68, 70, 64, 66};
         uint32_t fields = little(mode + 72, 4);
-        if (capability == PQ_DC_FIELDS) result = fields;
+        if (capability == PQ_DC_FIELDS)
+            result = fields | (queue->config.default_media && little(mode + 68, 2) >= 200
+                ? 0x02000000u : 0);
         else if (capability == PQ_DC_COPIES) result = fields & 0x100 ? 999 : UINT32_MAX;
         else if (capability == PQ_DC_ORIENTATION)
             result = fields & 1 ? landscape_angle(input ? input : mode) : 0;
