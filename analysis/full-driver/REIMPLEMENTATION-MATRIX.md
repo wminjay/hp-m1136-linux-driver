@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P01/P02/P04 Windows Spooler 验收探针：** GDI 客户端可提交带逐份整理请求的三页作业，主机核验器检查捕获的页序、设备份数和解码像素。双架构构建及合成正反例通过，实际系统捕获、安装回滚与物理输出待验收。[验证报告](../reimplementation/print-spooler-gdi/REPORT.md)
+
 **P01/P02/P04 Windows 逐份整理：** 通过重复完整的已压缩页序列支持多份作业，逐页设备份数为 1。Windows 配置与处理器模型覆盖旧模式、作业顺序和输出边界。原生应用、Spooler 及设备上的份数与页序继续开放。[验证报告](../reimplementation/print-collate/REPORT.md)
 
 **P01/P02/P04 Windows 边缘增强：** RET 接入 CPSUI、私有模式合并、PDEV 模式和逐页输出。原 SD 指令已核对条目编号与出现条件，既有公开作业编码接口回归通过。真实 Windows 与设备效果仍开放。[验证报告](../reimplementation/print-ret/REPORT.md)
