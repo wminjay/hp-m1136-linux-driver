@@ -19,7 +19,7 @@ def main():
     args.output.mkdir()
     native = ROOT / 'driver_reimplementation/native'
     sources = [native / name for name in ('wdf_path.c', 'wdf_path_win32.c', 'wdf_version.c', 'wdf_version_win32.c',
-                                         'wdf_preinstall.c', 'wdf_preinstall_win32.c')]
+                                         'wdf_preinstall.c', 'wdf_preinstall_win32.c', 'wdf_inf_win32.c')]
     sources.append(ROOT / 'test_wdf_path_win32.c')
     rc = args.resource_compiler or args.clang.with_name('llvm-rc')
     environment = os.environ.copy()
@@ -31,10 +31,14 @@ def main():
         output.mkdir()
         imports = {'kernel32': {'GetWindowsDirectoryW': 8, 'GetLastError': 0, 'GetStdHandle': 4, 'WriteFile': 20,
                                'ExitProcess': 4, 'GetModuleFileNameW': 12, 'LoadLibraryExW': 12, 'FreeLibrary': 4,
-                               'FindResourceW': 12, 'SizeofResource': 8, 'LoadResource': 8, 'LockResource': 4},
+                               'FindResourceW': 12, 'SizeofResource': 8, 'LoadResource': 8, 'LockResource': 4,
+                               'CompareStringOrdinal': 20},
                    'user32': {'LoadStringW': 16},
                    'advapi32': {'OpenSCManagerW': 12, 'OpenServiceW': 12, 'QueryServiceStatusEx': 20,
-                                'CloseServiceHandle': 4, 'RegGetValueW': 28, 'RegOpenKeyExW': 20, 'RegCloseKey': 4}}
+                                'CloseServiceHandle': 4, 'RegGetValueW': 28, 'RegOpenKeyExW': 20, 'RegCloseKey': 4},
+                   'setupapi': {'SetupOpenInfFileW': 16, 'SetupCloseInfFile': 4,
+                                'SetupDiGetActualSectionToInstallW': 24, 'SetupGetLineCountW': 8,
+                                'SetupGetLineByIndexW': 16, 'SetupGetFieldCount': 4, 'SetupGetStringFieldW': 20}}
         commands, libraries = [], []
         for dll, exports in imports.items():
             definitions = output / (dll + '.def')
@@ -75,6 +79,23 @@ def main():
         subprocess.run([args.linker, '/dll', '/noentry', '/machine:x86', '/nodefaultlib', '/Brepro',
                         f'/out:{dll}', resource], check=True, timeout=60, env=environment)
         receipt['fixtures'][dll.name] = hashlib.sha256(dll.read_bytes()).hexdigest()
+    base_inf = '[Version]\nSignature="$Windows NT$"\n[Demo.NT]\n'
+    for name, sections in {
+        'decorated': ('[Demo.NTx86]\n[Demo.NTamd64]\n'
+                      '[Demo.NT.Wdf]\nKmdfService=mvusbews,Generic\n'
+                      '[Demo.NTx86.Wdf]\nKmdfService=other,Unused\nKmdfService=%svc%,X86\n'
+                      '[Demo.NTamd64.Wdf]\nKmdfService=%svc%,X64\n'
+                      '[Generic]\nKmdfLibraryVersion=1.1\n[X86]\nKmdfLibraryVersion=1.9\n'
+                      '[X64]\nKmdfLibraryVersion="1.11"\n[Strings]\nsvc="mvusbews"\n'),
+        'duplicate': '[Demo.NT.Wdf]\nKmdfService=mvusbews,A\nKmdfService=MVUSBEWS,B\n',
+        'ambiguous': ('[Demo.NT.Wdf]\nKmdfService=mvusbews,A\n[A]\n'
+                      'KmdfLibraryVersion=1.9\nKmdfLibraryVersion=1.11\n'),
+        'bad-version': '[Demo.NT.Wdf]\nKmdfService=mvusbews,A\n[A]\nKmdfLibraryVersion=1.9.7600\n',
+        'wrong-service': '[Demo.NT.Wdf]\nKmdfService=other,A\n[A]\nKmdfLibraryVersion=1.9\n',
+    }.items():
+        path = fixtures / f'km-{name}.inf'
+        path.write_bytes((base_inf + sections).replace('\n', '\r\n').encode('ascii'))
+        receipt['fixtures'][path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
     receipt['sources'] = {source.name: hashlib.sha256(source.read_bytes()).hexdigest()
                           for source in [*sources, native / 'wdf_path.h', native / 'wdf_version.h',
                                          native / 'wdf_preinstall.h']}

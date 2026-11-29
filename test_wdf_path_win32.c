@@ -31,6 +31,29 @@ static void print_status(uint32_t status)
     print(digits + pos);
 }
 
+static uint32_t fixture_directory(uint16_t path[260])
+{
+    uint32_t prefix = GetModuleFileNameW(0, path, 260);
+    if (!prefix || prefix >= 260) {
+        print("FAIL fixture directory\r\n");
+        ExitProcess(7);
+    }
+    while (prefix && path[prefix - 1] != '\\')
+        prefix--;
+    if (!prefix || prefix > 230) {
+        print("FAIL fixture path\r\n");
+        ExitProcess(7);
+    }
+    return prefix;
+}
+
+static void append_fixture(uint16_t *destination, const uint16_t *name)
+{
+    do {
+        *destination++ = *name;
+    } while (*name++);
+}
+
 static void check_versions(void)
 {
     static const struct {
@@ -46,22 +69,9 @@ static void check_versions(void)
         {u"version-missing.dll", 0, 0, 0, 126, 0},
     };
     uint16_t path[260];
-    uint32_t prefix = GetModuleFileNameW(0, path, 260);
-    if (!prefix || prefix >= 260) {
-        print("FAIL fixture directory\r\n");
-        ExitProcess(7);
-    }
-    while (prefix && path[prefix - 1] != '\\')
-        prefix--;
-    if (!prefix || prefix > 230) {
-        print("FAIL fixture path\r\n");
-        ExitProcess(7);
-    }
+    uint32_t prefix = fixture_directory(path);
     for (unsigned i = 0; i < sizeof(cases) / sizeof(*cases); i++) {
-        unsigned j = 0;
-        do {
-            path[prefix + j] = cases[i].name[j];
-        } while (cases[i].name[j++]);
+        append_fixture(path + prefix, cases[i].name);
         struct wf_version version = {88, 88, 88, 1};
         uint32_t result = wf_windows_version_from_file(path, &version);
         int missing = cases[i].result == 126 && (result == 2 || result == 126);
@@ -78,6 +88,56 @@ static void check_versions(void)
         }
     }
     print("PASS KMDF version resources\r\n");
+}
+
+static void check_inf(void)
+{
+    static const struct {
+        const uint16_t *name, *section;
+        uint32_t minor, status;
+    } cases[] = {
+        {u"km-decorated.inf", u"Demo", 0, 0},
+        {u"km-duplicate.inf", u"Demo", 0, 13},
+        {u"km-ambiguous.inf", u"Demo", 0, 13},
+        {u"km-bad-version.inf", u"Demo", 0, 13},
+        {u"km-wrong-service.inf", u"Demo", 0, 1168},
+        {u"mvusbews.inf", u"mvusbews.Dev", 9, 0},
+    };
+    uint16_t path[260];
+    uint32_t prefix = fixture_directory(path);
+    for (unsigned i = 0; i < sizeof(cases) / sizeof(*cases); i++) {
+        append_fixture(path + prefix, cases[i].name);
+        struct wf_version version = {88, 88, 88, 1};
+        uint32_t status = wf_windows_inf_version(path, cases[i].section, u"MVUSBEWS", &version);
+        uint32_t minor = !i ? (sizeof(void *) == 8 ? 11u : 9u) : cases[i].minor;
+        if (status != cases[i].status ||
+            (status ? version.major != 88 || version.minor != 88 || version.build != 88 || !version.build_known
+                    : version.major != 1 || version.minor != minor || version.build_known)) {
+            print("FAIL INF version index ");
+            print_status(i);
+            print(" status ");
+            print_status(status);
+            print("\r\n");
+            ExitProcess(10);
+        }
+    }
+    struct wf_preinstall_plan plan = {WF_INSTALL_UNDETERMINED, WF_REBOOT_UNDETERMINED};
+    const struct wf_version older = {1, 8, 0, 1}, target = {1, 9, 7600, 1};
+    if (wf_windows_assess_inf(path, u"mvusbews.Dev", u"mvusbews", &older, -1, &plan) != 1306 ||
+        plan.install != WF_INSTALL_UNDETERMINED || plan.reboot != WF_REBOOT_UNDETERMINED) {
+        print("FAIL INF version requirement\r\n");
+        ExitProcess(10);
+    }
+    uint32_t status = wf_windows_assess_inf(path, u"mvusbews.Dev", u"mvusbews", &target, -1, &plan);
+    print("Original EWS INF declared KMDF 1.9, assessment status ");
+    print_status(status);
+    if (!status) {
+        print(" install ");
+        print_status(plan.install);
+        print(" reboot ");
+        print_status(plan.reboot);
+    }
+    print("\r\nPASS KMDF INF requirements\r\n");
 }
 
 static void check_preinstall(void)
@@ -168,5 +228,6 @@ void mainCRTStartup(void)
     print(sizeof(void *) == 8 ? "PASS WDF path Win32 x64\r\n" : "PASS WDF path Win32 x86\r\n");
     check_versions();
     check_preinstall();
+    check_inf();
     ExitProcess(0);
 }

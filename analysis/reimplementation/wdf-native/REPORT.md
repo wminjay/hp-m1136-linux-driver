@@ -1,5 +1,11 @@
 # KMDF 版本、驱动名与目录
 
+## 读取 INF 声明的 KMDF 版本
+
+Win32 检查通过 SetupAPI 选择当前架构适用的 `DDInstall` 节，再从对应的 `.Wdf` 节按名称找到 `KmdfService`。该服务引用的节必须有一条 `KmdfLibraryVersion`，版本格式为十进制 `major.minor`。候选包必须满足同主版本且次版本不低于声明值，候选的构建号用于后续本机框架比较。[独立实现](../../../driver_reimplementation/native/wdf_inf_win32.c) · [原 x64 节解析](../../full-driver/decompiled/WdfCoInstaller01009.dll-8664-18487b4ff9/pseudocode.c#L390) · [实际安装节 API](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdigetactualsectiontoinstallw) · [微软 KMDF INF 文档](https://learn.microsoft.com/en-us/windows-hardware/drivers/wdf/installing-the-framework-s-co-installer)
+
+x86、x64 WinPE 10.0.19041.1288 均从原版 `mvusbews.inf` 读出 KMDF 1.9。探针拒绝 1.8 候选并保留调用者的结果缓冲区，然后对 1.9.7600 候选继续查阅磁盘和正在运行的 1.31.0 框架，两台来宾均判定无需更新框架或因此重启。两架构还分别选中合成 INF 的 1.9 和 1.11，覆盖字符串展开、服务名大小写、重复声明、无效版本及服务缺失。两台来宾退出码均为 0，正常关机并恢复原数据盘。Mac 通过 64 项相关回归。实际设备安装、卸载及回滚仍待验收。[WinPE 控制台](../../../toolchain/windows-driver-lab/wdf-inf.6tZ7nW/observed-console.txt) · [测试介质摘要](../../../toolchain/windows-driver-lab/wdf-inf.6tZ7nW/iso.sha256) · [数据盘恢复](../../../toolchain/windows-driver-lab/wdf-inf.6tZ7nW/vm-restored.json) · [主机测试](../../../toolchain/windows-driver-lab/wdf-inf.6tZ7nW/host-tests.txt)
+
 ## 安装前的服务和运行版本检查
 
 独立检查按包内 KMDF 主版本 1 的路径读取服务映射。映射缺失时使用 `Wdf01000`。通过 SCM 查询服务，运行时才读取服务参数下的三个 DWORD，并在读取后复查状态。缺少字段、权限错误或状态过渡返回原始错误或 `ERROR_BUSY`。与原安装器的更新和重启分支一致，磁盘上已有较新框架时，仍单独判断内存中有无较旧框架。同版本是否可沿用依赖旧系统和服务条件，由调用者提供证据，未知时保留未确定结果。[原 x86 判断](../../full-driver/decompiled/WdfCoInstaller01009.dll-14c-7a6bf1f950/pseudocode.c#L1033) · [原 x64 判断](../../full-driver/decompiled/WdfCoInstaller01009.dll-8664-18487b4ff9/pseudocode.c#L918) · [注册表 API](https://learn.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-reggetvaluew) · [SCM 状态 API](https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-queryservicestatusex)

@@ -7,6 +7,7 @@
  * provider returns the Win32 character count and supplies last_error on zero. */
 typedef uint32_t (*wf_directory_query)(uint16_t *output, uint32_t capacity, uint32_t *last_error);
 
+int wf_path_is_absolute(const uint16_t *path);
 uint32_t wf_version_base36(uint32_t major, uint32_t minor, uint16_t *output, uint32_t capacity);
 uint32_t wf_driver_base_name(const uint16_t *version, uint16_t *output, uint32_t capacity);
 uint32_t wf_drivers_directory(uint16_t *output, uint32_t capacity, wf_directory_query query);

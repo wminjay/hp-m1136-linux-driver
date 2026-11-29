@@ -8,6 +8,15 @@ enum {
     WF_INSUFFICIENT_BUFFER = 122,
 };
 
+int wf_path_is_absolute(const uint16_t *path)
+{
+    if (!path || !path[0])
+        return 0;
+    uint16_t first = path[0] | 0x20;
+    return ((first >= 'a' && first <= 'z') && path[1] == ':' && path[2] == '\\') ||
+        (path[0] == '\\' && path[1] == '\\');
+}
+
 static int append(uint16_t *output, uint32_t capacity, const uint16_t *suffix)
 {
     uint32_t used = 0;

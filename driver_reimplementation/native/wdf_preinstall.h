@@ -41,4 +41,11 @@ struct wf_preinstall_plan wf_plan_preinstall(const struct wf_version *candidate,
 uint32_t wf_windows_running_version(struct wf_running_version *output);
 uint32_t wf_windows_assess_preinstall(const struct wf_version *candidate, int equal_eligible,
                                      struct wf_preinstall_plan *plan);
+/* Resolve the native install section and read one selected KMDF service.
+ * INF requirements declare major.minor. A build is supplied by the candidate. */
+uint32_t wf_windows_inf_version(const uint16_t *path, const uint16_t *install_section,
+                               const uint16_t *service, struct wf_version *required);
+uint32_t wf_windows_assess_inf(const uint16_t *path, const uint16_t *install_section,
+                              const uint16_t *service, const struct wf_version *candidate,
+                              int equal_eligible, struct wf_preinstall_plan *plan);
 #endif
