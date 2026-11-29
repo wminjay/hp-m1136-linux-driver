@@ -8,6 +8,12 @@ UTM CLI 确认旧机 `BDC3CA04-069D-4028-8525-97170877F939` 仍暂停，来源�
 
 副本安装程序已选定非 N 的 x64 LTSC 评估版，当前停在 2021 年 6 月版微软许可页，勾选框仍为空。先前确认针对来源测试机。外置副本拥有不同的虚拟机标识和磁盘副本，电脑操作工具要求在此处接受具法律约束力的条款前取得当次确认。
 
+## 原测试机的外置 NVMe 试装
+
+在外置卷创建 64 GiB 稀疏空盘。关闭尚未确认的 UTM 移动对话框，在同一台 `M1136 Driver Lab Fresh x64` 上将该映像设为可写的外置 NVMe。原 IDE 磁盘仍留在虚拟机包内，试验时设为只读并取消来宾磁盘接口。启动时 UTM 4.7.5 报告 `Device 'drive…' is not removable`，Windows 安装环境未启动。UTM 的图形界面接受此组合，但启动时的可拆卸介质插入与 QEMU 的 NVMe 固定磁盘接口不兼容。[UTM 磁盘文档](https://docs.getutm.app/settings-qemu/drive/drive/) · [UTM 4.7.5 磁盘参数实现](https://github.com/utmapp/UTM/blob/048ca7498ea3a374439149d51739d94c5300bcda/Configuration/UTMQemuConfiguration%2BArguments.swift)
+
+卸载候选映像和空槽后，已恢复原 IDE 磁盘与光驱配置。原测试机仍为停止状态，外置空盘首尾各 8 KiB 仍为零，分配的块数保持 32。后续正式安装仍可在获准迁移原测试机后继续，或在具备对外置副本的许可确认后继续。[恢复后虚拟机状态](../../../toolchain/windows-driver-lab/utm-external-target.vHNy4w/vm-after.txt) · [外置空盘记录](../../../toolchain/windows-driver-lab/utm-external-target.vHNy4w/raw-after.txt)
+
 ## 打印验收介质
 
 在同一外置卷准备了 `print-spooler-native.27YtIK/m1136-spooler-validation.iso`。介质包含当前候选包、微软 WDK InfVerif 10.0.26100.6584 和用于查询 Spooler、stisvc 及检查打印 INF 的批处理。以 7-Zip 读回比对，ISO 内 10 个文件与输入逐字节一致。ISO SHA-256 为 `b338dac893f2a684fa068a2f19599eef9d40f8d42bf51f8b6d8da004a069349c`。介质和虚拟机留在本地忽略目录。[打印候选报告](../print-imf-halftone/REPORT.md) [WDK 工具来源](../windows-infverif/REPORT.md)
