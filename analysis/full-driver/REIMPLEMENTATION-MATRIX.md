@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P02 Win32 打印事件适配：** x86/x64 原生结构映射与堆所有权已接进 SU 独立包装。WinPE x64 实际调用 ACP 转换及 LocalAlloc/HeapAlloc，CreateDC 和 ResetDC 两组完整前后事件退出 0。x86 已构建对象，配置、默认值提供器、真实驱动导出、spooler 与安装验收继续开放。[验证报告](../reimplementation/print-mode-win32/REPORT.md)
+
 **P02 打印模式的 WinPE x64 验证：** 480 组封存用例在 WinPE x64 原生进程实际通过，含 160 份完整 W 模式进入生产 PDEV 解析器并匹配能力字段。代码页、配置和 DocumentProperties 使用合成服务。Win32 驱动入口、系统服务、x86 运行、原渲染与安装验收继续开放。[运行报告](../reimplementation/print-mode-winpe/REPORT.md)
 
 **最新SU模式包装增量：** [A/W转换、四事件所有权与完整W输出](../reimplementation/print-mode-packaging/REPORT.md)新增独立C，直接组合既有GC校验与上下文构造，再交给原样生产PDEV解析器。480份原SU/GC/SD用例两次独立对照一致，新实现匹配475份原返回，另5份原版除零用例返回失败并释放临时区。160份完整W输出匹配PDEV能力字段，5份触及生产解析器限制而被正确拒绝。本机、Pi和隔离源码包通过。配置/DocumentProperties/ACP为显式服务，原对象ABI与Win32入口接线、原渲染/FED、spooler/安装和全驱动仍开放。

@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**Win32 打印事件适配：** 已将原生 CreateDC 和 ResetDC 四种事件的参数与输出所有权接入独立 SU 包装，使用真实 Windows ACP 和内存分配 API。WinPE x64 通过一组 CreateDC 和一组 ResetDC 的前后事件，x86 对象交叉编译通过。设备配置和 DocumentProperties 提供器、驱动 DLL 导出与 spooler 接线仍开放。[验证报告](analysis/reimplementation/print-mode-win32/REPORT.md)
+
 **WinPE x64 打印模式复核：** 封存的 SU→GC→PDEV 合成对照已在隔离 WinPE x64 实际运行，480 组对照、495 次后置事件、240 次 A/W 转换、2016 个长度或容量边界通过，160 份完整 W 模式匹配 PDEV 字段，5 份触及生产解析器限制并按预期拒绝。当前仍使用配置、DocumentProperties 和 CP1252 测试替身。后续为 Win32 入口和系统服务接线、完整渲染链及安装验收。[运行报告](analysis/reimplementation/print-mode-winpe/REPORT.md)
 
 **最新SU模式包装增量：** [A/W转换、四事件所有权与完整W输出](analysis/reimplementation/print-mode-packaging/REPORT.md)新增独立C，直接组合既有GC校验与上下文构造，再交给原样生产PDEV解析器。480份原SU/GC/SD用例两次独立对照一致，新实现匹配475份原返回，另5份原版除零用例返回失败并释放临时区。160份完整W输出匹配PDEV能力字段，5份触及生产解析器限制而被正确拒绝。本机、Pi和隔离源码包通过。配置/DocumentProperties/ACP为显式服务，原对象ABI与Win32入口接线、原渲染/FED、spooler/安装和全驱动仍开放。

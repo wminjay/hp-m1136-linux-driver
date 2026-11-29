@@ -86,6 +86,8 @@
 !/analysis/reimplementation/print-mode-winpe/include/
 !/analysis/reimplementation/print-mode-winpe/include/*.h
 !/analysis/reimplementation/print-mode-winpe/windows-observation.json
+!/analysis/reimplementation/print-mode-win32/client.c
+!/analysis/reimplementation/print-mode-win32/windows-observation.json
 
 # Never add credentials or local caches via the broad source rules above.
 **/__pycache__/

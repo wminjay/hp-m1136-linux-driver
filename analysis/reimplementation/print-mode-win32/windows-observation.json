@@ -1,0 +1,58 @@
+{
+  "evidence_kind": "manual-transcription-from-WinPE-console",
+  "runtime": "Microsoft Windows 10.0.19041.1288 WinPE x64",
+  "vm_uuid": "BB16D57D-EDD3-4CC4-BFEB-16CC5A46B71A",
+  "exit": 0,
+  "result": {
+    "result": "passed",
+    "ACP": 1252,
+    "creates": 1,
+    "resets": 1,
+    "post_events": 2,
+    "contexts": 2
+  },
+  "sources": {
+    "driver_reimplementation/native/print_packaging_win32.c": {
+      "bytes": 4711,
+      "sha256": "8240e46052b0b254f80044f9041e03aa46fd1b58830493d3c642be55a1018250"
+    },
+    "driver_reimplementation/native/print_packaging.c": {
+      "bytes": 6319,
+      "sha256": "4f04e0f2dcab4c440686edc667b185d22dee809d5d22650f8eaa0e6c845d338c"
+    },
+    "analysis/reimplementation/print-mode-win32/client.c": {
+      "bytes": 2984,
+      "sha256": "948edf346017b2f97a18e33c42ee64f4762c3a1244e531d35f4ce4fc394e2afe"
+    }
+  },
+  "media": {
+    "events.exe": {
+      "bytes": 7168,
+      "sha256": "9a44983336d1c646a25f0fce0277c15689459bf334449c176b747f56003ec756"
+    },
+    "go.cmd": {
+      "bytes": 337,
+      "sha256": "ec1ffb1f127ab35a17bd2ea12ef6258322eefed794e79b9d4d9f2e3cc455f608"
+    }
+  },
+  "x86_object": {
+    "bytes": 1759,
+    "sha256": "c3ac0d76405b36ce4a89956ff51c09eac44ead0c07fe887a57e8fbfd66770ecf"
+  },
+  "iso": {
+    "bytes": 921600,
+    "sha256": "7a42475164e1bfc229667dc817df18d008c1feabacdb936e4576ca90d7954595"
+  },
+  "PE_imports": [
+    "kernel32.dll",
+    "msvcrt.dll",
+    "ntdll.dll"
+  ],
+  "real_ACP_and_Windows_allocators": true,
+  "profile_context_fixture": true,
+  "guest_logs_exported": false,
+  "x86_executed": false,
+  "spooler_entrypoint_tested": false,
+  "original_ISO_restored": true,
+  "Windows_EULA_accepted": false
+}
