@@ -50,4 +50,9 @@ uint32_t wf_windows_inf_version(const uint16_t *path, const uint16_t *install_se
 uint32_t wf_windows_assess_inf(const uint16_t *path, const uint16_t *install_section,
                               const uint16_t *service, const struct wf_version *candidate,
                               int equal_eligible, struct wf_preinstall_plan *plan);
+/* Obtain the INF and DDInstall section from the caller's selected SetupAPI
+ * driver. device is an SP_DEVINFO_DATA pointer or null for the class list. */
+uint32_t wf_windows_assess_selected_driver(void *device_set, void *device, const uint16_t *service,
+                                           const struct wf_version *candidate, int equal_eligible,
+                                           struct wf_preinstall_plan *plan);
 #endif

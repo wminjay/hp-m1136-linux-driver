@@ -9,6 +9,7 @@ __declspec(dllimport) uint32_t __stdcall GetModuleFileNameW(void *module, uint16
 __declspec(dllimport) int __stdcall WriteFile(void *file, const void *buffer, uint32_t length,
                                             uint32_t *written, void *overlapped);
 __declspec(dllimport) __attribute__((noreturn)) void __stdcall ExitProcess(uint32_t result);
+uint32_t check_selected_driver(const uint16_t *path, const uint16_t *service, struct wf_version target);
 
 static void print(const char *message)
 {
@@ -138,6 +139,22 @@ static void check_inf(void)
         print_status(plan.reboot);
     }
     print("\r\nPASS KMDF INF requirements\r\n");
+    status = check_selected_driver(path, u"mvusbews", target);
+    if (status) {
+        print("FAIL selected original driver, status ");
+        print_status(status);
+        print("\r\n");
+        ExitProcess(20);
+    }
+    append_fixture(path + prefix, sizeof(void *) == 8 ? u"ews-win10-x64.inf" : u"ews-win10-x86.inf");
+    status = check_selected_driver(path, u"m1136ews", (struct wf_version){1, 15, 0, 0});
+    if (status) {
+        print("FAIL selected independent driver, status ");
+        print_status(status);
+        print("\r\n");
+        ExitProcess(21);
+    }
+    print("PASS selected original and independent EWS drivers\r\n");
 }
 
 static void check_preinstall(void)

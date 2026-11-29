@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('output', 'clang', 'dlltool', 'linker'):
+    for name in ('output', 'clang', 'dlltool', 'linker', 'sdk-include', 'crt-include'):
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--resource-compiler', type=Path)
     parser.add_argument('--linker-library-path')
@@ -19,8 +19,11 @@ def main():
     args.output.mkdir()
     native = ROOT / 'driver_reimplementation/native'
     sources = [native / name for name in ('wdf_path.c', 'wdf_path_win32.c', 'wdf_version.c', 'wdf_version_win32.c',
-                                         'wdf_preinstall.c', 'wdf_preinstall_win32.c', 'wdf_inf_win32.c')]
-    sources.append(ROOT / 'test_wdf_path_win32.c')
+                                         'wdf_preinstall.c', 'wdf_preinstall_win32.c', 'wdf_inf_win32.c',
+                                         'wdf_selected_win32.c')]
+    sources.extend(ROOT / name for name in ('test_wdf_path_win32.c', 'test_wdf_selected_win32.c'))
+    include_flags = [part for path in (args.sdk_include / 'um', args.sdk_include / 'shared',
+                                      args.crt_include, args.sdk_include / 'ucrt') for part in ('-isystem', path)]
     rc = args.resource_compiler or args.clang.with_name('llvm-rc')
     environment = os.environ.copy()
     if args.linker_library_path:
@@ -38,7 +41,12 @@ def main():
                                 'CloseServiceHandle': 4, 'RegGetValueW': 28, 'RegOpenKeyExW': 20, 'RegCloseKey': 4},
                    'setupapi': {'SetupOpenInfFileW': 16, 'SetupCloseInfFile': 4,
                                 'SetupDiGetActualSectionToInstallW': 24, 'SetupGetLineCountW': 8,
-                                'SetupGetLineByIndexW': 16, 'SetupGetFieldCount': 4, 'SetupGetStringFieldW': 20}}
+                                'SetupGetLineByIndexW': 16, 'SetupGetFieldCount': 4, 'SetupGetStringFieldW': 20,
+                                'SetupDiGetSelectedDriverW': 12, 'SetupDiGetDriverInfoDetailW': 24,
+                                'SetupDiCreateDeviceInfoList': 8, 'SetupDiDestroyDeviceInfoList': 4,
+                                'SetupDiGetDeviceInstallParamsW': 12, 'SetupDiSetDeviceInstallParamsW': 12,
+                                'SetupDiBuildDriverInfoList': 12, 'SetupDiEnumDriverInfoW': 20,
+                                'SetupDiSetSelectedDriverW': 12}}
         commands, libraries = [], []
         for dll, exports in imports.items():
             definitions = output / (dll + '.def')
@@ -54,7 +62,7 @@ def main():
             objects.append(obj)
             commands.append([args.clang, f'--target={target}-pc-windows-msvc', '-std=c11', '-O2',
                              '-Wall', '-Wextra', '-Werror', '-ffreestanding', '-fno-builtin',
-                             '-fno-stack-protector', '-I', native, '-c', source, '-o', obj])
+                             '-fno-stack-protector', '-I', native, *include_flags, '-c', source, '-o', obj])
         probe = output / f'wdf-path-{arch}.exe'
         commands.append([args.linker, f'/machine:{arch}', '/subsystem:console', '/entry:mainCRTStartup',
                          '/nodefaultlib', '/Brepro', f'/out:{probe}', *objects, *libraries])

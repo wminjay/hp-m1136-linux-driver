@@ -1,5 +1,13 @@
 # KMDF 版本、驱动名与目录
 
+## 检查 SetupAPI 选中的驱动
+
+安装前入口接收安装流程持有的设备信息集和设备信息元素，通过 `SetupDiGetSelectedDriverW` 与 `SetupDiGetDriverInfoDetailW` 取得所选驱动的 INF 绝对路径和未修饰的 `DDInstall` 节。SetupAPI 在硬件 ID 列表装不下时仍填好固定字段，入口在该错误下保留所需字段并继续检查。缺少所选驱动时返回 SetupAPI 错误，版本检查仍按选中 INF 的服务声明、磁盘资源和运行版本执行。[独立实现](../../../driver_reimplementation/native/wdf_selected_win32.c) · [原 x86 读取](../../full-driver/decompiled/WdfCoInstaller01009.dll-14c-7a6bf1f950/pseudocode.c#L288) · [原 x64 读取](../../full-driver/decompiled/WdfCoInstaller01009.dll-8664-18487b4ff9/pseudocode.c#L343) · [选中驱动 API](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdigetselecteddriverw) · [驱动详情 API](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdigetdriverinfodetailw)
+
+探针构建需要 `--sdk-include` 指向含 `um`、`shared`、`ucrt` 的 Windows SDK 目录，`--crt-include` 指向提供 `excpt.h` 的 CRT 头文件目录。测试目录需要原版 `mvusbews.inf` 和分别命名为 `ews-win10-x86.inf`、`ews-win10-x64.inf` 的独立 Windows 10 目标 INF。探针在临时 USB 类驱动列表中按单个 INF 选中驱动，退出时释放该列表。[探针源码](../../../test_wdf_selected_win32.c) · [构建入口](../../../tools/build_wdf_path_win32.py) · [EWS 目标构建](../ews-kernel-legacy/BUILD.md)
+
+x86 和 x64 WinPE 10.0.19041.1288 均在未选驱动时取得预期错误。选中原版和独立 EWS 驱动后，分别拒绝 KMDF 1.8 和 1.14 候选，并确认 1.9 与 1.15 候选可沿用本机框架。两台来宾退出码均为 0，正常关机并恢复原数据盘。16 个 ISO 文件读回一致，主机 78 项相关回归通过。实体设备绑定、驱动存储安装和卸载待验收。[WinPE 控制台](../../../toolchain/windows-driver-lab/wdf-selected.5VG287/observed-console.txt) · [介质和 INF 摘要](../../../toolchain/windows-driver-lab/wdf-selected.5VG287/iso.sha256) · [数据盘恢复](../../../toolchain/windows-driver-lab/wdf-selected.5VG287/vm-restored.json) · [主机测试](../../../toolchain/windows-driver-lab/wdf-selected.5VG287/host-tests.txt)
+
 ## 同版本框架复用条件
 
 两架构原安装器在磁盘与候选的主版本、次版本和构建号完全相同时，检查 KMDF 服务能否打开。低于 Windows 6.0 的系统还要求存在候选版本的卸载登记，KMDF 1.9 对应 `HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Wdf01009`。独立实现复用运行版本检查取得的服务状态，再用 Windows 版本 API 判断是否查询登记。服务停止时仍可满足存在性条件。权限等读取错误原样返回并保留调用者的结果，安装与重启分别判断。[原 x86 版本与卸载登记](../../full-driver/decompiled/WdfCoInstaller01009.dll-14c-7a6bf1f950/pseudocode.c#L4450) · [原 x64 版本与服务检查](../../full-driver/decompiled/WdfCoInstaller01009.dll-8664-18487b4ff9/pseudocode.c#L4263) · [Windows 版本检查 API](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-verifyversioninfow)
