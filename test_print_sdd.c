@@ -304,7 +304,8 @@ static void check_pipeline(struct psdd_source *profile, int package) {
     assert(p->base.resolution_count == 1 && p->resolutions[0].x == 600 &&
            p->resolutions[0].y == 600 && !p->base.has_x);
     if (package) {
-        assert(p->validation.field_count == 10 && p->fields[8] == 14 && p->fields[9] == 26 &&
+        assert(p->validation.field_count == 11 && p->fields[8] == 14 && p->fields[9] == 16 &&
+               p->fields[10] == 26 && p->collate_supported &&
                p->validation.media_count == 12 && p->media[0] == 1 && p->media[11] == 512 &&
                p->validation.nup_count == 1 && !p->nup[0]);
     } else {

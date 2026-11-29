@@ -142,6 +142,56 @@ static uint32_t drop_reference_ret(uint32_t bytes, uint32_t page_index) {
     abort();
 }
 
+static void check_collated_job(unsigned char *mode, uint32_t mode_bytes) {
+    struct pd_services services = {.allocate = allocate, .release = release, .write = write_wire};
+    unsigned char raster[32 * 3];
+    struct pd_surface surface = {.sizlBitmap = {32, 1}, .iBitmapFormat = 5,
+        .cjBits = sizeof(raster), .pvBits = raster, .pvScan0 = raster, .lDelta = sizeof(raster)};
+    unsigned char bits[3][4] = {{0x80}, {0x40}, {0x20}};
+    struct pj_page pages[6];
+    wire_bytes = 0;
+    put16(mode + 78, 9);
+    put16(mode + 88, 7);
+    put16(mode + 100, 1);
+    struct pd_document *document = pd_doc_start(&services, NULL, mode, mode_bytes, NULL, NULL, &surface);
+    assert(document && pd_doc_ready(document));
+    for (uint32_t page = 0; page < 3; page++) {
+        assert(pd_doc_page_start(document, &surface));
+        memset(raster + page * 3, 0, 3);
+        assert(pd_doc_send(document, &surface));
+        pages[page] = (struct pj_page){
+            {bits[page], 4, 32, 1, 128, PJ_TWO_LINE_TP}, 32, 600, 600, 9, 7, 0, 0
+        };
+        pages[page + 3] = pages[page];
+    }
+    assert(pd_doc_finish(document, 0, &surface));
+    pd_doc_delete(document);
+    assert(!outstanding);
+
+    uint32_t expected_bytes, used;
+    assert(pj_build_job(pages, 6, 1, expected, sizeof(expected), &expected_bytes,
+        scratch, sizeof(scratch)) == PJ_OK);
+    assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, expected_bytes, &used) == PZ_OK);
+    assert(used == expected_bytes && !memcmp(output, expected, used) && !outstanding);
+    memset(output, 0x5a, sizeof(output));
+    assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, expected_bytes - 1, &used) == PZ_LIMIT);
+    assert(!used && !outstanding);
+    for (size_t i = 0; i < sizeof(output); i++) assert(output[i] == 0x5a);
+    check_mode_rejection(page_mode(1) + 100, 0, PZ_UNSUPPORTED);
+    check_mode_rejection(page_mode(2) + 100, 2, PZ_UNSUPPORTED);
+#ifdef TEST_PRINT_PROCESSOR
+    check_print_processor(wire, wire_bytes, expected, expected_bytes);
+#endif
+
+    for (uint32_t page = 0; page < 3; page++)
+        put16(page_mode(page) + 86, 999);
+    memset(output, 0x5a, sizeof(output));
+    assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, sizeof(output), &used) == PZ_LIMIT);
+    assert(!used && !outstanding);
+    for (size_t i = 0; i < sizeof(output); i++) assert(output[i] == 0x5a);
+    puts("Collated 3 pages x 2 sets in order; mixed flags, invalid flags and excess sets rejected");
+}
+
 int main(void) {
     enum {PUBLIC = 220, PRIVATE = 0x334};
     unsigned char mode[PUBLIC + PRIVATE] = {0};
@@ -327,9 +377,6 @@ int main(void) {
     assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, sizeof(output), &used) == PZ_OK);
     assert(used == expected_bytes && !memcmp(output, expected, used) && !outstanding);
     puts("Mixed BGR and threshold boundaries passed with both row directions");
-#ifdef TEST_PRINT_PROCESSOR
-    check_print_processor(wire, wire_bytes, expected, expected_bytes);
-#endif
 
     enum { ROTATED_STRIDE = 16 };
     unsigned char rotated[ROTATED_STRIDE * 320];
@@ -369,5 +416,7 @@ int main(void) {
     fail_at = 0;
     printf("Portrait and landscape in one job, both landscape directions, %u allocation failures\n",
         rotated_allocations);
+    mode[PUBLIC + 0x180] = 4;
+    check_collated_job(mode, sizeof(mode));
     return 0;
 }

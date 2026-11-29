@@ -15,5 +15,5 @@ uint32_t pj_encode_stripe(const struct pj_bitmap *,const unsigned char *data,uin
  * caller copy the staged position bytes into a publication buffer. */
 uint32_t pj_stage_begin(unsigned char *,uint32_t,uint32_t *);
 uint32_t pj_stage_page(unsigned char *,uint32_t,uint32_t *,const struct pj_page *,uint32_t,uint32_t);
-uint32_t pj_stage_end(unsigned char *,uint32_t,uint32_t *);
+uint32_t pj_stage_end(unsigned char *,uint32_t,uint32_t *,uint32_t,uint32_t);
 #endif

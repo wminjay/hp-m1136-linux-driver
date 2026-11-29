@@ -245,8 +245,15 @@ uint32_t pj_stage_page(unsigned char *work,uint32_t cap,uint32_t *position,const
     return PJ_OK;
 }
 
-uint32_t pj_stage_end(unsigned char *work,uint32_t cap,uint32_t *position) {
+uint32_t pj_stage_end(unsigned char *work,uint32_t cap,uint32_t *position,
+                      uint32_t pages_start,uint32_t sets) {
     struct writer w={work,*position,cap,0};
+    if(sets>1) {
+        if(pages_start>=*position||*position>cap||cap-*position<16)return PJ_LIMIT;
+        uint32_t span=*position-pages_start;
+        if(sets-1>(cap-*position-16)/span)return PJ_LIMIT;
+        for(uint32_t i=1;i<sets;i++)bytes(&w,work+pages_start,span);
+    }
     chunk(&w,1,NULL,0,NULL,0);
     if(w.bad)return PJ_LIMIT;
     *position=w.n;
@@ -277,6 +284,6 @@ uint32_t pj_build_job(const struct pj_page *pages,uint32_t count,uint32_t copies
     for(uint32_t i=0;i<count;i++) {
         cc=pj_stage_page(work,cap,&position,&pages[i],copies,1);if(cc)return cc;
     }
-    cc=pj_stage_end(work,cap,&position);if(cc)return cc;
+    cc=pj_stage_end(work,cap,&position,0,1);if(cc)return cc;
     copy(out,work,position);*used=position;return PJ_OK;
 }

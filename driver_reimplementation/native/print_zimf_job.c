@@ -14,8 +14,8 @@ struct job_reader {
     unsigned char *bits, *scratch;
     struct pz_raster raster;
     enum job_phase phase;
-    uint32_t expected_pages, page_count, bit_bytes, error, copies;
-    uint32_t capacity, workspace, position;
+    uint32_t expected_pages, page_count, bit_bytes, error, copies, collate;
+    uint32_t capacity, workspace, position, pages_start;
     uint32_t row, column, channel, luma, raster_active, landscape, ret_enabled;
 };
 
@@ -95,6 +95,8 @@ static uint32_t m1136_page(struct job_reader *job, const struct pz_tag *mode) {
     uint32_t orientation = fields & DM_ORIENTATION ? le16(dm + 76) : 1;
     uint32_t paper = le16(dm + 78), scale = le16(dm + 84);
     uint32_t copies = fields & DM_COPIES ? le16(dm + 86) : 1;
+    uint32_t collate = fields & DM_COLLATE ? le16(dm + 100) : 0;
+    uint32_t collated_sets = copies > 1 && collate == 1;
     uint32_t source = fields & DM_DEFAULTSOURCE ? le16(dm + 88) : 7;
     uint32_t media = fields & DM_MEDIATYPE ? le32(dm + 196) : 1;
     uint32_t y = le16(dm + 96);
@@ -106,13 +108,13 @@ static uint32_t m1136_page(struct job_reader *job, const struct pz_tag *mode) {
         ((fields & DM_YRESOLUTION) && y != 0 && y != 600) ||
         ((fields & DM_COLOR) && le16(dm + 92) != 1) ||
         ((fields & DM_DUPLEX) && le16(dm + 94) > 1) ||
-        ((fields & DM_COLLATE) && copies > 1 && le16(dm + 100) != 0) ||
+        collate > 1 ||
         !m1136_media(media) ||
         le32(private_mode + 0x140) > 1 || le32(private_mode + 0x148) ||
         (private_scale && private_scale != 100) ||
         (uint32_t)private_mode[0x15c] * private_mode[0x15d] > 1 ||
         (source != 7 && source != 4) || !copies || copies > INT16_MAX ||
-        (job->copies && job->copies != copies))
+        (job->page_count && (job->copies != copies || job->collate != collated_sets)))
         return reject(job, PZ_UNSUPPORTED);
 
     /* IDs from HPM1130SD.SDD and the matching M1136 HPLIP PPD. Windows
@@ -135,6 +137,7 @@ static uint32_t m1136_page(struct job_reader *job, const struct pz_tag *mode) {
         page->toner_save = (private_mode[0x180] >> 3) & 1;
         job->ret_enabled = (private_mode[0x180] >> 2) & 1;
         job->copies = copies;
+        job->collate = collated_sets;
         job->landscape = orientation == 2 ? (private_mode[0x180] & 2 ? 90 : 270) : 0;
         return 1;
     }
@@ -227,9 +230,11 @@ static uint32_t stage_page(struct job_reader *job) {
         job->scratch = job->allocator->allocate(job->allocator->context, job->workspace);
         if (!job->scratch) return reject(job, PZ_MEMORY);
         rc = pj_stage_begin(job->scratch, job->capacity, &job->position);
+        job->pages_start = job->position;
     }
     if (!rc)
-        rc = pj_stage_page(job->scratch, job->capacity, &job->position, &job->page, job->copies,
+        rc = pj_stage_page(job->scratch, job->capacity, &job->position, &job->page,
+            job->collate ? 1 : job->copies,
             job->settings || job->ret_enabled);
     if (rc) return reject(job, rc == PJ_ARGUMENT ? PZ_ARGUMENT : PZ_LIMIT);
     job->allocator->release(job->allocator->context, job->bits);
@@ -399,7 +404,9 @@ static uint32_t build_job(const struct pz_allocator *allocator,
     pz_destroy(decoder);
     if (rc == PZ_CALLBACK && job.error) rc = job.error;
     if (!rc && job.phase != JOB_CLOSED) rc = PZ_FORMAT;
-    if (!rc && pj_stage_end(job.scratch, capacity, &job.position)) rc = PZ_LIMIT;
+    if (!rc && pj_stage_end(job.scratch, capacity, &job.position, job.pages_start,
+                            job.collate ? job.copies : 1))
+        rc = PZ_LIMIT;
     if (!rc) {
         for (uint32_t i = 0; i < job.position; i++) output[i] = job.scratch[i];
         *used = job.position;

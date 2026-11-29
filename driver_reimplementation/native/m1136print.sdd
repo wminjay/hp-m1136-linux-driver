@@ -2,7 +2,7 @@
 ; DataFile for the independent M1136 IMF print pipeline.
 
 [DefaultPrinter]
-Fields=1,2,3,4,9,10,11,12,14,26
+Fields=1,2,3,4,9,10,11,12,14,16,26
 Resolution=600
 PrintQuality=600
 Color=1

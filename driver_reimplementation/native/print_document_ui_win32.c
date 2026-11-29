@@ -21,7 +21,7 @@ enum {
     UI_DM_OUT = 2, UI_DM_IN = 8, UI_DM_READONLY = 0x20,
     UI_DM_NON_MODAL = 0x40000000, UI_ICON_DOCUMENT = 64059,
     UI_UDARROW = 2, UI_COMBO = 6, UI_DISABLED = 0x20,
-    UI_MAX_PAPERS = 128, UI_MAX_BINS = 17, UI_MAX_MEDIA = 12, UI_BASIC_OPTIONS = 6
+    UI_MAX_PAPERS = 128, UI_MAX_BINS = 17, UI_MAX_MEDIA = 12, UI_BASIC_OPTIONS = 7
 };
 
 static const uint16_t title[] = u"M1136 Printing Preferences";
@@ -33,6 +33,7 @@ struct document_ui {
     struct pui_type types[UI_BASIC_OPTIONS + 1];
     struct pui_choice paper_choices[UI_MAX_PAPERS], bin_choices[UI_MAX_BINS];
     struct pui_choice copies_choices[2], toner_choices[2], orientation_choices[2], ret_choices[2];
+    struct pui_choice collate_choices[2];
     struct pui_choice media_choices[UI_MAX_MEDIA];
     uint16_t papers[UI_MAX_PAPERS], bins[UI_MAX_BINS];
     uint16_t paper_names[UI_MAX_PAPERS][64], bin_names[UI_MAX_BINS][24];
@@ -124,6 +125,8 @@ static int prepare_page(struct document_ui *ui) {
     choice(&ui->orientation_choices[1], u"Landscape");
     choice(&ui->ret_choices[0], u"Off");
     choice(&ui->ret_choices[1], u"On");
+    choice(&ui->collate_choices[0], u"Off");
+    choice(&ui->collate_choices[1], u"On");
     uint32_t current_copies = word(mode + 86);
     if (!current_copies || current_copies > copies) current_copies = 1;
     item(ui, 0, u"Paper size", UI_COMBO, ui->paper_choices, (uint16_t)papers,
@@ -137,6 +140,10 @@ static int prepare_page(struct document_ui *ui) {
         (mode[public_size + 0x180] >> 2) & 1);
     uint32_t fields = DrvDeviceCapabilities(printer, NULL, 1, NULL, NULL);
     if (fields == UINT32_MAX) return 0;
+    uint32_t collate_supported = public_size >= 102 && (fields & 0x8000);
+    item(ui, 6, u"Collate copies", UI_COMBO, ui->collate_choices, 2,
+        collate_supported && (word(mode + 72) & 0x8000) && word(mode + 100) == 1);
+    if (!collate_supported) ui->items[6].flags |= UI_DISABLED;
     if (fields & 0x02000000) {
         uint32_t count = DrvDeviceCapabilities(printer, NULL, 35, NULL, NULL);
         if (public_size < 200 || !count || count > UI_MAX_MEDIA ||
@@ -161,10 +168,12 @@ static int apply_preferences(struct document_ui *ui) {
     uint32_t copies = (uint32_t)ui->items[2].selected.index, toner = (uint32_t)ui->items[3].selected.index;
     uint32_t orientation = (uint32_t)ui->items[4].selected.index;
     uint32_t ret_enabled = (uint32_t)ui->items[5].selected.index;
+    uint32_t collate = (uint32_t)ui->items[6].selected.index;
     uint32_t media = (uint32_t)ui->items[UI_BASIC_OPTIONS].selected.index;
     uint32_t media_count = ui->types[UI_BASIC_OPTIONS].count;
     if (paper >= ui->types[0].count || bin >= ui->types[1].count || !copies ||
-        copies > (uint32_t)ui->copies_choices[1].parameter || toner > 1 || orientation > 1 || ret_enabled > 1 ||
+        copies > (uint32_t)ui->copies_choices[1].parameter || toner > 1 || orientation > 1 ||
+        ret_enabled > 1 || collate > 1 ||
         (media_count && media >= media_count))
         return 0;
     unsigned char *working = ui->modes + ui->bytes;
@@ -176,6 +185,10 @@ static int apply_preferences(struct document_ui *ui) {
     put_word(working + 78, ui->papers[paper]);
     put_word(working + 86, copies);
     put_word(working + 88, ui->bins[bin]);
+    if (!(ui->items[6].flags & UI_DISABLED)) {
+        put_word(working + 72, word(working + 72) | 0x8000);
+        put_word(working + 100, collate);
+    }
     if (media_count) {
         put_word(working + 74, word(working + 74) | 0x0200);
         put_word(working + 196, ui->media[media]);

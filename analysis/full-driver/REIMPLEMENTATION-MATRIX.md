@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P01/P02/P04 Windows 逐份整理：** 通过重复完整的已压缩页序列支持多份作业，逐页设备份数为 1。Windows 配置与处理器模型覆盖旧模式、作业顺序和输出边界。原生应用、Spooler 及设备上的份数与页序继续开放。[验证报告](../reimplementation/print-collate/REPORT.md)
+
 **P01/P02/P04 Windows 边缘增强：** RET 接入 CPSUI、私有模式合并、PDEV 模式和逐页输出。原 SD 指令已核对条目编号与出现条件，既有公开作业编码接口回归通过。真实 Windows 与设备效果仍开放。[验证报告](../reimplementation/print-ret/REPORT.md)
 
 **P01/P02/P04 Windows 作业介质：** 属性页和公开模式支持原固定列表的 12 种介质。原 SD 指令确认介质属性来源和 ZJS 字段编号。独立作业按页保留选择，旧模式继续使用普通纸回退。真实队列和介质搭配仍待实机验收。[验证报告](../reimplementation/print-media/REPORT.md)

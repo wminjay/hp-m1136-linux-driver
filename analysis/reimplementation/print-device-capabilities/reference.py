@@ -39,6 +39,12 @@ def main():
     for selector, wanted in scalars.items():
         assert reference.call(ENTRY, reference.printer, selector, 0, mode_address) == wanted
 
+    struct.pack_into("<I", mode, 40, fields | 0x8000)
+    reference.mu.mem_write(mode_address, bytes(mode))
+    assert reference.call(ENTRY, reference.printer, 22, 0, mode_address) == 1
+    struct.pack_into("<I", mode, 40, fields)
+    reference.mu.mem_write(mode_address, bytes(mode))
+
     wire = bytearray()
     records = ((2, 18, 2), (3, 18, 8), (6, 5, 2), (12, 5, 24), (13, 1, 8), (16, 18, 64))
     for selector, count, size in records:
@@ -57,7 +63,7 @@ def main():
         wire.extend(payload)
     with args.output.open("xb") as output:
         output.write(wire)
-    print(f"{len(scalars)} original scalars and {len(records)} original list selectors passed")
+    print(f"{len(scalars) + 1} original scalar cases and {len(records)} original list selectors passed")
     print(hashlib.sha256(wire).hexdigest())
 
 

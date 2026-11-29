@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**Windows 多页逐份整理：** 打印首选项与 DEVMODE 接通整理请求。三页两份作业的顺序及容量边界通过处理器模型，x86/x64 候选已更新。真实队列及设备页序待验收。[验证报告](analysis/reimplementation/print-collate/REPORT.md)
+
 **Windows 打印 RET：** 首选项与非交互模式合并保留边缘增强设置。IMF 根据每页私有模式添加或省略 ZJS 条目 22。原指令对照和混合开关作业通过，实际 Windows 和纸面仍待验收。[验证报告](analysis/reimplementation/print-ret/REPORT.md)
 
 **Windows 打印介质类型：** 独立配置和 IMF 处理器接通 12 种介质。11 种新增介质通过逐页 ZJS 对照，已有普通纸输出通过 A4 回归。完整 Windows 与各种介质的实机验收仍开放。[验证报告](analysis/reimplementation/print-media/REPORT.md)

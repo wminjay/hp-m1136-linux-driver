@@ -44,7 +44,7 @@ struct psdd_config {
     struct gs_source defaults;
     int32_t bins[17], papers[128], media[12], nup[32];
     uint32_t fields[32];
-    uint32_t default_media;
+    uint32_t default_media, collate_supported;
     struct pp_resolution resolutions[21];
 };
 

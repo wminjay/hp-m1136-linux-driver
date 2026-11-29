@@ -427,8 +427,10 @@ uint32_t psdd_resolve(struct psdd_config *config, const struct psdd_source *sour
     int32_t list[64];
     size_t fields = read_values(model_value(file, "Fields"), list, 32, 0);
     config->validation.field_count = (uint32_t)fields;
-    for (size_t i = 0; i < fields; ++i)
+    for (size_t i = 0; i < fields; ++i) {
         config->fields[i] = (uint32_t)list[i];
+        if (list[i] == 16) config->collate_supported = 1;
+    }
     config->validation.media_count = (uint32_t)read_values(model_value(file, "Media"), config->media, 12, 0);
     for (size_t i = 0; i < fields; ++i) {
         if (config->fields[i] != 26 || !config->validation.media_count) continue;

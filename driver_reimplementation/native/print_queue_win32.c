@@ -472,9 +472,12 @@ static uint32_t mode_capability(struct pq_state *queue, uint16_t capability,
     if (default_mode(queue, NULL, mode, (uint32_t)size) == 1) {
         static const uint8_t offsets[] = {68, 70, 64, 66};
         uint32_t fields = little(mode + 72, 4);
-        if (capability == PQ_DC_FIELDS)
+        if (capability == PQ_DC_FIELDS) {
             result = fields | (queue->config.default_media && little(mode + 68, 2) >= 200
                 ? 0x02000000u : 0);
+            if (queue->config.collate_supported && little(mode + 68, 2) >= 102)
+                result |= 0x8000;
+        }
         else if (capability == PQ_DC_COPIES) result = fields & 0x100 ? 999 : UINT32_MAX;
         else if (capability == PQ_DC_ORIENTATION)
             result = fields & 1 ? landscape_angle(input ? input : mode) : 0;
@@ -596,8 +599,10 @@ uint32_t PQ_CALL DrvDeviceCapabilities(void *handle, const uint16_t *device,
         case PQ_DC_ORIENTATION:
             result = mode_capability(&queue, capability, mode);
             break;
-        case PQ_DC_DUPLEX:
         case PQ_DC_COLLATE:
+            result = queue.config.collate_supported;
+            break;
+        case PQ_DC_DUPLEX:
         case PQ_DC_COLORDEVICE:
             result = 0;
             break;
