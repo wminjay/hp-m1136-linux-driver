@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P04/U01/U02 用已安装的 lab9 组件在隔离 CUPS 验证一份已知低覆盖率 A4 作业的手工暂挂、显式恢复、后端 HOLD 和取消。筛选流与已验证样张一致，模拟占用清除后没有自动重新提交。生产服务和队列配置通过前后核对，纸面仍待重连后确认。[单页暂挂演练](../reimplementation/linux-print-held-one-sheet/REPORT.md)
+
 S02/S03/S04 的 Pi 扫描候选新增 300 dpi A4 Gray8 和限区域 RGB8。当前完成 CLI、封存参数和独立原始字节到图像核验，实体分辨率和区域仍需重连后测量。[扫描验收](../reimplementation/linux-scan-300/REPORT.md)
 
 S04/S05/U01 的 Pi lab9 更新已安装。GET 后发现 USB 输入有尾随字节时保留原始数据并停止，在实机旧故障记录中确认该 GET 答复没有尾随字节。真实图像传输和重连恢复待验收。[扫描设置答复验收](../reimplementation/linux-scan-settings-tail/REPORT.md)
