@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**Windows 非交互式打印属性合并：** 已接通 `DM_IN_BUFFER | DM_OUT_BUFFER`，应用选择的受支持公开字段经过现有 GC/SD 校验后以带校验的 W 模式输出。本机确认短输入失败时保留输出、输入输出同址可用，x86/x64 DLL 均重新链接。仍待完整 Windows 队列验收。[合并验证](analysis/reimplementation/print-queue-win32/MERGE.md)
+
 **Windows 打印队列配置 DLL：** 新增从 Windows 打印队列读取驱动 DataFile、默认模式及四项设备设置的代码，接入 `DrvDocumentEvent` 和非交互式 `DrvDocumentProperties`。x86/x64 DLL 已链接，WinPE x64 实际确认装载和导出。真实队列回调、安装和回滚仍需在含完整 spooler 的 Windows 验证。[报告](analysis/reimplementation/print-queue-win32/REPORT.md)
 
 **M1136 SDD 配置与默认模式：** 已从实际 HPM1130SD.SDD 构造独立 GC/SD 配置，并生成带校验的 W DEVMODE。六个列表和三组区域设置的 ANSI 默认模式匹配原 GC，已有模式与现场生成默认模式两条路径均通过本机 SU→PDEV。Windows 队列 DataFile 发现、队列覆盖和正式导出仍开放。[验证报告](analysis/reimplementation/print-sdd/PROFILE.md)

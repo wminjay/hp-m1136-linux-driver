@@ -29,4 +29,10 @@ uint32_t gm_sign(unsigned char *, uint32_t, uint32_t);
  * validity and the original module ABI are separate requirements.
  */
 uint32_t gm_confirm(const unsigned char *, uint32_t, uint32_t);
+/* Overlay the supported public fields of a caller's W mode, then validate
+ * and sign the result. Modes must be disjoint. The base owns the private
+ * settings. Callers stage the base before publishing it to the application.
+ */
+uint32_t gm_merge_public_w(unsigned char *, uint32_t, const unsigned char *,
+                           uint32_t, const struct gm_profile *);
 #endif

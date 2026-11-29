@@ -209,6 +209,11 @@ int WideCharToMultiByte(uint32_t page, uint32_t flags, const uint16_t *source,
 
 static uint32_t word(const unsigned char *p) { return p[0] | (uint32_t)p[1] << 8; }
 
+static void write_word(unsigned char *p, uint32_t value) {
+    p[0] = (unsigned char)value;
+    p[1] = (unsigned char)(value >> 8);
+}
+
 static void verify_event(unsigned char *input, int expect_dark, int reset) {
     struct pm_create_dc create = {.mode = input};
     unsigned char *packed = NULL;
@@ -252,6 +257,33 @@ int main(int argc, char **argv) {
     assert(DrvDocumentProperties(NULL, &printer, NULL, stored, NULL, 2) == 1);
     assert(gm_confirm(stored, sizeof(stored), PP_UNICODE));
     assert(word(stored + 78) == 9);
+    unsigned char merged[MODE_BYTES];
+    unsigned char public_input[92] = {0};
+    write_word(public_input + 68, sizeof(public_input));
+    write_word(public_input + 72, 0x503); /* Paper, orientation, copies, unsupported DPI. */
+    write_word(public_input + 76, 2);
+    write_word(public_input + 78, 1);
+    write_word(public_input + 86, 3);
+    write_word(public_input + 90, 1200);
+    assert(DrvDocumentProperties(NULL, &printer, NULL, merged, public_input, 10) == 1);
+    assert(gm_confirm(merged, sizeof(merged), PP_UNICODE));
+    assert(word(merged + 76) == 2 && word(merged + 78) == 1);
+    assert(word(merged + 80) == 2794 && word(merged + 82) == 2159);
+    assert(word(merged + 86) == 3 && word(merged + 90) == 600);
+
+    write_word(merged + 72, 0x101);
+    write_word(merged + 76, 9);
+    write_word(merged + 86, 1000);
+    assert(DrvDocumentProperties(NULL, &printer, NULL, merged, merged, 10) == 1);
+    assert(word(merged + 76) == 1 && word(merged + 86) == 1);
+    assert(word(merged + 78) == 9 && gm_confirm(merged, sizeof(merged), PP_UNICODE));
+
+    write_word(public_input + 68, 84);
+    memset(merged, 0xab, sizeof(merged));
+    assert(DrvDocumentProperties(NULL, &printer, NULL, merged, public_input, 10) == -1);
+    for (unsigned i = 0; i < sizeof(merged); ++i)
+        assert(merged[i] == 0xab);
+    assert(!allocations);
     verify_event(NULL, 1, 0);
     verify_event(stored, 1, 1);
     relative = 0;

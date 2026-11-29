@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P02 打印属性合并：** 非交互式 `DrvDocumentProperties` 支持以队列默认模式为基底合并应用指定的公开字段。优化和 sanitizer 模型通过，Windows 双架构 DLL 已链接。私有设置合并、交互属性页与真实 spooler 仍开放。[合并验证](../reimplementation/print-queue-win32/MERGE.md)
+
 **P02 Windows 队列入口：** 独立配置 DLL 导出 `DrvDocumentEvent` 与非交互式 `DrvDocumentProperties`。本机 Win32 API 模型用实际 SDD 验证从队列元数据到 PDEV 的路径。WinPE x64 成功装载 DLL 并调用导出，来宾缺少 spoolsv.exe。x86 已链接，完整 Windows 队列、GDI 调用、原渲染和安装验收继续开放。[报告](../reimplementation/print-queue-win32/REPORT.md)
 
 **P02 SDD 配置与标准默认值：** 纸盒、自动送纸纸型、介质、分辨率、功能字段和 N-up 从实际 DataFile 内容解析。六个列表以及三份 ANSI 默认模式通过原 GC 对照，独立 W 默认模式可直接供 SU 包装与 PDEV 使用。Windows 实际队列、原对象 ABI、spooler 与安装仍待验收。[验证报告](../reimplementation/print-sdd/PROFILE.md)

@@ -13,8 +13,9 @@
 int32_t PQ_CALL DrvDocumentEvent(void *, void *, int32_t, uint32_t, void *,
                                   uint32_t, void *);
 
-/* Non-interactive size query and default DEVMODEW output. The caller allocates
- * the buffer using the returned size. UI and input-mode merging are separate.
+/* Non-interactive size query, default output and public DEVMODEW merge. The
+ * caller allocates output using the returned size and supplies complete
+ * input storage of its declared size. UI uses a separate entry point.
  */
 int32_t PQ_CALL DrvDocumentProperties(void *, void *, uint16_t *, unsigned char *,
                                        unsigned char *, uint32_t);

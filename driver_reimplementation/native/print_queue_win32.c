@@ -54,7 +54,8 @@ PQ_IMPORT uint32_t PQ_CALL GetLastError(void);
 
 enum {
     PQ_INFO_LIMIT = 1024 * 1024, PQ_DATA_LIMIT = 1024 * 1024, PQ_PATH_MAX = 32768,
-    PQ_ERROR_INSUFFICIENT_BUFFER = 122, PQ_REG_DWORD = 4, PQ_DM_OUT_BUFFER = 2,
+    PQ_ERROR_INSUFFICIENT_BUFFER = 122, PQ_REG_DWORD = 4,
+    PQ_DM_OUT_BUFFER = 2, PQ_DM_IN_BUFFER = 8,
     PQ_FILE_SHARE_READ = 1, PQ_OPEN_EXISTING = 3, PQ_FILE_ATTRIBUTE_NORMAL = 0x80,
     PQ_LOCALE_USER_DEFAULT = 0x400, PQ_LOCALE_RETURN_NUMBER = 0x20000000,
     PQ_LOCALE_ICOUNTRY = 5, PQ_LOCALE_IMEASURE = 13
@@ -351,15 +352,33 @@ int32_t PQ_CALL DrvDocumentProperties(void *window, void *handle, uint16_t *devi
                                       uint32_t mode) {
     (void)window;
     (void)device;
-    (void)input;
-    if (mode && (mode != PQ_DM_OUT_BUFFER || !output))
+    if (mode && (!(mode & PQ_DM_OUT_BUFFER) ||
+                 (mode & ~(PQ_DM_OUT_BUFFER | PQ_DM_IN_BUFFER)) ||
+                 !output || ((mode & PQ_DM_IN_BUFFER) && !input)))
         return -1;
     struct pq_state queue = {0};
     int32_t result = -1;
     if (open_queue(handle, &queue)) {
         int32_t capacity = default_mode(&queue, NULL, NULL, 0);
-        if (capacity > 0)
-            result = !mode ? capacity : default_mode(&queue, NULL, output, (uint32_t)capacity);
+        if (capacity > 0 && !mode)
+            result = capacity;
+        if (capacity > 0 && mode == PQ_DM_OUT_BUFFER)
+            result = default_mode(&queue, NULL, output, (uint32_t)capacity);
+        if (capacity > 0 && mode == (PQ_DM_OUT_BUFFER | PQ_DM_IN_BUFFER)) {
+            unsigned char *working = HeapAlloc(GetProcessHeap(), 0, (uint32_t)capacity);
+            uint32_t input_size = input[68] + ((uint32_t)input[69] << 8) +
+                                  input[70] + ((uint32_t)input[71] << 8);
+            if (working &&
+                default_mode(&queue, NULL, working, (uint32_t)capacity) == 1 &&
+                gm_merge_public_w(working, (uint32_t)capacity, input, input_size,
+                                  &queue.config.validation)) {
+                for (int32_t i = 0; i < capacity; ++i)
+                    output[i] = working[i];
+                result = 1;
+            }
+            if (working)
+                (void)HeapFree(GetProcessHeap(), 0, working);
+        }
     }
     close_queue(&queue);
     return result > 0 ? result : -1;

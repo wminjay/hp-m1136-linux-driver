@@ -71,6 +71,14 @@ static int32_t default_paper(const struct pp_profile *b) {
   int32_t id = b->measure_available && b->measure == 0 ? 9 : 1;
   return b->country_available && b->has_paper ? b->paper : id;
 }
+
+static uint32_t field_mask(const struct gm_profile *p) {
+  uint32_t mask = 0;
+  for (uint32_t i = 0; i < p->field_count; i++)
+    mask |= 1u << ((p->fields[i] - 1u) & 31u);
+  return mask;
+}
+
 uint32_t gm_validate(unsigned char *dm, uint32_t bytes, uint32_t layout,
                      const struct gm_profile *p) {
   uint32_t size, extra;
@@ -81,10 +89,8 @@ uint32_t gm_validate(unsigned char *dm, uint32_t bytes, uint32_t layout,
   if (get32(priv) != 0x4d444453)
     return 0;
   const struct pp_profile *b = p->base;
-  uint32_t d = layout ? 32 : 0, mask = 0;
-  for (uint32_t i = 0; i < p->field_count; i++)
-    mask |= 1u << ((p->fields[i] - 1u) & 31u);
-  uint32_t fields = get32(dm + 40 + d) & mask;
+  uint32_t d = layout ? 32 : 0;
+  uint32_t fields = get32(dm + 40 + d) & field_mask(p);
   put32(dm + 40 + d, fields);
   static const uint32_t limits[][5] = {{54, 0x100, 1, 999, 1}, {52, 0x10, 25, 400, 100},
                                        {62, 0x1000, 1, 3, 1},  {44, 1, 1, 2, 1},
@@ -154,4 +160,68 @@ uint32_t gm_validate(unsigned char *dm, uint32_t bytes, uint32_t layout,
       final_extra != extra)
     return 0;
   return gm_sign(dm, bytes, layout) ? child_result : 0;
+}
+
+static void merge_paper_dimensions(unsigned char *mode, uint32_t selected,
+                                   const struct pp_profile *profile) {
+  int32_t id = i16(get16(mode + 78));
+  struct pp_paper paper;
+  if (!(selected & 2) || (selected & 12) == 12 || id == 256 ||
+      !profile->paper_size || !profile->paper_size(profile->context, id, &paper) ||
+      paper.id != id || (paper.unit != 2 && paper.unit != 4))
+    return;
+  int32_t dimensions[] = {paper.height, paper.width};
+  for (uint32_t i = 0; i < 2; i++) {
+    if ((selected & (4u << i)) || dimensions[i] <= 0)
+      continue;
+    uint64_t length = (uint32_t)dimensions[i];
+    if (paper.unit == 4)
+      length = (length * 254 + 50) / 100;
+    if (length <= INT16_MAX)
+      put16(mode + 80 + 2 * i, (uint32_t)length);
+  }
+}
+
+uint32_t gm_merge_public_w(unsigned char *base, uint32_t base_bytes,
+                           const unsigned char *input, uint32_t input_bytes,
+                           const struct gm_profile *p) {
+  static const struct {
+    uint32_t bit;
+    uint16_t offset, size;
+  } fields[] = {
+    {0x00000001, 76, 2}, {0x00000002, 78, 2}, {0x00000004, 80, 2},
+    {0x00000008, 82, 2}, {0x00000010, 84, 2}, {0x00000100, 86, 2},
+    {0x00000200, 88, 2}, {0x00000400, 90, 2}, {0x00000800, 92, 2},
+    {0x00001000, 94, 2}, {0x00002000, 96, 2}, {0x00004000, 98, 2},
+    {0x00008000, 100, 2}, {0x00010000, 102, 64}, {0x00800000, 188, 4},
+    {0x01000000, 192, 4}, {0x02000000, 196, 4}, {0x04000000, 200, 4},
+  };
+  uint32_t base_size, base_extra, input_size, input_extra;
+  if (!profile(p) ||
+      !header(base, base_bytes, PP_UNICODE, &base_size, &base_extra) ||
+      !header(input, input_bytes, PP_UNICODE, &input_size, &input_extra) ||
+      base_size < 200 || base_extra < 0x178 || input_size < 76 ||
+      ((uintptr_t)base < (uintptr_t)input + input_bytes &&
+       (uintptr_t)input < (uintptr_t)base + base_bytes))
+    return 0;
+  uint32_t requested = get32(input + 72) & field_mask(p), selected = 0;
+  for (size_t i = 0; i < sizeof(fields) / sizeof(*fields); i++) {
+    if (!(requested & fields[i].bit))
+      continue;
+    uint32_t end = fields[i].offset + fields[i].size;
+    if (end > base_size || end > input_size)
+      return 0;
+    selected |= fields[i].bit;
+  }
+  for (size_t i = 0; i < sizeof(fields) / sizeof(*fields); i++)
+    if (selected & fields[i].bit)
+      for (uint32_t j = 0; j < fields[i].size; j++) {
+        uint32_t offset = fields[i].offset + j;
+        base[offset] = input[offset];
+      }
+  if (selected & 0x10000)
+    put16(base + 164, 0);
+  put32(base + 72, get32(base + 72) | selected);
+  merge_paper_dimensions(base, selected, p->base);
+  return gm_validate(base, base_bytes, PP_UNICODE, p);
 }
