@@ -16,6 +16,8 @@ import tempfile
 PORT = Path('/sys/bus/usb/devices/1-1.3')
 LEASE = Path('/var/lib/m1136-independent/usb.lease')
 UNITS = ('airsaned.service', 'cups.service', 'cups.path', 'cups.socket')
+USB_EVENT = re.compile(r'usb 1-1\.3: (?:USB disconnect, device number ([0-9]+)$|'
+                       r'new high-speed USB device number ([0-9]+) using )')
 
 
 def require(condition, reason):
@@ -75,21 +77,31 @@ def address():
 
 def reconnect(old, new, since):
     require(new != old, 'Printer still has the pre-failure USB address')
-    marks = ('usb 1-1.3: USB disconnect, device number ' + str(old),
-             'usb 1-1.3: new high-speed USB device number ' + str(new) + ' using ')
-    found = False
+    detached_old = False
+    last_connection = None
     rows = command('/usr/bin/journalctl', '-k', '-b', '--since', f'@{since // 10**6}',
                    '-o', 'json', '--no-pager').splitlines()
     for line in rows:
         row = json.loads(line)
         if int(row['__REALTIME_TIMESTAMP']) <= since:
             continue
-        message = row['MESSAGE']
-        if message == marks[0]:
-            found = True
-        elif found and message.startswith(marks[1]):
-            return
-    raise ValueError('No ordered detach and reconnect after the failed scan in the kernel journal')
+        message = row.get('MESSAGE')
+        match = USB_EVENT.match(message) if isinstance(message, str) else None
+        if match is None:
+            continue
+        detached, attached = match.groups()
+        if detached is not None:
+            detached_old |= int(detached) == old
+            last_connection = None
+        else:
+            last_connection = row if detached_old and int(attached) == new else None
+    require(last_connection is not None,
+            'No current detach and reconnect after the failed scan in the kernel journal')
+    boot = last_connection.get('_BOOT_ID', '')
+    stamp = last_connection.get('__MONOTONIC_TIMESTAMP', '')
+    require(re.fullmatch('[0-9a-f]{32}', boot) and re.fullmatch('[0-9]+', stamp) and int(stamp) > 0,
+            'Invalid USB journal connection identity')
+    return dict(boot_id=boot, attached_monotonic_usec=int(stamp))
 
 
 def states():
@@ -127,7 +139,7 @@ def run(control, digest, restore):
 def recover(control, digest, restore):
     old, since, original = inspect_window(control, digest)
     new = address()
-    reconnect(old, new, since)
+    connection = reconnect(old, new, since)
     active = [unit for unit in UNITS if original[unit]['ActiveState'] == 'active']
     node = Path(f'/dev/bus/usb/001/{new:03d}')
     require(stat.S_ISCHR(node.stat().st_mode), 'Missing reconnected USB device node')
@@ -142,14 +154,17 @@ def recover(control, digest, restore):
         keys = ('LoadState', 'UnitFileState', 'Triggers', 'TriggeredBy')
         require(all(all(current[unit][key] == original[unit][key] for key in keys) for unit in UNITS),
                 'Service configuration differs from the paused scan window')
-        evidence = dict(old_address=old, new_address=new, child_sha256=digest, previous_lease='scan',
-                        lease_inode=info.st_ino, lease_device=info.st_dev, units=active)
+        base = dict(old_address=old, new_address=new, child_sha256=digest, previous_lease='scan',
+                    lease_inode=info.st_ino, lease_device=info.st_dev, units=active)
+        evidence = dict(base, connection=connection)
         try:
             intent, _ = root_receipt(control, 'reconnect-intent.json')
         except FileNotFoundError:
             intent = None
         if intent is not None:
-            require(json.loads(intent) == evidence, 'Existing recovery receipt does not match')
+            existing = json.loads(intent)
+            require(existing == evidence or existing == base, 'Existing recovery receipt does not match')
+            evidence = existing
         pending = stream.read(6)
         try:
             completed, _ = root_receipt(control, 'reconnect-restored.json')
@@ -173,6 +188,8 @@ def recover(control, digest, restore):
                     'The scan lease is empty without matching recovery evidence')
         if not restore:
             return dict(evidence, restored=False)
+        require(address() == new and reconnect(old, new, since) == connection,
+                'The USB connection changed during recovery')
         if pending:
             if intent is None:
                 save(control, 'reconnect-intent.json', evidence)

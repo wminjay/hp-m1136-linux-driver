@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S04/S05/U01 的 Pi 重连恢复已纳入端口最后连接事件和当前连接标识。Pi 回归覆盖连接已断开、地址被复用和清除占用前连接变化，实际设备仍等待重连。[重连验收](../reimplementation/linux-scan-reconnect-retry/REPORT.md)
+
 P04/S06/S07/W02 的外置 Windows 来宾已准备可单独挂载的 FAT32 证据盘。Mac 模拟导出并只读核验原始打印数据和日志，现行 ISO 的 77 个文件通过核对。来宾写盘、完整 Windows 验收及实体输出仍待验证。[离线证据导出](../reimplementation/windows-lab-external/REPORT.md)
 
 P04/S06/S07/W02 的完整 Windows 外置来宾验收介质已合并打印签名与 GDI 文件端口、WIA 签名、安装、查询及回滚，以及双架构 TWAIN 与官方 DSM。现行 ISO 的 76 个文件已通过解包核对，WIA 生命周期通过九个主机模型。完整 Windows 实际安装和验收仍待外置来宾许可确认。[外置来宾和验收介质](../reimplementation/windows-lab-external/REPORT.md)
