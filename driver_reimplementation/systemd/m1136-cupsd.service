@@ -1,0 +1,20 @@
+[Unit]
+Description=Independent HP M1136 CUPS queue
+Conflicts=airsaned.service cups.service cups.socket cups.path
+After=airsaned.service cups.service cups.socket cups.path
+
+[Service]
+Type=exec
+StateDirectory=m1136-independent-cups
+StateDirectoryMode=0755
+RuntimeDirectory=m1136-independent-cups
+RuntimeDirectoryMode=0755
+ExecStartPre=/usr/lib/m1136-independent/cups-prepare /var/lib/m1136-independent-cups /run/m1136-independent-cups
+ExecStartPre=/usr/sbin/cupsd -t -c /run/m1136-independent-cups/cupsd.conf -s /run/m1136-independent-cups/cups-files.conf
+ExecStart=/usr/sbin/cupsd -f -c /run/m1136-independent-cups/cupsd.conf -s /run/m1136-independent-cups/cups-files.conf
+TimeoutStopSec=45s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/m1136-independent

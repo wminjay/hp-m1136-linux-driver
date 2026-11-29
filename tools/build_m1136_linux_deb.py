@@ -17,6 +17,7 @@ PACKAGE = 'm1136-independent'
 RUNTIME = f'/usr/lib/{PACKAGE}'
 STATE = f'/var/lib/{PACKAGE}'
 BACKEND = '/usr/lib/cups/backend/m1136usb'
+CUPS_INSTANCE = f'{RUNTIME}/cups'
 MODULES = (
     '__init__', 'device_linux', 'loader', 'management_protocol', 'management_run',
     'print_cups_usb', 'print_job', 'print_jbig', 'print_jbig_at', 'print_jbig_tables',
@@ -74,7 +75,8 @@ def build(stage, output, version, arch, cc, cups_headers, epoch):
         copy(ROOT / 'tools' / f'{name}.py', runtime / 'tools' / f'{name}.py')
     copy(ROOT / 'device_protocol.py', runtime / 'device_protocol.py')
     copy(NATIVE / 'm1136-cups.ppd', stage / f'usr/share/ppd/{PACKAGE}/m1136.ppd')
-    copy(NATIVE.parent / 'systemd/m1136-airsaned.service', stage / 'lib/systemd/system/m1136-airsaned.service')
+    for name in ('m1136-airsaned.service', 'm1136-cupsd.service'):
+        copy(NATIVE.parent / 'systemd' / name, stage / 'lib/systemd/system' / name)
     sane_conf = stage / f'usr/share/{PACKAGE}/sane'
     generate(sane_conf / 'dll.conf', 'm1136\n')
     for name in ('options.conf', 'ignore.conf'):
@@ -107,6 +109,21 @@ def build(stage, output, version, arch, cc, cups_headers, epoch):
     library = 'libdevice_usb_linux.so'
     generate(stage / BACKEND.lstrip('/'), launch_script(BACKEND, 'driver_reimplementation.print_cups_usb',
                                                          library, pins[library], backend=True), 0o555)
+    instance_backend = f'{CUPS_INSTANCE}/backend/m1136usb'
+    generate(stage / instance_backend.lstrip('/'), launch_script(instance_backend, 'driver_reimplementation.print_cups_usb',
+                                                                 library, pins[library], backend=True), 0o555)
+    copy(ROOT / 'tools/m1136_cups_prepare.sh', runtime / 'cups-prepare', 0o555)
+    for path in ('daemon/cups-exec', 'filter/pdftopdf', 'filter/gstoraster'):
+        generate(stage / CUPS_INSTANCE.lstrip('/') / path,
+                 f'#!/bin/sh\nexec /usr/lib/cups/{path} "$@"\n', 0o555)
+    filter_entry = f'{CUPS_INSTANCE}/filter/rastertom1136'
+    generate(stage / filter_entry.lstrip('/'), f'''#!/bin/sh
+set -eu
+entry=$(readlink -f -- "$0")
+prefix=${{entry%{filter_entry}}}
+test "$prefix" != "$entry"
+exec "$prefix/usr/lib/cups/filter/rastertom1136" "$@"
+''', 0o555)
     for name, (module, library) in COMMANDS.items():
         entry = f'/usr/bin/{name}'
         generate(stage / entry.lstrip('/'), launch_script(entry, 'tools.' + module, library, pins[library]), 0o555)
@@ -153,7 +170,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--epoch', type=int, required=True)
-    parser.add_argument('--version', default='0.1.0~lab12')
+    parser.add_argument('--version', default='0.1.0~lab13')
     parser.add_argument('--cc', default='cc')
     parser.add_argument('--cups-include', type=Path)
     args = parser.parse_args()

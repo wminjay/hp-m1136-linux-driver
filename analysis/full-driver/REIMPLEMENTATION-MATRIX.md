@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P04/S04/S05/U01/U02 的 Pi lab13 新增独立 CUPS 系统服务和持久队列。两个独立服务在 Pi 并行运行并验证了双向锁争用，CUPS 重启保留暂挂作业。隔离安装通过，生产切换、实体与 Mac 发现继续开放。[独立 CUPS 服务验收](../reimplementation/linux-cups-service/REPORT.md)
+
 S04/S05/U01/G03 的 Pi lab12 候选接通独立 AirSane 服务账号、SANE 入口及共享锁。Pi 用真实 `saned` 与 `lp` 进程验证锁争用，从私有套接字验证 eSCL 忙态返回 503。实体 USB 并行、生产切换和 Mac 发现继续开放。[独立服务协调](../reimplementation/linux-airsane-service/REPORT.md)
 
 S02/S03/S04/S05/G03 的 Pi lab11 新增独立 SANE 后端。Pi 的 `scanimage` 通过合成灰度、彩色和失败/取消流程，隔离 AirSane eSCL 的 PNG 像素及单页生命周期通过。实体扫描、常驻 AirSane USB 协调及客户端发现仍待验收。[SANE 接口验收](../reimplementation/linux-sane-backend/REPORT.md)
