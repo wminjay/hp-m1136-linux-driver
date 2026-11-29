@@ -16,7 +16,7 @@ import secrets
 
 from tools import scan_capture_package as package
 from tools import print_first_page_root_client as client
-from tools.scan_pi_capture_prepare import ROOT_MODULES
+from tools.scan_pi_capture_prepare import MODEL_TEST_COUNT,ROOT_MODULES
 from tools.print_pi_first_page_prepare import ROOT,exchange,save
 
 
@@ -28,7 +28,7 @@ def review_prepared(prepared):
                  receipt['ssh.stdout']==dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()),'completed preparation receipt')
     rows=[json.loads(line) for line in raw.splitlines()]
     package.need(len(rows)==2 and rows[0]['stage']=='capture-entry-model-tests' and rows[0]['returncode']==0,'actual model tests')
-    ready=rows[1];package.need(ready['stage']=='capture-entry-prepared' and ready['model_tests']==dict(tests=24,success=True,skips=0) and
+    ready=rows[1];package.need(ready['stage']=='capture-entry-prepared' and ready['model_tests']==dict(tests=MODEL_TEST_COUNT,success=True,skips=0) and
         ready['execution_consumed'] is False and ready['root_invocations']==0 and ready['scan_started'] is False,'reviewed capture entry')
     files={name:(prepared/'package'/name).read_bytes() for name in package.FILES if name!='libscan_usb_linux.so'}
     for name in package.SOURCES:package.need((ROOT/name).read_bytes()==files[name],'source differs from prepared capture')
@@ -82,7 +82,8 @@ print(json.dumps(dict(stage='scan-root-returned',root_wait=child.returncode,root
  root_stderr=err.decode('ascii','replace')),sort_keys=True),flush=True)
 raise SystemExit(child.returncode if child.returncode else bool(err))
 '''
-    return 0 if exchange(work,remote,scope='one complete independent 150dpi Gray8 flatbed capture; current non-sensitive/empty source supplied; root idle/pause/holder checks; uid1000 GET match/LOCK/SET/START/frames/RELEASE/close; restore only independently verified normal or cancelled result; private image stays Pi; no retry')==0 else 1
+    mode=ready['plan']['capture']['mode']
+    return 0 if exchange(work,remote,scope=f'one independent 150dpi {mode} flatbed capture; current non-sensitive/empty source supplied; root idle/pause/holder checks; uid1000 GET match/LOCK/SET/START/frames/RELEASE/close; private image stays Pi; no retry')==0 else 1
 
 
 if __name__=='__main__':raise SystemExit(main())

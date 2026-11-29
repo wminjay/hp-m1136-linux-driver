@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S01–S05/U01 的 Pi 扫描命令新增 150 dpi RGB8。模式选择、格式 10 行重组、完整 PPM 写入和独立回执验证已接通，ARMv6 回归及包更新通过。真机图像、物理范围和 SANE 客户端继续待验收。[彩色扫描报告](../reimplementation/linux-scan-rgb/REPORT.md)
+
 S07/WIA 的 Windows 10 21H2 x86/x64 候选现有目录签名介质。签名脚本按三个驱动成员逐项核对，主机验证了完整控制流程及失败路径。Windows 原生签名、目录信任、MI_02 安装和回滚仍待验收。[WIA 介质报告](../reimplementation/wia-signing/REPORT.md)
 
 P04/U01/U02 的 armhf 包已安装到 Pi。CUPS 根据 USB 端口和设备身份发现打印机。设备离线时，后端在装载原生库和记录发送尝试前让作业进入 HOLD。Pi 隔离调度器验证了共享锁未确认状态下的作业保留。实机队列、纸面及独立图像扫描继续开放。[部署报告](../reimplementation/linux-deb-deploy/REPORT.md)

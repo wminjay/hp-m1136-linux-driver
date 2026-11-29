@@ -29,6 +29,7 @@ def run(directory,package_pin,source_kind):
     need(source_kind in ('non-sensitive','empty'),'current non-sensitive source information required')
     reviewed=package.verify(directory,package_pin);p=reviewed['plan'];path=Path(directory)
     need(type(p['address']) is int and 1<=p['address']<=127 and
+         p['capture']['mode'] in ('Gray8','RGB8') and
          re.fullmatch('scan-capture-run-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}',p['output_name']),'fixed capture parameters')
     output=path.parent/p['output_name'];need(not output.exists() and not output.is_symlink(),'new output required')
     result=dict(result='scan-window-not-completed',services_restored=False,child_spawned=False,source_kind_declared=source_kind)
@@ -75,6 +76,9 @@ def run(directory,package_pin,source_kind):
                   '--library',str(path/'libscan_usb_linux.so'),'--library-sha256',p['library_sha256'],
                   '--address',str(p['address']),'--output',str(output),'--source-kind',source_kind,
                   '--roi',*map(str,p['capture']['rect']),'--execute']
+            if p['capture']['mode']=='RGB8':args.extend(('--mode','RGB8'))
+            lease=Path('/var/lib/m1136-independent/usb.lease')
+            if lease.exists():args.extend(('--device-lock',str(lease)))
             for option,name in (('--expected-width','expected_width'),('--expected-rows','expected_rows')):
                 if p['capture'][name] is not None:args.extend((option,str(p['capture'][name])))
             program='import sys;sys.path.insert(0,'+repr(str(path))+');from tools.scan_capture_once import main;raise SystemExit(main('+repr(args)+'))'

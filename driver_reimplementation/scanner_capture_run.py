@@ -10,7 +10,7 @@ from enum import Enum
 import hashlib
 import time
 
-from .scanner_capture import SinglePageCapture,gray150_settings
+from .scanner_capture import SinglePageCapture,settings150
 from .scanner_capture_files import CaptureFiles,encoded
 from .scanner_settings import ScanJobSettings,ScanRect
 from .scanner_session import Phase,Outcome
@@ -34,20 +34,22 @@ def json_fact(value):
 def monotonic_ms():return time.monotonic_ns()//1_000_000
 
 
-def plan(template,rect,expected_rows=None,expected_width=None):
+def plan(template,rect,expected_rows=None,expected_width=None,*,mode='Gray8'):
     if type(template) is not bytes:raise TypeError('Immutable reviewed settings required')
-    settings=gray150_settings(ScanJobSettings.from_wire(template),rect)
+    settings=settings150(ScanJobSettings.from_wire(template),rect,mode)
     # Constructing the capture validates explicit pixel expectations without I/O.
     SinglePageCapture(settings,None,lambda:0,expected_rows=expected_rows,expected_width=expected_width)
-    return dict(schema='m1136-one-gray-scan-v1',template_sha256=hashlib.sha256(template).hexdigest(),
-                settings_sha256=hashlib.sha256(settings.to_wire()).hexdigest(),resolution_dpi=150,mode='Gray8',source='Flatbed',
+    schema = 'm1136-one-rgb-scan-v1' if mode == 'RGB8' else 'm1136-one-gray-scan-v1'
+    return dict(schema=schema,template_sha256=hashlib.sha256(template).hexdigest(),
+                settings_sha256=hashlib.sha256(settings.to_wire()).hexdigest(),resolution_dpi=150,mode=mode,source='Flatbed',
                 rect=[rect.top,rect.left,rect.bottom,rect.right],expected_rows=expected_rows,expected_width=expected_width,
                 physical_roi_verified=False,automatic_retry=False)
 
 
-def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=None,expected_width=None,stop=lambda:False):
-    prepared=plan(template,rect,expected_rows,expected_width)
-    settings=gray150_settings(ScanJobSettings.from_wire(template),rect)
+def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=None,expected_width=None,stop=lambda:False,
+        mode='Gray8'):
+    prepared=plan(template,rect,expected_rows,expected_width,mode=mode)
+    settings=settings150(ScanJobSettings.from_wire(template),rect,mode)
     capture=None;query=None;backend=None;query_backend=None;cancel_requested=False
     frame_cursor=0;command_cursor=0;native_cursors={}
     result=dict(result='scan-not-completed',plan=prepared,scan_may_have_started=False,protocol_complete=False,
@@ -117,10 +119,13 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                 if state.outcome==Outcome.CANCELLED and state.local_lease==Lease.NONE and state.scanner_ownership.value=='none':
                     result['result']='scan-cancelled-and-closed'
                 else:
-                    page=capture.result();pgm=page.pgm();files.put('image.pgm',pgm)
+                    page=capture.result();image=page.pnm()
+                    extension = 'ppm' if mode == 'RGB8' else 'pgm'
+                    files.put(f'image.{extension}',image)
                     result.update(result='scan-complete-and-closed',protocol_complete=True,width=page.width,height=page.height,
-                                  rows=json_fact(page.rows),pgm_sha256=hashlib.sha256(pgm).hexdigest(),
+                                  rows=json_fact(page.rows),
                                   reported_settings_sha256=hashlib.sha256(page.reported.to_wire()).hexdigest())
+                    result[f'{extension}_sha256'] = hashlib.sha256(image).hexdigest()
         except BaseException as exc:
             result.update(error=type(exc).__name__,reason=str(exc)[:256])
             if isinstance(exc,SettingsChanged):result['result']='settings-changed-before-lock'

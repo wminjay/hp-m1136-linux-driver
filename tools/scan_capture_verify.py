@@ -2,7 +2,7 @@
 
 Used with an actual owned-process wait, not as an authority from arbitrary
 files. Verifies raw native IN bytes against frames, release/close accounting
-and lossless Gray8 pixels. Does not certify physical ROI/scale or Windows ABI.
+and lossless Gray8 or RGB8 pixels. Does not certify physical ROI/scale or Windows ABI.
 """
 from contextlib import ExitStack
 import hashlib
@@ -40,6 +40,15 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
     cancelled=result['result'] in ('scan-cancelled-and-closed','cancelled-before-open')
     changed=result['result']=='settings-changed-before-lock'
     need((normal and wait==0) or (cancelled and wait==130) or (changed and wait==2),'known normal/cancel/settings-change result')
+    color = plan['mode'] == 'RGB8'
+    if color:
+        need(plan['schema'] == 'm1136-one-rgb-scan-v1','RGB8 capture plan')
+        components, layout, extension, magic = 3, 10, 'ppm', 'P6'
+    else:
+        need(plan['mode'] == 'Gray8' and plan['schema'] == 'm1136-one-gray-scan-v1','Gray8 capture plan')
+        components, layout, extension, magic = 1, 6, 'pgm', 'P5'
+    images = set(files) & {'image.pgm', 'image.ppm'}
+    need(images == ({f'image.{extension}'} if normal else set()),'completed image inventory')
     events=[json.loads(line) for line in files['events.jsonl'].splitlines()]
     need(events and [e['sequence'] for e in events]==list(range(len(events))),'event order')
     contexts={};received={};writes={};frames=[];intents=[]
@@ -76,8 +85,8 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
              b''.join(received.get('query',[]))==files['query-reply.bin'] and
              frame(files['query-reply.bin'])==(6,files['device-settings.bin']) and len(files['device-settings.bin'])==100 and
              len(files['reviewed-template.bin'])==100 and files['device-settings.bin']!=files['reviewed-template.bin'] and
-             hashlib.sha256(files['reviewed-template.bin']).hexdigest()==plan['template_sha256'] and
-             'image.pgm' not in files,'known settings change before resource lock')
+             hashlib.sha256(files['reviewed-template.bin']).hexdigest()==plan['template_sha256'],
+             'known settings change before resource lock')
     else:
         need(set(contexts)=={'query','capture'} and writes.get('query')==[32] and
              b''.join(received.get('query',[]))==files['query-reply.bin'] and
@@ -103,19 +112,30 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
             for operation,payload in parsed:
                 if operation!=5:continue
                 need(len(payload)>=24,'image subheader');h=struct.unpack('>6I',payload[:24])
-                need(h[0]==6 and h[3]==1 and h[4]==width and width<=h[5]<=65536,'Gray8 image layout')
+                need(h[0]==layout and h[3]==1 and h[4]==width and width<=h[5]<=65536,'8-bit image layout')
                 if stride is None:stride=h[5]
                 need(h[5]==stride,'stable row stride');source.append(payload[24:])
             source=b''.join(source)
-            need(stride and len(source)==stride*height and width*height<=4*1024*1024,'complete untrimmed source rows')
-            pixels=b''.join(source[i:i+width] for i in range(0,len(source),stride))
-            pgm=('P5\n%d %d\n255\n'%(width,height)).encode()+pixels
-            need(pgm==files['image.pgm'] and hashlib.sha256(pgm).hexdigest()==result['pgm_sha256'],'lossless PGM pixels')
+            need(stride and len(source)==stride*height*components and width*height<=4*1024*1024,'complete untrimmed source rows')
+            if color:
+                pixels = bytearray(width * height * 3)
+                for row in range(height):
+                    blue = row * stride * 3
+                    red, green = blue + stride, blue + stride * 2
+                    start, end = row * width * 3, (row + 1) * width * 3
+                    pixels[start:end:3] = source[red:red+width]
+                    pixels[start+1:end:3] = source[green:green+width]
+                    pixels[start+2:end:3] = source[blue:blue+width]
+            else:
+                pixels=b''.join(source[i:i+width] for i in range(0,len(source),stride))
+            image = f'{magic}\n{width} {height}\n255\n'.encode('ascii') + pixels
+            need(image==files[f'image.{extension}'] and hashlib.sha256(image).hexdigest()==result[f'{extension}_sha256'],
+                 f'lossless {extension.upper()} pixels')
             if plan['expected_rows'] is not None:need(height==plan['expected_rows'],'expected rows')
             if plan['expected_width'] is not None:need(width==plan['expected_width'],'expected width')
         else:
-            need('image.pgm' not in files and result['protocol_complete'] is False,'cancel is not a completed image')
+            need(result['protocol_complete'] is False,'cancel is not a completed image')
             if operations:need(operations[0]==0 and operations[-1]==1 and parsed[-1]==(1,b''),'cancelled release')
     return dict(classification='known-scan-normal' if normal else 'known-settings-changed-before-lock' if changed else 'known-scan-cancelled',
-                pgm_sha256=result.get('pgm_sha256'),width=result.get('width'),height=result.get('height'),
+                width=result.get('width'),height=result.get('height'),**{f'{extension}_sha256':result.get(f'{extension}_sha256')},
                 file_count=len(inventory['files'])+1,manifest_sha256=external['manifest_sha256'],physical_roi_verified=False)

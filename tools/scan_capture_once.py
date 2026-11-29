@@ -1,4 +1,4 @@
-"""Plan or perform one private 150dpi Gray8 capture on the fixed Pi.
+"""Plan or perform one private 150dpi Gray8 or RGB8 capture on the fixed Pi.
 
 Execution requires the four coordinated services already inactive. The caller
 must establish the maintenance window and a non-sensitive source first. A new
@@ -15,6 +15,7 @@ import stat
 import struct
 
 from driver_reimplementation.scanner_capture_run import plan,run
+from driver_reimplementation.scanner_capture import PROFILES
 from driver_reimplementation.scanner_settings import ScanRect
 from driver_reimplementation.usb_lease import usb_lease
 
@@ -51,12 +52,13 @@ def main(argv=None):
     parser.add_argument('--address',type=int,required=True);parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--device-lock',type=Path,help='provisioned shared Linux USB lease file')
     parser.add_argument('--roi',type=int,nargs=4,metavar=('TOP','LEFT','BOTTOM','RIGHT'),required=True)
+    parser.add_argument('--mode',choices=tuple(PROFILES),default='Gray8')
     parser.add_argument('--expected-width',type=int);parser.add_argument('--expected-rows',type=int)
     parser.add_argument('--source-kind',choices=('non-sensitive','empty'))
     parser.add_argument('--execute',action='store_true')
     args=parser.parse_args(argv)
     data=read_template(args.template,args.template_sha256);rect=ScanRect(*args.roi)
-    preview=plan(data,rect,args.expected_rows,args.expected_width)
+    preview=plan(data,rect,args.expected_rows,args.expected_width,mode=args.mode)
     if not 1<=args.address<=127:raise ValueError('Current device address required')
     if not args.execute:
         print(json.dumps(dict(result='scan-plan-only',plan=preview,address=args.address,output=str(args.output),
@@ -75,7 +77,7 @@ def main(argv=None):
             library=Library(args.library.resolve(strict=True),args.library_sha256)
             lease.begin('scan')
             result=run(args.output,data,rect,lambda:LinuxBackend(library,args.address),expected_rows=args.expected_rows,
-                       expected_width=args.expected_width,stop=lambda:stopped)
+                       expected_width=args.expected_width,stop=lambda:stopped,mode=args.mode)
             if (result['result'] in ('scan-complete-and-closed','scan-cancelled-and-closed','cancelled-before-open') and
                     result['protocol_ownership']=='none' and result['local_closed'] and result['query_local_closed'] and
                     not result['native_pending']):

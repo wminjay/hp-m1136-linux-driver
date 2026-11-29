@@ -9,8 +9,10 @@ from types import SimpleNamespace
 
 from driver_reimplementation.scanner_capture_run import run
 from driver_reimplementation.scanner_capture_files import encoded
+from driver_reimplementation.scanner_capture import settings150
 from driver_reimplementation.scanner_settings import ScanRect
 from driver_reimplementation.scanner_transport_simulation import ScriptedBackend,ManualClock
+from driver_reimplementation.scanner_wire import ImageDataHeader
 from test_scanner_capture import frame,settings,stream
 from tools.scan_capture_verify import verify
 
@@ -54,6 +56,35 @@ class Verify(unittest.TestCase):
     def test_normal_raw_counts_frames_and_pixels_agree(self):
         r=self.assess();self.assertEqual(r['classification'],'known-scan-normal');self.assertEqual((r['width'],r['height']),(3,2))
         self.assertFalse(r['physical_roi_verified'])
+
+    def test_rgb_ppm_uses_all_complete_brg_rows(self):
+        source = b'123XabcYABCZ456XdefYDEFZ'
+        for data in (source, source[:-1]):
+            with self.subTest(length=len(data)):
+                output = self.output.parent / str(len(data))
+                clock = ManualClock()
+                template = settings()
+                rect = ScanRect(0,0,100,100)
+                requested = settings150(template,rect,'RGB8')
+                events = stream(())
+                events[3] = frame(9,requested.to_wire())
+                header = ImageDataHeader((10,99,77,1,3,4)).to_wire()
+                events[6:6] = [frame(5,header+chunk) for chunk in (data[:5],data[5:17],data[17:])]
+                backends = iter([RecordedBackend(clock,incoming=frame(6,template.to_wire()).to_wire()),
+                                 RecordedBackend(clock,incoming=b''.join(event.to_wire() for event in events))])
+                result = run(output,template.to_wire(),rect,lambda:next(backends),clock=clock,
+                             expected_width=3,expected_rows=2,mode='RGB8')
+                self.assertEqual((output/'requested-settings.bin').read_bytes(),requested.to_wire())
+                self.assertFalse((output/'image.pgm').exists())
+                if len(data) != len(source):
+                    self.assertEqual(result['result'],'scan-not-completed')
+                    self.assertFalse((output/'image.ppm').exists())
+                    continue
+                expected = b'P6\n3 2\n255\naA1bB2cC3dD4eE5fF6'
+                self.assertEqual((output/'image.ppm').read_bytes(),expected)
+                self.assertEqual(result['rows']['padding_bytes'],6)
+                checked = verify(output,encoded(result),b'',0,result['plan'],expected_ids=(os.geteuid(),os.getegid()))
+                self.assertEqual(checked['ppm_sha256'],hashlib.sha256(expected).hexdigest())
 
     def test_wrong_wait_or_stderr_does_not_acquire_restore_classification(self):
         for wait,stderr in ((2,b''),(130,b''),(0,b'error')):
