@@ -57,7 +57,9 @@ class Configure(unittest.TestCase):
         with self.assertRaises(ValueError):self.assess(result,2)
     def test_missing_release_ack_does_not_report_cleanup(self):
         result=self.perform(frames=[frame(0),frame(7)])
-        self.assertFalse(result['configuration_complete']);self.assertEqual(self.operations(),[0,7,1]);self.assertFalse(result['local_closed'])
+        self.assertFalse(result['configuration_complete']);self.assertEqual(self.operations(),[0,7,1])
+        self.assertTrue(result['local_closed'])
+        self.assertEqual(result['protocol_ownership'],'lock-acknowledged-release-unconfirmed')
         with self.assertRaises(ValueError):self.assess(result,2)
     def test_unplanned_start_reply_is_not_an_acknowledgement(self):
         result=self.perform(frames=[frame(0),frame(2)])
@@ -67,11 +69,10 @@ class Configure(unittest.TestCase):
         with self.assertRaises(FileExistsError):run(self.output,TEMPLATE,RECT,make,clock=self.clock)
         self.assertEqual(len(self.used),2)
     def test_scan_that_did_start_cannot_masquerade_as_configuration(self):
-        make=self.factory(frames=[frame(0),frame(7),frame(2),frame(3),frame(1)]);calls=0
-        def stop():
-            nonlocal calls
-            calls+=1;return calls>=8
+        make=self.factory(frames=[frame(0),frame(7),frame(2),frame(3),frame(1)])
+        def stop():return any(event[0]=='write' and event[1]==header(2) for event in self.backends[1].events)
         result=capture_run(self.output,TEMPLATE,RECT,make,clock=self.clock,stop=stop)
+        self.assertTrue(result['scan_may_have_started'])
         result.update(configuration_only=True,configuration_complete=True,guarded_segment_counts=[1,4])
         with self.assertRaises(ValueError):self.assess(result)
     def test_plan_does_not_load_library_create_output_or_query_services(self):

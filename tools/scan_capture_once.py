@@ -20,6 +20,9 @@ from driver_reimplementation.scanner_settings import ScanRect
 from driver_reimplementation.usb_lease import usb_lease
 
 
+CANCELLED = ('scan-cancelled-and-closed', 'cancelled-before-open', 'cancelled-after-settings')
+
+
 def read_template(path,pin):
     fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
     try:
@@ -78,7 +81,7 @@ def main(argv=None):
             lease.begin('scan')
             result=run(args.output,data,rect,lambda:LinuxBackend(library,args.address),expected_rows=args.expected_rows,
                        expected_width=args.expected_width,stop=lambda:stopped,mode=args.mode)
-            if (result['result'] in ('scan-complete-and-closed','scan-cancelled-and-closed','cancelled-before-open',
+            if (result['result'] in (*CANCELLED, 'scan-complete-and-closed',
                                      'settings-changed-before-lock','scan-rejected-and-closed') and
                     result['protocol_ownership']=='none' and result['local_closed'] and result['query_local_closed'] and
                     not result['native_pending']):
@@ -88,8 +91,7 @@ def main(argv=None):
     # Image and wire bytes remain in the private directory. The caller receives
     # only metadata after the writer has closed its known files and directory.
     print(json.dumps(dict(result,source_kind_declared=args.source_kind),sort_keys=True),flush=True)
-    return 0 if result['result']=='scan-complete-and-closed' else 130 if result['result'] in (
-        'scan-cancelled-and-closed','cancelled-before-open') else 2
+    return 0 if result['result']=='scan-complete-and-closed' else 130 if result['result'] in CANCELLED else 2
 
 
 if __name__=='__main__':raise SystemExit(main())

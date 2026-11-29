@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Pi 独立扫描可在设置读取安全关闭后接受取消，退出码为 130，不再打开采集通道。`0.1.0~lab6` 已构建并在隔离根验证升级可保留未结算的设备锁。生产队列与实际 USB 扫描仍待重连。[设置读取后的取消](analysis/reimplementation/linux-scan-cancel-after-settings/REPORT.md)
+
 官方 DSM 2.5.1 的 x86 WinPE 验收覆盖 36 个 TWAIN 图像传输流程、60 页合成图像和 3 个采集中取消流程。预览、隐藏队列和旧 worker 回退均通过，数据源退役完成。真实 USB 和完整系统仍待验收。[x86 图像传输](analysis/reimplementation/twain-dsm-transfer-x86/REPORT.md)
 
 已在原生 x86 WinPE 装载当前打印候选的设备 DLL。系统 GDI 验证 80 个 PDEV、480 个图案位图、560 次句柄退休和一次 ResetPDEV，另通过 160 份设备及 46 页文档模型。真实队列、主表面像素和纸面仍待验收。[x86 打印 DDI 验收](analysis/reimplementation/print-ddi-x86/REPORT.md)

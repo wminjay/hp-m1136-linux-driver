@@ -101,12 +101,20 @@ class CaptureRun(unittest.TestCase):
         result=self.perform(self.factory(),stop=lambda:True)
         self.assertEqual(result['result'],'cancelled-before-open');self.assertFalse(self.calls);self.verify()
 
+    def test_cancel_after_matching_get_never_opens_the_scan_channel(self):
+        result=self.perform(self.factory(),stop=lambda: bool(self.calls))
+        self.assertEqual(result['result'],'cancelled-after-settings')
+        self.assertTrue(result['local_closed'] and result['query_local_closed'] and result['cancel_requested'])
+        self.assertFalse(result['native_pending'] or result['scan_may_have_started'])
+        self.assertEqual(len(self.calls),1)
+        self.assertEqual(self.calls[0].events[-1][0],'close')
+        events=[event['event'] for event in self.verify()]
+        self.assertEqual(events[-3:],['settings-match-return','cancelled-after-settings','result-candidate'])
+        self.assertNotIn('scan-channel-open-intent',events)
+        self.assertFalse((self.output/'image.pgm').exists())
+
     def test_cancel_withdraws_unsent_lock_and_closes_local_context(self):
-        n=0
-        def stop():
-            nonlocal n
-            n+=1;return n>=2
-        result=self.perform(self.factory(),stop=stop)
+        result=self.perform(self.factory(),stop=lambda:len(self.calls)==2)
         self.assertEqual(result['result'],'scan-cancelled-and-closed');self.assertTrue(result['local_closed'])
         self.assertFalse(result['scan_may_have_started']);self.assertEqual([e[0] for e in self.calls[1].events],['claim','close']);self.verify()
 
@@ -116,7 +124,7 @@ class CaptureRun(unittest.TestCase):
         n=0
         def stop():
             nonlocal n
-            n+=1;return n>=12
+            n+=1;return n>=13
         result=self.perform(self.factory(frames=frames),stop=stop)
         self.assertEqual(result['result'],'scan-cancelled-and-closed');self.assertTrue(result['local_closed'])
         self.assertEqual((self.output/'pixels.partial').read_bytes(),b'abc')
@@ -149,6 +157,25 @@ class CaptureRun(unittest.TestCase):
         with mock.patch('ctypes.CDLL',side_effect=AssertionError('must not load')),mock.patch('tools.scan_capture_once.require_paused',side_effect=AssertionError('must not query')):
             with contextlib.redirect_stdout(out):self.assertEqual(main(args),0)
         self.assertEqual(json.loads(out.getvalue())['result'],'scan-plan-only');self.assertFalse(self.output.exists())
+
+    def test_cli_returns_130_and_settles_after_cancellation_in_settings(self):
+        receipt=self.perform(self.factory(),stop=lambda:bool(self.calls))
+        source=self.parent/'template.bin';source.write_bytes(TEMPLATE)
+        args=['--template',str(source),'--template-sha256',hashlib.sha256(TEMPLATE).hexdigest(),
+              '--library',str(source),'--library-sha256','0'*64,'--address','4',
+              '--roi','0','0','100','100','--output',str(self.output),'--source-kind','empty','--execute']
+        out=io.StringIO()
+        with contextlib.ExitStack() as stack:
+            lease=stack.enter_context(mock.patch('tools.scan_capture_once.usb_lease')).return_value.__enter__.return_value
+            for target in ('require_paused','resource.setrlimit','os.umask'):
+                stack.enter_context(mock.patch('tools.scan_capture_once.'+target))
+            stack.enter_context(mock.patch('driver_reimplementation.scanner_linux.Library'))
+            stack.enter_context(mock.patch('tools.scan_capture_once.run',return_value=receipt))
+            stack.enter_context(contextlib.redirect_stdout(out))
+            self.assertEqual(main(args),130)
+        self.assertEqual(json.loads(out.getvalue())['result'],'cancelled-after-settings')
+        lease.begin.assert_called_once_with('scan')
+        lease.settle.assert_called_once_with()
 
 
 if __name__=='__main__':unittest.main()

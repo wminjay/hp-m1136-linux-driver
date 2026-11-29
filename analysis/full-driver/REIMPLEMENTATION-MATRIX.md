@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S04/S05/U01 增加设置 GET 结束后、采集通道打开前的取消检查。仅在 GET 和本地关闭均有明确证据时识别为已知取消，可清理共享锁并由封存窗口保留退出码 130。实机待验证。[设置读取后的取消](../reimplementation/linux-scan-cancel-after-settings/REPORT.md)
+
 S04/S06/G03 的 x86 WinPE 官方 DSM 验收进一步覆盖 36 个图像传输流程、60 页合成图像和 3 个采集中取消流程，另核对 DSM 关闭、测试 DS 退役及空目录移除。实际设备和完整 Windows 安装仍开放。[x86 图像传输](../reimplementation/twain-dsm-transfer-x86/REPORT.md)
 
 P01/P02/P04/G03 在原生 x86 WinPE 载入当前候选的设备 DLL，核对 DDI 表并用系统 GDI 验证 80 个 PDEV、480 个图案位图、560 次句柄退休和一次 ResetPDEV。设备与文档模型同时通过。主表面关联、像素读回及队列仍开放。[x86 打印 DDI 验收](../reimplementation/print-ddi-x86/REPORT.md)

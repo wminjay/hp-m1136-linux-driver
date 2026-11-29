@@ -106,29 +106,33 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                 files.event('settings-channel-close-intent');query.close(clock()+5000);native('query',query_backend)
                 if reply.payload!=template:raise SettingsChanged('Device settings changed from reviewed template')
                 files.event('settings-match-return')
-                backend=backend_factory()
-                capture=SinglePageCapture(settings,backend,clock,expected_rows=expected_rows,expected_width=expected_width)
-                files.event('scan-channel-open-intent');capture.begin();native('capture',backend)
-                for _ in range(20000):
-                    state=capture.state
-                    if stop() and not cancel_requested and state.phase!=Phase.DONE:
-                        cancel_requested=True;files.event('cancel-request-intent')
-                        accepted=capture.bridge.cancel();files.event('cancel-request-return',accepted=accepted)
-                    if advance() in ('local-close','finished'):break
-                else:raise RuntimeError('Capture step budget exceeded')
-                state=capture.state
-                result.update(state=json_fact(state),protocol_ownership=state.scanner_ownership.value,
-                              local_closed=state.local_lease==Lease.NONE,cancel_requested=cancel_requested)
-                if state.outcome==Outcome.CANCELLED and state.local_lease==Lease.NONE and state.scanner_ownership.value=='none':
-                    result['result']='scan-cancelled-and-closed'
+                if stop():
+                    files.event('cancelled-after-settings')
+                    result.update(result='cancelled-after-settings',cancel_requested=True)
                 else:
-                    page=capture.result();image=page.pnm()
-                    extension = 'ppm' if mode == 'RGB8' else 'pgm'
-                    files.put(f'image.{extension}',image)
-                    result.update(result='scan-complete-and-closed',protocol_complete=True,width=page.width,height=page.height,
-                                  rows=json_fact(page.rows),
-                                  reported_settings_sha256=hashlib.sha256(page.reported.to_wire()).hexdigest())
-                    result[f'{extension}_sha256'] = hashlib.sha256(image).hexdigest()
+                    backend=backend_factory()
+                    capture=SinglePageCapture(settings,backend,clock,expected_rows=expected_rows,expected_width=expected_width)
+                    files.event('scan-channel-open-intent');capture.begin();native('capture',backend)
+                    for _ in range(20000):
+                        state=capture.state
+                        if stop() and not cancel_requested and state.phase!=Phase.DONE:
+                            cancel_requested=True;files.event('cancel-request-intent')
+                            accepted=capture.bridge.cancel();files.event('cancel-request-return',accepted=accepted)
+                        if advance() in ('local-close','finished'):break
+                    else:raise RuntimeError('Capture step budget exceeded')
+                    state=capture.state
+                    result.update(state=json_fact(state),protocol_ownership=state.scanner_ownership.value,
+                                  local_closed=state.local_lease==Lease.NONE,cancel_requested=cancel_requested)
+                    if state.outcome==Outcome.CANCELLED and state.local_lease==Lease.NONE and state.scanner_ownership.value=='none':
+                        result['result']='scan-cancelled-and-closed'
+                    else:
+                        page=capture.result();image=page.pnm()
+                        extension = 'ppm' if mode == 'RGB8' else 'pgm'
+                        files.put(f'image.{extension}',image)
+                        result.update(result='scan-complete-and-closed',protocol_complete=True,width=page.width,height=page.height,
+                                      rows=json_fact(page.rows),
+                                      reported_settings_sha256=hashlib.sha256(page.reported.to_wire()).hexdigest())
+                        result[f'{extension}_sha256'] = hashlib.sha256(image).hexdigest()
         except BaseException as exc:
             result.update(error=type(exc).__name__,reason=str(exc)[:256])
             if isinstance(exc,SettingsChanged):result['result']='settings-changed-before-lock'

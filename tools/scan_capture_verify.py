@@ -37,7 +37,8 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
          result['native_pending'] is False and result['local_closed'] is True and result['query_local_closed'] is True and
          result['protocol_ownership']=='none' and result['safe_to_retry'] is False,'closed scan result binding')
     normal=result['result']=='scan-complete-and-closed'
-    cancelled=result['result'] in ('scan-cancelled-and-closed','cancelled-before-open')
+    cancelled_after_settings = result['result']=='cancelled-after-settings'
+    cancelled = cancelled_after_settings or result['result'] in ('scan-cancelled-and-closed','cancelled-before-open')
     changed=result['result']=='settings-changed-before-lock'
     rejected=result['result']=='scan-rejected-and-closed'
     need((normal and wait==0) or (cancelled and wait==130) or ((changed or rejected) and wait==2),
@@ -81,14 +82,24 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
         return header[1],data[32:]
     if result['result']=='cancelled-before-open':
         need(not contexts and not frames and not intents and result['scan_may_have_started'] is False,'cancel before device open')
-    elif changed:
+    elif changed or cancelled_after_settings:
         need(set(contexts)=={'query'} and writes.get('query')==[32] and not frames and not intents and
              result['scan_may_have_started'] is False and result['protocol_complete'] is False and
              b''.join(received.get('query',[]))==files['query-reply.bin'] and
              frame(files['query-reply.bin'])==(6,files['device-settings.bin']) and len(files['device-settings.bin'])==100 and
-             len(files['reviewed-template.bin'])==100 and files['device-settings.bin']!=files['reviewed-template.bin'] and
+             len(files['reviewed-template.bin'])==100 and
              hashlib.sha256(files['reviewed-template.bin']).hexdigest()==plan['template_sha256'],
-             'known settings change before resource lock')
+             'settings-only native evidence before resource lock')
+        if changed:
+            need(files['device-settings.bin']!=files['reviewed-template.bin'], 'known settings change before resource lock')
+        else:
+            markers = [event['event'] for event in events if event['event'] in
+                       ('settings-match-return', 'cancelled-after-settings', 'scan-channel-open-intent')]
+            query_ops = [item['operation'] for item in contexts['query']]
+            need(files['device-settings.bin']==files['reviewed-template.bin'] and result.get('cancel_requested') is True and
+                 files.get('query-command.bin')==struct.pack('>8I',0x41535001,6,0,0,0,0,0,0) and
+                 query_ops[:2]==['open','write'] and all(op=='read' for op in query_ops[2:-1]) and
+                 markers==['settings-match-return', 'cancelled-after-settings'], 'cancel after known settings close')
     else:
         need(set(contexts)=={'query','capture'} and writes.get('query')==[32] and
              b''.join(received.get('query',[]))==files['query-reply.bin'] and

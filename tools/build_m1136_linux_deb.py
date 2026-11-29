@@ -131,6 +131,8 @@ Description: Independent CUPS and USB tools for the HP M1136 on printpi
             sums.append(f'{hashlib.md5(path.read_bytes()).hexdigest()}  {path.relative_to(stage)}\n')
     generate(stage / 'DEBIAN/md5sums', ''.join(sums))
     for path in (stage, *stage.rglob('*')):
+        if path.is_dir():
+            path.chmod(0o755)
         os.utime(path, (epoch, epoch))
     command('dpkg-deb', '--root-owner-group', '-Zgzip', '--uniform-compression', '--build', stage, output, env=env)
 
@@ -139,7 +141,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--epoch', type=int, required=True)
-    parser.add_argument('--version', default='0.1.0~lab5')
+    parser.add_argument('--version', default='0.1.0~lab6')
     parser.add_argument('--cc', default='cc')
     parser.add_argument('--cups-include', type=Path)
     args = parser.parse_args()
@@ -150,7 +152,9 @@ def main():
         parser.error('build this candidate natively on the target armhf Pi')
     cups_headers = ['-I', str(args.cups_include.resolve())] if args.cups_include else []
     with TemporaryDirectory(prefix='m1136-deb.', dir=args.output.resolve().parent) as staging:
-        build(Path(staging), args.output.resolve(), args.version, arch, args.cc, cups_headers, args.epoch)
+        data = Path(staging) / 'package'
+        data.mkdir()
+        build(data, args.output.resolve(), args.version, arch, args.cc, cups_headers, args.epoch)
 
 
 if __name__ == '__main__':

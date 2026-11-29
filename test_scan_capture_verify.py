@@ -135,6 +135,25 @@ class Verify(unittest.TestCase):
         self.assertEqual(checked['classification'],'known-settings-changed-before-lock')
         self.assertFalse(result['scan_may_have_started']);self.assertNotIn('image.pgm',list(p.name for p in output.iterdir()))
 
+    def test_cancel_after_settings_requires_closed_get_and_no_scan_context(self):
+        self.output=self.output.parent/'cancelled-after-settings'
+        template=settings().to_wire();clock=ManualClock()
+        backend=RecordedBackend(clock,incoming=frame(6,template).to_wire())
+        self.external=run(self.output,template,ScanRect(0,0,100,100),lambda:backend,clock=clock,
+                          stop=lambda:bool(backend.events))
+        self.plan=self.external['plan']
+        self.assertEqual(self.assess(130)['classification'],'known-scan-cancelled')
+        with self.assertRaisesRegex(ValueError,'completion or cleanup'):
+            self.assess(2)
+        path=self.output/'events.jsonl'
+        events=[json.loads(line) for line in path.read_bytes().splitlines()]
+        cancellation,=(event for event in events if event['event']=='cancelled-after-settings')
+        cancellation['event']='scan-channel-open-intent'
+        path.write_bytes(b''.join(encoded(event) for event in events))
+        self.reseal()
+        with self.assertRaisesRegex(ValueError,'cancel after known settings close'):
+            self.assess(130)
+
     def test_rejected_image_requires_a_confirmed_cancel_and_release(self):
         for response,released in ((3,True),(4,True),(3,False),(None,False)):
             with self.subTest(response=response,released=released):
