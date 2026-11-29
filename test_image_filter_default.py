@@ -6,6 +6,8 @@ ROOT=Path(__file__).resolve().parent
 SOURCES=('image_filter.c','image_filter_win32.c','image_filter_com.c','image_filter_raw_header.c','image_filter_raw.c','image_filter_com_win32.c')
 CASES=('bmp','raw','preview-bmp','preview-raw','preview-raw-invalid','preview-raw-next-fail','preview-raw-next-dirty','raw-multichunk','raw-invalid','raw-dimension-overflow','raw-dpi-overflow','bmp-output-offset','raw-output-offset','query-fail','query-dirty','read-dirty','clear-fail','wrong-type',
        'scan-raw-rgb','scan-raw-bottom','scan-raw-rotate','preview-scan-raw-rgb-rotate',
+       'scan-raw-gray8','scan-raw-gray8-inverted-bottom','scan-raw-mono','preview-scan-raw-mono-inverted-rotate',
+       'preview-scan-raw-gray8-invalid-photo','preview-scan-raw-mono-invalid-bits',
        *('preview-scan-raw-invalid-'+field for field in ('stride','offset','order','dpi','gray','tail','short')),
        'preview-string-fail','preview-clear-string-fail','raw-cache-read-fail','raw-temp-write-fail','raw-output-fail','raw-output-tail-fail','raw-output-short','raw-output-over','raw-free-fail','read-false','read-empty-dirty','guid-null',
        *('read-fail-'+str(i) for i in range(1,11)),*('raw-new-fail-'+str(i) for i in range(1,4)),*('raw-new-dirty-'+str(i) for i in range(1,4)),*('raw-heap-fail-'+str(i) for i in range(1,5)))

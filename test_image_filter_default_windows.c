@@ -33,35 +33,58 @@ static int deallocate(void *context,void *memory) {return !HeapFree(context,0,me
 static int32_t stream_new(void *context,struct imf_stream **out) {
     (void)context;return CreateStreamOnHGlobal(NULL,1,out);
 }
-static int raw_pixels(unsigned datatype,unsigned line_order) {
+static unsigned gray_sample(unsigned depth,unsigned x,unsigned y) {
+    return depth==1?255u*((x+2*y)%3==0):31+y*23+x*25;
+}
+static int raw_pixels(unsigned datatype,unsigned line_order,unsigned depth,unsigned photo,int brightness) {
     unsigned char source[104],output[105];
+    unsigned width=depth==24?3:9;
+    unsigned stride=((width*depth+31)/32)*4;
+    unsigned used=(width*depth+7)/8,size=80+2*stride;
     clear(source,sizeof(source));
     put32(source,0x57415257);put32(source+4,0x10000);put32(source+8,80);put32(source+12,300);put32(source+16,150);
-    put32(source+20,3);put32(source+24,2);put32(source+28,12);put32(source+32,24);put32(source+36,3);
-    put32(source+40,datatype);put32(source+44,0x00080808);put32(source+60,line_order);
-    put32(source+64,80);put32(source+68,24);
-    for(unsigned y=0;y<2;y++)for(unsigned x=0;x<9;x++)source[80+y*12+x]=(unsigned char)(31+y*23+x*9);
-    /* The bridge clears the unused bytes of each output scan line. */
-    for(unsigned y=0;y<2;y++)source[80+y*12+9]=0xb7;
-    struct ifc_services services={.context=GetProcessHeap(),.max_bytes=256,.allocate=allocate,
+    put32(source+20,width);put32(source+24,2);put32(source+28,stride);put32(source+32,depth);put32(source+36,depth==24?3:1);
+    put32(source+40,datatype);put32(source+44,depth==24?0x00080808:depth);put32(source+56,photo);
+    put32(source+60,line_order);put32(source+64,80);put32(source+68,2*stride);
+    for(unsigned y=0;y<2;y++) {
+        unsigned char *row=source+80+y*stride;
+        if(depth==24)for(unsigned x=0;x<9;x++)row[x]=(unsigned char)(31+y*23+x*9);
+        if(depth==8)for(unsigned x=0;x<width;x++)row[x]=(unsigned char)(gray_sample(8,x,y)^(photo?255:0));
+        if(depth==1) {
+            for(unsigned x=0;x<width;x++)row[x/8]|=(unsigned char)(((gray_sample(1,x,y)!=0)^photo)<<(7-x%8));
+            row[1]|=0x7f;
+        }
+        row[used]=0xb7;
+    }
+    struct ifc_services services={.context=GetProcessHeap(),.max_bytes=size,.allocate=allocate,
         .deallocate=deallocate,.new_stream=stream_new,.scan_raw=1};
     struct ifc_job job;clear(&job,sizeof(job));
-    struct imf_request request={.max_output_bytes=256};
+    struct imf_request request={.brightness=brightness,.max_output_bytes=size};
     struct imf_stream *in=NULL,*out=NULL;
     uint32_t count=0;
     int32_t hr=stream_new(NULL,&in);
     if(hr==0)hr=stream_new(NULL,&out);
-    if(hr==0)hr=in->vt->write(in,source,sizeof(source),&count);
-    if(hr==0 && count!=sizeof(source))hr=IMF_UNEXPECTED;
+    if(hr==0)hr=in->vt->write(in,source,size,&count);
+    if(hr==0 && count!=size)hr=IMF_UNEXPECTED;
     if(hr==0)hr=ifc_process_job(&services,&job,&request,&ifc_format_raw,in,out);
     if(hr==0)hr=out->vt->seek(out,0,0,NULL);
     if(hr==0) {hr=out->vt->read(out,output,sizeof(output),&count);if(hr==1)hr=0;}
     if(in)in->vt->release(in);
     if(out)out->vt->release(out);
-    if(hr || job.blocked || job.written!=sizeof(source) || count!=sizeof(source))return 0;
-    for(unsigned i=0;i<sizeof(source);i++) {
-        unsigned expected=(i>=80 && (i-80)%12>=9)?0:source[i];
-        if(output[i]!=expected)return 0;
+    if(hr || job.blocked || job.written!=size || count!=size)return 0;
+    for(unsigned i=0;i<80;i++)if(output[i]!=source[i])return 0;
+    for(unsigned y=0;y<2;y++) {
+        unsigned char *row=output+80+y*stride;
+        for(unsigned x=0;x<used;x++) {
+            unsigned expected=source[80+y*stride+x];
+            if(depth==1 && x==1)expected&=0x80;
+            if(depth==8 && brightness) {
+                unsigned lit=gray_sample(8,x,y)+64;
+                expected=(lit>255?255:lit)^(photo?255:0);
+            }
+            if(row[x]!=expected)return 0;
+        }
+        for(unsigned x=used;x<stride;x++)if(row[x])return 0;
     }
     return 1;
 }
@@ -101,8 +124,11 @@ void ifw_probe_main(void) {
     if(!FreeLibrary(module)) {ExitProcess(3);return;}
     if(!pass) {ExitProcess(1);return;}
     log_text("PASS default and scan filter COM classes\r\n");
-    int rgb=raw_pixels(6,1),bgr=raw_pixels(7,2);
+    int rgb=raw_pixels(6,1,24,0,0),bgr=raw_pixels(7,2,24,0,0);
+    int gray=raw_pixels(2,2,8,1,500),mono=raw_pixels(2,1,1,0,0) && raw_pixels(2,2,1,1,0);
     log_text(rgb?"PASS RGB RAW top-down, 300x150 DPI\r\n":"FAIL RGB RAW top-down, 300x150 DPI\r\n");
     log_text(bgr?"PASS BGR RAW bottom-up, 300x150 DPI\r\n":"FAIL BGR RAW bottom-up, 300x150 DPI\r\n");
-    ExitProcess(rgb && bgr?0:5);
+    log_text(gray?"PASS Gray8 white-zero brightness\r\n":"FAIL Gray8 white-zero brightness\r\n");
+    log_text(mono?"PASS mono 9 pixels, both polarities\r\n":"FAIL mono 9 pixels, both polarities\r\n");
+    ExitProcess(rgb && bgr && gray && mono?0:5);
 }

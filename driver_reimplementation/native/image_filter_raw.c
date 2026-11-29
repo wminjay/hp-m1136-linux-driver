@@ -23,21 +23,50 @@ static int32_t copy_tail(struct ifc_job *j,struct imf_stream *in,struct imf_stre
         hr=write_bytes(j,out,j->buffer,done,total,limit,app);if(hr<0 || done<100000)return hr;
     }
 }
+static void unpack_gray(unsigned char *row,const struct ifr_scan_layout *layout) {
+    unsigned invert=layout->photo?255:0;
+    /* Work backwards so expansion cannot overwrite an unread packed pixel. */
+    for(uint32_t x=layout->width;x-- >0;) {
+        unsigned value=layout->depth==8?row[x]:255u*((row[x/8]>>(7-x%8))&1u);
+        row[x*3]=row[x*3+1]=row[x*3+2]=(unsigned char)(value^invert);
+    }
+}
+static void pack_gray(unsigned char *row,const struct ifr_scan_layout *layout) {
+    unsigned invert=layout->photo?255:0;
+    if(layout->depth==8) {
+        for(uint32_t x=0;x<layout->width;x++)row[x]=(unsigned char)(row[x*3]^invert);
+        return;
+    }
+    /* Gather a whole output byte before overwriting any of its source samples. */
+    for(uint32_t start=0;start<layout->width;start+=8) {
+        unsigned byte=0;
+        for(uint32_t x=start;x<layout->width && x<start+8;x++) {
+            unsigned white=row[x*3]>=128;
+            byte|=(white^(layout->photo!=0))<<(7-(x-start));
+        }
+        row[start/8]=(unsigned char)byte;
+    }
+}
 static int32_t copy_scan_rows(struct ifc_job *j,struct imf_stream *in,struct imf_stream *out,
     const struct ifr_scan_layout *layout,uint64_t *total,uint32_t limit,int app) {
     unsigned char *row=j->buffer;
-    uint32_t pixels=layout->width*3;
+    uint32_t in_stride=app?layout->bmp_stride:layout->stride;
+    uint32_t out_stride=app?layout->stride:layout->bmp_stride;
+    uint32_t pixels=app?(layout->width*layout->depth+7)/8:layout->width*3;
     for(uint32_t y=0;y<layout->height;y++) {
         if(app && layout->line_order==1) {
-            uint32_t source=54+(layout->height-1-y)*layout->stride;
+            uint32_t source=54+(layout->height-1-y)*layout->bmp_stride;
             int32_t hr=in->vt->seek(in,source,0,NULL);if(hr<0)return hr;
         }
-        int32_t hr=read_exact(in,row,layout->stride);if(hr<0)return hr;
+        int32_t hr=read_exact(in,row,in_stride);if(hr<0)return hr;
+        if(layout->datatype==2) {
+            if(app)pack_gray(row,layout);else unpack_gray(row,layout);
+        }
         if(layout->datatype==6)for(uint32_t x=0;x<pixels;x+=3) {
             unsigned char first=row[x];row[x]=row[x+2];row[x+2]=first;
         }
-        for(uint32_t x=pixels;x<layout->stride;x++)row[x]=0;
-        hr=write_bytes(j,out,row,layout->stride,total,limit,app);if(hr<0)return hr;
+        for(uint32_t x=pixels;x<out_stride;x++)row[x]=0;
+        hr=write_bytes(j,out,row,out_stride,total,limit,app);if(hr<0)return hr;
     }
     return 0;
 }
@@ -69,6 +98,7 @@ static int32_t prepare_raw(const struct ifc_services *s,struct ifc_job *j,uint32
         uint64_t size=0;hr=in->vt->seek(in,0,2,&size);if(hr<0)return hr;
         if(size!=80u+scan->size)return IMF_INVALIDARG;
         hr=in->vt->seek(in,80,0,NULL);
+        limit=54+scan->bmp_size;
     } else hr=ifr_header(sizeof(void *)==4?IMF_X86:IMF_X64,IFR_RAW_TO_BMP,raw,bmp);
     if(hr<0)return hr;
     hr=stream_new(s,j,&j->temporary_input,&j->input_temporary_owned);if(hr<0)return hr;
@@ -88,7 +118,12 @@ static int32_t render(const struct ifc_services *s,struct ifc_job *j,const struc
     }
     if(!j->output->vt->write)return IMF_INVALIDARG;
     int32_t hr=stream_new(s,j,&j->temporary_output,&j->output_temporary_owned);if(hr<0)return hr;
-    request.max_output_bytes=limit-26;uint64_t engine_written=0;
+    request.max_output_bytes=limit-26;
+    if(scan) {
+        uint64_t intermediate_limit=54u+(uint64_t)(limit-80)*(24u/scan->depth);
+        request.max_output_bytes=intermediate_limit>INT32_MAX?INT32_MAX:(uint32_t)intermediate_limit;
+    }
+    uint64_t engine_written=0;
     hr=imf_process(&j->engine,&request,j->temporary_input,j->temporary_output,&engine_written);if(hr<0 || j->engine.blocked)return hr;
     hr=j->temporary_output->vt->seek(j->temporary_output,0,0,NULL);if(hr<0)return hr;
     unsigned char raw[80],bmp[54];hr=read_exact(j->temporary_output,bmp,14);if(hr<0)return hr;
@@ -96,7 +131,8 @@ static int32_t render(const struct ifc_services *s,struct ifc_job *j,const struc
     struct ifr_scan_layout output;
     if(scan) {
         hr=ifr_scan_from_bmp(bmp,scan,r->rotation,raw,&output);if(hr<0)return hr;
-        if(engine_written!=54u+output.size || output.size>limit-80)return IMF_UNEXPECTED;
+        if(engine_written!=54u+output.bmp_size)return IMF_UNEXPECTED;
+        if(output.size>limit-80)return IMF_NOMEM;
     } else {
         hr=ifr_header(sizeof(void *)==4?IMF_X86:IMF_X64,IFR_BMP_TO_RAW,bmp,raw);if(hr<0)return hr;
     }

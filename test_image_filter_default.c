@@ -23,7 +23,7 @@ struct property {struct ifw_property iface;unsigned refs;};
 struct callback {struct ifc_callback iface;unsigned refs;};
 static struct {
     unsigned raw,preview,heap_calls,heap_fail,heap_frees,heap_free_fail,live,stream_calls,stream_fail,stream_dirty;
-    unsigned scan,rgb,bottom,rotation;
+    unsigned scan,rgb,bottom,rotation,gray_depth,photo;
     unsigned reads,read_fail,read_dirty,query_fail,query_dirty,clears,clear_fail,wrong_type,string_fail,read_false,guid_null,empty_dirty;
     unsigned bstr_allocs,bstr_frees,variants_allocated,variants_freed,app_writes,write_fail,short_write,over_write;
     unsigned messages,decode,apply,property_ids[32],cache_read_fail,payload,tail_fail,nexts,next_fail,next_dirty;
@@ -92,6 +92,13 @@ static void source_raw(unsigned char *p,uint32_t payload) {
 }
 static uint32_t scan_source(unsigned char *p,const char *test) {
     put32(p+28,12);put32(p+40,w.rgb?6:7);put32(p+60,w.bottom?2:1);put32(p+64,80);
+    if(w.gray_depth) {
+        put32(p+28,4);put32(p+32,w.gray_depth);put32(p+36,1);put32(p+40,2);
+        put32(p+44,w.gray_depth);put32(p+56,w.photo);put32(p+68,8);
+        if(strstr(test,"invalid-photo"))put32(p+56,2);
+        if(strstr(test,"invalid-bits"))put32(p+44,4);
+        return 88;
+    }
     if(strstr(test,"invalid-stride"))put32(p+28,9);
     if(strstr(test,"invalid-offset"))put32(p+64,84);
     if(strstr(test,"invalid-order"))put32(p+60,0);
@@ -101,14 +108,21 @@ static uint32_t scan_source(unsigned char *p,const char *test) {
     return strstr(test,"invalid-short")?103:104;
 }
 uint32_t GdipCreateBitmapFromStreamICM(struct imf_stream *p,void **out) {
-    struct memory *m=(void *)p;w.decode++;assert(m->refs && m->size==54+w.payload && (!w.raw || m->pos==0));
+    struct memory *m=(void *)p;w.decode++;assert(m->refs && m->size==54+(w.scan?24:w.payload) && (!w.raw || m->pos==0));
     assert(m->data[0]=='B' && m->data[1]=='M' && get32(m->data+18)==3);
     assert(get32(m->data+22)==(w.scan && !w.bottom?UINT32_MAX-1:2));
     if(w.scan) {
         assert(get32(m->data+2)==78 && get32(m->data+34)==24 && get32(m->data+38)==11811 && get32(m->data+42)==5906);
         for(uint32_t i=0;i<24;i++) {
             uint32_t c=i%3,at=w.rgb && i%12<9?i+2-2*c:i;
-            assert(m->data[54+i]==(i%12<9?(unsigned char)(at*13+7):0));
+            unsigned expected=i%12<9?(unsigned char)(at*13+7):0;
+            if(w.gray_depth && i%12<9) {
+                unsigned x=(i%12)/3,source_offset=(i/12)*4+(w.gray_depth==8?x:0);
+                expected=source_offset*13+7;
+                if(w.gray_depth==1)expected=255*((expected>>(7-x))&1u);
+                if(w.photo)expected=255-expected;
+            }
+            assert(m->data[54+i]==expected);
         }
     } else if(w.raw) {
         assert(get32(m->data+2)==14 && get32(m->data+34)==w.payload);
@@ -167,7 +181,7 @@ static uint32_t callback_release(void *self) {struct callback *c=self;assert(c->
 static int32_t app_message(void *self,int32_t flags,struct ifc_params *p) {assert(self==&w.app_callback && !flags);w.messages++;w.notified=p->transferred;return 0;}
 static int32_t app_next(void *self,int32_t flags,const uint16_t *short_name,const uint16_t *full,struct imf_stream **out) {
     assert(self==&w.app_callback && !flags && short_name[0]==97 && full[0]==97 && !*out);w.nexts++;
-    if(w.preview && w.raw)assert(w.stream_calls==1 && w.streams[0].size==54+w.payload && !w.streams[0].pos && w.input.pos==80+w.payload);
+    if(w.preview && w.raw)assert(w.stream_calls==1 && w.streams[0].size==54+(w.scan?24:w.payload) && !w.streams[0].pos && w.input.pos==80+w.payload);
     if(!w.next_fail || w.next_dirty) {*out=&w.app.iface;mem_add(*out);}return w.next_fail?ERR:0;
 }
 static const struct ifc_callback_vtable callback_vt={{NULL,callback_add,callback_release},app_message,app_next};
@@ -183,6 +197,9 @@ static void finish_default(int blocked) {
 int main(int argc,char **argv) {
     assert(argc==2);const char *test=argv[1];w.raw=strstr(test,"raw")!=NULL;w.preview=strstr(test,"preview")!=NULL;w.payload=!strcmp(test,"raw-multichunk")?200005:24;
     w.scan=strstr(test,"scan-raw")!=NULL;w.rgb=strstr(test,"rgb")!=NULL;w.bottom=strstr(test,"bottom")!=NULL;
+    w.gray_depth=strstr(test,"gray8")?8:strstr(test,"mono")?1:0;
+    w.photo=strstr(test,"inverted")!=NULL;
+    if(w.gray_depth)w.payload=8;
     w.rotation=w.scan && strstr(test,"rotate")?1:0;
     w.root=(struct item){{&item_vt},1};w.child=w.root;w.properties=(struct property){{&property_vt},1};w.app_callback=(struct callback){{&callback_vt},1};w.app=(struct memory){{&memory_vt},1,0,0,0,{0}};
     unsigned output_offset=strstr(test,"output-offset")?(w.raw?5:7):0;
@@ -242,10 +259,28 @@ int main(int argc,char **argv) {
     }
     if(strstr(test,"fail") || strstr(test,"dirty") || strstr(test,"short") || strstr(test,"over") || strstr(test,"invalid") || !strcmp(test,"wrong-type") || w.read_false || w.guid_null)assert(hr<0);
     else {
-        assert(hr==0 && w.decode==1 && w.app.size==output_offset+(w.raw?104u:78u));
+        unsigned pixels=w.gray_depth?(w.preview && w.rotation?12:8):24;
+        assert(hr==0 && w.decode==1 && w.app.size==output_offset+(w.raw?80u:54u)+pixels);
         for(unsigned i=0;i<output_offset;i++)assert(w.app.data[i]==0x5a);
         unsigned char *p=w.app.data+output_offset;
-        if(w.scan) {
+        if(w.gray_depth) {
+            int rotate=w.preview && w.rotation;
+            uint32_t width=rotate?2:3,height=rotate?3:2;
+            assert(get32(p)==0x57415257 && get32(p+12)==(rotate?150u:300u) && get32(p+16)==(rotate?300u:150u));
+            assert(get32(p+20)==width && get32(p+24)==height && get32(p+28)==4 && get32(p+32)==w.gray_depth);
+            assert(get32(p+36)==1 && get32(p+40)==2 && get32(p+44)==w.gray_depth && get32(p+56)==w.photo);
+            assert(get32(p+60)==(w.bottom?2u:1u) && get32(p+64)==80 && get32(p+68)==pixels);
+            for(uint32_t y=0;y<height;y++) {
+                const unsigned char *row=p+80+y*4;
+                if(w.gray_depth==8) {
+                    for(uint32_t x=0;x<width;x++)assert(row[x]==(w.photo?252-x:x+3));
+                    for(uint32_t x=width;x<4;x++)assert(row[x]==0);
+                } else {
+                    assert(row[0]==(w.photo?(width==3?224:192):0));
+                    assert(!row[1] && !row[2] && !row[3]);
+                }
+            }
+        } else if(w.scan) {
             int rotate=w.preview && w.rotation;
             uint32_t width=rotate?2:3,height=rotate?3:2,stride=rotate?8:12;
             assert(get32(p)==0x57415257 && get32(p+12)==(rotate?150u:300u) && get32(p+16)==(rotate?300u:150u));
