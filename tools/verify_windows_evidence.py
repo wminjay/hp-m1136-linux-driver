@@ -4,10 +4,14 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
 import uuid
 
+from driver_reimplementation.print_zjs import MAX_STREAM
+from tools import verify_print_spooler_gdi as gdi
 
-NAME = re.compile(r'[a-z0-9][a-z0-9_-]{0,47}\.(?:json|log|txt|zjs)')
+
+NAME = re.compile(r'[a-z0-9][a-z0-9_-]{0,47}\.(?:json|log|txt|zjs)|test-signing\.cer')
 MAX_BYTES = 96 * 1024 * 1024
 
 
@@ -31,6 +35,7 @@ def verify(directory, token):
         path = directory / entry['name']
         expected = entry['bytes']
         if (type(expected) is not int or expected < 0 or total + expected > MAX_BYTES
+                or (path.name == 'test-signing.cer' and not 1 <= expected <= 16 * 1024)
                 or path.is_symlink() or not path.is_file() or path.stat().st_size != expected):
             raise ValueError(f'Unexpected file type or size: {path.name}')
         total += expected
@@ -40,14 +45,106 @@ def verify(directory, token):
     return data
 
 
+def verify_signing(directory, receipt, catalog, manifest_bytes, members):
+    signing = json.loads(gdi.read_bounded(directory / receipt, 65536))
+    certificate = gdi.read_bounded(directory / 'test-signing.cer', 16 * 1024)
+    # Windows identifies the public DER certificate by its SHA-1 thumbprint.
+    thumbprint = hashlib.sha1(certificate, usedforsecurity=False).hexdigest().upper()
+    if (signing['catalog'] != catalog
+            or signing['source_manifest_sha256'].lower() != hashlib.sha256(manifest_bytes).hexdigest()
+            or not re.fullmatch(r'[0-9a-fA-F]{64}', signing['catalog_sha256'])
+            or sorted(signing['verified_members']) != sorted(members)
+            or signing['signer_thumbprint'].upper() != thumbprint):
+        raise ValueError(f'{receipt} does not match the exported certificate and source manifest')
+
+
+def verify_print(directory, export, decoder, source_manifest):
+    """Bind the exported file-port result to its signing receipt and known media."""
+    required = {'print-capture.zjs', 'print-trace.log', 'print-acceptance.json',
+                'print-signing.json', 'test-signing.cer'}
+    hashes = {entry['name']: entry['sha256'] for entry in export['files']}
+    if missing := required - hashes.keys():
+        raise ValueError(f'Missing GDI acceptance evidence: {", ".join(sorted(missing))}')
+    manifest_bytes = gdi.read_bounded(source_manifest, 65536)
+    manifest = json.loads(manifest_bytes)
+    if manifest['driver'] != 'M1136 Independent Print' or manifest['catalog'] != 'pending':
+        raise ValueError('Expected the print candidate source manifest')
+    verify_signing(directory, 'print-signing.json', 'm1136print.cat', manifest_bytes, manifest['files'])
+    acceptance = json.loads(gdi.read_bounded(directory / 'print-acceptance.json', 65536))
+    status = acceptance['job_status']
+    if re.fullmatch(r'[0-9]{1,10}', status):
+        flags = int(status)
+        completed = flags <= 0xffffffff and flags & 0x1080 and not flags & 0x0306
+    else:
+        flags = {item.strip().casefold() for item in status.split(',')}
+        completed = flags & {'printed', 'completed', 'complete'} and not flags & {'error', 'deleted', 'blocked'}
+    if (acceptance['result'] != 'file-capture-ready-for-independent-verification'
+            or acceptance['rollback_complete'] is not True
+            or not completed
+            or acceptance['queue'] != 'M1136 GDI Validation'
+            or acceptance['port'] != r'C:\M1136-GDI-Lab\collated.zjs'
+            or not re.fullmatch(r'oem[0-9]+\.inf', acceptance['published_inf'], re.I)
+            or acceptance['capture_sha256'].lower() != hashes['print-capture.zjs']):
+        raise ValueError('Print acceptance receipt does not confirm the file capture and rollback')
+    trace = gdi.read_bounded(directory / 'print-trace.log', 1024)
+    if type(acceptance['job_id']) is not int or acceptance['job_id'] != gdi.read_trace(trace)[2]:
+        raise ValueError('Print acceptance receipt does not match the GDI job ID')
+    return gdi.verify(gdi.read_bounded(directory / 'print-capture.zjs', MAX_STREAM), trace, decoder.resolve())
+
+
+def verify_wia(directory, export, source_manifest):
+    """Check binding/rollback receipts and both application clients on x64."""
+    required = {'wia-acceptance.json', 'wia-signing.json', 'test-signing.cer',
+                'wia-pnp-add.log', 'wia-pnp-delete.log'}
+    if missing := required - {entry['name'] for entry in export['files']}:
+        raise ValueError(f'Missing WIA acceptance evidence: {", ".join(sorted(missing))}')
+    manifest_bytes = gdi.read_bounded(source_manifest, 65536)
+    manifest = json.loads(manifest_bytes)
+    if (manifest['result'] != 'unsigned-desktop-WIA-candidate-not-installed'
+            or manifest['catalog_present'] is not False or manifest['signed'] is not False):
+        raise ValueError('Expected the WIA candidate source manifest')
+    verify_signing(directory, 'wia-signing.json', 'm1136wia.cat', manifest_bytes,
+                   manifest['files'].keys() - {'COPYING', 'README.md'})
+    acceptance = json.loads(gdi.read_bounded(directory / 'wia-acceptance.json', 65536))
+    instance = acceptance['instance_id']
+    published = acceptance['published_inf']
+    if (acceptance['result'] != 'wia-binding-and-flatbed-verified' or acceptance['rollback_complete'] is not True
+            or not re.fullmatch(r'USB\\VID_03F0&PID_042A&MI_02\\[^\\]+', instance, re.I)
+            or not re.fullmatch(r'oem[0-9]+\.inf', published, re.I)
+            or not re.fullmatch(r'[a-z0-9_.-]+\.inf', acceptance['previous_inf'], re.I)
+            or acceptance['restored_inf'].casefold() != acceptance['previous_inf'].casefold()
+            or acceptance['peers_after'] != acceptance['peers_before']):
+        raise ValueError('WIA acceptance receipt does not confirm the scanner binding and rollback')
+    probes = acceptance['probes']
+    bitness = [probe['client_bitness'] for probe in probes]
+    if bitness not in ([32], [64, 32]):
+        raise ValueError('Unexpected WIA client bitness in the binding receipt')
+    architecture = 'x64' if bitness[0] == 64 else 'x86'
+    candidate_hash = manifest['files'][f'{architecture}/m1136_wia2_com_partial.dll']['sha256']
+    if any(probe['result'] != 'wia-flatbed-enumerated' or probe['instance_id'].casefold() != instance.casefold()
+           or probe['published_inf'].casefold() != published.casefold()
+           or probe['native_dll_sha256'].lower() != candidate_hash.lower() for probe in probes):
+        raise ValueError('WIA application probe does not match the bound driver or source manifest')
+    return dict(client_bitness=bitness, rollback_complete=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
     parser.add_argument('--token', type=uuid.UUID, required=True)
+    parser.add_argument('--gdi-decoder', type=Path, help='check exported GDI pixels and rollback with this JBIG decoder')
+    parser.add_argument('--print-manifest', type=Path, help='original print/driver-manifest.json from the acceptance ISO')
+    parser.add_argument('--wia-manifest', type=Path, help='check WIA binding and rollback with the original WIA driver manifest')
     args = parser.parse_args()
+    if bool(args.gdi_decoder) != bool(args.print_manifest):
+        parser.error('--gdi-decoder and --print-manifest must be used together')
     try:
         result = verify(args.directory, args.token)
-    except (OSError, ValueError, KeyError, TypeError) as error:
+        if args.gdi_decoder:
+            result['print_file_port'] = verify_print(args.directory, result, args.gdi_decoder, args.print_manifest)
+        if args.wia_manifest:
+            result['wia_binding'] = verify_wia(args.directory, result, args.wia_manifest)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired) as error:
         parser.exit(2, f'{error}\n')
     print(json.dumps(result, indent=2))
 

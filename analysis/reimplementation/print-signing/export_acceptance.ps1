@@ -23,7 +23,8 @@ function Export-LabEvidence([string] $Root, [guid] $ExpectedToken, [string] $Run
     $missing = @()
     $total = 0L
     foreach ($name in ($Sources.Keys | Sort-Object)) {
-        if ($name -cnotmatch '\A[a-z0-9][a-z0-9_-]{0,47}\.(json|log|txt|zjs)\z' -or $name -eq 'manifest.json') {
+        if (($name -cnotmatch '\A[a-z0-9][a-z0-9_-]{0,47}\.(json|log|txt|zjs)\z' -and
+             $name -cne 'test-signing.cer') -or $name -eq 'manifest.json') {
             throw "Invalid evidence filename: $name"
         }
         $path = $Sources[$name]
@@ -31,6 +32,11 @@ function Export-LabEvidence([string] $Root, [guid] $ExpectedToken, [string] $Run
         $file = Get-Item -LiteralPath $path -Force
         if ($file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
             throw "Expected a regular evidence file: $name"
+        }
+        if ($name -ceq 'test-signing.cer' -and ($file.Length -gt 16KB -or
+            [Security.Cryptography.X509Certificates.X509Certificate2]::GetCertContentType($file.FullName) -ne
+            [Security.Cryptography.X509Certificates.X509ContentType]::Cert)) {
+            throw 'Expected a public X.509 certificate for test-signing.cer.'
         }
         $total += $file.Length
         if ($total -gt 96MB) { throw 'Evidence exceeds the 96 MiB export limit.' }

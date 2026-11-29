@@ -35,3 +35,9 @@ Mac PowerShell 在磁盘副本上完成合成二进制和日志导出。排除 M
 ## 来宾测试签名证书
 
 新版介质提供 PowerShell 入口，在专用来宾创建有效期为 14 天的签名证书。私钥保存在签名账号的个人证书库，两个机器信任库接收公开证书。驱动测试完成后按同一公开证书移除信任及私钥。Mac PowerShell 运行了证书创建、重复清理和第二次导入失败后的回滚，使用模拟的 Windows 证书库。七段来宾命令通过 PowerShell 语法解析。新版 ISO 解包核对 78 个文件，大小 16680960 字节，SHA-256 为 `2089e74d5fccf9c879f0fd8db9d906c3ded0741962aa7676882dd70253a14eef`。Windows 原生证书库、目录签名和驱动安装仍待验收。[来宾操作说明](../print-signing/WINDOWS-LAB.md) · [模拟记录](../../../toolchain/windows-driver-lab/windows-lab-signing-provision.UEq2Ed/check.txt) · [现行介质](../../../toolchain/windows-driver-lab/windows-lab-signing-provision.UEq2Ed/guest/m1136-windows-acceptance.iso)
+
+## 打印与 WIA 导出回执核验
+
+修复验收说明与实际导出不一致的问题。新版仅接收名为 `test-signing.cer` 的公开 X.509 证书。主机核验器可将打印、WIA 签名回执与该证书和各自原始驱动清单核对。打印核验读取 Spooler 完成与回滚回执，匹配作业 ID 和捕获摘要，并独立解码六页。WIA 核验比较候选 DLL 摘要、客户端位数、扫描接口绑定及恢复的 INF 和其他接口记录。[来宾和主机操作说明](../print-signing/WINDOWS-LAB.md) · [主机核验器](../../../tools/verify_windows_evidence.py)
+
+使用新 ISO 解出的 PowerShell 脚本完成合成导出。公开证书逐字节保留，非法证书被拒绝。独立 JBIG 解码核对了 4800×6827 的六页像素和 `1,2,3,1,2,3` 页序，WIA 合成回执匹配 64 位和 32 位客户端。错配的作业 ID、证书指纹、Spooler 状态和恢复 INF 各自被拒绝。新 ISO 解包核对 78 个文件，SHA-256 为 `e6b1811722380f05cddc5145ceb7c4c3f963625b4a71ab24d2804200793b3044`。Windows 原生验收待完整来宾安装。[合成导出](../../../toolchain/windows-driver-lab/windows-evidence-proof.JpQsym/export-test.txt) · [核验结果](../../../toolchain/windows-driver-lab/windows-evidence-proof.JpQsym/verified-good.json) · [现行 ISO](../../../toolchain/windows-driver-lab/windows-evidence-proof.JpQsym/guest/m1136-windows-acceptance.iso)

@@ -86,6 +86,14 @@ After the test drivers have been removed, remove this run’s certificate before
 & D:\lab_signing_certificate.ps1 -Action Remove -Directory C:\M1136-Lab-Certificate
 ```
 
-Shut down the guest before opening the disk on the Mac. Read the disk there using a read-only mount, then run `python3 -m tools.verify_windows_evidence <mounted-run-directory> --token <assigned-token>` from the repository. Keep the original export and use its verified print capture and trace for offline ZJS and JBIG checks.
+Shut down the guest before opening the disk on the Mac. Mount it read-only and use the source manifests from the exact acceptance medium used in the guest. The print check binds the exported certificate, signing receipt, queue rollback and job ID to the captured ZJS. It then decodes and compares the six pages. The WIA check verifies the binding, application probe results and rollback recorded by the guest.
+
+```sh
+python3 -m tools.verify_windows_evidence "$run_directory" --token "$token" \
+  --gdi-decoder "$decoder" --print-manifest "$media/print/driver-manifest.json" \
+  --wia-manifest "$media/wia/driver-manifest.json"
+```
+
+For an export containing just the print or just the WIA test, use the options for that test. With no test-specific options, the verifier checks the file inventory and hashes. The GDI decoder is the independent JBIG executable described in the [GDI acceptance report](../print-spooler-gdi/REPORT.md).
 
 See Microsoft’s guidance on the [test certificate stores](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/installing-test-certificates).
