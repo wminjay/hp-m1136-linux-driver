@@ -39,6 +39,10 @@ class IssueFault(ValueError):
     pass
 
 
+class HolderCensusChanged(IssueFault):
+    """The process roster changed while the device identity remained stable."""
+
+
 def need(value, why):
     if not value:
         raise IssueFault(why)
@@ -268,7 +272,10 @@ def device_holders(scope):
                     visits+=1; s=os.stat(entry.name,dir_fd=directory)
                     need(not(stat.S_ISCHR(s.st_mode) and s.st_rdev==os.makedev(189,address-1)),'USB holder remains')
         finally:os.close(directory)
-    need(roster()==tasks and target()==before,'holder census changed')
+    after_tasks=roster()
+    need(target()==before,'USB node identity changed during holder census')
+    if after_tasks!=tasks:
+        raise HolderCensusChanged('holder census changed')
     for family in ('tcp','tcp6'):
         rows=read_file('/proc/self/net/'+family,524288).splitlines(); need(0<len(rows)<=4097,'socket census bound')
         for line in rows[1:]:

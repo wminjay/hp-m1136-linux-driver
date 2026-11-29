@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P04/U01 Pi 启动前恢复：** 设备持有检查中的进程清单变化可触发原服务恢复，保留窗口失败状态。Pi 实际服务恢复、活动状态和队列空闲已验证，未开始 USB 传输。[验收报告](../reimplementation/print-copies-recovery/REPORT.md)
+
 **P01/P02/P04/U01 Pi 多页逐份整理：** 独立合成作业字节验证页序 1、2、3、1、2、3，设备一次接收全部 2483 字节，计数从 5767 增至 5773。原始查询、USB 正常释放和四项服务恢复已核对。纸面内容和实际页序、Windows 及扫描仍待验收。[实机报告](../reimplementation/print-collate-pi/REPORT.md)
 
 **P02/P04 Windows 打印目录签名：** 微软工具、候选和目录签名脚本已放入读回核验的 ISO。主机执行验证候选摘要、工具调度、八个成员的检查和失败记录。来宾原生 CAT 签名、驱动存储和 Spooler 安装回滚仍待验证。[签名介质](../reimplementation/print-signing/REPORT.md)

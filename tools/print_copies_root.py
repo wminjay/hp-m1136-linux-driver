@@ -1,7 +1,7 @@
-"""Sealed one-shot fixed two-copy maintenance using established idle/control helpers.
+"""Sealed one-shot print maintenance using established idle/control helpers.
 
-Runs USB only in a uid1000 child. Restores services after an actual wait and
-known local cleanup plus either no print attempt or one complete fixed job. No retry.
+Runs USB only in a uid1000 child. Restore after verified child cleanup or a
+changed process census that aborted the window before spawn.
 """
 from contextlib import ExitStack
 import hashlib
@@ -55,6 +55,16 @@ def run(directory,package_pin):
                     need(row['ActiveState']=='inactive','unit transition')
                     if not restoring:stopped.add(name)
             return rows
+        def restore():
+            for name in window.START_ORDER:
+                if original[name]['ActiveState']!='active':continue
+                states(restoring=True);log('start-intent',unit=name);restored.add(name)
+                if name=='cups.service' and original['cups.socket']['ActiveState']=='active':restored.add('cups.socket')
+                reply=window.control('start',name);log('start-return',unit=name,**reply)
+                need(reply==dict(returncode=0,stdout_bytes=0,stderr_bytes=0) and
+                     states(restoring=True)[name]['ActiveState']=='active','service restore')
+            final=states(restoring=True);need(all(final[n]['ActiveState']==original[n]['ActiveState'] for n in window.UNITS),'original active set')
+            return final
         try:
             original=window.snapshot();status=live.survey()
             need(window.snapshot()==original and status['queue_coverage']=='pinned-cups-2.4.2-valid-active-job-list','live idle bookends')
@@ -64,7 +74,19 @@ def run(directory,package_pin):
                 log('stop-intent',unit=name);reply=window.control('stop',name);log('stop-return',unit=name,**reply)
                 need(reply==dict(returncode=0,stdout_bytes=0,stderr_bytes=0) and states()[name]['ActiveState']=='inactive','service stop')
             need(all(row['ActiveState']=='inactive' for row in states().values()),'paused units')
-            log('paused-census',**issue.device_holders({'device':{'address':p['address']}}))
+            try:
+                census=issue.device_holders({'device':{'address':p['address']}})
+            except issue.HolderCensusChanged:
+                log('pre-spawn-census-changed')
+                try:
+                    final=restore()
+                    result.update(services_restored=True,units=final)
+                    log('pre-spawn-services-restored',units=final)
+                except Exception as recovery:
+                    result['restoration_error']=str(recovery)[:256]
+                    log('pre-spawn-restoration-failed',reason=result['restoration_error'])
+                raise
+            log('paused-census',**census)
             package.verify(directory,package_pin,allow_control=True)
             args=['--job',str(path/'job.bin'),'--library',str(path/'libdevice_usb_linux.so'),'--library-sha256',p['library_sha256'],
                   '--address',str(p['address']),'--output',str(output),'--execute']
@@ -87,14 +109,7 @@ def run(directory,package_pin):
             need(all(row['ActiveState']=='inactive' for row in states().values()),'service activated during two-copy test')
             log('known-child-cleanup',**checked)
             log('cleanup-census',**issue.device_holders({'device':{'address':p['address']}}))
-            for name in window.START_ORDER:
-                if original[name]['ActiveState']!='active':continue
-                states(restoring=True);log('start-intent',unit=name);restored.add(name)
-                if name=='cups.service' and original['cups.socket']['ActiveState']=='active':restored.add('cups.socket')
-                reply=window.control('start',name);log('start-return',unit=name,**reply)
-                need(reply==dict(returncode=0,stdout_bytes=0,stderr_bytes=0) and
-                     states(restoring=True)[name]['ActiveState']=='active','service restore')
-            final=states(restoring=True);need(all(final[n]['ActiveState']==original[n]['ActiveState'] for n in window.UNITS),'original active set')
+            final=restore()
             result.update(result='print-copies-window-finished',services_restored=True,verification=checked,output=str(output),units=final,
                           print_result=json.loads(stdout))
             log('window-finished',verification=checked,units=final)
