@@ -3,7 +3,7 @@
 import json
 import re
 from device_protocol import (parse_pjl_messages,parse_consumables_xml,parse_product_status_xml,
-                             parse_media_handling_xml,parse_discovery_tree_xml)
+                             parse_media_handling_xml,parse_discovery_tree_xml,parse_scanner_status_xml)
 
 UEL=b'\x1b%-12345X'
 PJL_NAMES=('POWERSAVETIME','INACTIVEOFFTIME','STATUS','PAGECOUNT')
@@ -13,6 +13,7 @@ CONSUMABLES_REQUEST=(b'GET /DevMgmt/ConsumableConfigDyn.xml HTTP/1.1\r\nHost: lo
 PRODUCT_STATUS_REQUEST=CONSUMABLES_REQUEST.replace(b'ConsumableConfigDyn.xml',b'ProductStatusDyn.xml')
 MEDIA_HANDLING_REQUEST=CONSUMABLES_REQUEST.replace(b'ConsumableConfigDyn.xml',b'MediaHandlingDyn.xml')
 DISCOVERY_TREE_REQUEST=CONSUMABLES_REQUEST.replace(b'ConsumableConfigDyn.xml',b'DiscoveryTree.xml')
+SCANNER_STATUS_REQUEST=CONSUMABLES_REQUEST.replace(b'ConsumableConfigDyn.xml',b'ScannerStatusDyn.xml')
 MAX_RESPONSE=65536
 
 
@@ -138,3 +139,8 @@ def media_handling_reply(data):
 
 def discovery_tree_reply(data):
     return _optional_xml_reply(data, 'Discovery tree', parse_discovery_tree_xml, 'resources')
+
+
+def scanner_status_reply(data):
+    return _optional_xml_reply(data, 'Scanner status', parse_scanner_status_xml, 'scanner_state',
+                               'scanner_state_description')

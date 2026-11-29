@@ -170,6 +170,21 @@ def parse_media_handling_xml(data: bytes) -> dict:
                 accessories=_reported_xml_values(root, 'Accessories', 'MediaHandlingDeviceFunctionType', 'accessories'))
 
 
+def parse_scanner_status_xml(data: bytes) -> dict:
+    """Return the state reported by the management endpoint."""
+    root = _parse_xml(data, 'scanner status')
+    if _local(root.tag) != 'ScannerStatus':
+        raise ValueError('Not a ScannerStatus document')
+    result = {}
+    for tag, key in (('ScannerState', 'scanner_state'), ('ScannerStateDescription', 'scanner_state_description')):
+        fields = [field for field in root if _local(field.tag) == tag]
+        value = (fields[0].text or '').strip() if fields else None
+        if len(fields) > 1 or (fields and (len(fields[0]) or not value or len(value) > 128)):
+            raise ValueError(f'Invalid {tag} field')
+        result[key] = value
+    return result
+
+
 def parse_discovery_tree_xml(data: bytes) -> dict:
     """Read LEDM tree and interface entries as data, in the reported order."""
     root = _parse_xml(data, 'discovery tree')

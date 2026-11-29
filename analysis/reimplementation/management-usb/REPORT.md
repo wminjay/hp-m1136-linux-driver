@@ -1,5 +1,13 @@
 # 独立 PRINT/EWS 管理读取已在 Pi 跑通
 
+## lab28 扫描仪状态
+
+新增 `m1136-management --scanner-status`。它使用共享 USB 占用，通过 EWS 接口发送一次固定的 `GET /DevMgmt/ScannerStatusDyn.xml`，保留回复和接口释放回执。Pi 的实际回复为 1047 字节、HTTP 200。响应根元素为 `ScannerStatus`，设备报告 `ScannerState=Idle` 与 `ScannerStateDescription=InputBinEmpty`。最终解析器使用本次保存的实机响应验证这两个字段。设备状态不参与实扫许可判断。[实机请求与释放回执](../../../toolchain/windows-driver-lab/pi-scanner-status.MnN0Ob/pi-receipt.txt) · [原始响应](../../../toolchain/windows-driver-lab/pi-scanner-status.MnN0Ob/SCANNER_STATUS.response)
+
+Mac 通过 69 项管理、设备 USB、打印和协议测试。覆盖项目包括单次固定请求、重复状态字段拒绝、404 和缺失值。实际查询未启动扫描，没有打印输出。[状态解析](../../../device_protocol.py) · [Pi 构建](../../../toolchain/windows-driver-lab/pi-scanner-status.MnN0Ob/pi-build.txt)
+
+Pi 已安装 lab28。与 lab27 相比，包内仅有四个管理及协议模块的文件内容变化。安装后以系统已安装模块验证保存的实机响应，新查询计划只包含一个 EWS 请求，四个旧计划逐字节一致。独立服务的调用 ID、空闲队列、共享占用及原打印记录核对一致。[部署回执](../../../toolchain/windows-driver-lab/pi-scanner-status.MnN0Ob/pi-deploy.txt) · [ARM 安装包](../../../toolchain/windows-driver-lab/pi-scanner-status.MnN0Ob/m1136-independent_0.1.0~lab28_armhf.deb) · [对应源码](../../../toolchain/windows-driver-lab/pi-scanner-status.MnN0Ob/m1136-independent_0.1.0~lab28_source.tar.gz)
+
 ## lab27 三个只读端点的实体 USB 验收
 
 Pi 上的 lab27 以普通用户通过 EWS 接口逐一读取三个固定端点，每个端点实际发送一次 GET。全部返回 HTTP 200，原始回复可以按已安装的解析器重算。文件清单、USB IN/OUT 字节和接口释放经独立回执核验。每次查询前后，独立 CUPS、AirSane 和四个旧单元的状态与调用 ID、空闲队列、共享 USB 占用和原打印回执均一致。未发送打印、扫描或设置命令。[端点回执](../../../toolchain/windows-driver-lab/pi-ews-live.Lp2sC5/verified.jsonl) · [私有原始记录](../../../toolchain/windows-driver-lab/pi-ews-live.Lp2sC5/raw-and-receipts.tar.gz)

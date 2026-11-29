@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+M05/S05 的 Pi lab28 新增 EWS 扫描仪状态查询。实体 USB 返回 HTTP 200 与 `Idle`，安装后的解析器通过保存的实机响应和旧计划回归。实体图像采集待验收。[扫描仪状态验收](../reimplementation/management-usb/REPORT.md)
+
 M05 的 Pi lab27 在实体 USB 上完成资源发现、产品状态和纸盒附件三个固定 GET。均返回 HTTP 200，原始字节和接口释放通过回执核验，生产服务和队列保持原状态。[EWS 实体验收](../reimplementation/management-usb/REPORT.md)
 
 S06/W02 的 Windows 验收介质可导出 TWAIN x86 和 x64 的枚举、关闭及数据源移除回执。Mac 来宾模型和主机核验已通过，79 个介质文件读回一致。完整 Windows 原生运行和图像传输待验收。[TWAIN 导出验收](../reimplementation/windows-lab-external/REPORT.md)

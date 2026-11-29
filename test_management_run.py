@@ -7,8 +7,10 @@ import unittest
 from types import SimpleNamespace
 
 from driver_reimplementation.management_run import (run,plan,QUERIES,PRODUCT_STATUS_QUERIES,
-                                                     MEDIA_HANDLING_QUERIES,DISCOVERY_TREE_QUERIES)
-from driver_reimplementation.management_protocol import product_status_reply,media_handling_reply,discovery_tree_reply
+                                                     MEDIA_HANDLING_QUERIES,DISCOVERY_TREE_QUERIES,
+                                                     SCANNER_STATUS_QUERIES)
+from driver_reimplementation.management_protocol import (product_status_reply,media_handling_reply,
+                                                           discovery_tree_reply,scanner_status_reply)
 from driver_reimplementation.scanner_transport import ClaimResult,ReadResult,WriteResult,CloseResult
 from driver_reimplementation.scanner_capture_files import encoded
 from tools.management_verify import verify
@@ -103,6 +105,37 @@ class Runner(unittest.TestCase):
                 self.assertEqual(parsed['resources'], None if expected_error else [])
         with self.assertRaises(ValueError):
             plan(product_status=True, discovery_tree=True)
+
+    def test_scanner_status_uses_one_ews_request_and_retains_reported_values(self):
+        body = (b'<s:ScannerStatus xmlns:s="http://www.hp.com/schemas/imaging/con/lel/scannerstatusdyn/2008/03/17">'
+                b'<s:ScannerState>Idle</s:ScannerState><s:ScannerStateDescription>InputBinEmpty</s:ScannerStateDescription>'
+                b'</s:ScannerStatus>')
+        reply = b'HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: %d\r\n\r\n' % len(body) + body
+        backend = Fake(1, queries=SCANNER_STATUS_QUERIES, replies=(reply,))
+        result = run(self.output, lambda channel: backend if channel == 1 else self.fail('Unexpected USB channel'),
+                     clock=lambda: 0, scanner_status=True)
+        self.assertEqual(result['values'], {'SCANNER_STATUS': {'http_status': 200, 'scanner_state': 'Idle',
+                                                                'scanner_state_description': 'InputBinEmpty'}})
+        self.assertEqual([request.splitlines()[0] for request in backend.writes],
+                         [b'GET /DevMgmt/ScannerStatusDyn.xml HTTP/1.1'])
+        self.assertEqual(verify(self.output, encoded(result), b'', 0, plan(scanner_status=True),
+                                expected_ids=(os.getuid(), os.getgid()))['classification'], 'management-normal')
+
+    def test_scanner_status_distinguishes_missing_and_conflicting_values(self):
+        not_found = b'HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n'
+        self.assertEqual(scanner_status_reply(not_found),
+                         dict(http_status=404, scanner_state=None, scanner_state_description=None))
+        for body, error in ((b'<ScannerStatus/>', None),
+                            (b'<ScannerStatus><ScannerState>Idle</ScannerState><ScannerState>Busy</ScannerState>'
+                             b'</ScannerStatus>', 'Invalid ScannerState field')):
+            reply = b'HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: %d\r\n\r\n' % len(body) + body
+            with self.subTest(body=body):
+                self.assertIsNone(scanner_status_reply(reply[:-1]))
+                parsed = scanner_status_reply(reply)
+                self.assertEqual(parsed.get('response_error'), error)
+                self.assertIsNone(parsed['scanner_state'])
+        with self.assertRaises(ValueError):
+            plan(scanner_status=True, discovery_tree=True)
 
     def test_five_queries_split_replies_and_two_locally_closed_contexts(self):
         result=self.perform();self.assertEqual(result['queries_completed'],5)

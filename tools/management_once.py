@@ -34,9 +34,10 @@ def main(argv=None):
     query.add_argument('--product-status',action='store_true',help='read only the EWS product status endpoint')
     query.add_argument('--media-handling',action='store_true',help='read only the EWS media handling endpoint')
     query.add_argument('--discovery-tree',action='store_true',help='list resources reported by the EWS discovery endpoint')
+    query.add_argument('--scanner-status',action='store_true',help='read only the EWS scanner status endpoint')
     parser.add_argument('--execute',action='store_true');args=parser.parse_args(argv)
     selection = dict(product_status=args.product_status, media_handling=args.media_handling,
-                     discovery_tree=args.discovery_tree)
+                     discovery_tree=args.discovery_tree, scanner_status=args.scanner_status)
     if type(args.address) is not int or not 1<=args.address<=127:raise ValueError('Fresh device address required')
     if not args.execute:
         print(json.dumps(dict(result='management-plan-only',
