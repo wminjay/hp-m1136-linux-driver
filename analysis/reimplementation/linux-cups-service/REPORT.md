@@ -1,5 +1,13 @@
 # Pi 独立 CUPS 服务
 
+## UTF-8 中文纯文本
+
+Pi 的 CUPS UTF-8 字体映射将汉字交给 AR PL UMing。lab19 的初始系统缺少该字体。原 `texttopdf` 仍返回成功，但渲染结果是四个位置出现同一占位字形。按 Raspberry Pi OS 软件仓库元数据核对并安装 `fonts-arphic-uming 0.2.20080216.2-11` 后，实际 CUPS 文件端口完成了两页中文文档。文本和重新提交的中间 PDF 产生逐字节相同的 ZJS，独立 JBIG 解码验证了两个 600 dpi A4 页面。[字体安装核验](../../../toolchain/windows-driver-lab/pi-cups-cjk.iDI9XR/pi-font-install.txt) · [Pi 文件端口回执](../../../toolchain/windows-driver-lab/pi-cups-cjk.iDI9XR/pi-fileport.txt)
+
+解码后第一页显示“打印测试”，第二页显示“试测印打”。四个字形各不相同，逐字掩码在第二页按倒序完全匹配。该验收覆盖所示简体中文字符，实体输出仍待重连。隔离服务已停止，本轮用纸 0 张。[第一页字形](../../../toolchain/windows-driver-lab/pi-cups-cjk.iDI9XR/han-page-1.png) · [第二页字形](../../../toolchain/windows-driver-lab/pi-cups-cjk.iDI9XR/han-page-2.png) · [像素摘要](../../../toolchain/windows-driver-lab/pi-cups-cjk.iDI9XR/verified.txt)
+
+Pi 系统已安装 lab20。软件包的安装文件与验收时的 lab19 逐字节一致，包元数据增加 `Recommends: fonts-arphic-uming`。扫描占用、原服务状态、USB 地址和打印记录经安装前后核对一致。[系统升级](../../../toolchain/windows-driver-lab/pi-cups-cjk.iDI9XR/pi-production-install.txt) · [对应源码](../../../toolchain/windows-driver-lab/pi-cups-cjk.iDI9XR/m1136-independent_0.1.0~lab20_source.tar.gz)
+
 ## 纯文本输入
 
 lab19 的私有 CUPS 筛选器目录接入系统 `cups-filters` 的 `texttopdf`。在 Pi 文件端口提交一份自带分页符的纯文本文档，保留 `texttopdf` 生成的两页 PDF，再单独提交该 PDF。两个作业由独立 `rastertom1136` 产生逐字节相同的 A4、600 dpi ZJS，SHA-256 为 `6c65fee5fe77f3241161be3796f1fe8e6607c388199a08aa50cb70b7878fa931`。隔离服务已停止，生产快照一致。Mac 另通过 47 项打印、ZJS 和网络回归。[文件端口回执](../../../toolchain/windows-driver-lab/pi-cups-text.hSW1Dw/pi-fileport-v2.txt)

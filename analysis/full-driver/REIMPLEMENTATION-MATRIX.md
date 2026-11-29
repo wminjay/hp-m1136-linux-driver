@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P01/P04 的 Pi 纯文本路径已验证选定的 UTF-8 简体汉字。安装 CUPS 映射所需的字体后，实际文件端口生成两页 ZJS，独立解码核对倒序字形。lab20 将字体加入推荐依赖。[中文文本验收](../reimplementation/linux-cups-service/REPORT.md)
+
 P01/P04 的 Pi lab19 接通 `text/plain`。Pi 文件端口完成带分页的两页纯文本，并用独立解码核对输出和字形。其他字符集和实体输出仍待验证。[纯文本验收](../reimplementation/linux-cups-service/REPORT.md)
 
 S04/S05/U01/P04 的 Pi 系统安装 lab18 实测首次实扫留下的未确认占用。独立 CUPS 后端返回 HOLD，AirSane 取图返回 503 且无输出，保持生产占用和持久记录。实体恢复及完成作业仍待重连。[实际占用验收](../reimplementation/linux-airsane-service/REPORT.md)

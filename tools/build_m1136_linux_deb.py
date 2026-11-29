@@ -188,6 +188,7 @@ Section: utils
 Priority: optional
 Maintainer: M1136 Power Research
 Depends: cups (>= 2.4), cups-filters, libcups2, libsane1, libusb-1.0-0 (>= 2:1.0.26), libusb-1.0-0 (<< 2:1.0.27), python3 (>= 3.10), systemd
+Recommends: fonts-arphic-uming
 Description: Independent CUPS and USB tools for the HP M1136 on printpi
  Includes a CUPS filter and backend for A4, Letter and Legal, a shared USB
  lease, and the configured scan, SANE and device-management entry points.
@@ -210,7 +211,7 @@ def main():
     destination.add_argument('--output', type=Path, help='binary Debian package')
     destination.add_argument('--source-output', type=Path, help='corresponding source tar.gz')
     parser.add_argument('--epoch', type=int, required=True)
-    parser.add_argument('--version', default='0.1.0~lab19')
+    parser.add_argument('--version', default='0.1.0~lab20')
     parser.add_argument('--cc', default='cc')
     parser.add_argument('--cups-include', type=Path)
     args = parser.parse_args()

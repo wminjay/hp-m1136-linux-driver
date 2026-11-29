@@ -13,3 +13,5 @@ python3 tools/build_m1136_linux_deb.py \
 The reference build used GCC 12.2.0, CUPS 2.4.2 (`2.4.2-3+deb12u9`), SANE 1.2.1, libusb 1.0.26, and dpkg 1.22.22. It passed `--cups-include` pointing at `usr/include` in the extracted CUPS development packages. The Debian package metadata records the runtime dependencies. The AirSane systemd unit calls `/usr/local/bin/airsaned` and uses the `saned` account. The local scan configuration uses the printer's reviewed settings file and its digest, supplied separately by the administrator.
 
 See the source headers for license notices and `driver_reimplementation/licenses/JBIG-GPL-2.0.txt` for the GNU GPL text accompanying the JBIG code. CUPS, SANE, libusb, and AirSane remain separate projects with their own license terms. The source archive contains the independent package code, configuration templates, and build recipe.
+
+Starting with lab20, APT installs `fonts-arphic-uming` when recommendations are enabled. The installed CUPS UTF-8 text filter uses this font for its Han character mapping. If you install with `dpkg` or skip recommendations, install `fonts-arphic-uming` separately for Chinese plain-text output.
