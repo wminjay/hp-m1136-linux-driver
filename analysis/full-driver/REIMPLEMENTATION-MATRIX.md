@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P04/W02 在 WinPE x64 验证打印处理器的四个 `KERNEL32` 同步导入和 `l1-2-0` API set 动态解析。两条调用路径均返回预期超时，四个相关系统文件与完整安装 WIM 一致。Spooler 内加载和并发作业仍待实测。[同步 API 验收](../reimplementation/print-sync-winpe/REPORT.md)
+
 P04/S07/W02 已用微软 LTSC 2021 x64 安装镜像核对 WIA 和打印候选的直接导入。两套完整系统映像均找到 113 条导入对应的导出，七条命名转发查到目标，另有一条 API set 版本映射待原生确认。WinPE 缺两个系统服务 DLL，x86 原生目标仍需同架构映像。[Windows 依赖核对](../reimplementation/windows-system-imports/REPORT.md)
 
 S04/S05/U01 串行化 Pi 的同一轮异常重连恢复，原子发布恢复收据，核对已完成的收据并只启动仍缺失的服务。Mac 和 Pi 模型通过。实机只读复查仍拒绝旧 USB 地址，生产恢复待重连。[重连重试验收](../reimplementation/linux-scan-reconnect-retry/REPORT.md)
