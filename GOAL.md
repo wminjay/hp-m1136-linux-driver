@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**Windows DEVMODE 版本转换：** 配置 DLL 已支持当前默认值、旧公开 W 模式迁移及 NT 3.51 回退，保留可识别的省墨与 RET 选项，修复默认名称槽尾字节。完整配置界面、真实 Windows 和纸面仍待验收。[验证报告](analysis/reimplementation/print-devmode-convert/REPORT.md)
+
 **Windows 打印设备能力：** 配置 DLL 导出纸型、尺寸、名称、纸盒、介质、分辨率和模式信息。六个列表与原 GC 输出逐字节一致，独立安装候选已更新。Windows 应用、属性页与设备继续待验收。[验证报告](analysis/reimplementation/print-device-capabilities/REPORT.md)
 
 **Windows 打印安装候选：** 独立 v3 INF 与自有 SDD 已装配 x86/x64 打印 DDI、配置与 IMF 处理器。两次打包一致，独立数据文件通过 624 项几何对照与 A4 作业模型。WDK 验证、目录签名、队列安装和回滚仍开放。[验证报告](analysis/reimplementation/print-installation/REPORT.md)

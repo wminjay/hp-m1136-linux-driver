@@ -480,7 +480,9 @@ int32_t psdd_defaults_w(const struct psdd_config *config, const struct pm_servic
         return 0;
     unsigned char ansi[156 + 0x334] = {0};
     struct pm_buffer result;
-    return gs_defaults(ansi, bytes, defaults) &&
-           gm_sign(ansi, bytes, PP_ANSI) &&
-           pm_convert(ansi, bytes, PP_ANSI, output, capacity, services, &result);
+    if (!services || !services->text ||
+        !gs_defaults(ansi, bytes, defaults) || !gm_sign(ansi, bytes, PP_ANSI))
+        return 0;
+    for (uint32_t i = 0; i < bytes + 64; i++) output[i] = 0;
+    return pm_convert(ansi, bytes, PP_ANSI, output, capacity, services, &result);
 }

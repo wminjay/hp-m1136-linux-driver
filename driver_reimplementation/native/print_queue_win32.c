@@ -51,6 +51,9 @@ PQ_IMPORT int PQ_CALL GetLocaleInfoW(uint32_t, uint32_t, uint16_t *, int);
 PQ_IMPORT int PQ_CALL GetVersionExW(struct pq_os_version *);
 PQ_IMPORT uint32_t PQ_CALL GetCurrentProcessId(void);
 PQ_IMPORT uint32_t PQ_CALL GetLastError(void);
+PQ_IMPORT void PQ_CALL SetLastError(uint32_t);
+PQ_IMPORT int PQ_CALL OpenPrinterW(const uint16_t *, void **, void *);
+PQ_IMPORT int PQ_CALL ClosePrinter(void *);
 
 enum {
     PQ_INFO_LIMIT = 1024 * 1024, PQ_DATA_LIMIT = 1024 * 1024, PQ_PATH_MAX = 32768,
@@ -345,6 +348,99 @@ static uint32_t little(const unsigned char *p, uint32_t bytes) {
 
 static void write_little(unsigned char *p, uint32_t bytes, uint32_t value) {
     for (uint32_t i = 0; i < bytes; i++) p[i] = (unsigned char)(value >> (8 * i));
+}
+
+enum {
+    PQ_CDM_CONVERT = 1, PQ_CDM_CONVERT351 = 2, PQ_CDM_DRIVER_DEFAULT = 4,
+    PQ_ERROR_INVALID_PARAMETER = 87, PQ_ERROR_NOT_ENOUGH_MEMORY = 8,
+    PQ_ERROR_NOT_SUPPORTED = 50, PQ_ERROR_INVALID_DATA = 13
+};
+
+static void migrate_private(unsigned char *target, const unsigned char *input,
+                            uint32_t input_size, uint32_t input_extra) {
+    uint32_t target_size = little(target + 68, 2), target_extra = little(target + 70, 2);
+    if (input_extra != target_extra || input_extra < 0x182 ||
+        !gm_confirm(input, input_size + input_extra, PP_UNICODE))
+        return;
+    const unsigned char *from = input + input_size;
+    unsigned char *to = target + target_size;
+    if (little(from + 4, 4) != little(to + 4, 4) ||
+        little(from + 8, 4) != little(to + 8, 4) ||
+        little(from + 0x174, 4) != input_extra)
+        return;
+
+    /* Private layouts also carry queue-specific state. Carry over the
+       device options implemented by this print path. */
+    const unsigned char preferences = 0x0c; /* RET and toner save. */
+    to[0x180] = (unsigned char)((to[0x180] & ~preferences) | (from[0x180] & preferences));
+}
+
+static uint32_t convert_mode(struct pq_state *queue, const unsigned char *input,
+                             unsigned char *output, int32_t *needed, uint32_t operation) {
+    int32_t size = default_mode(queue, NULL, NULL, 0);
+    if (size < 76) return PQ_ERROR_INVALID_DATA;
+    if (!output || *needed < size) {
+        *needed = size;
+        return PQ_ERROR_INSUFFICIENT_BUFFER;
+    }
+    unsigned char *working = HeapAlloc(GetProcessHeap(), 0, (uint32_t)size);
+    if (!working) return PQ_ERROR_NOT_ENOUGH_MEMORY;
+    uint32_t error = PQ_ERROR_INVALID_DATA;
+    if (default_mode(queue, NULL, working, (uint32_t)size) != 1) goto finish;
+
+    if (operation == PQ_CDM_CONVERT) {
+        uint32_t public_size = little(output + 68, 2), extra = little(output + 70, 2);
+        if (public_size < 76 || public_size + extra > (uint32_t)*needed ||
+            !little(output + 64, 2)) {
+            error = PQ_ERROR_INVALID_PARAMETER;
+            goto finish;
+        }
+        if (little(output + 64, 4) != little(working + 64, 4) ||
+            little(output + 68, 4) != little(working + 68, 4)) {
+            error = PQ_ERROR_NOT_SUPPORTED;
+            goto finish;
+        }
+    }
+    if (operation != PQ_CDM_DRIVER_DEFAULT) {
+        uint32_t input_size = little(input + 68, 2), input_extra = little(input + 70, 2);
+        uint32_t version = little(input + 64, 2);
+        if (input_size < 76 || version < 0x300 || version > 0x600) {
+            error = PQ_ERROR_INVALID_PARAMETER;
+            goto finish;
+        }
+        migrate_private(working, input, input_size, input_extra);
+        if (!gm_merge_public_w(working, (uint32_t)size, input, input_size + input_extra,
+                               &queue->config.validation)) {
+            error = PQ_ERROR_INVALID_PARAMETER;
+            goto finish;
+        }
+    }
+    for (int32_t i = 0; i < size; i++) output[i] = working[i];
+    *needed = size;
+    error = 0;
+finish:
+    (void)HeapFree(GetProcessHeap(), 0, working);
+    return error;
+}
+
+int PQ_CALL DrvConvertDevMode(const uint16_t *printer, const unsigned char *input,
+                             unsigned char *output, int32_t *needed, uint32_t operation) {
+    if (!printer || !*printer || !needed ||
+        (operation != PQ_CDM_DRIVER_DEFAULT &&
+         ((operation != PQ_CDM_CONVERT && operation != PQ_CDM_CONVERT351) || !input))) {
+        SetLastError(PQ_ERROR_INVALID_PARAMETER);
+        return 0;
+    }
+    void *handle = NULL;
+    if (!OpenPrinterW(printer, &handle, NULL)) return 0;
+    struct pq_state queue = {0};
+    uint32_t error = PQ_ERROR_INVALID_DATA;
+    if (open_queue(handle, &queue))
+        error = convert_mode(&queue, input, output, needed, operation);
+    close_queue(&queue);
+    (void)ClosePrinter(handle);
+    if (error) SetLastError(error);
+    return !error;
 }
 
 static uint32_t mode_capability(struct pq_state *queue, uint16_t capability) {

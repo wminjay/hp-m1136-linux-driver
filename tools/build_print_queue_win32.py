@@ -18,12 +18,13 @@ KERNEL32 = {
     "GetFileSizeEx": 8, "GetLastError": 0, "GetLocaleInfoW": 16,
     "GetProcessHeap": 0, "GetVersionExW": 4, "HeapAlloc": 12,
     "HeapFree": 12, "LocalAlloc": 8, "LocalFree": 4,
-    "MultiByteToWideChar": 24, "ReadFile": 20, "WideCharToMultiByte": 32,
+    "MultiByteToWideChar": 24, "ReadFile": 20, "SetLastError": 4, "WideCharToMultiByte": 32,
 }
-SPOOLER = {"GetPrinterDataA": 24, "GetPrinterDriverW": 24, "GetPrinterW": 20}
+SPOOLER = {"ClosePrinter": 4, "GetPrinterDataA": 24, "GetPrinterDriverW": 24,
+           "GetPrinterW": 20, "OpenPrinterW": 12}
 EXPORTS = {
     "DrvDocumentEvent": 28, "DrvDocumentProperties": 24, "DrvPrinterEvent": 16,
-    "DrvDeviceCapabilities": 20,
+    "DrvDeviceCapabilities": 20, "DrvConvertDevMode": 20,
 }
 
 

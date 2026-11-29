@@ -25,7 +25,9 @@ static unsigned char stored[MODE_BYTES];
 static const char *file_contents;
 static uint32_t file_bytes, cursor, last_error;
 static unsigned allocations, queries, opens, closes, overrides;
+static unsigned printer_opens, printer_closes;
 static int printer, file_handle, heap;
+static int fail_mode_allocation;
 static int relative, short_read, torn_file, bad_pointer, grows, stored_enabled, bad_data_type;
 static const char driver_path[] = "C:\\lab\\m1136.dll";
 static const char data_path[] = "C:\\lab\\hpm1130sd.sdd";
@@ -37,6 +39,7 @@ void *GetProcessHeap(void) { return &heap; }
 
 void *HeapAlloc(void *handle, uint32_t flags, size_t bytes) {
     assert(handle == &heap && bytes && (flags == 0 || flags == 8));
+    if (fail_mode_allocation && bytes == MODE_BYTES) return NULL;
     void *allocation = flags ? calloc(1, bytes) : malloc(bytes);
     assert(allocation);
     ++allocations;
@@ -61,6 +64,28 @@ void *LocalFree(void *pointer) {
 }
 
 uint32_t GetLastError(void) { return last_error; }
+void SetLastError(uint32_t error) { last_error = error; }
+
+static const uint16_t convert_queue[] = {'Q', 0x4e2d, 0};
+
+int OpenPrinterW(const uint16_t *name, void **handle, void *defaults) {
+    assert(name && handle && !defaults);
+    if (name[0] != convert_queue[0]) {
+        last_error = 5;
+        return 0;
+    }
+    assert(name[1] == convert_queue[1] && !name[2]);
+    *handle = &printer;
+    printer_opens++;
+    return 1;
+}
+
+int ClosePrinter(void *handle) {
+    assert(handle == &printer);
+    printer_closes++;
+    last_error = 56;
+    return 1;
+}
 
 static uint16_t *copy_wide(unsigned char *bytes, const char *text) {
     uint16_t *wide = (void *)bytes;
@@ -221,6 +246,81 @@ static int label_is(const uint16_t *label, const char *text, uint32_t capacity) 
     for (; i < capacity; i++)
         if (label[i]) return 0;
     return 1;
+}
+
+static void check_conversion(void) {
+    unsigned char base[MODE_BYTES], output[MODE_BYTES + 1], input[MODE_BYTES];
+    int32_t needed = 0;
+    assert(!DrvConvertDevMode(convert_queue, NULL, NULL, &needed, 4));
+    assert(last_error == 122 && needed == MODE_BYTES && printer_opens == printer_closes);
+    assert(DrvDocumentProperties(NULL, &printer, NULL, base, NULL, 2) == 1);
+    memset(output, 0x5a, sizeof(output));
+    needed = sizeof(output);
+    assert(DrvConvertDevMode(convert_queue, NULL, output, &needed, 4));
+    assert(needed == MODE_BYTES && output[MODE_BYTES] == 0x5a && !memcmp(base, output, MODE_BYTES));
+
+    unsigned char legacy[166] = {0};
+    write_word(legacy + 64, 0x320);
+    write_word(legacy + 66, 0x400);
+    write_word(legacy + 68, sizeof(legacy));
+    write_word(legacy + 72, 0x102);
+    write_word(legacy + 78, 1);
+    write_word(legacy + 86, 4);
+    assert(DrvConvertDevMode(convert_queue, legacy, output, &needed, 1));
+    assert(word(output + 68) == 220 && word(output + 78) == 1 && word(output + 86) == 4);
+    assert(word(output + 80) == 2794 && word(output + 82) == 2159);
+    assert(gm_confirm(output, MODE_BYTES, PP_UNICODE));
+    memset(output, 0xbb, MODE_BYTES);
+    assert(DrvConvertDevMode(convert_queue, legacy, output, &needed, 2));
+    assert(word(output + 64) == word(base + 64) && word(output + 78) == 1);
+
+    memcpy(input, base, MODE_BYTES);
+    input[220 + 0x180] ^= 0x0c;
+    input[220 + 0x138] ^= 0x55;
+    assert(gm_sign(input, MODE_BYTES, PP_UNICODE));
+    assert(DrvConvertDevMode(convert_queue, input, output, &needed, 1));
+    assert((output[220 + 0x180] & 0x0c) == (input[220 + 0x180] & 0x0c));
+    assert(output[220 + 0x138] == base[220 + 0x138] && gm_confirm(output, MODE_BYTES, PP_UNICODE));
+    assert(DrvConvertDevMode(convert_queue, input, input, &needed, 1));
+    assert(!memcmp(input, output, MODE_BYTES));
+    input[220 + 0x170] ^= 1;
+    assert(DrvConvertDevMode(convert_queue, input, output, &needed, 1));
+    assert((output[220 + 0x180] & 0x0c) == (base[220 + 0x180] & 0x0c));
+
+    needed = 75;
+    memset(output, 0x5a, sizeof(output));
+    assert(!DrvConvertDevMode(convert_queue, NULL, output, &needed, 4));
+    assert(last_error == 122 && needed == MODE_BYTES);
+    for (size_t i = 0; i < sizeof(output); i++) assert(output[i] == 0x5a);
+    assert(!DrvConvertDevMode(convert_queue, legacy, output, &needed, 1) && last_error == 87);
+    memcpy(output, base, MODE_BYTES);
+    write_word(output + 66, 0x500);
+    assert(!DrvConvertDevMode(convert_queue, legacy, output, &needed, 1) && last_error == 50);
+    assert(word(output + 66) == 0x500);
+    memcpy(output, base, MODE_BYTES);
+    write_word(legacy + 68, 76);
+    assert(!DrvConvertDevMode(convert_queue, legacy, output, &needed, 1) && last_error == 87);
+    assert(!memcmp(output, base, MODE_BYTES));
+
+    fail_mode_allocation = 1;
+    assert(!DrvConvertDevMode(convert_queue, NULL, output, &needed, 4) && last_error == 8);
+    fail_mode_allocation = 0;
+    assert(!memcmp(output, base, MODE_BYTES));
+    assert(!DrvConvertDevMode(convert_queue + 2, NULL, output, &needed, 4) && last_error == 87);
+    const uint16_t other[] = {'X', 0};
+    assert(!DrvConvertDevMode(other, NULL, output, &needed, 4) && last_error == 5);
+    assert(!DrvConvertDevMode(convert_queue, NULL, output, &needed, 3) && last_error == 87);
+    assert(!DrvConvertDevMode(convert_queue, NULL, output, NULL, 4) && last_error == 87);
+    short_read = 1;
+    assert(!DrvConvertDevMode(convert_queue, NULL, output, &needed, 4) && last_error == 13);
+    short_read = 0;
+    memcpy(stored, base, MODE_BYTES);
+    write_word(stored + 86, 6);
+    assert(gm_sign(stored, MODE_BYTES, PP_UNICODE));
+    assert(DrvConvertDevMode(convert_queue, NULL, output, &needed, 4));
+    assert(!memcmp(output, stored, MODE_BYTES));
+    assert(printer_opens == printer_closes && !allocations && opens == closes);
+    puts("18 DrvConvertDevMode size, copy, migration and error cases passed");
 }
 
 static void check_capabilities(void) {
@@ -404,6 +504,7 @@ int main(int argc, char **argv) {
     assert(!allocations && opens == closes);
     bad_pointer = 0;
     check_capabilities();
+    check_conversion();
     if (argc == 3) compare_original_capabilities(argv[2]);
     free(bytes);
     printf("Win32 queue model passed (%u metadata calls, %u closed files, %u queue value reads)\n",

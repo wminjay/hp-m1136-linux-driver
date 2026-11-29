@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P02 Windows DEVMODE 转换：** 新增默认、旧公共字段迁移、私有省墨与 RET 保留、短缓冲重试和同址输出。真实配置应用、交互属性和包安装仍待验证。[验证报告](../reimplementation/print-devmode-convert/REPORT.md)
+
 **P02 Windows 设备能力：** 独立配置模块提供一致的纸张、盒、介质、分辨率和默认 W 模式属性查询。六个列表通过原厂输出对照。完整配置 UI、原生 Windows 应用和设备结果仍待验证。[验证报告](../reimplementation/print-device-capabilities/REPORT.md)
 
 **P02/P04/Windows 打印安装候选：** 独立 Printer INF、SDD 和双架构打印 DLL 已可重建。模型验证 A4 输出和队列初始化，待原生 WDK 检查、签名、真实队列、设备能力和卸载回滚。[验证报告](../reimplementation/print-installation/REPORT.md)
