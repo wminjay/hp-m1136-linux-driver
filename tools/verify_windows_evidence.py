@@ -207,7 +207,23 @@ def wia_baseline_restored(acceptance):
     return previous == '' and status in {'error', 'unknown', 'degraded'} and type(problem) is int and problem == 28
 
 
-def verify_wia(directory, export, source_manifest, *, require_image=False, require_filter_tone=False):
+def verify_wia_usbscan(acceptance):
+    binding = verify_usbscan_binding(acceptance.get('usbscan'), 'WIA')
+    previous_service = acceptance['previous_service']
+    baseline_fields = {'previous_status', 'previous_problem', 'restored_status', 'restored_problem'}
+    if (not baseline_fields.issubset(acceptance)
+            or binding['instance_id'] != acceptance['instance_id'].upper()
+            or binding['published_inf'] != acceptance['published_inf'].lower()
+            or acceptance['previous_parent'] != binding['parent_id']
+            or acceptance['restored_parent'] != binding['parent_id']
+            or not isinstance(previous_service, str)
+            or acceptance['restored_service'] != previous_service):
+        raise ValueError('WIA USBScan evidence does not match the scan interface and restored binding')
+    return binding
+
+
+def verify_wia(directory, export, source_manifest, *, require_image=False, require_filter_tone=False,
+               require_usbscan=False):
     """Check binding/rollback receipts and both application clients on x64."""
     required = {'wia-acceptance.json', 'wia-signing.json', 'test-signing.cer',
                 'wia-pnp-add.log', 'wia-pnp-delete.log'}
@@ -241,6 +257,9 @@ def verify_wia(directory, export, source_manifest, *, require_image=False, requi
            or probe['native_dll_sha256'].lower() != candidate_hash.lower() for probe in probes):
         raise ValueError('WIA application probe does not match the bound driver or source manifest')
     result = dict(client_bitness=bitness, rollback_complete=True)
+    usbscan_fields = {'usbscan', 'previous_parent', 'restored_parent', 'previous_service', 'restored_service'}
+    if require_usbscan or usbscan_fields.intersection(acceptance):
+        result['usbscan'] = verify_wia_usbscan(acceptance)
     if 'filter_DLLs' in manifest:
         filter_hash = manifest['files'][f'{architecture}/m1136_image_filter_partial.dll']['sha256'].lower()
         if any(probe.get('native_filter_dll_sha256', '').lower() != filter_hash for probe in probes):
@@ -261,9 +280,9 @@ def verify_wia(directory, export, source_manifest, *, require_image=False, requi
     return result
 
 
-def verify_twain_usbscan(evidence):
+def verify_usbscan_binding(evidence, label):
     if not isinstance(evidence, dict) or evidence.keys() != {'before', 'after'}:
-        raise ValueError('Expected TWAIN USBScan binding before and after capture')
+        raise ValueError(f'Expected {label} USBScan binding before and after the application probe')
     binding = evidence['before']
     fields = {'instance_id', 'parent_id', 'status', 'problem', 'service', 'published_inf'}
     if (not isinstance(binding, dict) or binding.keys() != fields
@@ -274,7 +293,7 @@ def verify_twain_usbscan(evidence):
             or not re.fullmatch(r'USB\\VID_03F0&PID_042A&MI_02\\[0-9A-Z&_-]+', binding['instance_id'])
             or not re.fullmatch(r'USB\\VID_03F0&PID_042A\\[0-9A-Z&_-]+', binding['parent_id'])
             or not re.fullmatch(r'[a-z0-9_.-]+\.inf', binding['published_inf'])):
-        raise ValueError('TWAIN USBScan binding changed or is not a healthy M1136 scan interface')
+        raise ValueError(f'{label} USBScan binding changed or is not a healthy M1136 scan interface')
     return binding
 
 
@@ -316,7 +335,7 @@ def verify_twain(directory, export, source_manifest, *, require_image=False):
             raise ValueError(f'TWAIN {arch} evidence does not confirm the probe and rollback')
     result = dict(guest_architecture=guest, architectures=architectures, rollback_complete=True, cap_xfercount=-1)
     if captures:
-        result['usbscan'] = verify_twain_usbscan(captures[0]['usbscan'])
+        result['usbscan'] = verify_usbscan_binding(captures[0]['usbscan'], 'TWAIN')
         result['image'] = verify_scan_bitmap(directory / 'twain-scan.bmp', captures[0]['image'], 'TWAIN')
     return result
 
@@ -330,13 +349,14 @@ def main():
     parser.add_argument('--wia-manifest', type=Path, help='check WIA binding and rollback with the original WIA driver manifest')
     parser.add_argument('--wia-image', action='store_true', help='require a verified WIA image in addition to the binding')
     parser.add_argument('--wia-filter-tone', action='store_true', help='require a verified filtered WIA RAW tone capture')
+    parser.add_argument('--wia-usbscan', action='store_true', help='require verified USBScan binding and restoration')
     parser.add_argument('--twain-manifest', type=Path, help='check TWAIN discovery and rollback with the original twain/PACKAGE.json and adjacent DSMs')
     parser.add_argument('--twain-image', action='store_true', help='require a verified TWAIN bitmap')
     args = parser.parse_args()
     if bool(args.gdi_decoder) != bool(args.print_manifest):
         parser.error('--gdi-decoder and --print-manifest must be used together')
-    if (args.wia_image or args.wia_filter_tone) and not args.wia_manifest:
-        parser.error('--wia-image and --wia-filter-tone require --wia-manifest')
+    if (args.wia_image or args.wia_filter_tone or args.wia_usbscan) and not args.wia_manifest:
+        parser.error('--wia-image, --wia-filter-tone and --wia-usbscan require --wia-manifest')
     if args.twain_image and not args.twain_manifest:
         parser.error('--twain-image requires --twain-manifest')
     try:
@@ -345,7 +365,7 @@ def main():
             result['print_file_port'] = verify_print(args.directory, result, args.gdi_decoder, args.print_manifest)
         if args.wia_manifest:
             result['wia_binding'] = verify_wia(args.directory, result, args.wia_manifest, require_image=args.wia_image,
-                                               require_filter_tone=args.wia_filter_tone)
+                                               require_filter_tone=args.wia_filter_tone, require_usbscan=args.wia_usbscan)
         if args.twain_manifest:
             result['twain_enumeration'] = verify_twain(args.directory, result, args.twain_manifest, require_image=args.twain_image)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired) as error:

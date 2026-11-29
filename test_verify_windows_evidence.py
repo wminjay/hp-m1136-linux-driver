@@ -5,7 +5,8 @@ import struct
 from tempfile import TemporaryDirectory
 import unittest
 
-from tools.verify_windows_evidence import TWAIN_IMAGE_PASS, TWAIN_PASS, verify_twain, verify_wia_image, verify_wia_raw_image, wia_baseline_restored
+from tools.verify_windows_evidence import (TWAIN_IMAGE_PASS, TWAIN_PASS, verify_twain, verify_wia_image,
+                                           verify_wia_raw_image, verify_wia_usbscan, wia_baseline_restored)
 
 
 class WiaBaselineTests(unittest.TestCase):
@@ -30,6 +31,30 @@ class WiaBaselineTests(unittest.TestCase):
         self.assertTrue(wia_baseline_restored(legacy | dict(previous_status='OK', restored_status='OK',
                                                           previous_problem=0, restored_problem=0)))
         self.assertFalse(wia_baseline_restored(dict(previous_inf='', restored_inf='')))
+
+    def test_usbscan_proof_matches_candidate_and_restored_device(self):
+        instance = r'USB\VID_03F0&PID_042A&MI_02\MODEL-A'
+        parent = r'USB\VID_03F0&PID_042A\MODEL-A'
+        binding = dict(instance_id=instance, parent_id=parent, status='OK', problem=0,
+                       service='usbscan', published_inf='oem77.inf')
+        receipt = dict(instance_id=instance.lower(), published_inf='OEM77.INF',
+                       previous_parent=parent, restored_parent=parent,
+                       previous_service='vendorscan', restored_service='vendorscan',
+                       previous_status='OK', restored_status='OK', previous_problem=0, restored_problem=0,
+                       usbscan=dict(before=binding, after=binding.copy()))
+        self.assertEqual(verify_wia_usbscan(receipt), binding)
+        self.assertEqual(verify_wia_usbscan(receipt | dict(previous_service='', restored_service='')), binding)
+        for changes in (dict(usbscan=None), dict(previous_parent=parent + 'B'),
+                        dict(restored_parent=parent + 'B'), dict(restored_service='usbscan'),
+                        dict(instance_id=instance + 'B'), dict(published_inf='oem13.inf')):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                verify_wia_usbscan(receipt | changes)
+        for changes in (dict(service='winusb'), dict(parent_id=parent + 'B'), dict(problem=False)):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                verify_wia_usbscan(receipt | dict(usbscan=dict(before=binding, after=binding | changes)))
+        del receipt['restored_problem']
+        with self.assertRaises(ValueError):
+            verify_wia_usbscan(receipt)
 
 
 class WiaImageTests(unittest.TestCase):
