@@ -20,7 +20,8 @@ typedef uint16_t (__stdcall *dsm_entry)(struct tw_identity *,const struct tw_ide
                                       uint32_t,uint16_t,uint16_t,void *);
 enum { DAT_PARENT=4, MSG_GETFIRST=4, MSG_GETNEXT=5, MSG_OPENDSM=0x301, MSG_CLOSEDSM=0x302,
        TWRC_ENDOFLIST=7, CAP_XFERCOUNT=1, TWON_ONEVALUE=5, TWTY_INT16=1,
-       LOAD_LIBRARY_SEARCH_SYSTEM32=0x800, DF_APP2=0x20000000 };
+       LOAD_LIBRARY_SEARCH_APPLICATION_DIR=0x200, LOAD_LIBRARY_SEARCH_SYSTEM32=0x800,
+       DF_APP2=0x20000000 };
 
 void * __cdecl memset(void *target,int value,size_t count) {
     volatile unsigned char *out=target;
@@ -62,8 +63,9 @@ static unsigned probe(void) {
     dsm_entry entry=NULL;
     const char *stage="console parent",*cleanup=NULL;
     if(!parent)goto done;
-    stage="load system TWAINDSM.dll";
-    dsm=LoadLibraryExW(L"TWAINDSM.dll",NULL,LOAD_LIBRARY_SEARCH_SYSTEM32);
+    stage="load TWAINDSM.dll";
+    dsm=LoadLibraryExW(L"TWAINDSM.dll",NULL,
+                       LOAD_LIBRARY_SEARCH_APPLICATION_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32);
     if(!dsm)goto done;
     stage="resolve DSM_Entry";
     entry=(dsm_entry)(uintptr_t)GetProcAddress(dsm,"DSM_Entry");
