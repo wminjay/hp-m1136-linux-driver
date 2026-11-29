@@ -1,6 +1,6 @@
 # 全范围复刻与验收矩阵
 
-S06/W02 的 Win32 TWAIN MEMORY 传输核对可移动句柄的实际容量。合成回归验证拒绝、解锁和当前页重试，两架构候选已重新打包，Windows 原生句柄路径待验收。[TWAIN 句柄验收](../reimplementation/twain-export-staging/REPORT.md)
+S06/W02 的官方 DSM 2.5.1 在 x86 和 x64 WinPE 各通过 20 页合成图像的真实 Win32 句柄容量、拒绝后解锁和同页重试。完整系统和实体 USBSCAN 仍待验收。[TWAIN 原生句柄验收](../reimplementation/twain-export-staging/REPORT.md)
 
 S02/S03/S07 的 WIA 采集对齐 75 和 150 dpi 的选区起点，避免设备向下取整跨度时丢失边缘像素。合成设置记录、BMP 和 RAW 像素及不足覆盖失败通过检查，两架构候选已重新打包。设备实际取整仍待实测。[WIA 选区验收](../reimplementation/wia-acquire/REPORT.md)
 

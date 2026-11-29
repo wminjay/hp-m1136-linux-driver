@@ -43,6 +43,7 @@ SW_IMPORT void *SW_CALL GlobalLock(void *);
 SW_IMPORT int SW_CALL GlobalUnlock(void *);
 SW_IMPORT void *SW_CALL GlobalFree(void *);
 SW_IMPORT size_t SW_CALL GlobalSize(void *);
+SW_IMPORT uint32_t SW_CALL GlobalFlags(void *);
 SW_IMPORT uint32_t SW_CALL GetTempPathW(uint32_t,uint16_t *);
 SW_IMPORT uint32_t SW_CALL GetCurrentProcessId(void);
 SW_IMPORT int SW_CALL CreateDirectoryW(const uint16_t *,void *);
@@ -147,13 +148,52 @@ static void check_dib(unsigned page,const unsigned char *p,uint32_t n) {
     expect(n>=offset+stride*300,"native DIB length");
     for(unsigned y=0;y<300;y++)for(unsigned x=0;x<300;x++)check_color(page,x,y,p+offset+(299-y)*stride,bits==24?2:bits==1?0:3,count?p+40:NULL,1);
 }
+static uint16_t transfer_first_memory_rows(struct tw_image_memory *x) {
+    /* Choose a small valid extent so the remaining rows exercise pointer transfers. */
+    void *handle=GlobalAlloc(2,16384);
+    expect(handle!=NULL,"allocate movable transfer handle");
+    size_t capacity=GlobalSize(handle);
+    expect(capacity>=16384 && capacity+1<sizeof(buffer)-16,"native transfer handle capacity");
+    unsigned char *pixels=GlobalLock(handle);
+    expect(pixels!=NULL,"lock native transfer handle for initialization");
+    memset(pixels,0xa5,capacity);
+    (void)GlobalUnlock(handle);
+    x->memory=(struct tw_memory){0x11,(uint32_t)capacity+1,handle};
+    expect(call(2,TWC_IMAGE_MEMORY,TWC_GET,x)==TWC_FAILURE,"oversize handle rejected");
+    struct tw_status status={0};
+    expect(!call(1,TWC_STATUS,TWC_GET,&status) && status.condition==TWC_CC_BADVALUE,
+           "oversize handle condition");
+    expect(!x->rows && !x->bytes_written,"oversize handle transferred no rows");
+    expect(!(GlobalFlags(handle)&0xff),"oversize handle unlocked");
+    pixels=GlobalLock(handle);
+    expect(pixels!=NULL,"lock rejected transfer handle");
+    for(size_t i=0;i<capacity;i++)expect(pixels[i]==0xa5,"rejected handle left intact");
+    (void)GlobalUnlock(handle);
+
+    x->memory.length=(uint32_t)capacity;
+    uint16_t rc=call(2,TWC_IMAGE_MEMORY,TWC_GET,x);
+    expect((rc==TWC_SUCCESS || rc==TWC_XFERDONE) && !x->y_offset && x->bytes_written<=capacity,
+           "retry current rows into handle");
+    expect(!(GlobalFlags(handle)&0xff),"successful handle unlocked");
+    pixels=GlobalLock(handle);
+    expect(pixels!=NULL,"lock successful transfer handle");
+    memcpy(buffer+16,pixels,x->bytes_written);
+    (void)GlobalUnlock(handle);
+    expect(GlobalFree(handle)==NULL,"application frees transfer handle");
+    return rc;
+}
 static void transfer(unsigned page) {
     if(current_method==2) {
         uint32_t rows=0;uint16_t rc;
         if(current_pixel==3)expect(!call(2,TWC_PALETTE8,TWC_GET,&palette) && palette.count==256,"indexed output palette before transfer");
         do {
             for(unsigned i=0;i<sizeof(buffer);i++)buffer[i]=0xa5;
-            struct tw_image_memory x={0};x.memory=(struct tw_memory){8,65536,buffer+16};rc=call(2,TWC_IMAGE_MEMORY,TWC_GET,&x);
+            struct tw_image_memory x={0};
+            if(!rows)rc=transfer_first_memory_rows(&x);
+            else {
+                x.memory=(struct tw_memory){8,65536,buffer+16};
+                rc=call(2,TWC_IMAGE_MEMORY,TWC_GET,&x);
+            }
             expect((rc==0 || rc==TWC_XFERDONE) && x.y_offset==rows && x.columns==300 && x.rows && rows+x.rows<=300 && x.bytes_written==x.rows*x.bytes_per_row,"memory transfer rows");
             for(unsigned y=0;y<x.rows;y++)for(unsigned col=0;col<300;col++)check_color(page,col,rows+y,buffer+16+y*x.bytes_per_row,current_pixel,NULL,0);
             for(unsigned i=0;i<16;i++)expect(buffer[i]==0xa5 && buffer[65552+i]==0xa5,"memory canaries");
@@ -309,5 +349,5 @@ void __cdecl lab_real_dsm_main(void) {
     for(current_pixel=0;current_pixel<4;current_pixel++)for(current_method=0;current_method<3;current_method++) {run_hidden(1);output("fallback passed pixel=");number(current_pixel);output(" method=");number(current_method);output("\r\n");}
     run_cancel(0);run_cancel(1);run_cancel(2);
     expect(DestroyWindow(parent),"destroy test owner");
-    output("{\"result\":\"passed\",\"profile\":\"official-DSM-production-pipeline-synthetic-peer\",\"preview_flows\":12,\"stream_flows\":12,\"fallback_flows\":12,\"cancel_flows\":3,\"pages\":60,\"real_USB\":false,\"production_async\":true,\"production_protocol\":true,\"test_DSM\":false,\"official_DSM\":true}\r\n");ExitProcess(0);
+    output("{\"result\":\"passed\",\"profile\":\"official-DSM-production-pipeline-synthetic-peer\",\"preview_flows\":12,\"stream_flows\":12,\"fallback_flows\":12,\"cancel_flows\":3,\"pages\":60,\"memory_handle_pages\":20,\"real_USB\":false,\"production_async\":true,\"production_protocol\":true,\"test_DSM\":false,\"official_DSM\":true}\r\n");ExitProcess(0);
 }

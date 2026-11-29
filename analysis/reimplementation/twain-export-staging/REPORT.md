@@ -28,3 +28,9 @@
 基线为 `8e5a22b`。TWAIN 的物理选区端点继续使用原前端已核对的截断行为。Win32 两个数据源现在对成功锁定的 MEMORY 句柄调用 `GlobalSize`。驱动拒绝声明长度超过实际分配容量的缓冲区，解锁并返回 `TWCC_BADVALUE`。本次复制和传输行进度均为零，可用有效句柄重试当前页。指针式传输仍使用应用传入的缓冲区长度。[TWAIN 端点对照](../twain-selection/REPORT.md) · [微软 GlobalSize](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-globalsize)
 
 优化和 ASan/UBSan 回归验证未知容量、短容量、输出字节未变、锁平衡及有效容量重试。另通过绑定前端的合成设备测试以及正常句柄、指针像素解码和待传队列回归。两种架构的绑定候选已重建并核对 `KERNEL32.GlobalSize` 导入。合并 ISO 的 79 个文件读回一致，SHA-256 为 `7918a7ee3e25f87a9fe288d6d01ec02108a85b2a41f76a38ef824708df076efa`。本轮使用主机模型及交叉构建验证，实际 Windows 句柄路径和实体扫描待验收。[通用验收介质清单](../../../toolchain/windows-driver-lab/twain-memory-handle.9Q3Uye/guest/media-result.json)
+
+## x86 和 x64 WinPE 句柄验收
+
+基线为 `221490f`。在两台隔离 WinPE 来宾中使用同架构的官方 TWAIN DSM 2.5.1，运行绑定数据源的实际 TWAIN 前端和合成 USB 对端。客户端每次申请可移动的 Win32 内存句柄，先声明比 `GlobalSize` 多一个字节的长度。验收要求返回 `TWCC_BADVALUE`、传输零行、整块缓冲区保留原值且句柄锁计数归零。随后以同一实际容量重试，核对从第零行开始、像素正确、句柄再次解锁并可由应用释放。[Microsoft GlobalSize](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-globalsize) · [Microsoft GlobalFlags](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-globalflags)
+
+每种架构分别通过 12 个预览、12 个流式和 12 个 worker 回退流程，另通过 3 个取消流程。60 页中有 20 页走句柄验收，覆盖黑白、灰度、RGB 和索引色。两台来宾均显示 `DSM_EXIT=0`、`RETIRE_EXIT=0` 和 `EMPTY_DIR_EXIT=0`。此处记录控制台目视结果。两份 ISO 各有 5 个文件通过解包逐字节核对。测试结束后关闭两台机器，恢复并逐字节核对原数据光盘。主机另通过 18 项 TWAIN 内存、绑定前端及事件回归。该轮使用合成图像，完整 Windows 安装及真实 USB 仍待验收。[x86 介质清单](../../../toolchain/windows-driver-lab/twain-native-memory.ch0VQA/media-x86.json) · [x64 介质清单](../../../toolchain/windows-driver-lab/twain-native-memory.ch0VQA/media-x64.json) · [关机状态](../../../toolchain/windows-driver-lab/twain-native-memory.ch0VQA/vm-after.txt)

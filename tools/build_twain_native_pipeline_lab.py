@@ -79,6 +79,8 @@ def main():
         'GetStringTypeW@16', 'GetStdHandle@4', 'ExitProcess@4', 'Sleep@4', 'LoadLibraryExW@12',
         'GetCurrentProcessId@0', 'GlobalSize@4', 'CreateDirectoryW@8', 'RemoveDirectoryW@4',
         'DeleteFileW@4', 'GetFileSizeEx@8', 'ProcessIdToSessionId@8', 'GetEnvironmentVariableW@12'))
+    if args.real_dsm_client:
+        kernel.add('GlobalFlags@4')
     user = ('IsWindow@4', 'PostMessageW@16', 'GetDC@4', 'ReleaseDC@8',
         'CreateDialogIndirectParamW@20', 'DestroyWindow@4', 'ShowWindow@8',
         'IsWindowVisible@4', 'SetActiveWindow@4', 'IsDialogMessageW@8',

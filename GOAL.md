@@ -2,7 +2,7 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
-TWAIN 在句柄式内存传输前核对 Win32 实际分配容量。合成回归确认拒绝时不复制图像，换用合规缓冲区可继续传输。x86 和 x64 验收候选已重新构建。[TWAIN 句柄验收](analysis/reimplementation/twain-export-staging/REPORT.md)
+官方 TWAIN DSM 2.5.1 在 x86 和 x64 WinPE 分别通过 20 页合成图像的句柄容量检查。超出实际容量时拒绝并解锁，按实际容量重试后像素正确。完整 Windows 与 USBSCAN 实扫仍待验收。[TWAIN 原生句柄验收](analysis/reimplementation/twain-export-staging/REPORT.md)
 
 WIA 的 75 和 150 dpi 选区起点现对齐到整像素设备坐标。合成传输验证 BMP 和 RAW 的贴边像素以及覆盖不足时的清理。x86 和 x64 候选已重新打包，实体扫描仍待验收。[WIA 选区验收](analysis/reimplementation/wia-acquire/REPORT.md)
 
