@@ -1,5 +1,11 @@
 # Pi 独立 AirSane 服务协调
 
+## 150 dpi 线稿 PDF 实扫
+
+Pi 已安装的 lab33 与 AirSane `0.4.16+lineart4` 通过私有 eSCL 套接字完成一次 150 dpi 平板线稿 PDF 作业。设备按 `[0,0,1169,826]` 百分之一英寸采集。取图先返回 102，再返回 200 和单页 PDF，随后索取下一页得到 404。176 个 USB 图像帧重组出的 1232 × 1760 灰度像素与 PGM 一致。按阈值 128 转为 1 位后，与 PDF 内嵌图像逐像素一致，共 460,637 个黑像素和 1,707,683 个白像素。[实扫回执](../../../toolchain/windows-driver-lab/pi-lineart-pdf.Ukso0z/pi-scan.txt) · [PDF 图像属性](../../../toolchain/windows-driver-lab/pi-lineart-pdf.Ukso0z/images.txt)
+
+PDF 的 MediaBox 为 591.36 × 844.8 点，图像覆盖整页，两个方向均为 150 ppi。MuPDF 按 150 dpi 渲染与 PDF 内嵌图像完全一致。Poppler 提取的像素也一致，其强制缩放渲染有 87,503 个像素差异。USB 接口已释放，原打印队列恢复空闲。[页面尺寸](../../../toolchain/windows-driver-lab/pi-lineart-pdf.Ukso0z/pdfinfo.txt) · [渲染对照](../../../toolchain/windows-driver-lab/pi-lineart-pdf.Ukso0z/render.json)
+
 ## eSCL 活动作业取消
 
 HTTP DELETE 发起 SANE 异步取消。正在运行的采集和句柄关闭由作业的工作线程顺序完成。底层以采集进程退出结果区分确认取消与未解决的设备 I/O。隔离验收覆盖待处理作业、活动作业、I/O 失败、重复取消和已完成作业。确认取消的取图返回 404，I/O 失败的取图返回 503，两者响应体均为空。下一次合成扫描的像素与已知输入一致，已完成作业仍保留完成状态。[AirSane 补丁](cancel-v0.4.16.patch) · [SANE 取消契约](https://www.sane-project.org/html/doc012.html) · [隔离验收](../../../toolchain/windows-driver-lab/airsane-cancel.RT63xP/synthetic.txt)
@@ -10,7 +16,7 @@ Pi 实体验收使用 lab33 的 SANE 后端和 `0.4.16+lineart4` 的 AirSane 候
 
 Pi 已安装 lab33 和 AirSane `0.4.16+lineart4`。lab33 相对 lab32 的数据载荷只更换了 SANE 后端。AirSane 在 ARMv6 增量构建中复用了经核对的未改动对象，包内附对应上游归档和四份补丁。两个包的实测二进制摘要与安装后的文件匹配，动态链接和包完整性检查通过，安装前后的原打印服务实例与队列状态通过核对。[lab33 构建](../../../toolchain/windows-driver-lab/airsane-cancel.RT63xP/lab33-build.txt) · [AirSane 打包](../../../toolchain/windows-driver-lab/airsane-cancel.RT63xP/package.txt) · [部署回执](../../../toolchain/windows-driver-lab/airsane-cancel.RT63xP/deploy.txt)
 
-用已安装版本从 Mac 图像捕捉发起 300 dpi A4 彩色扫描，在 Pi 已记录 START 意图且 USB 占用非空时点击取消。Mac 恢复待扫且未保存文件，AirSane 记下 DELETE 200 和取图 200、8,272 字节。USB 证据显示正常整页采集和 RELEASE，未发送 CANCEL。访问日志的时间对应请求完成，尚需核对 Mac 的 DELETE 到达及取图连接关闭时间，才能定位为何界面取消未及时传到设备。用户的 US Letter 和 Pictures 设置已恢复，临时监听已撤下。[Mac 取图日志](../../../toolchain/windows-driver-lab/airsane-cancel.RT63xP/mac/journal.txt) · [USB 结果摘要](../../../toolchain/windows-driver-lab/airsane-cancel.RT63xP/mac/observed.json) · [服务清理](../../../toolchain/windows-driver-lab/airsane-cancel.RT63xP/mac/window.txt)
+用已安装版本从 Mac 图像捕捉发起 300 dpi A4 彩色扫描，在 Pi 已记录 START 意图且 USB 占用非空时点击取消。Mac 恢复待扫且未保存文件，AirSane 记下 DELETE 200 和取图 200、8,272 字节。USB 证据显示正常整页采集和 RELEASE，未发送 CANCEL。后续连接记录确认，Mac 收到最终 200 之后才发送 DELETE。[首轮 Mac 取图日志](../../../toolchain/windows-driver-lab/airsane-cancel.RT63xP/mac/journal.txt) · [连接时序与对照](../mac-native-graphics/REPORT.md)
 
 ## eSCL 整页取图等待
 
