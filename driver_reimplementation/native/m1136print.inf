@@ -1,0 +1,59 @@
+; SPDX-License-Identifier: GPL-2.0-or-later
+
+[Version]
+Signature="$Windows NT$"
+Class=Printer
+ClassGUID={4D36E979-E325-11CE-BFC1-08002BE10318}
+Provider=%Provider%
+DriverVer=01/01/2024,0.1.0.0
+CatalogFile=m1136print.cat
+
+[Manufacturer]
+%Provider%=Models,NTx86,NTamd64
+
+[Models.NTx86]
+%Model%=M1136Install,M1136IndependentPrint
+
+[Models.NTamd64]
+%Model%=M1136Install,M1136IndependentPrint
+
+[M1136Install]
+CopyFiles=DriverFiles,ProcessorFiles
+DataSection=M1136PrintData
+
+[M1136PrintData]
+DriverFile=m1136_print_device.dll
+ConfigFile=m1136_print_config.dll
+DataFile=m1136print.sdd
+PrintProcessor="M1136Imf,m1136_print_processor.dll"
+
+[DriverFiles]
+m1136_print_device.dll
+m1136_print_config.dll
+m1136print.sdd
+
+[ProcessorFiles]
+m1136_print_processor.dll
+
+[DestinationDirs]
+DriverFiles=66000
+ProcessorFiles=66001
+
+[SourceDisksNames.x86]
+1=%Disk%,,,\x86
+2=%Disk%
+
+[SourceDisksNames.amd64]
+1=%Disk%,,,\amd64
+2=%Disk%
+
+[SourceDisksFiles]
+m1136_print_device.dll=1
+m1136_print_config.dll=1
+m1136_print_processor.dll=1
+m1136print.sdd=2
+
+[Strings]
+Provider="M1136 Power Research"
+Model="M1136 Independent Print"
+Disk="M1136 Independent Print Driver"

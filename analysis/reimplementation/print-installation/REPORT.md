@@ -1,0 +1,18 @@
+# Windows M1136 独立打印安装候选
+
+基线提交 `598455c`。新增 v3 Printer INF 以及独立 SDD 数据文件。INF 在 x86 与 amd64 上选择各自的打印 DDI、配置 DLL 和处理器 DLL。DDI 使用独立 Winspool 路径，处理器名为 `M1136Imf`。打印驱动和数据文件映射到目录 66000，打印处理器映射到目录 66001。候选使用独立的驱动名和手动选择标识，适合在隔离来宾建立测试队列。[打印 INF 文件条目](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/printer-inf-file-entries) [打印目录 ID](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/printer-dirids) [按架构选择介质目录](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/inf-sourcedisksnames-section)
+
+候选数据文件包含 M1136 的 18 个纸型、普通纸、自动和手动进纸、600 dpi 及实际可打印区域参数。配置 DLL 导出 `DrvPrinterEvent`，接受队列初始化。默认模式随队列的 DataFile 解析，不需要初始化私有注册表项。现有 `DrvDocumentProperties` 和 `DrvDocumentEvent` 继续提供程序调用路径。设备能力、交互属性页和完整配置界面仍待实现与验收。[DrvPrinterEvent 契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/winddiui/nf-winddiui-drvprinterevent)
+
+## 已验证
+
+- 打包器调用三个生产构建入口，核对六个 PE 的架构、完整导出集合与 Windows 系统导入。交付内容为两个架构各三个 DLL、一份 INF 和一份 SDD。目录不包含原厂二进制或原厂 SDD 文件。
+- 两次独立构建的候选文件和哈希清单逐字节相同。本地核对 INF 的两条架构源路径、复制目录和八个文件的 SHA-256。
+- 生产解析器读取独立 SDD，通过 624 项原有纸张几何对照。两条 W 模式入口经 SU、PDEV 和序列化器生成预期的合成 A4 ZJS 作业。原 SDD 的六个列表、三份默认值及几何对照也通过。优化及 ASan/UBSan 均完成。
+- 本机合成 Win32 服务用独立与原 SDD 分别验证队列默认值、事件包装、公开模式合并、坏文件和释放路径。另核对 `DrvPrinterEvent` 的有效队列和空输入。
+
+## 重建和安装验收
+
+从根目录以本地 `.venv/bin/python` 调用 `tools/build_print_package_win32.py`，参数与现有 Windows 构建器相同。传入新输出目录，保留工具入口名 `llvm-dlltool` 和 `lld-link`。候选位于 `driver/`，`manifest.json` 记录每件文件大小、摘要及 PE 契约，`build/` 保存架构构建材料。重跑现有 SDD 对照时，以候选数据文件替代第一个参数，第三个参数指定 `--package`。如需检查转换，按已有命令定义 `TEST_ZIMF_JOB` 并链接 `print_job.c`、`print_zimf.c` 和 `print_zimf_job.c`。[SDD 对照和构建](../print-sdd/PROFILE.md) [已验证的模式到 ZJS 路径](../print-zimf-job/MODE.md)
+
+候选仍需原生 WDK InfVerif、生成 CAT 和签名。完整 Windows 验收应在已安装驱动后选定来宾的测试端口，并用 `Add-Printer` 显式设置 `-PrintProcessor M1136Imf -Datatype IMF`，因为 NT 的打印 INF 不使用 `DefaultDataType`。完整 Windows 队列创建、卸载回滚、打印应用和设备出纸均尚待实测。[Windows 打印 INF 的队列数据类型说明](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/printer-inf-file-entries) [Add-Printer 队列参数](https://learn.microsoft.com/en-us/powershell/module/printmanagement/add-printer)

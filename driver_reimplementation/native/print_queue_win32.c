@@ -326,6 +326,16 @@ static int32_t default_mode(void *context, const uint16_t *device,
     return psdd_defaults_w(&queue->config, &text, out, capacity);
 }
 
+int PQ_CALL DrvPrinterEvent(const uint16_t *printer, int32_t event, uint32_t flags,
+                            intptr_t parameter) {
+    (void)event;
+    (void)flags;
+    (void)parameter;
+    /* Initialization uses the queue's DataFile and follows spooler settings.
+       No driver-specific registry data needs to be installed here. */
+    return printer && *printer;
+}
+
 int32_t PQ_CALL DrvDocumentEvent(void *handle, void *dc, int32_t event,
                                  uint32_t input_bytes, void *input,
                                  uint32_t output_bytes, void *output) {

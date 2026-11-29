@@ -21,7 +21,7 @@ KERNEL32 = {
     "MultiByteToWideChar": 24, "ReadFile": 20, "WideCharToMultiByte": 32,
 }
 SPOOLER = {"GetPrinterDataA": 24, "GetPrinterDriverW": 24, "GetPrinterW": 20}
-EXPORTS = {"DrvDocumentEvent": 28, "DrvDocumentProperties": 24}
+EXPORTS = {"DrvDocumentEvent": 28, "DrvDocumentProperties": 24, "DrvPrinterEvent": 16}
 
 
 def pin(path):

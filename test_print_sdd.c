@@ -290,21 +290,28 @@ static void check_full_a4(const struct pm_buffer *mode, const struct pd_config *
 #endif
 #endif
 
-static void check_pipeline(struct psdd_source *profile) {
+static void check_pipeline(struct psdd_source *profile, int package) {
     const struct gs_source environment = {
-        .printer_name = models[0], .printer_name_bytes = (uint32_t)strlen(models[0]) + 1,
+        .printer_name = profile->model, .printer_name_bytes = (uint32_t)strlen(profile->model) + 1,
         .device_name = "M1136", .device_name_bytes = 6,
     };
     struct pipeline pipeline;
     assert(psdd_resolve(&pipeline.config, profile, &environment));
     const struct psdd_config *p = &pipeline.config;
-    assert(p->base.bin_count == 5 && p->bins[0] == 7 && p->bins[4] == 2);
+    assert(p->base.bin_count == (package ? 2u : 5u) && p->bins[0] == 7 &&
+           p->bins[1] == 4 && (package || p->bins[4] == 2));
     assert(p->base.paper_count == 18 && p->papers[0] == 1 && p->papers[17] == 27);
     assert(p->base.resolution_count == 1 && p->resolutions[0].x == 600 &&
            p->resolutions[0].y == 600 && !p->base.has_x);
-    assert(p->validation.field_count == 9 && p->fields[8] == 16 &&
-           p->validation.media_count == 12 && p->media[11] == 512 &&
-           p->validation.nup_count == 6 && p->nup[5] == 16);
+    if (package) {
+        assert(p->validation.field_count == 7 && p->fields[6] == 12 &&
+               p->validation.media_count == 1 && p->media[0] == 1 &&
+               p->validation.nup_count == 1 && !p->nup[0]);
+    } else {
+        assert(p->validation.field_count == 9 && p->fields[8] == 16 &&
+               p->validation.media_count == 12 && p->media[11] == 512 &&
+               p->validation.nup_count == 6 && p->nup[5] == 16);
+    }
     assert(p->device.default_dpi == 600 && p->device.sspr == 1 &&
            p->device.margin_units == 118 && p->device.margins[3] == 47 &&
            (p->device.printer_flags & 1));
@@ -450,9 +457,11 @@ int main(int argc, char **argv) {
     const unsigned count = compare(source, reference);
     assert(!fclose(reference));
     check_overrides();
-    check_pipeline(&source);
+    int package = argc == 4 && !strcmp(argv[3], "--package");
+    if (package) source.model = "M1136 Independent Print";
+    check_pipeline(&source, package);
     check_profile_overrides();
-    if (argc == 4) {
+    if (argc == 4 && !package) {
         reference = fopen(argv[3], "rb");
         assert(reference);
         check_profile(source, reference);

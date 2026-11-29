@@ -245,6 +245,10 @@ int main(int argc, char **argv) {
     assert(!fclose(sdd));
     file_contents = bytes;
     file_bytes = (uint32_t)length;
+    static const uint16_t print_name[] = {'Q', 0};
+    assert(DrvPrinterEvent(print_name, 3, 0, 0));
+    assert(!DrvPrinterEvent(print_name + 1, 3, 0, 0));
+    assert(!DrvPrinterEvent(NULL, 3, 0, 0));
 
     assert(DrvDocumentProperties(NULL, NULL, NULL, NULL, NULL, 0) == -1);
     assert(DrvDocumentProperties(NULL, &printer, NULL, NULL, NULL, 4) == -1);
