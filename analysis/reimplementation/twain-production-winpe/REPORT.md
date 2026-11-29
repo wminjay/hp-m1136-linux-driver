@@ -24,3 +24,28 @@ PASS Independent M1136 capture, CAP_XFERCOUNT=-1, source and DSM closed
 | `go.cmd` | `2ced245575898d05ab4fb21a40171e50376f61e5b8e2511bce9a6374976c1b14` |
 | `m1136-production-dsm.iso` | `2fa64d9287b0de72d8bc75aed01ea0e94de7c62d7710d2132a77183af50724aa` |
 | `m1136-twain-dsm-lab.zip` | `57f5fd0e574889147ac20d5b0c9fb9ab4d534a52a82e06c389e0a8f6efc71378` |
+
+## 新版 x64 探针的单页验收
+
+基线为 `8cf0e69`。新建无硬盘的 x86-64 WinPE 测试机，使用两个只读光驱，关闭网络、主机 USB、剪贴板和目录共享。原 Windows 10 LTSC 2021 x64 评估镜像副本的 SHA-256 与已核验版本一致。验收 ISO 的 8 个文件解包后与源目录逐字节一致，其中 5 个 PE 均确认为 AMD64。x64 探针取自与 x86 单页验收同一版的通用介质。[x86 单页验收](../windows-x86-driver-lab/REPORT.md) · [x64 介质摘要](../../../toolchain/windows-driver-lab/windows-twain-stream-x64.7P49Gs/hashes.txt) · [PE 审计](../../../toolchain/windows-driver-lab/windows-twain-stream-x64.7P49Gs/pe-audit.json)
+
+在 `E:\go.cmd` 中先用官方 DSM 2.5.1 枚举绑定 USBSCAN 的发布候选源，读取 `CAP_XFERCOUNT=-1`，关闭数据源和 DSM。然后指向 RAM 盘已存在的输出文件，探针按预期拒绝。将候选源移出发现目录后，再暂存只提供单页合成输入的测试源。实际 TWAIN 前端、流式解码和原生 DIB 传输生成 300 × 300、150 dpi 的 24 位 BMP。独立 x64 比较程序确认全部 270,054 字节与预生成参考相同。
+
+以下为控制台目视抄录。
+
+```text
+PASS Independent M1136 capture, CAP_XFERCOUNT=-1, source and DSM closed
+BOUND_ENUM_EXIT=0
+FAIL capture output path is not new
+EXISTING_PATH_EXIT=1
+Microsoft Windows [Version 10.0.19041.1288]
+ARCH=AMD64
+SYNTHETIC_SCAN_SOURCE=1
+PASS Independent M1136 native BMP transfer, source and DSM closed
+PROBE_EXIT=0
+EXACT_BMP_COMPARE_EXIT=0
+RETIRE_EXIT=0
+EMPTY_DIR_EXIT=0
+```
+
+另有 16 项主机 TWAIN 及 Windows 证据回归通过。用 `wpeutil shutdown` 关闭测试机，核对 UTM 启动前和关机后的虚拟机状态一致。两种架构的单页探针已通过 WinPE 合成图像验收。完整系统上的驱动签名、安装、应用绑定和真实 USB 扫描仍待验证。[x64 关机状态](../../../toolchain/windows-driver-lab/windows-twain-stream-x64.7P49Gs/vm-after.txt)
