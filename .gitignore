@@ -79,6 +79,10 @@
 !/analysis/reimplementation/print-defaults/original-02/cases.bin
 !/analysis/reimplementation/print-defaults/original-02/validation.json
 
+!/analysis/reimplementation/print-mode-packaging/original-03/
+!/analysis/reimplementation/print-mode-packaging/original-03/cases.bin
+!/analysis/reimplementation/print-mode-packaging/original-03/validation.json
+
 # Never add credentials or local caches via the broad source rules above.
 **/__pycache__/
 **/.DS_Store

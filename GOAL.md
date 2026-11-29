@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**最新SU模式包装增量：** [A/W转换、四事件所有权与完整W输出](analysis/reimplementation/print-mode-packaging/REPORT.md)新增独立C，直接组合既有GC校验与上下文构造，再交给原样生产PDEV解析器。480份原SU/GC/SD用例两次独立对照一致，新实现匹配475份原返回，另5份原版除零用例返回失败并释放临时区。160份完整W输出匹配PDEV能力字段，5份触及生产解析器限制而被正确拒绝。本机、Pi和隔离源码包通过。配置/DocumentProperties/ACP为显式服务，原对象ABI与Win32入口接线、原渲染/FED、spooler/安装和全驱动仍开放。
+
 **最新GC标准默认值增量：** [完整默认流程与155条上下文连续调用](analysis/reimplementation/print-defaults/REPORT.md)新增独立C公开尺寸选择和标准默认值计算，512份完整原GC对照含880次真实SD默认调用，四种ANSI结构尺寸及配置节覆盖/纸型/颜色/字段/超时规则一致。本机优化/ASan+UBSan、Pi32位O0/O2与隔离源码包状态由阶段审计确认；每版另512份非对齐、1024次尺寸操作及979项边界。155份原默认输出继续经原GetDDMInfo/校验/SD参数，独立组合逐字节一致。原配置后端/对象ABI、W包装/Win32入口、原渲染/FED、spooler/安装和全驱动仍开放。
 
 **最新GC上下文增量：** [完整GetDDMInfo计算与五种页面变换](analysis/reimplementation/print-context/REPORT.md)新增独立C构造核心，640份完整原GC入口实际走过原GC/SD校验、SD参数及几何辅助分支，五种模式各128份；独立重跑完全一致。本机O2/ASan+UBSan、Pi32位O0/O2与隔离源码包通过，另640份非对齐输入和1723项边界检查；596份计算结果经合成W封装进入生产PDEV解析器，44份正确容量拒绝。上下文地址为引用标记，配置服务、原GC ABI/标准默认/完整W包装、原渲染/FED、spooler/安装和全驱动仍开放。
