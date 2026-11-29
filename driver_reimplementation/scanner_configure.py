@@ -26,6 +26,8 @@ class ConfigurationBackend:
     @property
     def history(self):return getattr(self.backend,'history',())
     @property
+    def retained_spill(self):return getattr(self.backend,'retained_spill',b'')
+    @property
     def possibly_inflight(self):return getattr(self.backend,'possibly_inflight',False)
     def claim(self,timeout_ms):return self.backend.claim(timeout_ms)
     def read(self,handle,size,timeout_ms):

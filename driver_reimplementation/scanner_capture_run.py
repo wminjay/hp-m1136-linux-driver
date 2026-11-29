@@ -100,6 +100,10 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                 files.put('query-command.bin',request);files.event('settings-get-intent')
                 query.write_segments((request,),deadline);native('query',query_backend)
                 reply=query.read_frame(deadline);native('query',query_backend);files.put('query-reply.bin',reply.to_wire())
+                trailing = getattr(query_backend, 'retained_spill', b'')
+                if trailing:
+                    files.event('unexpected-settings-tail', bytes=len(trailing))
+                    raise ValueError('Unexpected bytes after settings reply')
                 if reply.header.operation!=6 or reply.header.status!=0 or len(reply.payload)!=100:
                     raise ValueError('Unexpected settings reply')
                 files.put('device-settings.bin',reply.payload)

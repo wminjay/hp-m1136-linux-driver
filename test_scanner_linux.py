@@ -1,17 +1,22 @@
 """Python/channel integration against OUR compiled C and fake USB symbols."""
 import ctypes as C
 import hashlib
+import json
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock,patch
 
 from driver_reimplementation.scanner_linux import Library,LinuxBackend
+from driver_reimplementation.scanner_capture_run import run as capture
+from driver_reimplementation.scanner_configure import run as configure
+from driver_reimplementation.scanner_settings import ScanRect
 from driver_reimplementation.scanner_transport import BoundedChannel,Policy
 from driver_reimplementation.scanner_wire import Frame,WireHeader
+from test_scanner_capture import settings
 
 ROOT=Path(__file__).resolve().parent
 
@@ -62,6 +67,32 @@ class NativeBinding(unittest.TestCase):
         self.assertEqual(result.count,0);self.assertEqual(result.error,'pending-input-before-write')
         self.assertEqual([e.operation for e in self.backend.history],['open','read'])
         self.assertEqual(len(self.backend.history[-1].data),132)
+
+    def test_extra_bytes_after_settings_block_both_scan_and_configuration(self):
+        template = settings().to_wire()
+        reply = Frame(WireHeader((0x41535001,6,0,0,0,100,0,0)), template).to_wire()
+        tail = Frame(WireHeader((0x41535001,2,0,0,0,0,0,0)), b'').to_wire()
+        incoming = reply + tail
+        self.backend.close(self.handle,5000)
+        for run in (capture, configure):
+            with self.subTest(runner=run.__module__), tempfile.TemporaryDirectory() as directory:
+                self.library.api.su_fake_input(C.c_char_p(incoming),len(incoming))
+                backend = LinuxBackend(self.library,4)
+                factory = Mock(side_effect=[backend])
+                output = Path(directory) / 'result'
+                receipt = run(output, template, ScanRect(0,0,100,100), factory, clock=lambda:0)
+                factory.assert_called_once_with()
+                self.assertEqual(receipt['result'], 'scan-not-completed')
+                self.assertEqual(receipt['reason'], 'Unexpected bytes after settings reply')
+                self.assertTrue(receipt['local_closed'] and receipt['query_local_closed'])
+                self.assertFalse(receipt['protocol_complete'] or receipt['scan_may_have_started'] or receipt['native_pending'])
+                self.assertEqual(receipt['protocol_ownership'], 'none')
+                self.assertEqual([entry.operation for entry in backend.history], ['open','write','read','close'])
+                self.assertEqual((output/'query-reply.bin').read_bytes(), reply)
+                self.assertEqual((output/'query-native-000002.bin').read_bytes(), incoming)
+                events = [json.loads(line) for line in (output/'events.jsonl').read_bytes().splitlines()]
+                self.assertEqual([entry['bytes'] for entry in events if entry['event']=='unexpected-settings-tail'], [len(tail)])
+                self.assertFalse(any(entry['event']=='command-intent' for entry in events))
 
     def test_large_read_uses_one_usbfs_bulk_block(self):
         native_read=self.library.api.su_read

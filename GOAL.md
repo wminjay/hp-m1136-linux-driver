@@ -2,9 +2,11 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
-Pi 的 lab8 候选支持 CUPS Letter 和 Legal。隔离队列用候选包提交了两种纸型，文件端口捕获与独立 JBIG 解码通过。A4 默认输出保持逐字节一致，混合纸型保留页序。Pi 生产仍运行 lab7，实体出纸和几何待设备重连。[纸型验收](analysis/reimplementation/linux-print-paper-sizes/REPORT.md)
+Pi 已安装 `0.1.0~lab9`。扫描 GET 解析完成后，如已收到额外字节就保留原始数据，在 LOCK 前停止。再次核对上次实扫，GET 无额外字节，图像第三块依然确认少 3,072 字节。设备重连后仍需验证完整实扫。[扫描设置答复验收](analysis/reimplementation/linux-scan-settings-tail/REPORT.md)
 
-Pi 已部署 `0.1.0~lab7`。CUPS 后端会在申请 USB 接口前写入设备占用记录。取得接口的结果不明确时会保留占用并暂挂作业，有明确清理证据时才解除占用。每个作业的防重发标记仍在传输前建立。安装前后核对了扫描占用、服务和队列配置。[CUPS 接口占用验收](analysis/reimplementation/linux-print-claim-lease/REPORT.md)
+此前 lab8 的 Letter 和 Legal 在隔离队列、独立 JBIG 解码及混合纸型页序中通过，lab9 包中这三份打印组件与 lab8 逐字节一致。实体出纸和几何待设备重连。[纸型验收](analysis/reimplementation/linux-print-paper-sizes/REPORT.md)
+
+Pi 的 lab7 首次部署了 CUPS USB 预占用。取得接口的结果不明确时会保留占用并暂挂作业，有明确清理证据时才解除占用。每个作业的防重发标记仍在传输前建立。[CUPS 接口占用验收](analysis/reimplementation/linux-print-claim-lease/REPORT.md)
 
 Pi 此前部署了 `0.1.0~lab6`，Gray8 和 RGB8 计划入口通过验证。设备重新枚举后才可恢复实际打印与扫描。[lab6 部署](analysis/reimplementation/linux-scan-lab6-deploy/REPORT.md) · [设置读取后的取消](analysis/reimplementation/linux-scan-cancel-after-settings/REPORT.md)
 
