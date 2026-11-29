@@ -17,7 +17,7 @@ from tools import scan_pi_capture_execute as execute
 
 
 class ScanWindowTests(unittest.TestCase):
-    def exercise(self, fail):
+    def exercise(self, fail, dpi=150):
         transient = RuntimeError(fail)
         rows = {unit: dict(ActiveState='active', InvocationID=unit, LoadState='loaded',
                            UnitFileState='enabled', Triggers='', TriggeredBy='')
@@ -45,7 +45,7 @@ class ScanWindowTests(unittest.TestCase):
 
         prepared = {'plan': dict(address=6, output_name='scan-capture-run-20261129-074609-9cf38a',
                                  library_sha256='0'*64,
-                                 capture=dict(mode='RGB8', rect=[0, 0, 1169, 826], template_sha256='1'*64,
+                                 capture=dict(mode='RGB8', resolution_dpi=dpi, rect=[0, 0, 100, 100], template_sha256='1'*64,
                                               expected_width=None, expected_rows=None))}
         with TemporaryDirectory() as directory, ExitStack() as stack:
             facade = SimpleNamespace(**{name: getattr(os, name) for name in
@@ -70,13 +70,14 @@ class ScanWindowTests(unittest.TestCase):
             result = capture.run(directory, 'a'*64, 'non-sensitive')
             events = [json.loads(line) for line in
                       (Path(directory)/'root-control'/'events.jsonl').read_text().splitlines()]
-        return result, actions, events, launch.call_count
+            argv = launch.call_args.args[0] if launch.called else ()
+        return result, actions, events, argv
 
     def test_pre_spawn_holder_failure_restores_only_previously_active_units(self):
         result, actions, events, launches = self.exercise('holder census')
         self.assertTrue(result['services_restored'])
         self.assertEqual(result['reason'], 'holder census')
-        self.assertEqual(launches, 0)
+        self.assertFalse(launches)
         self.assertEqual([unit for verb, unit in actions if verb == 'start'],
                          ['airsaned.service', 'cups.service', 'cups.socket'])
         self.assertEqual(events[-2]['event'], 'pre-spawn-services-restored')
@@ -85,13 +86,15 @@ class ScanWindowTests(unittest.TestCase):
         result, actions, _, launches = self.exercise('stop')
         self.assertTrue(result['services_restored'])
         self.assertEqual(actions, [('stop', 'cups.socket'), ('start', 'cups.socket')])
-        self.assertEqual(launches, 0)
+        self.assertFalse(launches)
 
     def test_launch_error_does_not_restore_without_a_child_receipt(self):
-        result, actions, _, launches = self.exercise('spawn')
+        result, actions, _, argv = self.exercise('spawn')
         self.assertFalse(result['services_restored'])
         self.assertFalse(any(verb == 'start' for verb, _ in actions))
-        self.assertEqual(launches, 1)
+        self.assertNotIn("'--dpi'", argv[-1])
+        _,_,_,argv = self.exercise('spawn',dpi=300)
+        self.assertIn("'--dpi', '300'", argv[-1])
 
     def test_sealed_wrapper_preserves_the_verified_capture_result(self):
         cases = (

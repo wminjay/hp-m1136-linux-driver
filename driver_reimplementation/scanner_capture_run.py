@@ -10,7 +10,7 @@ from enum import Enum
 import hashlib
 import time
 
-from .scanner_capture import CaptureFault,SinglePageCapture,settings150
+from .scanner_capture import CaptureFault,SinglePageCapture,flatbed_settings
 from .scanner_capture_files import CaptureFiles,encoded
 from .scanner_bridge import BridgeFault
 from .scanner_settings import ScanJobSettings,ScanRect
@@ -35,22 +35,22 @@ def json_fact(value):
 def monotonic_ms():return time.monotonic_ns()//1_000_000
 
 
-def plan(template,rect,expected_rows=None,expected_width=None,*,mode='Gray8'):
+def plan(template,rect,expected_rows=None,expected_width=None,*,mode='Gray8',dpi=150):
     if type(template) is not bytes:raise TypeError('Immutable reviewed settings required')
-    settings=settings150(ScanJobSettings.from_wire(template),rect,mode)
+    settings=flatbed_settings(ScanJobSettings.from_wire(template),rect,mode,dpi=dpi)
     # Constructing the capture validates explicit pixel expectations without I/O.
     SinglePageCapture(settings,None,lambda:0,expected_rows=expected_rows,expected_width=expected_width)
     schema = 'm1136-one-rgb-scan-v1' if mode == 'RGB8' else 'm1136-one-gray-scan-v1'
     return dict(schema=schema,template_sha256=hashlib.sha256(template).hexdigest(),
-                settings_sha256=hashlib.sha256(settings.to_wire()).hexdigest(),resolution_dpi=150,mode=mode,source='Flatbed',
+                settings_sha256=hashlib.sha256(settings.to_wire()).hexdigest(),resolution_dpi=dpi,mode=mode,source='Flatbed',
                 rect=[rect.top,rect.left,rect.bottom,rect.right],expected_rows=expected_rows,expected_width=expected_width,
                 physical_roi_verified=False,automatic_retry=False)
 
 
 def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=None,expected_width=None,stop=lambda:False,
-        mode='Gray8'):
-    prepared=plan(template,rect,expected_rows,expected_width,mode=mode)
-    settings=settings150(ScanJobSettings.from_wire(template),rect,mode)
+        mode='Gray8',dpi=150):
+    prepared=plan(template,rect,expected_rows,expected_width,mode=mode,dpi=dpi)
+    settings=flatbed_settings(ScanJobSettings.from_wire(template),rect,mode,dpi=dpi)
     capture=None;query=None;backend=None;query_backend=None;cancel_requested=False
     frame_cursor=0;command_cursor=0;native_cursors={}
     result=dict(result='scan-not-completed',plan=prepared,scan_may_have_started=False,protocol_complete=False,

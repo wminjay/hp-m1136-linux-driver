@@ -9,14 +9,14 @@ from pathlib import Path
 import secrets
 
 from driver_reimplementation.scanner_capture_run import plan
-from driver_reimplementation.scanner_capture import PROFILES
+from driver_reimplementation.scanner_capture import PROFILES,RESOLUTIONS
 from driver_reimplementation.scanner_settings import ScanRect
 from tools import print_first_page_root_client as client
 from tools import scan_capture_package as package
 from tools.print_pi_first_page_prepare import ROOT,exchange,save
 
 ROOT_MODULES=('tools.scan_capture_package','tools.scan_capture_verify','tools.scan_capture_root')
-MODEL_TEST_COUNT=28
+MODEL_TEST_COUNT=33
 MODEL_SOURCES=('test_scanner_capture.py','test_scanner_capture_run.py','test_scan_capture_verify.py',
     'driver_reimplementation/scanner_transport_simulation.py','tools/scan_capture_package.py','tools/scan_capture_verify.py')
 
@@ -24,6 +24,8 @@ MODEL_SOURCES=('test_scanner_capture.py','test_scanner_capture_run.py','test_sca
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--native-build',type=Path,required=True)
     parser.add_argument('--mode',choices=tuple(PROFILES),default='Gray8')
+    parser.add_argument('--dpi',type=int,choices=RESOLUTIONS,default=150)
+    parser.add_argument('--roi',type=int,nargs=4,metavar=('TOP','LEFT','BOTTOM','RIGHT'),default=(0,0,1169,826))
     parser.add_argument('--address',type=int,choices=range(1,128),metavar='USB_ADDRESS')
     args=parser.parse_args();os.umask(0o077)
     built=args.native_build.resolve(strict=True)
@@ -44,7 +46,7 @@ def main():
     files['template.bin']=source.read_bytes()
     known=json.loads((source.parent.parent/'assessment.json').read_bytes())
     package.need(hashlib.sha256(files['template.bin']).hexdigest()==known['settings_sha256'],'observed settings snapshot')
-    prepared=dict(capture=plan(files['template.bin'],ScanRect(0,0,1169,826),mode=args.mode),address=args.address or native['address'],
+    prepared=dict(capture=plan(files['template.bin'],ScanRect(*args.roi),mode=args.mode,dpi=args.dpi),address=args.address or native['address'],
                   library_sha256=native['library_sha256'],library_bytes=native['library_bytes'],output_name='scan-capture-run-'+stamp)
     for name,data in files.items():
         target=work/'package'/name;target.parent.mkdir(mode=0o700,parents=True,exist_ok=True);target.write_bytes(data)

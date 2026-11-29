@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Pi 扫描候选新增 300 dpi，覆盖 A4 灰度和预算内的彩色选区。软件流程已将设置、设备回报、原始源行和无损 PGM/PPM 绑定至同一计划。150 dpi 默认值保留。300 dpi 实机待验证。[扫描验收](analysis/reimplementation/linux-scan-300/REPORT.md)
+
 Pi 已安装 `0.1.0~lab9`。扫描 GET 解析完成后，如已收到额外字节就保留原始数据，在 LOCK 前停止。再次核对上次实扫，GET 无额外字节，图像第三块依然确认少 3,072 字节。设备重连后仍需验证完整实扫。[扫描设置答复验收](analysis/reimplementation/linux-scan-settings-tail/REPORT.md)
 
 此前 lab8 的 Letter 和 Legal 在隔离队列、独立 JBIG 解码及混合纸型页序中通过，lab9 包中这三份打印组件与 lab8 逐字节一致。实体出纸和几何待设备重连。[纸型验收](analysis/reimplementation/linux-print-paper-sizes/REPORT.md)

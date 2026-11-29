@@ -16,10 +16,11 @@ from .scanner_rows import Layout,RowAssembler,RowSpec,RowSummary
 
 PROFILES = {'Gray8': (6, 0, Layout.GRAY8), 'RGB8': (10, 1, Layout.BRG8_LINES)}
 LAYOUTS = {(code, color): layout for code, color, layout in PROFILES.values()}
+RESOLUTIONS = (150, 300)
 
 
-def settings150(template, rect, mode='Gray8'):
-    """Preserve unknown words; explicitly select a 150dpi mode and ROI.
+def flatbed_settings(template, rect, mode='Gray8', *, dpi=150):
+    """Preserve unknown words while selecting the flatbed mode and ROI.
 
     Coordinates remain hundredths of an inch. The initial flatbed profile is
     limited to 8.5 by 11.69 inches; reported generic bounds alone do not prove
@@ -27,15 +28,33 @@ def settings150(template, rect, mode='Gray8'):
     """
     if type(template) is not ScanJobSettings or type(rect) is not ScanRect:raise TypeError('Explicit template and rectangle required')
     if mode not in PROFILES:
-        raise ValueError('Unsupported 150dpi scan mode')
+        raise ValueError('Unsupported flatbed scan mode')
     layout_code, color, _ = PROFILES[mode]
     b=template.reported_rect
     if (template.source_selector_bits!=0 or not b.is_ordered or
         not 0<=rect.top<rect.bottom<=min(b.bottom,1169) or
         not 0<=rect.left<rect.right<=min(b.right,850) or rect.top<b.top or rect.left<b.left):
         raise ValueError('Rectangle/source outside the initial flatbed profile')
-    return template.with_words({0x0c:150,0x3c:layout_code,0x40:rect.top,0x44:rect.left,0x48:rect.bottom,
+    if type(dpi) is not int or dpi not in RESOLUTIONS:
+        raise ValueError('Supported flatbed resolutions are 150 and 300 dpi')
+    _check_pixel_budget(rect, dpi, color)
+    return template.with_words({0x0c:dpi,0x3c:layout_code,0x40:rect.top,0x44:rect.left,0x48:rect.bottom,
                                 0x4c:rect.right,0x60:color})
+
+
+def _pixel_limit(dpi, color):
+    return (9 if dpi == 300 and not color else 4) * 1024 * 1024
+
+
+def _check_pixel_budget(rect, dpi, color):
+    width = ((rect.right - rect.left) * dpi + 99) // 100
+    height = ((rect.bottom - rect.top) * dpi + 99) // 100
+    if width * height > _pixel_limit(dpi, color):
+        raise ValueError('Requested scan area exceeds the pixel budget at this resolution')
+
+
+def settings150(template, rect, mode='Gray8'):
+    return flatbed_settings(template, rect, mode)
 
 
 def gray150_settings(template, rect):
@@ -76,21 +95,25 @@ class CaptureFault(RuntimeError):
 class SinglePageCapture:
     """No I/O until begin; explicit step calls drive the selected transaction.
 
-    Supports Gray8 and RGB8 at 150dpi. Real device/Windows coverage remains a
+    Supports bounded Gray8 and RGB8 at 150 or 300 dpi. Real device/Windows coverage remains a
     separate requirement. A completed result requires EndPage, EndSheet,
     EndJob, acknowledged protocol RELEASE and a known local channel close.
     """
     def __init__(self,settings,backend,clock,*,expected_rows=None,expected_width=None,limits=Limits(),policy=Policy()):
-        if (type(settings) is not ScanJobSettings or settings.resolution_dpi!=150 or
+        if (type(settings) is not ScanJobSettings or settings.resolution_dpi not in RESOLUTIONS or
             (settings.layout_code, settings.color_flag) not in LAYOUTS or settings.source_selector_bits!=0):
-            raise ValueError('Explicit 150dpi Gray8 or RGB8 flatbed settings required')
+            raise ValueError('Explicit Gray8 or RGB8 flatbed settings required')
         rect=settings.requested_rect
         if not 0<=rect.top<rect.bottom<=1169 or not 0<=rect.left<rect.right<=850:
             raise ValueError('ROI outside initial flatbed profile')
+        _check_pixel_budget(rect, settings.resolution_dpi, settings.color_flag)
         if expected_rows is not None and (type(expected_rows) is not int or not 1<=expected_rows<=10000):
             raise ValueError('Positive explicit expected row count or None required')
         if expected_width is not None and (type(expected_width) is not int or not 1<=expected_width<=65536):
             raise ValueError('Positive explicit expected pixel width or None required')
+        self._pixel_limit = _pixel_limit(settings.resolution_dpi, settings.color_flag)
+        if expected_width and expected_rows and expected_width * expected_rows > self._pixel_limit:
+            raise ValueError('Expected dimensions exceed the pixel budget')
         self.settings=settings;self.clock=clock;self.expected_rows=expected_rows;self.expected_width=expected_width
         self.layout = LAYOUTS[settings.layout_code, settings.color_flag]
         self.bridge=ScanBridge(settings,backend,clock,limits=limits,policy=policy)
@@ -143,7 +166,7 @@ class SinglePageCapture:
             while (row:=self.assembler.pop_row()) is not None:
                 self.pixel_rows.append(row.pixels)
                 self._pixel_bytes+=len(row.pixels)
-                if self._pixel_bytes>self.assembler.spec.components*4*1024*1024:
+                if self._pixel_bytes>self.assembler.spec.components*self._pixel_limit:
                     raise CaptureFault('8-bit pixel budget exceeded')
         elif op==14:
             if self.assembler is None:raise CaptureFault('EndPage without image rows')

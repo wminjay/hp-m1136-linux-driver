@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S02/S03/S04 的 Pi 扫描候选新增 300 dpi A4 Gray8 和限区域 RGB8。当前完成 CLI、封存参数和独立原始字节到图像核验，实体分辨率和区域仍需重连后测量。[扫描验收](../reimplementation/linux-scan-300/REPORT.md)
+
 S04/S05/U01 的 Pi lab9 更新已安装。GET 后发现 USB 输入有尾随字节时保留原始数据并停止，在实机旧故障记录中确认该 GET 答复没有尾随字节。真实图像传输和重连恢复待验收。[扫描设置答复验收](../reimplementation/linux-scan-settings-tail/REPORT.md)
 
 P01/P02/P04 的 Pi lab8 新增 CUPS Letter 和 Legal。隔离文件端口完成 PDF 提交，独立解码核对有效像素和白色填充，三种纸型混合作业保留页序。lab9 安装包内打印组件逐字节一致，生产队列、实物纸面和精度待验收。[纸型验收](../reimplementation/linux-print-paper-sizes/REPORT.md)

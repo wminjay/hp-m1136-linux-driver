@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 from driver_reimplementation.scanner_capture_run import run
 from driver_reimplementation.scanner_capture_files import encoded
-from driver_reimplementation.scanner_capture import settings150
+from driver_reimplementation.scanner_capture import flatbed_settings
 from driver_reimplementation.scanner_settings import ScanRect
 from driver_reimplementation.scanner_transport_simulation import ScriptedBackend,ManualClock
 from driver_reimplementation.scanner_wire import ImageDataHeader
@@ -59,13 +59,13 @@ class Verify(unittest.TestCase):
 
     def test_rgb_ppm_uses_all_complete_brg_rows(self):
         source = b'123XabcYABCZ456XdefYDEFZ'
-        for data in (source, source[:-1]):
-            with self.subTest(length=len(data)):
-                output = self.output.parent / str(len(data))
+        for dpi, data in ((150, source), (150, source[:-1]), (300, source)):
+            with self.subTest(dpi=dpi, length=len(data)):
+                output = self.output.parent / f'rgb-{dpi}-{len(data)}'
                 clock = ManualClock()
                 template = settings()
                 rect = ScanRect(0,0,100,100)
-                requested = settings150(template,rect,'RGB8')
+                requested = flatbed_settings(template,rect,'RGB8',dpi=dpi)
                 events = stream(())
                 events[3] = frame(9,requested.to_wire())
                 header = ImageDataHeader((10,99,77,1,3,4)).to_wire()
@@ -73,7 +73,7 @@ class Verify(unittest.TestCase):
                 backends = iter([RecordedBackend(clock,incoming=frame(6,template.to_wire()).to_wire()),
                                  RecordedBackend(clock,incoming=b''.join(event.to_wire() for event in events))])
                 result = run(output,template.to_wire(),rect,lambda:next(backends),clock=clock,
-                             expected_width=3,expected_rows=2,mode='RGB8')
+                             expected_width=3,expected_rows=2,mode='RGB8',dpi=dpi)
                 self.assertEqual((output/'requested-settings.bin').read_bytes(),requested.to_wire())
                 self.assertFalse((output/'image.pgm').exists())
                 if len(data) != len(source):
@@ -85,6 +85,30 @@ class Verify(unittest.TestCase):
                 self.assertEqual(result['rows']['padding_bytes'],6)
                 checked = verify(output,encoded(result),b'',0,result['plan'],expected_ids=(os.geteuid(),os.getegid()))
                 self.assertEqual(checked['ppm_sha256'],hashlib.sha256(expected).hexdigest())
+
+    def test_300_dpi_a4_gray_is_verified_above_the_old_pixel_limit(self):
+        output = self.output.parent / 'a4-gray'
+        clock = ManualClock()
+        template = settings()
+        rect = ScanRect(0, 0, 1169, 826)
+        requested = flatbed_settings(template, rect, dpi=300)
+        width, height, stride = 2478, 3507, 2480
+        row = (bytes(range(256)) * 10)[:width]
+        events = stream(())
+        events[3] = frame(9, requested.to_wire())
+        header = ImageDataHeader((6,99,77,1,width,stride)).to_wire()
+        events[6:6] = [frame(5, header + (row + b'XY') * min(120, height-y)) for y in range(0,height,120)]
+        backends = iter((RecordedBackend(clock, incoming=frame(6,template.to_wire()).to_wire()),
+                         RecordedBackend(clock, incoming=b''.join(event.to_wire() for event in events))))
+        result = run(output,template.to_wire(),rect,lambda:next(backends),clock=clock,
+                     expected_width=width,expected_rows=height,dpi=300)
+        self.assertEqual(result['plan']['resolution_dpi'], 300)
+        self.assertEqual((output/'requested-settings.bin').read_bytes(), requested.to_wire())
+        self.assertEqual(result['rows']['padding_bytes'], 2*height)
+        checked = verify(output,encoded(result),b'',0,result['plan'],expected_ids=(os.geteuid(),os.getegid()))
+        self.assertEqual((checked['width'],checked['height']), (width,height))
+        expected = f'P5\n{width} {height}\n255\n'.encode() + row * height
+        self.assertEqual(checked['pgm_sha256'], hashlib.sha256(expected).hexdigest())
 
     def test_wrong_wait_or_stderr_does_not_acquire_restore_classification(self):
         for wait,stderr in ((2,b''),(130,b''),(0,b'error')):

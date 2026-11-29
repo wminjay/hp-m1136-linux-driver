@@ -83,8 +83,8 @@ print(json.dumps(dict(stage='scan-root-returned',root_wait=child.returncode,root
  root_stderr=err.decode('ascii','replace')),sort_keys=True),flush=True)
 raise SystemExit(child.returncode if child.returncode else bool(err))
 '''
-    mode=ready['plan']['capture']['mode']
-    status=exchange(work,remote,scope=f'one independent 150dpi {mode} flatbed capture; current non-sensitive/empty source supplied; root idle/pause/holder checks; uid1000 GET match/LOCK/SET/START/frames/RELEASE/close; private image stays Pi; no retry')
+    plan=ready['plan']['capture']
+    status=exchange(work,remote,scope=f"one independent {plan['resolution_dpi']}dpi {plan['mode']} flatbed capture; current non-sensitive/empty source supplied; root idle/pause/holder checks; uid1000 GET match/LOCK/SET/START/frames/RELEASE/close; private image stays Pi; no retry")
     return status if status>=0 else 128-status
 
 

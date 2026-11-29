@@ -44,6 +44,9 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
     need((normal and wait==0) or (cancelled and wait==130) or ((changed or rejected) and wait==2),
          'known scan completion or cleanup result')
     color = plan['mode'] == 'RGB8'
+    dpi = plan['resolution_dpi']
+    need(type(dpi) is int and dpi in (150,300),'capture plan resolution')
+    pixel_limit = (9 if dpi == 300 and not color else 4) * 1024 * 1024
     if color:
         need(plan['schema'] == 'm1136-one-rgb-scan-v1','RGB8 capture plan')
         components, layout, extension, magic = 3, 10, 'ppm', 'P6'
@@ -127,7 +130,7 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
                  'reported settings receipt')
             for settings in (requested,reported):
                 words=struct.unpack('>25I',settings)
-                need(words[3]==plan['resolution_dpi']==150 and words[15]==layout and
+                need(words[3]==dpi and words[15]==layout and
                      words[24]==int(color) and ((words[14]>>8)&0xff)==0 and
                      tuple(words[16:20])==tuple(plan['rect']),'observed scan settings differ from plan')
             width=result['width'];height=result['height'];need(type(width) is int and type(height) is int and width>0 and height>0,'pixel geometry')
@@ -139,7 +142,7 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
                 if stride is None:stride=h[5]
                 need(h[5]==stride,'stable row stride');source.append(payload[24:])
             source=b''.join(source)
-            need(stride and len(source)==stride*height*components and width*height<=4*1024*1024,'complete untrimmed source rows')
+            need(stride and len(source)==stride*height*components and width*height<=pixel_limit,'complete untrimmed source rows')
             if color:
                 pixels = bytearray(width * height * 3)
                 for row in range(height):
