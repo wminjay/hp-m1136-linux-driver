@@ -2,7 +2,7 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
-Pi 独立扫描可在设置读取安全关闭后接受取消，退出码为 130，不再打开采集通道。`0.1.0~lab6` 已构建并在隔离根验证升级可保留未结算的设备锁。生产队列与实际 USB 扫描仍待重连。[设置读取后的取消](analysis/reimplementation/linux-scan-cancel-after-settings/REPORT.md)
+Pi 已部署 `0.1.0~lab6`。安装核对通过，Gray8 和 RGB8 计划入口可运行。待重连的扫描占用及生产队列状态已按原回执核对。设备重新枚举后才可恢复实际打印与扫描。[lab6 部署](analysis/reimplementation/linux-scan-lab6-deploy/REPORT.md) · [设置读取后的取消](analysis/reimplementation/linux-scan-cancel-after-settings/REPORT.md)
 
 官方 DSM 2.5.1 的 x86 WinPE 验收覆盖 36 个 TWAIN 图像传输流程、60 页合成图像和 3 个采集中取消流程。预览、隐藏队列和旧 worker 回退均通过，数据源退役完成。真实 USB 和完整系统仍待验收。[x86 图像传输](analysis/reimplementation/twain-dsm-transfer-x86/REPORT.md)
 
@@ -14,7 +14,7 @@ Windows x64 打印处理器的同步 API 已在 WinPE 原生通过。探针验�
 
 Pi 的扫描异常重连恢复支持安全重试。已完成的恢复可按原收据复核，部分完成时仅重启尚未恢复的服务，并拒绝沿用旧收据清除新扫描的锁。实机仍等待设备重新枚举。[重连重试验收](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md)
 
-Pi 上安装的 `0.1.0~lab5` 已通过单页 A4 PDF 的隔离 CUPS 文件端口验收。作业为单面一页一份，独立 JBIG 解码与 Pi 的光栅逐字节相同。实体打印等待 USB 重连和服务恢复。[单页验收报告](analysis/reimplementation/print-cups-single-sheet/REPORT.md)
+Pi 的 `0.1.0~lab5` 通过单页 A4 PDF 的隔离 CUPS 文件端口验收。作业为单面一页一份，独立 JBIG 解码与 Pi 的光栅逐字节相同。实体打印等待 USB 重连和服务恢复。[单页验收报告](analysis/reimplementation/print-cups-single-sheet/REPORT.md)
 
 Windows TWAIN x64 和 x86 绑定数据源均已在同架构 WinPE 通过官方 DSM 的枚举、打开、`CAP_XFERCOUNT` 读取和关闭验收。完整 Windows 安装、USBSCAN 绑定及物理扫描仍待验收。[x64 验收](analysis/reimplementation/twain-production-winpe/REPORT.md) · [x86 验收](analysis/reimplementation/windows-x86-driver-lab/REPORT.md)
 

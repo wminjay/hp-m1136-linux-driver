@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S04/S05/P04/U01 已在 Pi 生产安装 lab6，检查安装文件、扫描占用状态、队列配置和两个扫描计划入口。真实设备仍使用故障前 USB 地址，恢复工具拒绝解除占用。[lab6 部署](../reimplementation/linux-scan-lab6-deploy/REPORT.md)
+
 S04/S05/U01 增加设置 GET 结束后、采集通道打开前的取消检查。仅在 GET 和本地关闭均有明确证据时识别为已知取消，可清理共享锁并由封存窗口保留退出码 130。实机待验证。[设置读取后的取消](../reimplementation/linux-scan-cancel-after-settings/REPORT.md)
 
 S04/S06/G03 的 x86 WinPE 官方 DSM 验收进一步覆盖 36 个图像传输流程、60 页合成图像和 3 个采集中取消流程，另核对 DSM 关闭、测试 DS 退役及空目录移除。实际设备和完整 Windows 安装仍开放。[x86 图像传输](../reimplementation/twain-dsm-transfer-x86/REPORT.md)
