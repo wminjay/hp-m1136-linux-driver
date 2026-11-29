@@ -9,3 +9,7 @@
 Mac 通过 62 项扫描回归。Pi ARMv6 通过 14 项回归，含 2478×3507 的 A4 彩色原始源行、PPM 像素、独立摘要和 300 dpi CLI 参数。Pi 测试进程的峰值常驻内存为 175072 KiB。ARMv6 两次构建生成逐字节相同的 lab15 安装包，大小 105700 字节，SHA-256 为 `00f1f235fe01e01700fb0f571f2f0a68c6796aa9f0cc5af6deca9e49317e8484`。从该包解出的 CLI 生成了 A4 整页彩色计划，报告 USB 设备及原生库未打开，也未创建采集目录。[Pi 回归日志](../../../toolchain/windows-driver-lab/mac-native-graphics.WoNEZP/pi-full-rgb-regression.txt) · [软件包构建](../../../toolchain/windows-driver-lab/mac-native-graphics.WoNEZP/pi-full-rgb-build.txt)
 
 临时 CUPS 和 AirSane 服务已停止。生产版本仍为 lab9，硬件仍在故障时的 USB 地址 6，扫描占用与原服务状态在测试前后相符。本轮耗纸为零。实体打印、完整实扫和生产部署待恢复连接后验收。[Pi 清理与生产快照核对](../../../toolchain/windows-driver-lab/mac-native-graphics.WoNEZP/pi-cleanup.txt)
+
+在 Pi 的独立 `dpkg` 根中，实测 lab9 升级到 lab15、重装 lab15、降回 lab9，再卸载。每次安装都通过包内文件校验。原模拟扫描占用文件保留同一 inode、权限和内容，模拟打印记录的摘要也保持一致。安装只提供独立服务单元，默认没有启用单元或写入 LAN 配置。生产 USB 枚举、版本、服务状态、队列与占用摘要在演练前后一致。[升级与回滚记录](../../../toolchain/windows-driver-lab/mac-native-graphics.WoNEZP/pi-upgrade-check.txt)
+
+从同一 lab15 安装包解出的 SANE worker 在 Pi 发送了合成 A4 整页的 26071038 个 RGB 字节，SANE 头、尺寸和流摘要全部匹配。错误的图像摘要及少一字节的 PPM 均在发送 SANE 头前被拒绝。[安装包 SANE worker 验证](../../../toolchain/windows-driver-lab/mac-native-graphics.WoNEZP/pi-packaged-worker-check.txt)
