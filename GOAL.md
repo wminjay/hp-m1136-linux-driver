@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**最新GC模式增量：** [公开/私有模式校验、长度与加和校验及标签接线](analysis/reimplementation/print-mode-validation/REPORT.md)新增独立C规则，960份原GC对照含303次真实SD子调用及303次失败子替身；新实现在本机O2/ASan+UBSan、Pi32位O0/O2和隔离源码包通过。保留子失败仍改写/计算校验值的行为和原尺寸/版本门槛，960份合成3号标签经生产读取器接到新校验。原配置服务、完整GetDDMInfo扩展/方向缩放、原ABI/渲染/FED、最终打印/安装及全驱动仍开放。
+
 **最新SD参数流程增量：** [DevParams计算核心及完整原入口对照](analysis/reimplementation/print-devparams/REPORT.md)将校验、正常/替代/自定义纸张几何及复制/双面/私有标志串起。656份原SD完整入口实际调用重定位GC尺寸函数，独立C在本机O2/ASan+UBSan、Pi32位O0/O2通过A/W布局及602份PDEV解析接线；配置服务和PDEV扩展载体为合成，未复刻GC完整私有DEVMODE构造或原模块ABI。GC配置/元数据重建、方向/缩放、原渲染/FED、最终打印链/Windows安装及整个驱动仍开放。
 
 **最新打印参数增量：** [SD私有默认/校验叶函数与GC页面尺寸计算](analysis/reimplementation/print-parameters/REPORT.md)取得160份默认、1000份校验和722份几何原指令观察，独立C在本机O2/ASan+UBSan与Pi32位O0/O2通过；573份几何写入完整DEVMODE后由原样生产PDEV解析器核对。Unicode为字段布局转换后对照，配置/Locale/MulDiv为显式替身，未执行Windows原生参数入口。完整GC默认/配置来源、DevParams、原渲染/FED、最终编码/spooler/安装及整个驱动仍开放。
