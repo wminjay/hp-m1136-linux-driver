@@ -61,11 +61,16 @@ union pd_function {
     uint32_t (PD_CALL *reset_pdev)(void *,void *);
     void *(PD_CALL *enable_surface)(void *);
     void (PD_CALL *disable_surface)(void *);
+    uint32_t (PD_CALL *start_doc)(struct pd_surface *,const uint16_t *,uint32_t);
+    uint32_t (PD_CALL *end_doc)(struct pd_surface *,uint32_t);
+    uint32_t (PD_CALL *start_page)(struct pd_surface *);
+    uint32_t (PD_CALL *send_page)(struct pd_surface *);
 };
 struct pd_drvfn {uint32_t iFunc;union pd_function pfn;};
 struct pd_enable_data {uint32_t iDriverVersion,c;const struct pd_drvfn *pdrvfn;};
-/* Six device/surface entries only. Job/drawing/DEVMODE provider exports are
- * still separate work; this DLL cannot yet be installed as a complete driver.
+/* Ten device/surface/document entries. GDI-managed 24bpp pages are serialized
+ * into the original ZIMF raster record profile. The downstream GC interpreter,
+ * drawing hooks and DEVMODE provider exports remain incomplete; not installable.
  * Callers provide accessible buffers and valid live handles, serialize each
  * PDEV, and release its associated surface before disabling it.
  */
@@ -79,4 +84,8 @@ void PD_CALL DrvDisablePDEV(void *);
 uint32_t PD_CALL DrvResetPDEV(void *,void *);
 void *PD_CALL DrvEnableSurface(void *);
 void PD_CALL DrvDisableSurface(void *);
+uint32_t PD_CALL DrvStartDoc(struct pd_surface *,const uint16_t *,uint32_t);
+uint32_t PD_CALL DrvEndDoc(struct pd_surface *,uint32_t);
+uint32_t PD_CALL DrvStartPage(struct pd_surface *);
+uint32_t PD_CALL DrvSendPage(struct pd_surface *);
 #endif

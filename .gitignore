@@ -55,6 +55,9 @@
 !/analysis/reimplementation/print-ddi-device/original-01/
 !/analysis/reimplementation/print-ddi-device/original-01/cases.bin
 !/analysis/reimplementation/print-ddi-device/original-01/validation.json
+!/analysis/reimplementation/print-ddi-document/original-01/
+!/analysis/reimplementation/print-ddi-document/original-01/cases.bin
+!/analysis/reimplementation/print-ddi-document/original-01/validation.json
 
 # Never add credentials or local caches via the broad source rules above.
 **/__pycache__/

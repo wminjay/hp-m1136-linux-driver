@@ -67,7 +67,7 @@ static uint32_t associate(void *context,void *p,void *hdev,uint32_t flags) {
 static uint32_t delete_surface(void *context,void *p) {
     struct fake *f=context;struct resource *r=resource(f,p);T(!r->palette);f->delete_calls++;if(f->fail_delete)return 0;r->live=0;return 1;
 }
-static void select_fake(struct fake *f) {selected=(struct pd_services){f,allocate,release,query,palette,delete_palette,bitmap,associate,delete_surface};}
+static void select_fake(struct fake *f) {selected=(struct pd_services){f,allocate,release,query,palette,delete_palette,bitmap,associate,delete_surface,NULL,NULL,NULL,NULL};}
 const struct pd_services *pd_default_services(void) {return &selected;}
 static void empty(struct fake *f) {
     for(unsigned i=0;i<16;i++) {T(!f->memory[i].raw);T(!f->resources[i].live);}
@@ -167,9 +167,110 @@ void td_run(const unsigned char *fixture,uint32_t bytes,struct td_result *out) {
         oracle_case(dm,flags,fixture+offset,fixture+offset+304);offset+=604;if(!index){first=dm;first_n=n;}
     }
     T(offset==bytes);failures(first);boundaries(first,first_n);ownership(first,first_n);
-    struct pd_enable_data table;T(!DrvEnableDriver(0,sizeof(table)-1,&table));T(DrvEnableDriver(0,sizeof(table),&table));T(table.c==6&&table.iDriverVersion==0x30000);
+    struct pd_enable_data table;T(!DrvEnableDriver(0,sizeof(table)-1,&table));T(DrvEnableDriver(0,sizeof(table),&table));T(table.c==10&&table.iDriverVersion==0x30000);
     const uint32_t indices[]={0,2,1,7,3,4};for(unsigned i=0;i<6;i++)T(table.pdrvfn[i].iFunc==indices[i]);
     T(table.pdrvfn[0].pfn.enable_pdev==DrvEnablePDEV&&table.pdrvfn[4].pfn.enable_surface==DrvEnableSurface);
     for(uint32_t size=0;size<8;size++) {uint32_t value=0x55555555,needed=0;T(DrvQueryDriverInfo(1,&value,size,&needed)==(size>=4));T(needed==4&&value==(size>=4?1:0x55555555));}
     uint32_t value=7;T(!DrvQueryDriverInfo(9,&value,4,&value)&&value==7);DrvDisableDriver();empty(&a);empty(&b);*out=result;
+}
+/* The same production PDEV core, with an explicit output/abort fixture. */
+static unsigned char doc_output[2*1024*1024],doc_pixels[1024*1024+64];
+static uint32_t doc_used,doc_calls,doc_fail,doc_short,doc_checks,doc_abort_at,doc_last_error;
+static uint32_t doc_write(void *context,void *printer,const unsigned char *data,uint32_t n,uint32_t *done) {
+    T((context==&a||context==&b)&&printer==(void *)(uintptr_t)0x1136&&n&&n<=65536);doc_calls++;
+    *done=doc_calls==doc_short?n-1:n;T(*done<=sizeof(doc_output)-doc_used);copy(doc_output+doc_used,data,*done);doc_used+=*done;
+    return doc_calls!=doc_fail;
+}
+static uint32_t doc_abort(void *context,const struct pd_surface *surface) {(void)context;T(surface&&surface->dhpdev);doc_checks++;return doc_abort_at==doc_checks;}
+static void doc_error(void *context,uint32_t error) {(void)context;doc_last_error=error;}
+static void doc_select(struct fake *f) {select_fake(f);selected.write=doc_write;selected.check_abort=doc_abort;selected.set_error=doc_error;}
+static void doc_counters(void) {doc_used=doc_calls=doc_fail=doc_short=doc_checks=doc_abort_at=doc_last_error=0;}
+static void *doc_device(struct fake *f,const unsigned char *dm,struct pd_surface *s,uint32_t negative) {
+    reset_fake(f);doc_select(f);static const uint16_t address[]={'s','y','n','t','h','e','t','i','c','-','p','o','r','t',0};
+    void *d=enable(dm,address,0,NULL,0,0);T(d);DrvCompletePDEV(d,(void *)(uintptr_t)0x1234);void *h=DrvEnableSurface(d);T(h);
+    struct pd_config c;T(pd_read_config(d,&c));uint32_t stride=(c.width*3+3)&~3u,n=stride*c.height;T(n<=1024*1024);
+    zero(s,sizeof(*s));s->dhpdev=d;s->hsurf=h;s->sizlBitmap=(struct pd_size){(int32_t)c.width,(int32_t)c.height};
+    s->cjBits=n;s->pvBits=doc_pixels+32;s->pvScan0=doc_pixels+32+(negative?stride*(c.height-1):0);s->lDelta=negative?-(int32_t)stride:(int32_t)stride;s->iBitmapFormat=5;
+    fill(doc_pixels,32,0xa6);fill(doc_pixels+32+n,32,0x6a);return d;
+}
+static void doc_paint(const struct pd_surface *s,uint32_t index,uint32_t page) {
+    for(uint32_t i=0;i<s->cjBits;i++)doc_pixels[32+i]=(unsigned char)(i*37+page*19+index*11);
+}
+static void doc_pixel_guards(const struct pd_surface *s) {for(unsigned i=0;i<32;i++)T(doc_pixels[i]==0xa6&&doc_pixels[32+s->cjBits+i]==0x6a);}
+static void doc_retire(void *d) {DrvDisableSurface(d);T(pd_dispose(d));}
+static uint32_t doc_one(const unsigned char *dm,uint32_t failure,uint32_t short_write,uint32_t abort_at,uint32_t allocation) {
+    doc_counters();struct pd_surface s;void *d=doc_device(&a,dm,&s,0);uint32_t base=a.alloc_calls;
+    doc_fail=failure;doc_short=short_write;doc_abort_at=abort_at;if(allocation)a.fail_alloc=base+allocation;
+    uint32_t started=DrvStartDoc(&s,NULL,37),page=0,sent=0,ended=0;
+    if(started)page=DrvStartPage(&s);
+    if(page) {doc_paint(&s,0,0);sent=DrvSendPage(&s);}
+    if(sent)ended=DrvEndDoc(&s,0);
+    uint32_t calls=doc_calls;
+    if(failure||short_write||abort_at) {
+        T(!ended);T(doc_last_error==(abort_at?995:29));
+        T(!DrvStartPage(&s)&&!DrvSendPage(&s));T(doc_calls==calls);
+        /* A failed initial output retains its poison state. */
+        if(!started) {T(!DrvStartDoc(&s,NULL,37));T(doc_calls==calls);}
+    } else if(allocation) {T(!ended&&doc_last_error==8);}
+    else T(ended);
+    (void)DrvEndDoc(&s,1);doc_pixel_guards(&s);doc_retire(d);empty(&a);return calls;
+}
+static uint32_t doc_invalid(const unsigned char *dm) {
+    uint32_t cases=0;doc_counters();struct pd_surface s;void *d=doc_device(&a,dm,&s,0);
+    static uint16_t long_title[32767];for(uint32_t i=0;i<32767;i++)long_title[i]='X';
+    T(!DrvStartDoc(&s,long_title,37)&&doc_last_error==87&&!doc_used);cases++;
+    T(DrvStartDoc(&s,NULL,37));struct pd_surface valid=s;
+    for(unsigned pass=0;pass<2;pass++) {
+        if(pass)T(DrvStartPage(&s));
+        for(unsigned bad=0;bad<9;bad++) {
+            uint32_t writes=doc_calls;s=valid;
+            if(bad==0)s.iType=1;
+            if(bad==1)s.iBitmapFormat=1;
+            if(bad==2)s.lDelta=0;
+            if(bad==3)s.lDelta=1;
+            if(bad==4)s.sizlBitmap.cx++;
+            if(bad==5)s.cjBits--;
+            if(bad==6)s.pvBits=NULL;
+            if(bad==7)s.pvScan0=NULL;
+            if(bad==8)s.hsurf=NULL;
+            T(!(pass?DrvSendPage(&s):DrvStartPage(&s))&&doc_calls==writes);cases++;
+        }
+        s=valid;
+    }
+    struct pd_surface next;void *nd=doc_device(&b,dm,&next,0);uint32_t writes=doc_calls;
+    T(!DrvResetPDEV(d,nd)&&doc_calls==writes);cases++;
+    T(!DrvEndDoc(&s,2)&&doc_calls==writes);cases++;
+    doc_paint(&s,0,0);T(DrvSendPage(&s)&&DrvEndDoc(&s,0));doc_retire(d);doc_retire(nd);empty(&a);empty(&b);return cases;
+}
+void td_document_run(const unsigned char *fixture,uint32_t bytes,struct td_document_result *out) {
+    uint32_t before=result.guard_checks;zero(out,sizeof(*out));T(bytes>=12&&same(fixture,"PDDOC01\0",8));
+    uint32_t count=word(fixture+8),offset=12;T(count==10);const unsigned char *first=NULL;
+    for(uint32_t index=0;index<count;index++) {
+        T(bytes-offset>=32);const unsigned char *header=fixture+offset;offset+=32;
+        uint32_t pages=word(header+4),negative=word(header+8),reset=word(header+12),tn=word(header+16),dn=word(header+20),nn=word(header+24),expected_n=word(header+28);
+        T(word(header)==index&&tn<=65534&&dn<=4096&&nn<=4096&&expected_n<=sizeof(doc_output));T(bytes-offset>=tn+dn+nn+expected_n);
+        const uint16_t *title=tn?(const uint16_t *)(fixture+offset):NULL;offset+=tn;const unsigned char *dm=fixture+offset;offset+=dn;
+        const unsigned char *next_dm=fixture+offset;offset+=nn;const unsigned char *expected=fixture+offset;offset+=expected_n;if(!index)first=dm;
+        doc_counters();struct pd_surface s;void *d=doc_device(&a,dm,&s,negative);T(!DrvStartPage(&s)&&!DrvSendPage(&s));
+        T(DrvStartDoc(&s,title,37));uint32_t writes=doc_calls;T(DrvStartDoc(&s,NULL,0)&&doc_calls==writes);
+        for(uint32_t page=0;page<pages;page++) {
+            if(page==reset) {
+                struct pd_surface next;void *new_device=doc_device(&b,next_dm,&next,negative);T(DrvResetPDEV(d,new_device));doc_retire(d);d=new_device;s=next;
+                T(DrvStartDoc(&s,NULL,0));out->resets++;
+            }
+            T(DrvStartPage(&s));for(uint32_t i=0;i<s.cjBits;i++)T(doc_pixels[32+i]==255);
+            doc_paint(&s,index,page);uint32_t first_pixel=doc_pixels[32];T(!DrvStartPage(&s)&&doc_pixels[32]==first_pixel);
+            if(index==1)T(!DrvEndDoc(&s,2));
+            T(DrvSendPage(&s));doc_pixel_guards(&s);out->pages++;
+        }
+        T(DrvEndDoc(&s,0));T(doc_used==expected_n);
+        for(uint32_t i=0;i<expected_n;i++)if(doc_output[i]!=expected[i]) {td_mismatch(index,i,doc_output[i],expected[i]);td_panic(__LINE__);}
+        T(!DrvEndDoc(&s,0));doc_retire(d);empty(&a);empty(&b);out->oracle_cases++;
+    }
+    T(offset==bytes&&first);uint32_t calls=doc_one(first,0,0,0,0),checks=doc_checks;
+    for(uint32_t n=1;n<=calls;n++) {doc_one(first,n,0,0,0);doc_one(first,0,n,0,0);out->io_failures+=2;}
+    for(uint32_t n=1;n<=checks;n++) {doc_one(first,0,0,n,0);out->io_failures++;}
+    for(uint32_t n=1;n<=6;n++) {doc_one(first,0,0,0,n);out->allocation_failures++;}
+    out->invalid_states=doc_invalid(first);
+    out->guard_checks=result.guard_checks-before;
 }

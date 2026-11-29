@@ -1,0 +1,1774 @@
+{
+  "method": "bounded-original-SD32-and-GC32-tag-instructions-with-explicit-heap-output-fixtures",
+  "images": {
+    "GC": {
+      "path": "extracted/drv32/HPM1210GC.dll",
+      "bytes": 794624,
+      "sha256": "346efc7fba909b0a8f1d723478c2078f6ff8015e138cb617d92a2b84a789c1e6",
+      "loaded_base": "0x10000000"
+    },
+    "SD": {
+      "path": "extracted/drv32/HPM1210SD.DLL",
+      "bytes": 262144,
+      "sha256": "54d1114392f917d0b25fa6e39e23b16b85b104e968a2aba43d84e98ea8db83aa",
+      "loaded_base": "0x12000000"
+    }
+  },
+  "cases": 10,
+  "pages": 46,
+  "bytes": 1174518,
+  "sha256": "75e628451fafeb3114369e3806119d370f5070bc04e1413ae5d7ab1fb39a6962",
+  "records": [
+    {
+      "index": 0,
+      "pages": 0,
+      "negative_stride": false,
+      "reset_after": null,
+      "original_reset_return": null,
+      "bytes": 914,
+      "sha256": "8016d5083d18a9af41c57c5904278376161956ab0b4d562cf677db592a020b84",
+      "calls": [
+        {
+          "RVA": "0x15220",
+          "instructions": 1522,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 553648128
+        },
+        {
+          "RVA": "0x14c40",
+          "instructions": 1209,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14d50",
+          "instructions": 935,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x154e0",
+          "instructions": 193,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 0
+        }
+      ],
+      "write_lengths": [
+        4,
+        32,
+        814,
+        32,
+        32
+      ]
+    },
+    {
+      "index": 1,
+      "pages": 1,
+      "negative_stride": false,
+      "reset_after": null,
+      "original_reset_return": null,
+      "bytes": 2326,
+      "sha256": "09c9b485f6b18076a75db45b6b56c390d8686626b125d3ab0c23731dee0a201d",
+      "calls": [
+        {
+          "RVA": "0x15220",
+          "instructions": 1522,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 553648128
+        },
+        {
+          "RVA": "0x14c40",
+          "instructions": 1366,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 779,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14d50",
+          "instructions": 1713,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x154e0",
+          "instructions": 193,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 0
+        }
+      ],
+      "write_lengths": [
+        4,
+        32,
+        818,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        132,
+        32
+      ]
+    },
+    {
+      "index": 2,
+      "pages": 2,
+      "negative_stride": false,
+      "reset_after": null,
+      "original_reset_return": null,
+      "bytes": 21668,
+      "sha256": "912d8d02c3a43ec6dc21e8c9e9c1b1189c6f406f7f76f1d085671f6827e4ee46",
+      "calls": [
+        {
+          "RVA": "0x15220",
+          "instructions": 1522,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 553648128
+        },
+        {
+          "RVA": "0x14c40",
+          "instructions": 1459,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 782,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 3800,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 3790,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14d50",
+          "instructions": 1719,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x154e0",
+          "instructions": 196,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 0
+        }
+      ],
+      "write_lengths": [
+        4,
+        32,
+        844,
+        32,
+        228,
+        9216,
+        32,
+        784,
+        32,
+        228,
+        9216,
+        32,
+        784,
+        32,
+        140,
+        32
+      ]
+    },
+    {
+      "index": 3,
+      "pages": 3,
+      "negative_stride": true,
+      "reset_after": null,
+      "original_reset_return": null,
+      "bytes": 5694,
+      "sha256": "0bf3683ff9e75d84db955a1e16a3e453cbebe4369753dea314e6eb696c69a308",
+      "calls": [
+        {
+          "RVA": "0x15220",
+          "instructions": 1522,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 553648128
+        },
+        {
+          "RVA": "0x14c40",
+          "instructions": 1209,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 778,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1394,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1394,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1394,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14d50",
+          "instructions": 1725,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x154e0",
+          "instructions": 193,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 0
+        }
+      ],
+      "write_lengths": [
+        4,
+        32,
+        814,
+        32,
+        228,
+        468,
+        32,
+        784,
+        32,
+        228,
+        468,
+        32,
+        784,
+        32,
+        228,
+        468,
+        32,
+        784,
+        32,
+        148,
+        32
+      ]
+    },
+    {
+      "index": 4,
+      "pages": 20,
+      "negative_stride": false,
+      "reset_after": null,
+      "original_reset_return": null,
+      "bytes": 26722,
+      "sha256": "0b686abbf0c62d280bf3fbcbf7d36c3c33acd828c84a9b5601e33df69864feb7",
+      "calls": [
+        {
+          "RVA": "0x15220",
+          "instructions": 1522,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 553648128
+        },
+        {
+          "RVA": "0x14c40",
+          "instructions": 1366,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 779,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 231,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14d50",
+          "instructions": 1789,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x154e0",
+          "instructions": 193,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 0
+        }
+      ],
+      "write_lengths": [
+        4,
+        32,
+        818,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        228,
+        200,
+        32,
+        784,
+        32,
+        284,
+        32
+      ]
+    },
+    {
+      "index": 5,
+      "pages": 2,
+      "negative_stride": true,
+      "reset_after": null,
+      "original_reset_return": null,
+      "bytes": 140652,
+      "sha256": "b2af1f3174c0e5f81c175780d98135b62ecee9ed3a908be9a3955bb22a8da379",
+      "calls": [
+        {
+          "RVA": "0x15220",
+          "instructions": 1522,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 553648128
+        },
+        {
+          "RVA": "0x14c40",
+          "instructions": 1459,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 782,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 18682,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 18672,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14d50",
+          "instructions": 1719,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x154e0",
+          "instructions": 196,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 0
+        }
+      ],
+      "write_lengths": [
+        4,
+        32,
+        844,
+        32,
+        228,
+        68708,
+        32,
+        784,
+        32,
+        228,
+        68708,
+        32,
+        784,
+        32,
+        140,
+        32
+      ]
+    },
+    {
+      "index": 6,
+      "pages": 1,
+      "negative_stride": false,
+      "reset_after": null,
+      "original_reset_return": null,
+      "bytes": 923722,
+      "sha256": "606a5b88264c0864ae2d64c68817d8a2910bea535c658aff890dd163080d7520",
+      "calls": [
+        {
+          "RVA": "0x15220",
+          "instructions": 1522,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 553648128
+        },
+        {
+          "RVA": "0x14c40",
+          "instructions": 1209,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 778,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 231896,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14d50",
+          "instructions": 1713,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x154e0",
+          "instructions": 196,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 0
+        }
+      ],
+      "write_lengths": [
+        4,
+        32,
+        814,
+        32,
+        228,
+        921600,
+        32,
+        784,
+        32,
+        132,
+        32
+      ]
+    },
+    {
+      "index": 7,
+      "pages": 2,
+      "negative_stride": false,
+      "reset_after": 0,
+      "original_reset_return": 0,
+      "bytes": 3570,
+      "sha256": "5ea47de220d33ae0b72a0ec65b3346c835436ba9a78bf05585293961508af70f",
+      "calls": [
+        {
+          "RVA": "0x15220",
+          "instructions": 1522,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 553648128
+        },
+        {
+          "RVA": "0x14c40",
+          "instructions": 1366,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x15220",
+          "instructions": 1522,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 553650432
+        },
+        {
+          "RVA": "0x15580",
+          "instructions": 509,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 0
+        },
+        {
+          "RVA": "0x154e0",
+          "instructions": 193,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 0
+        },
+        {
+          "RVA": "0x14c40",
+          "instructions": 27,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 779,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1315,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1315,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14d50",
+          "instructions": 1719,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x154e0",
+          "instructions": 193,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 0
+        }
+      ],
+      "write_lengths": [
+        4,
+        32,
+        818,
+        32,
+        228,
+        180,
+        32,
+        784,
+        32,
+        228,
+        180,
+        32,
+        784,
+        32,
+        140,
+        32
+      ]
+    },
+    {
+      "index": 8,
+      "pages": 3,
+      "negative_stride": true,
+      "reset_after": 1,
+      "original_reset_return": 1,
+      "bytes": 6976,
+      "sha256": "d7e80dd2b4bc5f3dad381735920a7b74a424ca7b28d657271f9d74d813997efb",
+      "calls": [
+        {
+          "RVA": "0x15220",
+          "instructions": 1522,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 553648128
+        },
+        {
+          "RVA": "0x14c40",
+          "instructions": 1459,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 782,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1394,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x15220",
+          "instructions": 1522,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 553652896
+        },
+        {
+          "RVA": "0x15580",
+          "instructions": 1396,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x154e0",
+          "instructions": 196,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 0
+        },
+        {
+          "RVA": "0x14c40",
+          "instructions": 27,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1453,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1624,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1453,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14d50",
+          "instructions": 1725,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x154e0",
+          "instructions": 193,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 0
+        }
+      ],
+      "write_lengths": [
+        4,
+        32,
+        844,
+        32,
+        228,
+        468,
+        32,
+        784,
+        780,
+        32,
+        228,
+        704,
+        32,
+        784,
+        32,
+        228,
+        704,
+        32,
+        784,
+        32,
+        148,
+        32
+      ]
+    },
+    {
+      "index": 9,
+      "pages": 12,
+      "negative_stride": false,
+      "reset_after": 1,
+      "original_reset_return": 1,
+      "bytes": 19030,
+      "sha256": "2cac160806b0f05c5f6c173257ee8c96bddb92e0d4dd3682474254f8272c8bcd",
+      "calls": [
+        {
+          "RVA": "0x15220",
+          "instructions": 1522,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 553648128
+        },
+        {
+          "RVA": "0x14c40",
+          "instructions": 1209,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 778,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1320,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x15220",
+          "instructions": 1522,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 553652608
+        },
+        {
+          "RVA": "0x15580",
+          "instructions": 1396,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x154e0",
+          "instructions": 196,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 0
+        },
+        {
+          "RVA": "0x14c40",
+          "instructions": 27,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1363,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1624,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1363,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1363,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1363,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1363,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1363,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1363,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1363,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1363,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 231,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1363,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14b90",
+          "instructions": 158,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x13680",
+          "instructions": 1363,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14bd0",
+          "instructions": 1606,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x14d50",
+          "instructions": 1757,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 1
+        },
+        {
+          "RVA": "0x154e0",
+          "instructions": 193,
+          "stdcall_stack": true,
+          "nonvolatile_registers": true,
+          "returned": 0
+        }
+      ],
+      "write_lengths": [
+        4,
+        32,
+        814,
+        32,
+        228,
+        200,
+        32,
+        784,
+        780,
+        32,
+        228,
+        364,
+        32,
+        784,
+        32,
+        228,
+        364,
+        32,
+        784,
+        32,
+        228,
+        364,
+        32,
+        784,
+        32,
+        228,
+        364,
+        32,
+        784,
+        32,
+        228,
+        364,
+        32,
+        784,
+        32,
+        228,
+        364,
+        32,
+        784,
+        32,
+        228,
+        364,
+        32,
+        784,
+        32,
+        228,
+        364,
+        32,
+        784,
+        32,
+        228,
+        364,
+        32,
+        784,
+        32,
+        228,
+        364,
+        32,
+        784,
+        32,
+        228,
+        364,
+        32,
+        784,
+        32,
+        220,
+        32
+      ]
+    }
+  ]
+}

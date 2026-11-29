@@ -17,6 +17,11 @@ IMP int PD_CALL EngDeletePalette(void *);
 IMP void *PD_CALL EngCreateBitmap(struct pd_size,int32_t,uint32_t,uint32_t,void *);
 IMP int PD_CALL EngAssociateSurface(void *,void *,uint32_t);
 IMP int PD_CALL EngDeleteSurface(void *);
+/* Preserve SD's GC WritePrinter entry. Its routing mode and the installed
+   print processor must agree; ZIMF is not device-ready RAW output. */
+IMP int PD_CALL WritePrinter(void *,const void *,uint32_t,uint32_t *);
+IMP int PD_CALL EngCheckAbort(const struct pd_surface *);
+IMP void PD_CALL SetLastError(uint32_t);
 static void *allocate(void *c,uint32_t n) {(void)c;return HeapAlloc(GetProcessHeap(),0,n);}
 static void release(void *c,void *p) {(void)c;(void)HeapFree(GetProcessHeap(),0,p);}
 static uint32_t query(void *c,void *printer) {
@@ -32,6 +37,17 @@ static void *bitmap(void *c,struct pd_size size,int32_t stride,uint32_t format,u
 }
 static uint32_t associate(void *c,void *surface,void *hdev,uint32_t flags) {(void)c;return EngAssociateSurface(surface,hdev,flags)!=0;}
 static uint32_t delete_surface(void *c,void *p) {(void)c;return EngDeleteSurface(p)!=0;}
+static uint32_t write_printer(void *c,void *p,const unsigned char *data,uint32_t n,uint32_t *done) {(void)c;return WritePrinter(p,data,n,done)!=0;}
+static uint32_t check_abort(void *c,const struct pd_surface *p) {(void)c;return EngCheckAbort(p)!=0;}
+static void set_error(void *c,uint32_t e) {(void)c;SetLastError(e);}
+static uint32_t begin_document(void *c,void *p) {
+    (void)c;uint32_t raw=0,type=0,needed=0;
+    uint32_t status=GetPrinterDataA(p,"RawMode",&type,(unsigned char *)&raw,4,&needed);
+    if(status&&status!=2) {SetLastError(status);return 0;}
+    if(!status&&(type!=4||needed!=4)) {SetLastError(87);return 0;}
+    if(!status&&raw) {SetLastError(50);return 0;}
+    return 1;
+}
 const struct pd_services *pd_default_services(void) {
-    static const struct pd_services services={NULL,allocate,release,query,palette,delete_palette,bitmap,associate,delete_surface};return &services;
+    static const struct pd_services services={NULL,allocate,release,query,palette,delete_palette,bitmap,associate,delete_surface,write_printer,check_abort,set_error,begin_document};return &services;
 }

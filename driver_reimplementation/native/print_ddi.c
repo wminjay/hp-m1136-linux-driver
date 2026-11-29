@@ -10,6 +10,7 @@ struct pd_device {
     uint16_t *address;
     uint32_t address_bytes;
     unsigned char hatch[6][32];
+    struct pd_document *document;
 };
 static void zero(void *p,uint32_t n) {unsigned char *b=p;for(uint32_t i=0;i<n;i++)b[i]=0;}
 static void copy(void *d,const void *s,uint32_t n) {unsigned char *a=d;const unsigned char *b=s;for(uint32_t i=0;i<n;i++)a[i]=b[i];}
@@ -62,6 +63,7 @@ static void devinfo(struct pd_devinfo *i,const struct pd_config *c,void *palette
 static void release(struct pd_device *d,void *p) {if(p)d->services.release(d->services.context,p);}
 uint32_t pd_dispose(void *handle) {
     struct pd_device *d=device(handle);if(!d)return 0;d->closing=1;
+    if(d->document) {pd_doc_delete(d->document);d->document=NULL;}
     if(d->surface) {if(!d->services.delete_surface(d->services.context,d->surface))return 0;d->surface=NULL;}
     for(uint32_t i=0;i<6;i++)if(d->patterns[i]) {if(!d->services.delete_surface(d->services.context,d->patterns[i]))return 0;d->patterns[i]=NULL;}
     if(d->palette) {if(!d->services.delete_palette(d->services.context,d->palette))return 0;d->palette=NULL;}
@@ -129,18 +131,59 @@ uint32_t PD_CALL DrvResetPDEV(void *old_handle,void *new_handle) {
     struct pd_device *old=device(old_handle),*next=device(new_handle);
     if(!old||!next||old->closing||next->closing)return 0;
     if(old==next)return 1;
+    if(next->document)return 0;
     if(!next->address[0]&&old->address[0]) {
         uint16_t *p=next->services.allocate(next->services.context,old->address_bytes);if(!p)return 0;
         copy(p,old->address,old->address_bytes);release(next,next->address);next->address=p;next->address_bytes=old->address_bytes;
     }
+    if(old->document) {
+        uint32_t prefix=le16(next->devmode+68)+next->config.private_offset;
+        if(!pd_doc_reset(old->document,next->devmode,prefix))return 0;
+        next->document=old->document;old->document=NULL;
+    }
     return 1;
+}
+static struct pd_device *surface_device(struct pd_surface *s) {
+    struct pd_device *d=s?device(s->dhpdev):NULL;
+    return d&&!d->closing?d:NULL;
+}
+static uint32_t ddi_error(struct pd_device *d,uint32_t error) {
+    const struct pd_services *services=d?&d->services:pd_default_services();
+    if(services&&services->set_error)services->set_error(services->context,error);
+    return 0;
+}
+uint32_t PD_CALL DrvStartDoc(struct pd_surface *s,const uint16_t *title,uint32_t job_id) {
+    (void)job_id;struct pd_device *d=surface_device(s);if(!d)return ddi_error(NULL,87);
+    if(d->document)return pd_doc_ready(d->document)?1:ddi_error(d,29);
+    if(!d->services.write)return ddi_error(d,50);
+    if(d->address[0]=='\\'&&d->address[1]=='\\')return ddi_error(d,50);
+    if(d->services.begin_document&&!d->services.begin_document(d->services.context,d->printer))return 0;
+    d->document=pd_doc_start(&d->services,d->printer,d->devmode,le16(d->devmode+68)+d->config.private_offset,d->address,title,s);
+    return pd_doc_ready(d->document);
+}
+uint32_t PD_CALL DrvStartPage(struct pd_surface *s) {
+    struct pd_device *d=surface_device(s);
+    if(!d||!d->document||!d->surface||d->surface_failed||s->hsurf!=d->surface||
+       s->sizlBitmap.cx!=(int32_t)d->config.width||s->sizlBitmap.cy!=(int32_t)d->config.height)return ddi_error(d,87);
+    return pd_doc_page_start(d->document,s);
+}
+uint32_t PD_CALL DrvSendPage(struct pd_surface *s) {
+    struct pd_device *d=surface_device(s);
+    if(!d||!d->document||!d->surface||d->surface_failed||s->hsurf!=d->surface||
+       s->sizlBitmap.cx!=(int32_t)d->config.width||s->sizlBitmap.cy!=(int32_t)d->config.height)return ddi_error(d,87);
+    return pd_doc_send(d->document,s);
+}
+uint32_t PD_CALL DrvEndDoc(struct pd_surface *s,uint32_t flags) {
+    struct pd_device *d=surface_device(s);if(!d||!d->document||flags>1)return ddi_error(d,87);
+    uint32_t result=pd_doc_finish(d->document,flags&1,s);pd_doc_delete(d->document);d->document=NULL;return result;
 }
 uint32_t pd_read_config(void *handle,struct pd_config *out) {
     struct pd_device *d=device(handle);if(!d||d->closing||!out)return 0;copy(out,&d->config,sizeof(*out));return 1;
 }
 static const struct pd_drvfn functions[]={
     {0,{.enable_pdev=DrvEnablePDEV}},{2,{.disable_pdev=DrvDisablePDEV}},{1,{.complete_pdev=DrvCompletePDEV}},
-    {7,{.reset_pdev=DrvResetPDEV}},{3,{.enable_surface=DrvEnableSurface}},{4,{.disable_surface=DrvDisableSurface}}
+    {7,{.reset_pdev=DrvResetPDEV}},{3,{.enable_surface=DrvEnableSurface}},{4,{.disable_surface=DrvDisableSurface}},
+    {35,{.start_doc=DrvStartDoc}},{34,{.end_doc=DrvEndDoc}},{33,{.start_page=DrvStartPage}},{32,{.send_page=DrvSendPage}}
 };
 uint32_t PD_CALL DrvEnableDriver(uint32_t version,uint32_t size,struct pd_enable_data *data) {
     (void)version;if(!data||size<sizeof(*data))return 0;

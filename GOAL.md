@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**最新打印文档DDI增量：** [原ZIMF文档/24bpp位图记录与作业迁移](analysis/reimplementation/print-ddi-document/REPORT.md)已接StartDoc/StartPage/SendPage/EndDoc，设备表扩为10项。10份原SD32+GC32标签指令生成的完整文档流、共46页/3次Reset，在本机优化/ASan+UBSan、Pi32位O0/O2和WinPE x64资源/输出模型逐字节通过；34项I/O/取消故障、6项分配失败、21项无效状态及原160/113设备回归通过。原生80个PDEV/480个位图/560次退休句柄复测通过。文档模型没有调用真实GC输出或spooler；生产输出入口仍依赖原GC及对应处理链路，独立GC/ZIMF解释、原渲染/完整DDI、系统注册和整个驱动仍开放。
+
 **最新打印设备DDI增量：** [私有DEVMODE、能力表及PDEV/位图生命周期](analysis/reimplementation/print-ddi-device/REPORT.md)新增独立C实现和六项设备/表面DDI。160份原SD32指令观察在本机优化/ASan+UBSan、Pi32位O0/O2和WinPE x64的资源模型通过，另有113项边界/失败场景；双架构各198项SDK布局断言通过。WinPE实际完成80个PDEV、480个真实图案位图及560次已退休句柄检查，像素读回不可用，不能算原生像素验证。仅设备基础，尚未接StartDoc/SendPage、原渲染或spooler；主表面关联只通过模型，完整DDI/DEVMODE/Windows安装和整个驱动仍开放。
 
 **最新GC差异定位：** [原厂RBX改写、初次算术分支与条带边界](analysis/reimplementation/print-jbig-row-context/REPORT.md)已取得WinPE26场景、52次RBX改写及19份完整流摘要对应。调用保护已修复；9个摘要对应原流解码失败或像素不同，另7个原生流无解码依据。无TP宽64/128/256仅清除首像素的三个配对项实际通过；七个小宽/窄TX原指令样本随合成分配初值改变输出。当前正确候选26幅均解码还原，生产代码未改；不把原厂故障定位说成驱动已修完。SD/DDI/DEVMODE/原渲染及完整驱动继续开放。

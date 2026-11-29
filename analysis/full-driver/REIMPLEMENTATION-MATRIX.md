@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**最新P01/P02文档链路：** [四项文档DDI、原ZIMF/整页24bpp记录与Reset迁移](../reimplementation/print-ddi-document/REPORT.md)已进入生产C设备对象，表中现10项。10份原SD32+GC32标签指令完整流（46页、3Reset）在本机两版、Pi32位两版及WinPE x64模型逐字节一致，另34项输出/取消、6项分配和21项无效状态通过；160/113设备回归和原生80PDEV/480位图/560退休句柄通过。原待刷标签Reset返回0但实际迁移的缺陷已记录，新实现成功返回1；原生像素读回仍0。GC的WritePrinter路由/解释及最终编码仍依赖原模块且本轮没有真实调用，原绘图hooks/完整参数、系统注册/spooler/安装与全驱动继续开放。
+
 **最新P01/P02设备基础：** [私有DEVMODE与六项PDEV/表面DDI](../reimplementation/print-ddi-device/REPORT.md)取得160份原SD32能力表对照；本机两版、Pi32位O0/O2与WinPE x64模型均通过160份对照及113项场景，双架构各198项公开SDK布局断言通过。WinPE自身DLL实际创建80个PDEV、480个图案位图，560次已退休句柄检查通过；EngLockSurface/GetDIBits无法读回，不计原生像素通过。主表面关联仅为模型，原24项DDI中本轮只提供6项基础入口；StartDoc/SendPage/EndDoc、原渲染、完整参数/Reset迁移、spooler和安装仍缺，P01/P02及全驱动保持开放。
 
 **最新P01差异定位：** [原GC64寄存器保护与编码分支](../reimplementation/print-jbig-row-context/REPORT.md)在WinPE完成26项/52次RBX改写，测试调用侧已保存RBX。19份原生流摘要与原指令重建一致，其中10项正确、9项解码失败或像素不同；7份其他原生流仍无解码依据。三组同图仅清首像素的无TP配对通过；三行首个上下文、无TP初次哨兵转换与七组分配填充敏感性已定位。当前正确候选26幅解码通过，生产接口未扩域或复制故障输出；旧15项差异保留。完整GC故障兼容/七个不稳定原流、SD/DDI/参数/原渲染、spooler/完整Windows和全驱动仍开放。
