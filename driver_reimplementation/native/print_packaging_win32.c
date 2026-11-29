@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "print_packaging_win32.h"
+#include <limits.h>
 
 #if defined(_WIN32)
 #define PM_IMPORT __declspec(dllimport)
@@ -44,10 +45,12 @@ static uint32_t release(void *context, uint32_t kind, unsigned char *data) {
     return HeapFree(GetProcessHeap(), 0, data) != 0;
 }
 
-static uint32_t convert_text(void *context, uint32_t to_wide,
-                             const unsigned char *source, uint32_t available,
-                             unsigned char *target, uint32_t capacity) {
+uint32_t pm_win32_text(void *context, uint32_t to_wide,
+                       const unsigned char *source, uint32_t available,
+                       unsigned char *target, uint32_t capacity) {
     (void)context;
+    if (!source || !target || !capacity || capacity > INT_MAX)
+        return 0;
     unsigned int unit = to_wide ? 1 : 2;
     for (uint32_t i = 0; i < available / unit; ++i) {
         const unsigned char *character = source + i * unit;
@@ -75,7 +78,7 @@ int32_t pm_win32_document_event(const struct pm_win32_printer *printer,
                                const void *input, void *output) {
     struct pm_request request = {.event = (uint32_t)event};
     struct pm_services services = {
-        .allocate = allocate, .release = release, .text = convert_text
+        .allocate = allocate, .release = release, .text = pm_win32_text
     };
     switch (event) {
     case PM_CREATE_DC_POST:

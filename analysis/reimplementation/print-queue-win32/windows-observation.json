@@ -1,0 +1,36 @@
+{
+  "evidence_kind": "manual-transcription-from-WinPE-console",
+  "runtime": "Microsoft Windows 10.0.19041.1288 WinPE x64",
+  "vm_uuid": "BB16D57D-EDD3-4CC4-BFEB-16CC5A46B71A",
+  "exit": 0,
+  "result": {
+    "loaded": true,
+    "exports": 2,
+    "no_queue": -1,
+    "post": 1,
+    "unsupported": 0,
+    "unloaded": true
+  },
+  "system32_spoolsv_exe_present": false,
+  "media_sha256": {
+    "queue.iso": "f9817f0f83fc6afd7e596c12f79d87d1abd937dd19fea8fed76ef80b979db162",
+    "go.cmd": "32610ae1856c3ae6a331fed26dc83472577c8335328de11c7d9e343eddeaa4d3",
+    "m1136_print_config.dll": "1f8fb40a9b96bb77cdcddff013ce8291373f5d8b9a797e04797dc77886d730dd",
+    "queue.exe": "c8bfbaeb706efe3c68edc066f6ef28913405ca03300a8908571470a3d1370493"
+  },
+  "builds": {
+    "x86": {
+      "bytes": 44544,
+      "sha256": "647960642c75b87793d586a636415ffba1fbe461b1fce5b7baa035b8d854c306"
+    },
+    "x64": {
+      "bytes": 47104,
+      "sha256": "1f8fb40a9b96bb77cdcddff013ce8291373f5d8b9a797e04797dc77886d730dd"
+    }
+  },
+  "x86_executed": false,
+  "native_queue_tested": false,
+  "guest_logs_exported": false,
+  "original_ISO_restored": true,
+  "Windows_EULA_accepted": false
+}

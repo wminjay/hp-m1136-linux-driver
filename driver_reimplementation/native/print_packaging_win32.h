@@ -40,4 +40,8 @@ enum {
 int32_t pm_win32_document_event(const struct pm_win32_printer *, int32_t,
                                uint32_t, const void *, void *);
 
+/* ACP service shared with the standard DEVMODE provider. */
+uint32_t pm_win32_text(void *, uint32_t, const unsigned char *, uint32_t,
+                       unsigned char *, uint32_t);
+
 #endif

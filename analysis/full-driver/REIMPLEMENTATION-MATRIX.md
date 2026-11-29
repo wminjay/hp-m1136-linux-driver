@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P02 Windows 队列入口：** 独立配置 DLL 导出 `DrvDocumentEvent` 与非交互式 `DrvDocumentProperties`。本机 Win32 API 模型用实际 SDD 验证从队列元数据到 PDEV 的路径。WinPE x64 成功装载 DLL 并调用导出，来宾缺少 spoolsv.exe。x86 已链接，完整 Windows 队列、GDI 调用、原渲染和安装验收继续开放。[报告](../reimplementation/print-queue-win32/REPORT.md)
+
 **P02 SDD 配置与标准默认值：** 纸盒、自动送纸纸型、介质、分辨率、功能字段和 N-up 从实际 DataFile 内容解析。六个列表以及三份 ANSI 默认模式通过原 GC 对照，独立 W 默认模式可直接供 SU 包装与 PDEV 使用。Windows 实际队列、原对象 ABI、spooler 与安装仍待验收。[验证报告](../reimplementation/print-sdd/PROFILE.md)
 
 **P02 SDD 纸张配置：** HPM1130SD.SDD 文件值已替换纸张尺寸和区域测试替身，并可由默认值、GC/SD 参数和 W 模式包装共同使用。624 项原指令几何对照与现有 PDEV 消费测试通过。完整 SDD 配置解析、Windows DataFile 发现、队列覆盖和正式事件调用仍开放。[验证报告](../reimplementation/print-sdd/REPORT.md)
