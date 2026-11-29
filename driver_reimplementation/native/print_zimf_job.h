@@ -34,4 +34,10 @@ uint32_t pz_build_m1136_job(const struct pz_allocator *allocator,
     const unsigned char *wire, uint32_t wire_bytes,
     unsigned char *output, uint32_t capacity, uint32_t *used);
 
+/* Streaming source for the same one-job conversion. Return PZ_OK and zero
+ * bytes at EOF, or a PZ_* failure. Source reads never exceed 64 KiB. */
+typedef uint32_t (*pz_job_read)(void *, unsigned char *, uint32_t, uint32_t *);
+uint32_t pz_build_m1136_job_reader(const struct pz_allocator *, pz_job_read, void *,
+    unsigned char *, uint32_t, uint32_t *);
+
 #endif

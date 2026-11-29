@@ -7,6 +7,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef TEST_PRINT_PROCESSOR
+void check_print_processor(const unsigned char *, uint32_t, const unsigned char *, uint32_t);
+#endif
 static unsigned char wire[512 * 1024], output[65536], expected[65536], scratch[131072];
 static uint32_t wire_bytes, allocations, outstanding, fail_at;
 
@@ -220,6 +223,9 @@ int main(void) {
     check_mode_rejection(mode1 + PUBLIC + 0x174, 0x200, PZ_FORMAT);
     check_mode_rejection(mode2 + PUBLIC + 0x140, 2, PZ_UNSUPPORTED);
     printf("2 mode-derived pages, %u output bytes, 9 mode rejection checks\n", expected_bytes);
+#ifdef TEST_PRINT_PROCESSOR
+    check_print_processor(wire, wire_bytes, expected, expected_bytes);
+#endif
     put32(mode2 + PUBLIC + 0x40, 1);
     pages[1].resolution_y = 400;
     assert(pj_build_job(pages, 2, 2, expected, sizeof(expected), &expected_bytes, scratch, sizeof(scratch)) == PJ_OK);

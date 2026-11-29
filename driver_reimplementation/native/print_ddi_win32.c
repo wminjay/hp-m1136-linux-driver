@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "print_ddi_internal.h"
+#if defined(_WIN32)
 #define IMP __declspec(dllimport)
 /* Freestanding object copies may lower to these CRT-shaped local helpers. */
 void *__cdecl memcpy(void *destination,const void *source,size_t n) {
@@ -8,6 +9,10 @@ void *__cdecl memcpy(void *destination,const void *source,size_t n) {
 void *__cdecl memset(void *destination,int value,size_t n) {
     volatile unsigned char *d=destination;for(size_t i=0;i<n;i++)d[i]=(unsigned char)value;return destination;
 }
+#else
+#define IMP
+#include <string.h>
+#endif
 IMP void *PD_CALL GetProcessHeap(void);
 IMP void *PD_CALL HeapAlloc(void *,uint32_t,size_t);
 IMP int PD_CALL HeapFree(void *,uint32_t,void *);
@@ -17,11 +22,50 @@ IMP int PD_CALL EngDeletePalette(void *);
 IMP void *PD_CALL EngCreateBitmap(struct pd_size,int32_t,uint32_t,uint32_t,void *);
 IMP int PD_CALL EngAssociateSurface(void *,void *,uint32_t);
 IMP int PD_CALL EngDeleteSurface(void *);
-/* Preserve SD's GC WritePrinter entry. Its routing mode and the installed
-   print processor must agree; ZIMF is not device-ready RAW output. */
+/* The independent build binds standard Winspool output. The original route
+   uses the GC export, whose standard spool path delegates to Winspool. */
 IMP int PD_CALL WritePrinter(void *,const void *,uint32_t,uint32_t *);
 IMP int PD_CALL EngCheckAbort(const struct pd_surface *);
 IMP void PD_CALL SetLastError(uint32_t);
+#ifdef PD_INDEPENDENT_IMF
+IMP uint32_t PD_CALL GetLastError(void);
+IMP int PD_CALL GetPrinterW(void *,uint32_t,unsigned char *,uint32_t,uint32_t *);
+
+static int queue_value(const unsigned char *data,uint32_t bytes,uint32_t slot,const char *expected) {
+    const uint16_t *field;
+    memcpy(&field,data+slot*sizeof(field),sizeof(field));
+    uintptr_t start=(uintptr_t)data, address=(uintptr_t)field;
+    if(address<start||address-start>=bytes||address%sizeof(*field))return 0;
+    uint32_t available=(bytes-(uint32_t)(address-start))/sizeof(*field);
+    for(uint32_t i=0;i<available;i++) {
+        uint16_t actual=field[i];
+        char wanted=expected[i];
+        if(actual>='A'&&actual<='Z')actual=(uint16_t)(actual+'a'-'A');
+        if(actual!=(unsigned char)wanted)return 0;
+        if(!wanted)return 1;
+    }
+    return 0;
+}
+
+static uint32_t independent_queue(void *printer) {
+    uint32_t needed=0;
+    if(GetPrinterW(printer,2,NULL,0,&needed))return 13;
+    uint32_t error=GetLastError();
+    if(error!=122)return error?error:13;
+    const uint32_t minimum=sizeof(void *)==8?136:84; /* PRINTER_INFO_2W */
+    if(needed<minimum||needed>1024*1024)return 13;
+    uint32_t capacity=needed;
+    unsigned char *data=HeapAlloc(GetProcessHeap(),0,capacity);
+    if(!data)return 8;
+    if(!GetPrinterW(printer,2,data,capacity,&needed)) {
+        error=GetLastError();
+        if(!error)error=13;
+    } else if(needed<minimum||needed>capacity)error=13;
+    else error=queue_value(data,needed,9,"m1136imf")&&queue_value(data,needed,10,"imf")?0:50;
+    (void)HeapFree(GetProcessHeap(),0,data);
+    return error;
+}
+#endif
 static void *allocate(void *c,uint32_t n) {(void)c;return HeapAlloc(GetProcessHeap(),0,n);}
 static void release(void *c,void *p) {(void)c;(void)HeapFree(GetProcessHeap(),0,p);}
 static uint32_t query(void *c,void *printer) {
@@ -46,6 +90,10 @@ static uint32_t begin_document(void *c,void *p) {
     if(status&&status!=2) {SetLastError(status);return 0;}
     if(!status&&(type!=4||needed!=4)) {SetLastError(87);return 0;}
     if(!status&&raw) {SetLastError(50);return 0;}
+#ifdef PD_INDEPENDENT_IMF
+    status=independent_queue(p);
+    if(status) {SetLastError(status);return 0;}
+#endif
     return 1;
 }
 const struct pd_services *pd_default_services(void) {

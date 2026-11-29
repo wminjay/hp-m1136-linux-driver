@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**Windows 独立打印处理器：** RAW 和 IMF 已接入 Windows 打印处理器入口。独立 DDI 构建核对队列后使用标准 Winspool，IMF 完整转换后再开启输出端口。合成 spooler 模型通过，x86/x64 DLL 已交叉构建，队列注册、真实 Windows 作业和纸面验收继续开放。[验证报告](analysis/reimplementation/print-processor-win32/REPORT.md)
+
 **M1136 Windows 光栅作业参数：** ZIMF 到 PJL/ZJS 的纯黑白转换已能从每页 W DEVMODE 得到纸型、进纸、省墨和份数，实际 SDD 的两条默认模式入口通过 A4 合成作业验证。打印处理器、原渲染、Windows 运行和纸面验收仍开放。[验证报告](analysis/reimplementation/print-zimf-job/MODE.md)
 
 **独立 ZIMF 光栅输出：** 新增每页一幅纯黑白整页位图的 ZIMF→PJL/ZJS 转换。生产文档核心的两页合成作业与直接编码逐字节一致，本机和 Pi 已运行，Windows 双架构 DLL 已交叉链接。默认打印入口、原半色调、真实队列与纸面验收仍开放。[验证报告](analysis/reimplementation/print-zimf-job/REPORT.md)

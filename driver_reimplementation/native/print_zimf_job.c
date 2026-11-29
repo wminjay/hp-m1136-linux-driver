@@ -267,14 +267,37 @@ static uint32_t end_record(void *context) {
     return 1;
 }
 
+static uint32_t read_job(struct pz_decoder *decoder, const struct pz_allocator *allocator,
+    pz_job_read read, void *context) {
+    const uint32_t capacity = 65536;
+    unsigned char *buffer = allocator->allocate(allocator->context, capacity);
+    if (!buffer) return PZ_MEMORY;
+    uint32_t rc = PZ_OK;
+    for (;;) {
+        uint32_t count = 0, consumed = 0;
+        rc = read(context, buffer, capacity, &count);
+        if (rc || !count) break;
+        if (count > capacity) {
+            rc = PZ_CALLBACK;
+            break;
+        }
+        rc = pz_write(decoder, buffer, count, &consumed);
+        if (rc) break;
+    }
+    allocator->release(allocator->context, buffer);
+    return rc;
+}
+
 static uint32_t build_job(const struct pz_allocator *allocator,
     const unsigned char *wire, uint32_t wire_bytes,
+    pz_job_read read, void *context,
     const struct pz_job_page *settings, uint32_t page_count, uint32_t copies,
     unsigned char *output, uint32_t capacity, uint32_t *used) {
     uint32_t workspace;
     if (!page_count || page_count > PJ_MAX_PAGES || copies > INT32_MAX ||
         pj_workspace(capacity, 1, &workspace) || !range(allocator, sizeof(*allocator)) ||
-        !allocator->allocate || !allocator->release || !wire_bytes || !range(wire, wire_bytes) ||
+        !allocator->allocate || !allocator->release ||
+        (!read && (!wire_bytes || !range(wire, wire_bytes))) ||
         !range(output, capacity) || !range(used, sizeof(*used)))
         return PZ_ARGUMENT;
 
@@ -297,10 +320,11 @@ static uint32_t build_job(const struct pz_allocator *allocator,
     struct pz_decoder *decoder = pz_create(allocator, &callbacks, limits);
     if (!decoder) return PZ_MEMORY;
     uint32_t consumed;
-    uint32_t rc = pz_write(decoder, wire, wire_bytes, &consumed);
+    uint32_t rc = read ? read_job(decoder, allocator, read, context)
+                       : pz_write(decoder, wire, wire_bytes, &consumed);
     if (!rc) rc = pz_finish(decoder);
     pz_destroy(decoder);
-    if (rc == PZ_CALLBACK) rc = job.error;
+    if (rc == PZ_CALLBACK && job.error) rc = job.error;
     if (!rc && job.phase != JOB_CLOSED) rc = PZ_FORMAT;
     if (!rc) {
         void *scratch = allocator->allocate(allocator->context, workspace);
@@ -320,11 +344,20 @@ uint32_t pz_build_job(const struct pz_allocator *allocator,
     const unsigned char *wire, uint32_t wire_bytes, const struct pz_job_page *settings,
     uint32_t page_count, uint32_t copies, unsigned char *output, uint32_t capacity, uint32_t *used) {
     if (!settings || !copies) return PZ_ARGUMENT;
-    return build_job(allocator, wire, wire_bytes, settings, page_count, copies, output, capacity, used);
+    return build_job(allocator, wire, wire_bytes, NULL, NULL, settings, page_count, copies,
+        output, capacity, used);
 }
 
 uint32_t pz_build_m1136_job(const struct pz_allocator *allocator,
     const unsigned char *wire, uint32_t wire_bytes,
     unsigned char *output, uint32_t capacity, uint32_t *used) {
-    return build_job(allocator, wire, wire_bytes, NULL, PJ_MAX_PAGES, 0, output, capacity, used);
+    return build_job(allocator, wire, wire_bytes, NULL, NULL, NULL, PJ_MAX_PAGES, 0,
+        output, capacity, used);
+}
+
+uint32_t pz_build_m1136_job_reader(const struct pz_allocator *allocator, pz_job_read read,
+    void *context, unsigned char *output, uint32_t capacity, uint32_t *used) {
+    if (!read) return PZ_ARGUMENT;
+    return build_job(allocator, NULL, 0, read, context, NULL, PJ_MAX_PAGES, 0,
+        output, capacity, used);
 }

@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P01/P04 Windows 打印处理器：** 新增独立 RAW 转发和有界 IMF→ZJS 转换。可构建不依赖原 GC 的专用 DDI，经队列处理器及数据类型检查后向 Winspool 输出。合成作业和双架构 ABI 检查通过，安装注册、实际 spooler、完整渲染及设备验收仍待完成。[验证报告](../reimplementation/print-processor-win32/REPORT.md)
+
 **P01/P02 ZIMF 页面参数：** 符合 M1136 纵向单面普通纸模式的黑白栅格可从每页 W DEVMODE 生成 ZJS 作业。18 个纸型与 M1136 PPD 对应，实际 SDD 验证 A4 默认模式。完整参数、原渲染、默认 Windows 打印入口及设备验收继续开放。[验证报告](../reimplementation/print-zimf-job/MODE.md)
 
 **P01 独立 ZIMF 光栅输出：** 纯黑白 BGR24 整页 SRCCOPY 可离线转换为完整 PJL/ZJS，支持正负行距和显式每页参数。生产文档核心生成的两页合成作业经本机和 Pi 验证，Windows x86/x64 已交叉链接。Windows 参数映射、原半色调及完整打印链继续开放。[验证报告](../reimplementation/print-zimf-job/REPORT.md)
