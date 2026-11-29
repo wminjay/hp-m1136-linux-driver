@@ -1,15 +1,19 @@
 """Model service transitions around the scan child launch boundary."""
 from contextlib import ExitStack
 from copy import deepcopy
+import inspect
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 from tools import scan_capture_root as capture
+from tools import scan_pi_capture_execute as execute
 
 
 class ScanWindowTests(unittest.TestCase):
@@ -88,6 +92,32 @@ class ScanWindowTests(unittest.TestCase):
         self.assertFalse(result['services_restored'])
         self.assertFalse(any(verb == 'start' for verb, _ in actions))
         self.assertEqual(launches, 1)
+
+    def test_sealed_wrapper_preserves_the_verified_capture_result(self):
+        cases = (
+            ('known-scan-normal', 0, True, 'scan-window-finished', 0),
+            ('known-scan-normal', 0, False, 'scan-window-finished', 2),
+            ('known-scan-normal', 0, True, 'scan-window-not-completed', 2),
+            ('known-scan-cancelled', 130, True, 'scan-window-finished', 130),
+            ('known-scan-rejected', 2, True, 'scan-window-finished', 2),
+            ('known-settings-changed-before-lock', 2, True, 'scan-window-finished', 2),
+        )
+        for classification, child, restored, disposition, expected in cases:
+            with self.subTest(classification=classification,restored=restored,disposition=disposition):
+                receipt=dict(result=disposition,services_restored=restored,child_wait=child,
+                             verification=dict(classification=classification))
+                roots=dict.fromkeys(execute.ROOT_MODULES,'')
+                roots['tools.scan_capture_root']=(inspect.getsource(capture.exit_status)
+                                                +f'\ndef run(*args): return {receipt!r}\n').encode().hex()
+                bootstrap='import sys,json,types\nsys.modules["tools"]=types.ModuleType("tools")\nsys.stdout.buffer.write(b"")'
+                ready=dict(directory='/nonexistent-test',package_sha256='a'*64)
+                with patch.object(execute,'review_prepared',return_value=(ready,b'',roots)), \
+                        patch.object(execute.client,'bootstrap',return_value=bootstrap):
+                    _,_,program=execute.prepare_execution(Path('.'),'empty')
+                passed=subprocess.run([sys.executable,'-I','-B','-c',program],capture_output=True,timeout=15)
+                self.assertEqual(passed.stderr,b'')
+                self.assertEqual(passed.returncode,expected)
+                self.assertEqual(json.loads(passed.stdout),receipt)
 
 
 if __name__ == '__main__':

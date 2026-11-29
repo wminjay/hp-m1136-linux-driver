@@ -21,6 +21,19 @@ from tools import scan_capture_package as package
 from tools import scan_capture_verify as verifier
 
 
+def exit_status(result):
+    """Report success only after a complete image and a restored window."""
+    if result['result']!='scan-window-finished' or result['services_restored'] is not True:
+        return 2
+    classification=result['verification']['classification']
+    child_status=result.get('child_wait')
+    if classification=='known-scan-normal' and child_status==0:
+        return 0
+    if classification=='known-scan-cancelled' and child_status==130:
+        return 130
+    return 2
+
+
 def run(directory,package_pin,source_kind):
     need=package.need
     need((os.uname().nodename,os.uname().machine,os.getuid(),os.geteuid(),struct.calcsize('P'))==
@@ -126,8 +139,9 @@ def run(directory,package_pin,source_kind):
             log('known-child-cleanup',**checked)
             log('cleanup-census',**issue.device_holders({'device':{'address':p['address']}}))
             final=restore_services()
-            result.update(result='scan-window-finished',services_restored=True,verification=checked,output=str(output),units=final)
+            result['services_restored']=True
             log('window-finished',verification=checked,units=final)
+            result.update(result='scan-window-finished',verification=checked,output=str(output),units=final)
         except BaseException as exc:
             if child is not None and child.returncode is None:child.wait()
             result.update(error=type(exc).__name__,reason=str(exc)[:256])

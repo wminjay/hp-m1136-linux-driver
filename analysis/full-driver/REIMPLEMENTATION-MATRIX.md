@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S04/S05 的封存扫描执行入口已将图像结果与服务恢复状态共同用于退出判定。通过封存启动代码的模型测试覆盖正常图像、取消、图像拒绝和设置变化。设备确认仍待实扫。[扫描退出状态验收](../reimplementation/linux-scan-exit-status/REPORT.md)
+
 S04/U01 已接通独立扫描遇到完整但不合格图像时的协议清理。该路径保留原失败，只有确认取消、释放与关闭后可恢复服务。已验证取消应答、设备中止和应答缺失模型，实际硬件仍待验收。[扫描拒绝后的清理](../reimplementation/linux-scan-reject-cleanup/REPORT.md)
 
 P04/W02 新增 Windows GDI 文件端口队列验收脚本。流程按签名收据暂存候选，通过作业 ID 核对 Spooler，保留 ZJS 供独立解码，清除本次创建的队列、端口和驱动。主机模型及介质读回通过，原生 Windows 结果待验证。[打印队列验收报告](../reimplementation/print-gdi-queue/REPORT.md)

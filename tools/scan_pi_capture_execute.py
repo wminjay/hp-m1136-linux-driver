@@ -54,8 +54,9 @@ def prepare_execution(prepared,source_kind):
     program+='for name in '+repr(ROOT_MODULES)+':\n'
     program+=' source=bytes.fromhex(sources[name]);m=types.ModuleType(name);m.__package__="tools";m.__file__="<sealed:"+name+">"\n'
     program+=' sys.modules[name]=m;setattr(sys.modules["tools"],name.split(".")[-1],m);exec(compile(source,m.__file__,"exec"),m.__dict__)\n'
-    program+='result=sys.modules["tools.scan_capture_root"].run('+repr(ready['directory'])+','+repr(ready['package_sha256'])+','+repr(source_kind)+')\n'
-    program+='print(json.dumps(result,sort_keys=True),flush=True)\nraise SystemExit(0 if result["result"]=="scan-window-finished" else 2)\n'
+    program+='executor=sys.modules["tools.scan_capture_root"]\n'
+    program+='result=executor.run('+repr(ready['directory'])+','+repr(ready['package_sha256'])+','+repr(source_kind)+')\n'
+    program+='print(json.dumps(result,sort_keys=True),flush=True)\nraise SystemExit(executor.exit_status(result))\n'
     ast.parse(program,feature_version=(3,11));package.need(len(program.encode())<120000,'root argument byte bound')
     return ready,payload,program
 
@@ -83,7 +84,8 @@ print(json.dumps(dict(stage='scan-root-returned',root_wait=child.returncode,root
 raise SystemExit(child.returncode if child.returncode else bool(err))
 '''
     mode=ready['plan']['capture']['mode']
-    return 0 if exchange(work,remote,scope=f'one independent 150dpi {mode} flatbed capture; current non-sensitive/empty source supplied; root idle/pause/holder checks; uid1000 GET match/LOCK/SET/START/frames/RELEASE/close; private image stays Pi; no retry')==0 else 1
+    status=exchange(work,remote,scope=f'one independent 150dpi {mode} flatbed capture; current non-sensitive/empty source supplied; root idle/pause/holder checks; uid1000 GET match/LOCK/SET/START/frames/RELEASE/close; private image stays Pi; no retry')
+    return status if status>=0 else 128-status
 
 
 if __name__=='__main__':raise SystemExit(main())
