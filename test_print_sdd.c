@@ -94,7 +94,7 @@ static void check_overrides(void) {
 }
 
 struct pipeline {
-    struct gs_source defaults;
+    struct psdd_config config;
     struct pm_services packaging;
 };
 
@@ -132,60 +132,42 @@ static int32_t defaults(void *context, const uint16_t *device, unsigned char *ou
                         uint32_t capacity) {
     (void)device;
     const struct pipeline *pipeline = context;
-    unsigned char ansi[156 + 0x334] = {0};
-    if (!out)
-        return (int32_t)sizeof(ansi) + 64;
-    struct pm_buffer converted;
-    return gs_defaults(ansi, sizeof(ansi), &pipeline->defaults) &&
-           pm_convert(ansi, sizeof(ansi), PP_ANSI, out, capacity,
-                      &pipeline->packaging, &converted);
-}
-
-static uint32_t validate_parameters(void *context, unsigned char *mode,
-                                    uint32_t bytes, uint32_t layout) {
-    return pp_validate(mode, bytes, layout, context);
+    return psdd_defaults_w(&pipeline->config, &pipeline->packaging, out, capacity);
 }
 
 static void check_pipeline(struct psdd_source *profile) {
-    const int32_t bins[] = {7, 4, 1, 3, 2};
-    const int32_t papers[] = {1, 9};
-    const struct pp_resolution resolutions[] = {{600, 600}};
-    const uint32_t fields[] = {1, 2, 3, 4, 9, 10, 12, 13, 16};
-    struct pp_profile base = {
-        .bins = bins, .bin_count = 5, .papers = papers, .paper_count = 2,
-        .resolutions = resolutions, .resolution_count = 1,
-        .has_x = 1, .x = 600, .has_y = 1, .y = 600, .fallback_x = 600,
-        .country = profile->country, .measure = profile->measure,
-        .country_available = 1, .measure_available = 1,
-        .context = profile, .paper_size = psdd_paper_size,
+    const struct gs_source environment = {
+        .printer_name = models[0], .printer_name_bytes = (uint32_t)strlen(models[0]) + 1,
+        .device_name = "M1136", .device_name_bytes = 6,
     };
-    struct gm_profile validation = {
-        .base = &base, .fields = fields, .field_count = 9,
-        .quality_present = 1, .quality = 600, .resolution_present = 1, .resolution = 600,
-        .feed_present = 1, .feed = 7, .context = &base, .child = validate_parameters,
+    struct pipeline pipeline;
+    assert(psdd_resolve(&pipeline.config, profile, &environment));
+    const struct psdd_config *p = &pipeline.config;
+    assert(p->base.bin_count == 5 && p->bins[0] == 7 && p->bins[4] == 2);
+    assert(p->base.paper_count == 18 && p->papers[0] == 1 && p->papers[17] == 27);
+    assert(p->base.resolution_count == 1 && p->resolutions[0].x == 600 &&
+           p->resolutions[0].y == 600 && !p->base.has_x);
+    assert(p->validation.field_count == 9 && p->fields[8] == 16 &&
+           p->validation.media_count == 12 && p->media[11] == 512 &&
+           p->validation.nup_count == 6 && p->nup[5] == 16);
+    assert(p->device.default_dpi == 600 && p->device.sspr == 1 &&
+           p->device.margin_units == 118 && p->device.margins[3] == 47 &&
+           (p->device.printer_flags & 1));
+    pipeline.packaging = (struct pm_services){
+        .context = &pipeline, .parameters = &pipeline.config.page,
+        .allocate = allocate, .release = release, .defaults = defaults, .text = ascii,
     };
-    const struct dp_source device = {
-        .validation = &base, .printer_present = 1, .default_dpi = 600, .sspr = 1,
-        .context = profile, .paper_area = psdd_paper_area,
-    };
-    const struct pc_source page = {
-        .validation = &validation, .parameters = &device,
-        .context = profile, .paper_area = psdd_paper_area,
-    };
-    struct pipeline pipeline = {
-        .defaults = {
-            .private_defaults = &base, .child_present = 1,
-            .printer_name = models[0], .printer_name_bytes = (uint32_t)strlen(models[0]) + 1,
-            .device_name = "M1136", .device_name_bytes = 6,
-            .country = (uint32_t)profile->country, .measure = (uint32_t)profile->measure,
-        },
-        .packaging = {
-            .parameters = &page, .allocate = allocate, .release = release,
-            .defaults = defaults, .text = ascii,
-        },
-    };
-    pipeline.packaging.context = &pipeline;
-    const struct pm_request request = {.event = 3};
+
+    unsigned char standard[1040];
+    assert(psdd_defaults_w(p, NULL, NULL, 0) == sizeof(standard));
+    memset(standard, 0xab, sizeof(standard));
+    assert(!psdd_defaults_w(p, &pipeline.packaging, standard, sizeof(standard) - 1));
+    assert(standard[0] == 0xab && standard[sizeof(standard) - 1] == 0xab);
+    assert(psdd_defaults_w(p, &pipeline.packaging, standard, sizeof(standard)));
+    assert(gm_confirm(standard, sizeof(standard), PP_UNICODE));
+    assert(get_u32(standard + 220 + 0xa0) == 0x10041a);
+    assert(get_u32(standard + 220 + 0x140) == 0);
+    const struct pm_request request = {.event = 3, .mode = standard, .mode_bytes = sizeof(standard)};
     struct pm_buffer result;
     assert(pm_event(&request, &pipeline.packaging, &result));
     struct pd_config config;
@@ -200,10 +182,94 @@ static void check_pipeline(struct psdd_source *profile) {
     assert(config.caps.ulVertSize == (uint32_t)geometry.mm_y);
     const struct pm_request post = {.event = 4, .mode = result.data};
     assert(pm_event(&post, &pipeline.packaging, NULL));
+    const struct pm_request fallback = {.event = 3};
+    assert(pm_event(&fallback, &pipeline.packaging, &result));
+    assert(pd_parse_devmode(result.data, result.bytes, 0, &config));
+    const struct pm_request fallback_post = {.event = 4, .mode = result.data};
+    assert(pm_event(&fallback_post, &pipeline.packaging, NULL));
+
+}
+
+static uint32_t reference_word(FILE *reference) {
+    unsigned char word[4];
+    assert(fread(word, 1, sizeof(word), reference) == sizeof(word));
+    return get_u32(word);
+}
+
+static void check_list(FILE *reference, uint32_t count, const int32_t *values) {
+    assert(reference_word(reference) == count);
+    for (uint32_t i = 0; i < count; ++i)
+        assert(reference_word(reference) == (uint32_t)values[i]);
+}
+
+static void check_profile_overrides(void) {
+    static const char data[] =
+        "[DefaultPrinter]\n"
+        "Bins=7,4\nPapers=1,5,9,512\nFields=1,2,3,4,9,10,13\n"
+        "Source=7\nDefaultFeed=7\nPrintQuality=600\nResolution=600\n"
+        "BitFlags=0x60\nCompression=JBIG\n"
+        "[M]\nSource=4\nDefaultFeed=4\nPrintQuality=300\n"
+        "Bin4=5\nResolutionXY=300,600,600,1200\n"
+        "[PapersPerBin]\n7=5,9\n";
+    const struct psdd_source source = {data, sizeof(data) - 1, "M", 86, 0};
+    const struct gs_source environment = {
+        .printer_name = "Q", .printer_name_bytes = 2,
+    };
+    struct psdd_config config;
+    assert(psdd_resolve(&config, &source, &environment));
+    assert(config.base.paper_count == 3 && config.papers[0] == 5 &&
+           config.papers[1] == 9 && config.papers[2] == 512);
+    assert(config.validation.feed == 4 && config.validation.quality == 300);
+    assert(config.base.resolution_count == 2 &&
+           config.resolutions[0].x == 300 && config.resolutions[0].y == 600 &&
+           config.resolutions[1].x == 600 && config.resolutions[1].y == 1200);
+    unsigned char mode[156 + 0x334] = {0};
+    assert(gs_defaults(mode, sizeof(mode), &config.defaults));
+    assert(mode[46] == 5 && mode[56] == 4 && mode[58] == (300 & 255));
+    assert(get_u32(mode + 156 + 0xa0) == 0x60 && get_u32(mode + 156 + 0x38) == 0);
+}
+
+static void check_profile(struct psdd_source source, FILE *reference) {
+    const struct gs_source environment = {
+        .printer_name = "Fixture printer", .printer_name_bytes = sizeof("Fixture printer"),
+        .device_name = "Fixture device", .device_name_bytes = sizeof("Fixture device"),
+        .version_present = 1, .os_major = 10, .os_platform = 2, .driver_version = 0x600,
+        .timeout = 15, .retry = 45,
+    };
+    struct psdd_config config;
+    assert(psdd_resolve(&config, &source, &environment));
+    check_list(reference, config.base.bin_count, config.bins);
+    check_list(reference, config.base.paper_count, config.papers);
+    check_list(reference, config.validation.media_count, config.media);
+    assert(reference_word(reference) == config.base.resolution_count * 2);
+    for (uint32_t i = 0; i < config.base.resolution_count; ++i) {
+        assert(reference_word(reference) == (uint32_t)config.resolutions[i].x);
+        assert(reference_word(reference) == (uint32_t)config.resolutions[i].y);
+    }
+    check_list(reference, config.validation.nup_count, config.nup);
+    assert(reference_word(reference) == config.validation.field_count);
+    for (uint32_t i = 0; i < config.validation.field_count; ++i)
+        assert(reference_word(reference) == config.fields[i]);
+    for (unsigned i = 0; i < 3; ++i) {
+        source.country = (int32_t)reference_word(reference);
+        source.measure = (int32_t)reference_word(reference);
+        unsigned char expected[156 + 0x334], actual[sizeof(expected)] = {0};
+        assert(fread(expected, 1, sizeof(expected), reference) == sizeof(expected));
+        assert(psdd_resolve(&config, &source, &environment));
+        assert(gs_defaults(actual, sizeof(actual), &config.defaults));
+        for (unsigned j = 0; j < sizeof(expected); ++j) {
+            if (actual[j] != expected[j])
+                fprintf(stderr, "country %d mode byte %u: %02x != %02x\n",
+                        source.country, j, actual[j], expected[j]);
+            assert(actual[j] == expected[j]);
+        }
+    }
+    assert(fgetc(reference) == EOF && feof(reference) && !ferror(reference));
+    puts("Six original profile lists and three complete ANSI defaults matched");
 }
 
 int main(int argc, char **argv) {
-    assert(argc == 3);
+    assert(argc == 3 || argc == 4);
     FILE *sdd = fopen(argv[1], "rb");
     assert(sdd);
     assert(!fseek(sdd, 0, SEEK_END));
@@ -220,6 +286,13 @@ int main(int argc, char **argv) {
     assert(!fclose(reference));
     check_overrides();
     check_pipeline(&source);
+    check_profile_overrides();
+    if (argc == 4) {
+        reference = fopen(argv[3], "rb");
+        assert(reference);
+        check_profile(source, reference);
+        assert(!fclose(reference));
+    }
     free(data);
     printf("%u original geometry comparisons and SDD-backed PDEV pipeline passed\n", count);
     return 0;

@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**M1136 SDD 配置与默认模式：** 已从实际 HPM1130SD.SDD 构造独立 GC/SD 配置，并生成带校验的 W DEVMODE。六个列表和三组区域设置的 ANSI 默认模式匹配原 GC，已有模式与现场生成默认模式两条路径均通过本机 SU→PDEV。Windows 队列 DataFile 发现、队列覆盖和正式导出仍开放。[验证报告](analysis/reimplementation/print-sdd/PROFILE.md)
+
 **M1136 纸张配置已接入计算链：** 解析安装清单实际选用的 HPM1130SD.SDD，使用其纸张尺寸、边距、单位与模式覆盖。两次运行原 GC 得到相同的 624 组几何结果，本机独立实现逐项匹配。真实 SDD 几何已通过标准默认值、SU 包装和 PDEV 的组合测试，其余配置输入仍由测试显式提供。[验证报告](analysis/reimplementation/print-sdd/REPORT.md)
 
 **Win32 打印事件适配：** 已将原生 CreateDC 和 ResetDC 四种事件的参数与输出所有权接入独立 SU 包装，使用真实 Windows ACP 和内存分配 API。WinPE x64 通过一组 CreateDC 和一组 ResetDC 的前后事件，x86 对象交叉编译通过。设备配置和 DocumentProperties 提供器、驱动 DLL 导出与 spooler 接线仍开放。[验证报告](analysis/reimplementation/print-mode-win32/REPORT.md)
