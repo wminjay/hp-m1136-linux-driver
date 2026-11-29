@@ -27,12 +27,21 @@ void m1136_wia_com_probe_main(void) {
     get_class get=(get_class)GetProcAddress(module,"DllGetClassObject");can_unload unload=(can_unload)GetProcAddress(module,"DllCanUnloadNow");
     if(!get || !unload) {FreeLibrary(module);ExitProcess(3);return;}
     struct wc_factory *factory=NULL;struct wc_unknown *identity=NULL;struct wc_sti *sti=NULL;struct wc_wia *wia=NULL;void *queried=NULL;int pass=1;
+    pass=unload()==0;
     pass=pass && get(&clsid,&factory_iid,(void **)&factory)==0 && factory;
     if(factory) {
-        pass=pass && factory->vt->lock(factory,1)==0 && factory->vt->lock(factory,0)==0;
+        pass=pass && unload()==1 && factory->vt->lock(factory,1)==0;
+        factory->vt->release(factory);factory=NULL;
+        pass=pass && unload()==1;
+        pass=pass && get(&clsid,&factory_iid,(void **)&factory)==0 && factory;
+    }
+    if(factory) {
+        pass=pass && factory->vt->lock(factory,0)==0 && factory->vt->lock(factory,0)==WA_UNEXPECTED;
         pass=pass && factory->vt->create(factory,NULL,&unknown,(void **)&identity)==0 && identity;
+        factory->vt->release(factory);factory=NULL;
     }
     if(identity) {
+        pass=pass && unload()==1;
         pass=pass && identity->vt->query(identity,&sti_iid,(void **)&sti)==0 && sti;
         pass=pass && identity->vt->query(identity,&wia_iid,(void **)&wia)==0 && wia;
     }
@@ -78,7 +87,6 @@ void m1136_wia_com_probe_main(void) {
     }
     if(sti)sti->vt->release(sti);
     if(identity)identity->vt->release(identity);
-    if(factory)factory->vt->release(factory);
     if(unload()!=0) {ExitProcess(7);return;}
     if(!FreeLibrary(module)) {ExitProcess(5);return;}
     if(!pass) {ExitProcess(4);return;}

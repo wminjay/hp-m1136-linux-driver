@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+WIA 0.2.0.5 按 COM 约定在活对象、类工厂锁或未释放资源仍在时拒绝卸载。双架构候选与 ABI 探针已重建，完整 Windows 的加载和卸载待验收。[WIA COM 卸载](analysis/reimplementation/wia-com/REPORT.md#wia-com-卸载判断)
+
 WIA 0.2.0.4 区分已确认取消、设备先行中止和无法确认的端口状态。新版候选与验收介质已重建，实体 Windows 的错误回执及取消恢复待核验。[WIA 取消结果](analysis/reimplementation/wia-acquire/REPORT.md#wia-取消与设备中止的返回值)
 
 WIA 0.2.0.3 在收到设备 START 确认且扫描仍活动时立即向应用报告进度，提供图像帧完成前的取消机会。合成链路确认 CANCEL、ABORT、RELEASE 及同一连接重扫，实体 Windows 取消和恢复待验收。[活动采集取消](analysis/reimplementation/wia-acquire/REPORT.md#wia-活动采集时取消)

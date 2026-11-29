@@ -192,9 +192,15 @@ static void *references(void *arg) {
         struct wc_wia *w=NULL;void *identity=NULL;
         assert(a->sti->vt->query(a->sti,&wc_iid_wia,(void **)&w)==0 && w);
         assert(w->vt->query(w,&wc_iid_unknown,&identity)==0 && identity==a->identity);
+        assert(DllCanUnloadNow()==1);
         ((struct wc_unknown *)identity)->vt->release(identity);w->vt->release(w);
     }
     a->sti->vt->release(a->sti);return NULL;
+}
+static void *lock_cycles(void *arg) {
+    struct wc_factory *fct=arg;
+    for(unsigned i=0;i<1000;i++)assert(fct->vt->lock(fct,1)==0 && fct->vt->lock(fct,0)==0);
+    return NULL;
 }
 int main(void) {
     unsigned groups=0;const struct wa_guid unknown={0x12345678,1,2,{3}};void *out=(void *)99;
@@ -207,7 +213,12 @@ int main(void) {
     mem.fail_alloc=1;assert(DllGetClassObject(&wc_clsid,&wc_iid_factory,&out)==WA_OUTOFMEMORY && !out);mem.fail_alloc=0;
     struct wc_factory *fct=factory(1);assert(fct->vt->query(fct,&wc_iid_unknown,&out)==0 && out==fct);
     assert(fct->vt->release(out)==1 && fct->vt->add_ref(fct)==2 && fct->vt->release(fct)==1);
-    assert(fct->vt->lock(fct,1)==0 && fct->vt->lock(fct,0)==0 && DllCanUnloadNow()==0);groups++;
+    assert(DllCanUnloadNow()==1 && fct->vt->lock(fct,0)==WA_UNEXPECTED);
+    assert(fct->vt->lock(fct,1)==0 && fct->vt->lock(fct,1)==0 && fct->vt->release(fct)==0);
+    assert(!mem.live && DllCanUnloadNow()==1);
+    fct=factory(1);assert(fct->vt->lock(fct,0)==0 && fct->vt->release(fct)==0 && DllCanUnloadNow()==1);
+    fct=factory(1);assert(fct->vt->lock(fct,0)==0 && fct->vt->release(fct)==0 && DllCanUnloadNow()==0);
+    fct=factory(1);groups++;
     struct outer o={{&outer_vt},1,0,0,0,NULL};
     assert(fct->vt->create(fct,&o.unknown,&wc_iid_wia,&out)==WC_NO_AGGREGATION && !out && !o.adds);
     assert(fct->vt->create(fct,NULL,&wc_iid_unknown,NULL)==WA_INVALIDARG);
@@ -292,10 +303,15 @@ int main(void) {
     wia->vt->release(wia);sti->vt->release(sti);fct->vt->release(fct);expected_wia=NULL;groups++;
     assert(!tx.items && !tx.strings && hardware_fixture_main()==0 && initialization_fixture_main()==0 && tree_fixture_main()==0 && capabilities_fixture_main()==0 && formats_fixture_main()==0 && property_fixture_main()==0);groups++;
     fct=factory(1);assert(fct->vt->create(fct,NULL,&wc_iid_sti,(void **)&sti)==0);u=NULL;assert(sti->vt->query(sti,&wc_iid_unknown,(void **)&u)==0);u->vt->release(u);fct->vt->release(fct);
+    assert(DllCanUnloadNow()==1);
     pthread_t threads[4];struct thread_args args={sti,u};
     for(unsigned i=0;i<4;i++) {sti->vt->add_ref(sti);assert(!pthread_create(&threads[i],NULL,references,&args));}
     for(unsigned i=0;i<4;i++)assert(!pthread_join(threads[i],NULL));
-    assert(sti->vt->release(sti)==0 && mem.live==0 && wc_can_unload()==0);groups++;
+    assert(sti->vt->release(sti)==0 && mem.live==0 && wc_can_unload()==0);
+    fct=factory(1);
+    for(unsigned i=0;i<4;i++)assert(!pthread_create(&threads[i],NULL,lock_cycles,fct));
+    for(unsigned i=0;i<4;i++)assert(!pthread_join(threads[i],NULL));
+    assert(fct->vt->lock(fct,0)==WA_UNEXPECTED && fct->vt->release(fct)==0 && mem.live==0 && wc_can_unload()==0);groups++;
     fct=factory(1);mem.fail_init=1;unsigned live=mem.live;assert(fct->vt->create(fct,NULL,&wc_iid_unknown,&out)==FAILED_HR && !out && mem.live==live);mem.fail_init=0;fct->vt->release(fct);
     assert(wc_dll_entry((void *)77,1,NULL)==1 && mem.disable_calls==1 && wc_dll_entry((void *)77,0,NULL)==1);
     assert(DllRegisterServer()==0 && DllUnregisterServer()==0 && DllCanUnloadNow()==0 && !mem.live);

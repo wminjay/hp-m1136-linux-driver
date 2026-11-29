@@ -90,10 +90,7 @@ struct wc_backend {
 };
 extern const struct wa_guid wc_iid_unknown,wc_iid_factory,wc_iid_sti,wc_iid_wia,wc_clsid;
 int32_t wc_get_class_object(const struct wc_backend *,const struct wa_guid *,const struct wa_guid *,void **);
-/* Original reports S_OK even with live ordinary references/LockServer calls.
- * An unresolved release is a deliberate exception: S_FALSE prevents unloading.
- * Applications must keep the DLL loaded while any interface remains live.
- */
+/* S_FALSE while an object, server lock or unresolved release pins the module. */
 int32_t wc_can_unload(void);
 uint32_t wc_quarantined(void);
 #endif

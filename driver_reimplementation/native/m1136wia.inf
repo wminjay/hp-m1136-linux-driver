@@ -6,7 +6,7 @@ Signature="$WINDOWS NT$"
 Class=Image
 ClassGUID={6BDD1FC6-810F-11D0-BEC7-08002BE2092F}
 Provider=%Provider%
-DriverVer=11/29/2026,0.2.0.4
+DriverVer=11/29/2026,0.2.0.5
 CatalogFile=m1136wia.cat
 PnpLockdown=1
 

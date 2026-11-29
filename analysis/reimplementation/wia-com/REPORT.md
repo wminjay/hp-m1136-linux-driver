@@ -1,5 +1,15 @@
 # WIA2 COM 接口与属性接线增量
 
+## WIA COM 卸载判断
+
+`0.2.0.5` 的 `DllCanUnloadNow` 在类工厂、驱动对象、`LockServer` 锁或未能确认释放的资源仍在时返回 `S_FALSE`。最后一个对象释放时，模块保留到后端处置和内存释放完成。若资源进入隔离链，模块继续保持加载。类工厂锁独立于工厂对象寿命，无对应锁的解锁返回 `E_UNEXPECTED`。这是按 COM 要求对早期照搬原厂返回值的修正。[COM 卸载契约](https://learn.microsoft.com/en-us/windows/win32/api/combaseapi/nf-combaseapi-dllcanunloadnow) · [类工厂锁契约](https://learn.microsoft.com/en-us/windows/win32/api/unknwn/nf-unknwn-iclassfactory-lockserver)
+
+在旧实现上复现活工厂仍报告可卸载。修订后主机 28 项相关测试通过，覆盖工厂释放后仍有锁、单独存活的驱动引用、4000 次并发引用及 4000 次并发加锁和解锁，还有原有未确认设备资源的隔离路径。x86 和 x64 微型驱动、直接调用 ABI 探针、未签名候选与完整验收 ISO 已重建。完整 Windows 的真实 COM 装载、卸载和实体设备验收仍待验证。现有 WinPE 缺少该微型驱动依赖的 `wiaservc.dll`。[旧版复现](../../../toolchain/windows-driver-lab/wia-com-unload.M8I7c2/baseline-regression.txt) · [主机测试](../../../toolchain/windows-driver-lab/wia-com-unload.M8I7c2/host-tests.txt) · [验收 ISO](../../../toolchain/windows-driver-lab/wia-com-unload.M8I7c2/acceptance/m1136-windows-acceptance.iso)
+
+两架构微型驱动和 ABI 探针的重复构建逐字节一致，候选 ZIP 重打包也逐字节一致。签名工具 ISO 与合并验收 ISO 分别读回 30 和 83 个文件，合并 ISO SHA-256 为 `19d8e89671faa36a63ec528a8a7a28732d5d59ca61a5707a3a8bd6a89daaabf6`。[x86 构建和探针摘要](../../../toolchain/windows-driver-lab/wia-com-unload.M8I7c2/final-x86/build-result.json) · [x64 构建和探针摘要](../../../toolchain/windows-driver-lab/wia-com-unload.M8I7c2/final-x64/build-result.json) · [候选 ZIP](../../../toolchain/windows-driver-lab/wia-com-unload.M8I7c2/package-final/m1136-wia-scanner-unsigned.zip)
+
+Pi ARMv6 32 位运行优化版 COM 夹具通过，编译和执行共 172 秒。实体设备仍为先前的 USB 地址，扫描占用仍在。[Pi 测试](../../../toolchain/windows-driver-lab/wia-com-unload.M8I7c2/pi-tests.txt)
+
 2026-11-26。**完整驱动尚未完成，S07 不关闭。** 本轮新增独立 C 类工厂、IUnknown/IStiUSD/IWiaMiniDrv 接口、聚合和引用计数，将已有属性校验接到实际 COM 方法。x86/x64 DLL 与直接调用客户端已交叉编译，尚未在 Windows 执行，也没有设备树或图像采集后端。
 
 ## 实现与原始依据
@@ -12,7 +22,7 @@
 - 工厂区分类不存在、接口不存在、输出参数错误及不允许聚合的 IID。聚合只允许创建内部 IUnknown；STI/WIA 的 QueryInterface/AddRef/Release 委托到 controlling unknown，外部对象不由构造器额外 AddRef。规则参照 [COM aggregation](https://learn.microsoft.com/en-us/windows/win32/com/aggregation) 和 [IClassFactory::CreateInstance](https://learn.microsoft.com/en-us/windows/win32/api/unknwn/nf-unknwn-iclassfactory-createinstance)，具体槽序以原包虚表核对。
 - 16 个 STI 方法和 17 个 WIA 方法共 33 条路由保留参数宽度、顺序及返回值。接口路由已实现不表示每个默认方法都已有设备功能。
 - 默认 Windows 适配实现已核对的 STI 常量能力、状态、诊断及错误行为；WIA 属性 Validate 调用已有原生校验器，并向 WIASERVC 传入实际 WIA 接口指针。ReadProperties、未初始化状态的 Lock/Unlock 和 PNP 只覆盖已核对的有限行为。
-- 原包 LockServer、注册/反注册为返回成功的空操作；普通活对象存在时 CanUnloadNow 仍返回 S_OK。本轮保留这些行为，**调用方必须持有 DLL 直到所有接口释放**。STI 的在线常量也不代表设备在线观测，Reset/Lock 的成功不代表真实设备复位或排他锁。
+- 原包 LockServer、注册/反注册为返回成功的空操作，普通活对象存在时 CanUnloadNow 仍返回 S_OK。早期实现保留了原行为，`0.2.0.5` 更新了卸载门槛及工厂锁。STI 的在线常量也不代表设备在线观测，Reset/Lock 的成功不代表真实设备复位或排他锁。
 
 独立核心使用可注入分配器和同步后端，引用计数与隔离链发布使用 C11 原子操作。方法调用需要串行化，后端不能重入；外部 controlling unknown 和后端 context 必须存活到相关接口释放。此约束与合成并发引用测试不能证明 Windows apartment、完整并发或设备资源生命周期。
 

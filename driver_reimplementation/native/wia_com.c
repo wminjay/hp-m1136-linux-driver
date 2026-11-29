@@ -14,6 +14,9 @@ _Static_assert(offsetof(struct driver,sti)==sizeof(void *) && offsetof(struct dr
 _Static_assert(sizeof(struct wc_sti_vtable)==19*sizeof(void *) && sizeof(struct wc_wia_vtable)==20*sizeof(void *),"COM interface slot counts");
 static _Atomic(struct record *) retained;
 static atomic_uint_least32_t retained_count;
+/* Live objects, server locks and quarantined records all pin the module. */
+static atomic_uint_least32_t module_holds;
+static atomic_uint_least32_t server_locks;
 static const struct wc_unknown_vtable inner_vtable;
 static const struct wc_factory_vtable factory_vtable;
 static const struct wc_sti_vtable sti_vtable;
@@ -29,7 +32,7 @@ static void quarantine(struct record *r) {
     (void)atomic_fetch_add_explicit(&retained_count,1,memory_order_seq_cst);
 }
 uint32_t wc_quarantined(void) {return atomic_load_explicit(&retained_count,memory_order_seq_cst);}
-int32_t wc_can_unload(void) {return atomic_load_explicit(&retained,memory_order_acquire)?1:0;}
+int32_t wc_can_unload(void) {return atomic_load(&module_holds)?1:0;}
 static uint32_t add(struct record *r) {return (uint32_t)atomic_fetch_add_explicit(&r->references,1,memory_order_seq_cst)+1u;}
 static int drop(struct record *r,uint32_t *remaining) {
     int32_t old=atomic_fetch_sub_explicit(&r->references,1,memory_order_seq_cst);*remaining=(uint32_t)old-1u;return old==1;
@@ -51,6 +54,7 @@ static uint32_t WA_CALL inner_release(void *self) {
     struct driver *d=self;uint32_t n;if(!drop(&d->record,&n))return n;
     if(d->properties.blocked || d->record.backend.dispose(d->record.backend.context,d->provider)!=0) {quarantine(&d->record);return 0;}
     struct wc_backend b=d->record.backend;if(b.deallocate(b.context,d)!=0)quarantine(&d->record);
+    else (void)atomic_fetch_sub(&module_holds,1);
     return 0;
 }
 static int32_t delegate_query(struct driver *d,const struct wa_guid *iid,void **out) {
@@ -115,9 +119,13 @@ static uint32_t WA_CALL factory_add(void *self) {return add(&((struct factory *)
 static uint32_t WA_CALL factory_release(void *self) {
     struct factory *f=self;uint32_t n;if(!drop(&f->record,&n))return n;
     struct wc_backend b=f->record.backend;if(b.deallocate(b.context,f)!=0)quarantine(&f->record);
+    else (void)atomic_fetch_sub(&module_holds,1);
     return 0;
 }
-static void initialize_record(struct record *r,const struct wc_backend *b,void *allocation) {atomic_init(&r->references,1);r->backend=*b;r->allocation=allocation;r->next=NULL;}
+static void initialize_record(struct record *r,const struct wc_backend *b,void *allocation) {
+    atomic_init(&r->references,1);r->backend=*b;r->allocation=allocation;r->next=NULL;
+    (void)atomic_fetch_add(&module_holds,1);
+}
 static int32_t WA_CALL factory_create(void *self,struct wc_unknown *outer,const struct wa_guid *iid,void **out) {
     if(!out)return WA_INVALIDARG;
     *out=NULL;if(!iid)return WA_INVALIDARG;
@@ -128,11 +136,24 @@ static int32_t WA_CALL factory_create(void *self,struct wc_unknown *outer,const 
     int32_t hr=b.initialize(b.context,&d->provider);
     if(hr<0) {
         if(d->provider || b.deallocate(b.context,d)!=0)quarantine(&d->record);
+        else (void)atomic_fetch_sub(&module_holds,1);
         return hr;
     }
     hr=inner_query(&d->inner,iid,out);inner_release(&d->inner);return hr;
 }
-static int32_t WA_CALL factory_lock(void *self,int32_t lock) {(void)self;(void)lock;return 0;}
+static int32_t WA_CALL factory_lock(void *self,int32_t lock) {
+    (void)self;
+    if(lock) {
+        (void)atomic_fetch_add(&module_holds,1);
+        (void)atomic_fetch_add(&server_locks,1);
+        return 0;
+    }
+    uint_least32_t count=atomic_load(&server_locks);
+    do {if(!count)return WA_UNEXPECTED;}
+    while(!atomic_compare_exchange_weak(&server_locks,&count,count-1));
+    (void)atomic_fetch_sub(&module_holds,1);
+    return 0;
+}
 static const struct wc_unknown_vtable inner_vtable={inner_query,inner_add,inner_release};
 static const struct wc_factory_vtable factory_vtable={factory_query,factory_add,factory_release,factory_create,factory_lock};
 static const struct wc_sti_vtable sti_vtable={sti_query,sti_add,sti_release,sti_initialize,sti_capabilities,sti_status,sti_reset,sti_diagnostic,sti_escape,sti_error,sti_lock,sti_unlock,sti_read,sti_write,sti_read_command,sti_write_command,sti_notification_handle,sti_notification_data,sti_error_info};
