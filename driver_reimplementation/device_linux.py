@@ -20,6 +20,7 @@ from .scanner_transport import ClaimResult,ReadResult,WriteResult,CloseResult
 
 MAX_BYTES=64*1024*1024
 MAX_CALLS=65536
+NATIVE_CLEANUP=10  # DU_CLEANUP in device_usb_linux.h
 _LIBRARIES=[]  # Process-lifetime loads; no unsafe dlclose of native code.
 _LIVE={}       # Retain unresolved native ownership/buffers on Python failures.
 
@@ -67,6 +68,10 @@ class DeviceLibrary:
                 'du_write':[C.c_void_p,C.c_void_p,C.c_size_t,C.c_uint,pointer],
                 'du_close':[C.c_void_p,pointer],'du_dispose':[C.POINTER(C.c_void_p)]}.items():
                 function=getattr(self.api,name);function.argtypes=args;function.restype=C.c_int
+            self.cups_open=getattr(self.api,'du_open_cups',None)
+            if self.cups_open is not None:
+                self.cups_open.argtypes=self.api.du_open.argtypes
+                self.cups_open.restype=C.c_int
             self.sha256=sha256
         finally:
             if not retained:os.close(fd)
@@ -88,9 +93,12 @@ class DeviceBackend:
     Buffered input prevents OUT until consumed. Zero input never implies EOF.
     History is bounded to 64 MiB / 65536 calls; start a new session after close.
     """
-    def __init__(self,library,address,channel):
+    def __init__(self,library,address,channel,*,cups_print=False):
         if type(library) is not DeviceLibrary:raise TypeError('Pinned Library required')
         integer(address,1,127,'Fresh device address required');integer(channel,0,2,'Fixed interface profile required')
+        if cups_print and (channel!=0 or library.cups_open is None):
+            raise ValueError('CUPS PRINT requires the dedicated native entry point')
+        self._open=library.cups_open if cups_print else library.api.du_open
         if len(_LIVE)>=32:raise RuntimeError('Native backend ownership budget')
         self.library=library;self.address=address;self.channel=channel;self._pointer=C.c_void_p();self._handle=object()
         self._thread=threading.current_thread();self._busy=False;self._claimed=False;self._failed=False;self._closed=False
@@ -134,11 +142,11 @@ class DeviceBackend:
         with self._guard():
             if self._claimed or self._closed or self._failed:raise RuntimeError('Single native claim only')
             self._claimed=True;r=Report();self._pending=(self._pointer,r)
-            code=self.library.api.du_open(self.address,self.channel,C.byref(self._pointer),C.byref(r))
+            code=self._open(self.address,self.channel,C.byref(self._pointer),C.byref(r))
             self._pending=None;self._record('open',code,r)
             if code:
                 self._failed=True;self._dispose();self._closed=True;_LIVE.pop(id(self),None)
-                self._failed_claim_released = r.result == code and (r.claimed == 0 or (
+                self._failed_claim_released = code != NATIVE_CLEANUP and r.result == code and (r.claimed == 0 or (
                     r.claimed == 1 and r.release_attempted == r.release_returned == r.close_returned == r.exit_returned == 1
                     and r.release_rc == 0))
                 return ClaimResult(None,False,error=self._error(code,r))

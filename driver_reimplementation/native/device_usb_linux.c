@@ -2,11 +2,13 @@
  * Synchronous fixed-device binding for PRINT/EWS/SCAN. libusb supplies mechanisms only.
  * No HPLIP/plugin linkage, scanner defaults, protocol resets or implicit sends.
  */
+#define _POSIX_C_SOURCE 200809L
 #include "device_usb_linux.h"
 #include <libusb.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 struct du_profile {
     unsigned interface_number, device_class, subclass, protocol, endpoint_count;
@@ -19,7 +21,7 @@ struct du_session {
     const struct du_profile *profile;
     libusb_context *context;
     libusb_device_handle *handle;
-    int usable, closed;
+    int usable, closed, detached_usblp;
     struct du_report report;
 };
 
@@ -85,6 +87,20 @@ static int serial(struct du_session *s, unsigned index) {
         if (data[2+2*i]!=(unsigned char)expected[i] || data[3+2*i]) return DU_IDENTITY;
     return DU_OK;
 }
+
+#ifdef DU_OFFLINE_TEST
+int usblp_bound(void);
+#else
+static int usblp_bound(void) {
+    static const char suffix[]="/usblp";
+    char target[256];
+    ssize_t length=readlink("/sys/bus/usb/devices/1-1.3:1.0/driver",target,sizeof(target));
+    size_t size=sizeof(suffix)-1;
+    return length>=(ssize_t)size && length<(ssize_t)sizeof(target) &&
+        !memcmp(target+(size_t)length-size,suffix,size);
+}
+#endif
+
 int du_close(struct du_session *s, struct du_report *out) {
     if (!s || s->closed) return DU_STATE;
     int result=DU_OK;
@@ -94,6 +110,13 @@ int du_close(struct du_session *s, struct du_report *out) {
         s->report.release_rc=libusb_release_interface(s->handle,(int)s->profile->interface_number);
         s->report.release_returned=1;
         if (s->report.release_rc) result=DU_CLEANUP;
+    }
+    if (s->detached_usblp && result==DU_OK) {
+        int restored=libusb_attach_kernel_driver(s->handle,0);
+        if (restored || !usblp_bound()) {
+            s->report.native_rc=restored ? restored : LIBUSB_ERROR_NOT_FOUND;
+            result=DU_CLEANUP;
+        }
     }
     if (s->handle) {
         libusb_close(s->handle);s->handle=NULL;s->report.close_returned=1;
@@ -108,13 +131,15 @@ int du_dispose(struct du_session **p) {
     if (!p || !*p || !(*p)->closed || (*p)->context || (*p)->handle) return DU_STATE;
     free(*p);*p=NULL;return DU_OK;
 }
-int du_open(unsigned address, unsigned channel, struct du_session **out, struct du_report *r) {
+static int open_session(unsigned address, unsigned channel, struct du_session **out, struct du_report *r,
+                        int cups_print) {
     libusb_device **devices=NULL,*selected=NULL;
     struct libusb_config_descriptor *config=NULL;
     struct libusb_device_descriptor dd;
     int error=DU_OK,n,configuration;
     unsigned char alt=255;
-    if (!out || *out || !r || address<1 || address>127 || channel>DU_SCAN) return DU_ARGUMENT;
+    if (!out || *out || !r || address<1 || address>127 || channel>DU_SCAN ||
+            (cups_print && channel!=DU_PRINT)) return DU_ARGUMENT;
     *out=NULL;memset(r,0,sizeof(*r));r->raw_count=-1;
 #if !defined(__linux__) && !defined(DU_OFFLINE_TEST)
     r->result=DU_PLATFORM;return DU_PLATFORM;
@@ -153,7 +178,12 @@ int du_open(unsigned address, unsigned channel, struct du_session **out, struct 
     if (n) {error=DU_NATIVE;goto finish;}
     error=serial(s,dd.iSerialNumber);if (error) goto finish;
     n=libusb_kernel_driver_active(s->handle,(int)s->profile->interface_number);s->report.native_rc=n;
-    if (n!=0) {error=DU_NATIVE;goto finish;}
+    if (n!=0) {
+        if (n!=1 || !cups_print || !usblp_bound()) {error=DU_NATIVE;goto finish;}
+        n=libusb_detach_kernel_driver(s->handle,0);s->report.native_rc=n;
+        if (n) {error=DU_NATIVE;goto finish;}
+        s->detached_usblp=1;
+    }
     s->report.claim_attempted=1;
     n=libusb_claim_interface(s->handle,(int)s->profile->interface_number);s->report.native_rc=n;
     if (n) {error=DU_NATIVE;goto finish;}
@@ -169,9 +199,21 @@ int du_open(unsigned address, unsigned channel, struct du_session **out, struct 
 finish:
     if (config) libusb_free_config_descriptor(config);
     if (devices) libusb_free_device_list(devices,1);
-    if (error) {int primary=error;du_close(s,NULL);error=primary;}
+    if (error) {
+        int cleaned=du_close(s,NULL);
+        if (s->detached_usblp && cleaned!=DU_OK) error=cleaned;
+    }
     return report(s,r,error);
 }
+
+int du_open(unsigned address,unsigned channel,struct du_session **out,struct du_report *r) {
+    return open_session(address,channel,out,r,0);
+}
+
+int du_open_cups(unsigned address,unsigned channel,struct du_session **out,struct du_report *r) {
+    return open_session(address,channel,out,r,1);
+}
+
 static int transfer(struct du_session *s,unsigned char endpoint,unsigned char *data,size_t length,
                     unsigned timeout,struct du_report *r) {
     if (!s || !r || !data || !length || length>65536 || !timeout || timeout>30000 ||

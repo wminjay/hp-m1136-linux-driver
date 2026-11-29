@@ -8,7 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 static unsigned channel;
-static int scenario,contexts,handles,lists,configs,releases,closes,exits,bulk_calls;
+static int scenario,contexts,handles,lists,configs,releases,closes,exits,bulk_calls,detaches,reattaches;
 static int fake_context,fake_device,fake_handle;
 static const struct libusb_version version={.major=1,.minor=0,.micro=26};
 static const struct libusb_version bad_version={.major=1,.minor=0,.micro=25};
@@ -18,7 +18,7 @@ static struct libusb_interface interfaces[3];
 static struct libusb_config_descriptor config;
 static unsigned char injected[512];
 static int injected_length;
-void du_fake_scenario(int n) {scenario=n;}
+void du_fake_scenario(int n) {scenario=n;detaches=reattaches=0;}
 void du_fake_channel(unsigned n) {assert(n<3);channel=n;}
 void du_fake_input(const unsigned char *data,int length) {
     assert(length>=0 && length<=(int)sizeof(injected));
@@ -77,8 +77,21 @@ int libusb_open(libusb_device *p,libusb_device_handle **h) {
 }
 void libusb_close(libusb_device_handle *h) {assert(h==(libusb_device_handle *)&fake_handle && handles--==1);closes++;}
 int libusb_set_auto_detach_kernel_driver(libusb_device_handle *h,int enable) {(void)h;assert(!enable);return scenario==18?LIBUSB_ERROR_IO:0;}
-int libusb_kernel_driver_active(libusb_device_handle *h,int i) {(void)h;assert(i==(int)channel);return scenario==11?1:0;}
-int libusb_claim_interface(libusb_device_handle *h,int i) {(void)h;assert(i==(int)channel);return scenario==12?LIBUSB_ERROR_BUSY:0;}
+int libusb_kernel_driver_active(libusb_device_handle *h,int i) {
+    (void)h;assert(i==(int)channel);return scenario==11 || (scenario>=50 && scenario<=56);
+}
+int usblp_bound(void) {return scenario!=51 && (scenario!=56 || !reattaches);}
+int libusb_detach_kernel_driver(libusb_device_handle *h,int i) {
+    assert(h==(libusb_device_handle *)&fake_handle && i==0 && !detaches++);
+    return scenario==52?LIBUSB_ERROR_ACCESS:0;
+}
+int libusb_attach_kernel_driver(libusb_device_handle *h,int i) {
+    assert(h==(libusb_device_handle *)&fake_handle && i==0 && detaches==1 && !reattaches++);
+    return scenario==54 || scenario==55?LIBUSB_ERROR_ACCESS:0;
+}
+int libusb_claim_interface(libusb_device_handle *h,int i) {
+    (void)h;assert(i==(int)channel);return scenario==12 || scenario==53 || scenario==55?LIBUSB_ERROR_BUSY:0;
+}
 int libusb_release_interface(libusb_device_handle *h,int i) {(void)h;assert(i==(int)channel);releases++;return scenario==30 || scenario==41?LIBUSB_ERROR_IO:0;}
 int libusb_get_configuration(libusb_device_handle *h,int *c) {(void)h;*c=scenario==13?2:1;return scenario==19?LIBUSB_ERROR_IO:0;}
 int libusb_control_transfer(libusb_device_handle *h,uint8_t type,uint8_t req,uint16_t value,uint16_t index,
@@ -150,5 +163,25 @@ int main(void) {
         }
         assert(!contexts && !handles && !lists && !configs && releases<=1 && closes<=1 && exits<=1);
     }
-    puts("123 fixed-profile USB lifecycle/count scenarios passed; fake USB only");return 0;
+    channel=DU_PRINT;
+    for (scenario=50;scenario<=56;scenario++) {
+        detaches=reattaches=releases=bulk_calls=0;
+        struct du_session *s=NULL;struct du_report r={0};
+        int result=du_open_cups(4,DU_PRINT,&s,&r);
+        if (scenario==50 || scenario==54 || scenario==56) {
+            assert(result==DU_OK && r.claimed && reattaches==0);
+            assert(du_close(s,&r)==(scenario==50?DU_OK:DU_CLEANUP));
+            assert(reattaches==1 && releases==1 && r.release_rc==0);
+        } else {
+            assert(result==(scenario==55?DU_CLEANUP:DU_NATIVE) && !r.claimed && releases==0);
+            assert(reattaches==(scenario==53 || scenario==55));
+        }
+        assert(detaches==(scenario!=51));
+        assert(r.close_returned && r.exit_returned && !bulk_calls);
+        assert(du_dispose(&s)==DU_OK && !s);
+        assert(!contexts && !handles && !lists && !configs);
+    }
+    struct du_session *s=NULL;struct du_report r={0};
+    assert(du_open_cups(4,DU_EWS,&s,&r)==DU_ARGUMENT && !s);
+    puts("123 fixed-profile USB and 7 CUPS usblp scenarios passed; fake USB only");return 0;
 }

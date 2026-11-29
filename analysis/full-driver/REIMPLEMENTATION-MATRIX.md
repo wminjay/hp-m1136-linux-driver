@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P04/U01 的 Pi lab27 验证实际 CUPS 账号可申请被 `usblp` 占用的打印接口，并在释放后恢复绑定。候选包已安装，两个独立服务、空闲队列及原作业记录通过升级前后核对。探针无打印载荷。纸面确认和实体扫描待完成。[打印接口实机验证](../reimplementation/linux-print-held-one-sheet/REPORT.md)
+
 P01/P04/U01 的 Pi lab26 在验证实体 USB 重连后恢复独立服务，实际 CUPS 单页作业完成，3079 字节尝试记录与独立解码的 A4 单面单份流一致。首轮因内核打印接口已绑定而暂挂，解除该接口绑定后恢复同一个作业。纸面确认和实体扫描待完成。[单页打印记录](../reimplementation/linux-print-held-one-sheet/REPORT.md)
 
 U01/G05 的 Pi lab26 通过实际主机重启，未确认的 USB 占用拒绝自动启动四个旧 CUPS 和 AirSane 单元。恢复工具拒绝仅有开机枚举的序列，隔离单元证明占用解除后可启动。打印机独立重连后的实体恢复待验证。[启动检查验收](../reimplementation/linux-scan-reconnect-retry/REPORT.md)

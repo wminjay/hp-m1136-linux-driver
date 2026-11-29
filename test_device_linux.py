@@ -81,5 +81,17 @@ class Binding(unittest.TestCase):
                 self.assertEqual(backend.history[-1].native['claimed'],claimed)
                 self.assertIs(backend.failed_claim_released,released)
 
+    def test_cups_claim_failure_requires_restoring_detached_driver(self):
+        self.library.api.du_fake_channel(0)
+        for scenario, restored in ((53, True), (55, False)):
+            with self.subTest(scenario=scenario):
+                self.library.api.du_fake_scenario(scenario)
+                backend = DeviceBackend(self.library, 4, 0, cups_print=True)
+                result = backend.claim(5000)
+                self.assertFalse(result.acquired)
+                self.assertTrue(result.error and backend.closed)
+                self.assertEqual(backend.history[-1].native['claimed'], 0)
+                self.assertIs(backend.failed_claim_released, restored)
+
 
 if __name__=='__main__':unittest.main()

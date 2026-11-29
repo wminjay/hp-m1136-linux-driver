@@ -1,12 +1,20 @@
 # Pi 独立 CUPS 单页暂挂演练
 
+## lab27 自动接管打印接口
+
+独立 CUPS 核对设备地址、固定端口、序列号和接口描述符后，可临时解除打印接口 `1-1.3:1.0` 的 `usblp` 绑定，完成释放后恢复并核对绑定。恢复失败会作为清理失败返回，保留共享 USB 占用。扫描与管理保留原有的严格接口申请。[原生实现](../../../driver_reimplementation/native/device_usb_linux.c) · [libusb 1.0.26 Linux 实现](https://raw.githubusercontent.com/libusb/libusb/v1.0.26/libusb/os/linux_usbfs.c)
+
+Mac 上通过 42 项相关回归。Pi 以实际 CUPS 账号 `lp` 使用候选包完成接口申请和释放，核对 `usblp` 已恢复，全程没有发送打印载荷。随后将 Pi 安装升级至 lab27，核对两个独立服务保持原调用、原打印尝试文件摘要一致、共享占用为空且队列空闲，并确认 eSCL 继续公布 `BlackAndWhite1`。没有增加打印作业或用纸。lab27 的实体出纸与用原测试页实扫仍待验收。[Pi 构建](../../../toolchain/windows-driver-lab/pi-cups-usblp.IeiFi5/pi-build.txt) · [实机接口探针](../../../toolchain/windows-driver-lab/pi-cups-usblp.IeiFi5/pi-probe.txt) · [部署记录](../../../toolchain/windows-driver-lab/pi-cups-usblp.IeiFi5/pi-deploy.txt)
+
+ARM 安装包 SHA-256 为 `c60ab8a3c91570a0c8511ed10d80cc1c257d95a6f196fb70cf6a5c7b0d0a6a90`。对应源码归档 SHA-256 为 `2669c70503947735e2adb83e357138f211252aa4bbed8bcdd5060d44d298920a`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-cups-usblp.IeiFi5/m1136-independent_0.1.0~lab27_armhf.deb) · [源码归档](../../../toolchain/windows-driver-lab/pi-cups-usblp.IeiFi5/m1136-independent_0.1.0~lab27_source.tar.gz)
+
 ## lab26 实体打印
 
 Pi 内核记录到固定端口上地址 4 的打印机断开，并识别同一设备以地址 5 接回。重连工具核对原扫描回执、设备身份和队列，随后清空待恢复的扫描占用，启动独立 CUPS 与 AirSane。实际 CUPS 显示 `M1136Independent`，本地 eSCL 公布 `BlackAndWhite1`。[重连预检](../../../toolchain/windows-driver-lab/pi-physical-recovery.81zLw2/preflight.txt) · [恢复回执](../../../toolchain/windows-driver-lab/pi-physical-recovery.81zLw2/restored.txt)
 
 实际 CUPS 提交 `M1136Independent-4`，输入为已核对的单面 A4 PDF，指定一页一份和关闭封面。首次恢复暂挂作业时，内核 `usblp` 绑定了该打印接口，后端在写入前返回 HOLD。核对共享占用为空、该作业的 USB 尝试文件尚未生成及 USB 节点没有用户态持有者后，只解除地址 5 对应设备的接口 `1-1.3:1.0` 上的 `usblp` 绑定，并恢复同一个作业。
 
-CUPS 记录该作业完成一次。持久尝试记录为 3079 字节，SHA-256 为 `9838d32c97c3a51e88a5105c884e0d6215bd80c7a16d09af5358d959e25243a0`，与已独立解码的单页流一致。USB 占用已清空，独立队列无未完成作业。纸面观察及用同一张测试页完成实体扫描待用户确认。内核接口在再次枚举后的自动处理仍待实现。[实体作业回执](../../../toolchain/windows-driver-lab/pi-physical-recovery.81zLw2/print-completed.txt)
+CUPS 记录该作业完成一次。持久尝试记录为 3079 字节，SHA-256 为 `9838d32c97c3a51e88a5105c884e0d6215bd80c7a16d09af5358d959e25243a0`，与已独立解码的单页流一致。USB 占用已清空，独立队列无未完成作业。纸面观察及用同一张测试页完成实体扫描待用户确认。[实体作业回执](../../../toolchain/windows-driver-lab/pi-physical-recovery.81zLw2/print-completed.txt)
 
 基线为 `01acf8d`。Pi 的生产默认队列 `HP_M1136` 仍使用 HPLIP 的 `hp:/usb/` 后端。为核对重连后要使用的独立路径，在私有 Unix socket 启动了隔离 CUPS，使用已安装 lab9 的 PPD、筛选器和 `m1136usb:/printer` 启动器。测试只暂存 Python 模块，未暂存原生 USB 库。私有队列使用一页 A4 样张、一份、单面，关闭封面。隔离的共享文件预置 `scan`，对应原扫描释放未确认的情形。[演练脚本](rehearse.sh) · [样张记录](../print-cups-single-sheet/REPORT.md)
 

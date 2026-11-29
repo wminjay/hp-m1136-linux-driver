@@ -190,7 +190,7 @@ def main():
 
     def device():
         address = device_address()
-        return DeviceBackend(DeviceLibrary(args.library, args.sha256), address, 0)
+        return DeviceBackend(DeviceLibrary(args.library, args.sha256), address, 0, cups_print=True)
 
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)

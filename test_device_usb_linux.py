@@ -23,7 +23,7 @@ class DeviceLinux(unittest.TestCase):
             self.assertEqual(r.returncode,0,r.stderr.decode(errors='replace'))
             r=subprocess.run([str(executable)],capture_output=True,timeout=30)
             self.assertEqual(r.returncode,0,r.stderr.decode(errors='replace'))
-            self.assertEqual(r.stdout,b'123 fixed-profile USB lifecycle/count scenarios passed; fake USB only\n')
+            self.assertEqual(r.stdout,b'123 fixed-profile USB and 7 CUPS usblp scenarios passed; fake USB only\n')
             self.assertFalse(r.stderr)
 
     def test_optimized_lifecycle_identity_and_transfer_faults(self):

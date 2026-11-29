@@ -6,7 +6,7 @@
 /* Single controlling thread; synchronous calls, no hard cancellation bound.
  * Fixed M1136 at bus 1, ports 1.3, serial 000000000QHDAGR6PR1a. The current
  * address must come from a fresh sysfs observation. Channel is one of the
- * three fixed descriptor profiles; no arbitrary endpoint. No reset/detach/retry.
+ * three fixed descriptor profiles; no arbitrary endpoint or reset.
  */
 enum du_result { DU_OK, DU_ARGUMENT, DU_PLATFORM, DU_VERSION, DU_IDENTITY,
     DU_DESCRIPTOR, DU_NATIVE, DU_SHORT_WRITE, DU_INVALID_COUNT, DU_STATE,
@@ -22,6 +22,10 @@ struct du_report {
  * Failed opens have already closed their known resources. Always dispose it.
  */
 int du_open(unsigned address, unsigned channel, struct du_session **session, struct du_report *report);
+/* CUPS PRINT variant. Only the fixed interface's usblp driver may be detached,
+ * and an interface detached here must be restored before reporting cleanup.
+ */
+int du_open_cups(unsigned address, unsigned channel, struct du_session **session, struct du_report *report);
 int du_read(struct du_session *, unsigned char *, size_t, unsigned, struct du_report *);
 int du_write(struct du_session *, const unsigned char *, size_t, unsigned, struct du_report *);
 /* Close once after all synchronous calls have returned. A failed transfer does
