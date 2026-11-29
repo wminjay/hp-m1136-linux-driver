@@ -1,8 +1,10 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "wdf_path.h"
+#include "wdf_version.h"
 
 __declspec(dllimport) uint32_t __stdcall GetWindowsDirectoryW(uint16_t *output, uint32_t capacity);
 __declspec(dllimport) void *__stdcall GetStdHandle(uint32_t id);
+__declspec(dllimport) uint32_t __stdcall GetModuleFileNameW(void *module, uint16_t *output, uint32_t capacity);
 __declspec(dllimport) int __stdcall WriteFile(void *file, const void *buffer, uint32_t length,
                                             uint32_t *written, void *overlapped);
 __declspec(dllimport) __attribute__((noreturn)) void __stdcall ExitProcess(uint32_t result);
@@ -14,6 +16,67 @@ static void print(const char *message)
         length++;
     if (!WriteFile(GetStdHandle((uint32_t)-11), message, length, &written, 0) || written != length)
         ExitProcess(8);
+}
+
+static void print_status(uint32_t status)
+{
+    char digits[11];
+    unsigned pos = 10;
+    digits[pos] = 0;
+    do {
+        digits[--pos] = (char)('0' + status % 10);
+        status /= 10;
+    } while (status);
+    print(digits + pos);
+}
+
+static void check_versions(void)
+{
+    static const struct {
+        const uint16_t *name;
+        uint32_t major, minor, build, result;
+        int build_known;
+    } cases[] = {
+        {u"version-binary.dll", 1, 9, 7600, 0, 1},
+        {u"version-agree.dll", 1, 11, 9200, 0, 1},
+        {u"version-text.dll", 1, 13, 0, 0, 0},
+        {u"version-conflict.dll", 0, 0, 0, 13, 0},
+        {u"version-short.dll", 0, 0, 0, 13, 0},
+        {u"version-missing.dll", 0, 0, 0, 126, 0},
+    };
+    uint16_t path[260];
+    uint32_t prefix = GetModuleFileNameW(0, path, 260);
+    if (!prefix || prefix >= 260) {
+        print("FAIL fixture directory\r\n");
+        ExitProcess(7);
+    }
+    while (prefix && path[prefix - 1] != '\\')
+        prefix--;
+    if (!prefix || prefix > 230) {
+        print("FAIL fixture path\r\n");
+        ExitProcess(7);
+    }
+    for (unsigned i = 0; i < sizeof(cases) / sizeof(*cases); i++) {
+        unsigned j = 0;
+        do {
+            path[prefix + j] = cases[i].name[j];
+        } while (cases[i].name[j++]);
+        struct wf_version version = {88, 88, 88, 1};
+        uint32_t result = wf_windows_version_from_file(path, &version);
+        int missing = cases[i].result == 126 && (result == 2 || result == 126);
+        if ((!missing && result != cases[i].result) ||
+            (result ? version.major != 88 || version.minor != 88 || version.build != 88 || !version.build_known
+                    : version.major != cases[i].major || version.minor != cases[i].minor ||
+                      version.build != cases[i].build || version.build_known != cases[i].build_known)) {
+            print("FAIL version resource index ");
+            print_status(i);
+            print(" status ");
+            print_status(result);
+            print("\r\n");
+            ExitProcess(7);
+        }
+    }
+    print("PASS KMDF version resources\r\n");
 }
 
 void mainCRTStartup(void)
@@ -64,5 +127,6 @@ void mainCRTStartup(void)
         ExitProcess(6);
     }
     print(sizeof(void *) == 8 ? "PASS WDF path Win32 x64\r\n" : "PASS WDF path Win32 x86\r\n");
+    check_versions();
     ExitProcess(0);
 }

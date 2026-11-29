@@ -13,23 +13,34 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('output', 'clang', 'dlltool', 'linker'):
         parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--resource-compiler', type=Path)
     parser.add_argument('--linker-library-path')
     args = parser.parse_args()
     args.output.mkdir()
     native = ROOT / 'driver_reimplementation/native'
-    sources = [native / 'wdf_path.c', native / 'wdf_path_win32.c', ROOT / 'test_wdf_path_win32.c']
+    sources = [native / name for name in ('wdf_path.c', 'wdf_path_win32.c', 'wdf_version.c', 'wdf_version_win32.c')]
+    sources.append(ROOT / 'test_wdf_path_win32.c')
+    rc = args.resource_compiler or args.clang.with_name('llvm-rc')
+    environment = os.environ.copy()
+    if args.linker_library_path:
+        environment['DYLD_LIBRARY_PATH'] = args.linker_library_path
     receipt = {}
     for arch, target, machine in (('x86', 'i686', 'i386'), ('x64', 'x86_64', 'i386:x86-64')):
         output = (args.output / arch).resolve()
         output.mkdir()
-        definitions = output / 'kernel32.def'
-        exports = {'GetWindowsDirectoryW': 8, 'GetLastError': 0, 'GetStdHandle': 4, 'WriteFile': 20,
-                   'ExitProcess': 4}
-        definitions.write_text('LIBRARY KERNEL32.dll\nEXPORTS\n' +
-                               ''.join(f'{name}{f"@{size}" if arch == "x86" else ""}\n'
-                                       for name, size in exports.items()))
-        library = output / 'kernel32.lib'
-        commands = [[args.dlltool, '-m', machine, '-k', '-d', definitions, '-l', library]]
+        imports = {'kernel32': {'GetWindowsDirectoryW': 8, 'GetLastError': 0, 'GetStdHandle': 4, 'WriteFile': 20,
+                               'ExitProcess': 4, 'GetModuleFileNameW': 12, 'LoadLibraryExW': 12, 'FreeLibrary': 4,
+                               'FindResourceW': 12, 'SizeofResource': 8, 'LoadResource': 8, 'LockResource': 4},
+                   'user32': {'LoadStringW': 16}}
+        commands, libraries = [], []
+        for dll, exports in imports.items():
+            definitions = output / (dll + '.def')
+            definitions.write_text(f'LIBRARY {dll.upper()}.dll\nEXPORTS\n' +
+                                   ''.join(f'{name}{f"@{size}" if arch == "x86" else ""}\n'
+                                           for name, size in exports.items()))
+            library = output / (dll + '.lib')
+            libraries.append(library)
+            commands.append([args.dlltool, '-m', machine, '-k', '-d', definitions, '-l', library])
         objects = []
         for source in sources:
             obj = output / (source.stem + '.obj')
@@ -39,18 +50,30 @@ def main():
                              '-fno-stack-protector', '-I', native, '-c', source, '-o', obj])
         probe = output / f'wdf-path-{arch}.exe'
         commands.append([args.linker, f'/machine:{arch}', '/subsystem:console', '/entry:mainCRTStartup',
-                         '/nodefaultlib', '/Brepro', f'/out:{probe}', *objects, library])
+                         '/nodefaultlib', '/Brepro', f'/out:{probe}', *objects, *libraries])
         commands = [list(map(str, command)) for command in commands]
         (output / 'commands.json').write_text(json.dumps(commands, indent=2) + '\n')
         for command in commands[:-1]:
             subprocess.run(command, check=True, timeout=60)
-        environment = os.environ.copy()
-        if args.linker_library_path:
-            environment['DYLD_LIBRARY_PATH'] = args.linker_library_path
         subprocess.run(commands[-1], check=True, timeout=60, env=environment)
         receipt[arch] = {'probe': probe.name, 'sha256': hashlib.sha256(probe.read_bytes()).hexdigest()}
+    fixtures = (args.output / 'fixtures').resolve()
+    fixtures.mkdir()
+    receipt['fixtures'] = {}
+    for name, text, binary in (('binary', 'unparseable', (1, 9, 7600)),
+                                ('agree', '1.11', (1, 11, 9200)), ('text', '1.13', ()),
+                                ('conflict', '1.12', (1, 9, 7600)), ('short', None, (1, 9))):
+        source = fixtures / f'version-{name}.rc'
+        source.write_text((f'STRINGTABLE\nBEGIN\n100 "{text}"\nEND\n' if text else '') +
+                          ('KMDF_VERSION_RC RCDATA\nBEGIN\n' + ', '.join(f'{n}L' for n in binary) + '\nEND\n'
+                           if binary else ''))
+        resource, dll = source.with_suffix('.res'), source.with_suffix('.dll')
+        subprocess.run([rc, '/fo', resource, source], check=True, timeout=60)
+        subprocess.run([args.linker, '/dll', '/noentry', '/machine:x86', '/nodefaultlib', '/Brepro',
+                        f'/out:{dll}', resource], check=True, timeout=60, env=environment)
+        receipt['fixtures'][dll.name] = hashlib.sha256(dll.read_bytes()).hexdigest()
     receipt['sources'] = {source.name: hashlib.sha256(source.read_bytes()).hexdigest()
-                          for source in [*sources, native / 'wdf_path.h']}
+                          for source in [*sources, native / 'wdf_path.h', native / 'wdf_version.h']}
     (args.output / 'build-result.json').write_text(json.dumps(receipt, indent=2) + '\n')
 
 

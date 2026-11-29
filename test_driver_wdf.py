@@ -255,6 +255,11 @@ class PathTests(unittest.TestCase):
         self.assertEqual(b.text,'')
 
 
+class NativeVersion(ctypes.Structure):
+    _fields_ = [('major', ctypes.c_uint32), ('minor', ctypes.c_uint32), ('build', ctypes.c_uint32),
+                ('build_known', ctypes.c_int)]
+
+
 class NativePathTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -263,7 +268,8 @@ class NativePathTests(unittest.TestCase):
         native = Path(__file__).resolve().parent / 'driver_reimplementation/native'
         library = Path(build.name) / 'wdf.so'
         subprocess.run([shutil.which('cc'), '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2', '-shared',
-                        '-fPIC', str(native / 'wdf_path.c'), '-o', str(library)], check=True)
+                        '-fPIC', str(native / 'wdf_path.c'), str(native / 'wdf_version.c'),
+                        '-o', str(library)], check=True)
         lib = ctypes.CDLL(str(library))
         dword, wide = ctypes.c_uint32, ctypes.POINTER(ctypes.c_uint16)
         cls.query = ctypes.CFUNCTYPE(dword, wide, dword, ctypes.POINTER(dword))
@@ -273,6 +279,10 @@ class NativePathTests(unittest.TestCase):
         lib.wf_driver_path.argtypes = [dword, dword, wide, dword, cls.query]
         for fn in (lib.wf_version_base36, lib.wf_driver_base_name, lib.wf_drivers_directory, lib.wf_driver_path):
             fn.restype = dword
+        lib.wf_decode_version.argtypes = [wide, dword, ctypes.c_char_p, dword, ctypes.POINTER(NativeVersion)]
+        lib.wf_decode_version.restype = dword
+        lib.wf_compare_version.argtypes = [ctypes.POINTER(NativeVersion), ctypes.POINTER(NativeVersion)]
+        lib.wf_compare_version.restype = ctypes.c_int
         cls.lib = lib
 
     def compare_buffer(self, capacity, status, actual, model_status, expected):
@@ -343,6 +353,29 @@ class NativePathTests(unittest.TestCase):
         self.assertEqual(self.lib.wf_driver_path(1, 9, out, 20, failure), 5)
         self.assertEqual(out[0], 0)
         self.assertEqual(calls, [20])
+
+    def test_version_resources_and_order(self):
+        binary = bytes.fromhex('01000000 09000000 b01d0000')
+        for text, packed, expected in (
+            ('1.9', binary, (1, 9, 7600, 1)), ('bad', binary, (1, 9, 7600, 1)),
+            ('01.009', None, (1, 9, 0, 0)), ('1.10', binary, None),
+            ('1.10', binary[:-1], (1, 10, 0, 0)), ('1.10', binary + b'\0', (1, 10, 0, 0)),
+            ('', binary[:-1], None), ('1.9.7600', None, None), ('1.', None, None), ('.9', None, None),
+            ('1.9\0', None, None), ('1.4294967295', None, (1, 0xffffffff, 0, 0)),
+            ('1.4294967296', None, None), ('０.９', None, None), ('1.0000000000000', None, None),
+        ):
+            with self.subTest(text=text, packed=packed):
+                units = (ctypes.c_uint16 * len(text))(*map(ord, text))
+                version = NativeVersion(21, 22, 23, 1)
+                result = self.lib.wf_decode_version(units, len(text), packed, len(packed or b''), ctypes.byref(version))
+                self.assertEqual(result, 0 if expected else 13)
+                self.assertEqual((version.major, version.minor, version.build, version.build_known),
+                                 expected or (21, 22, 23, 1))
+        target = NativeVersion(1, 9, 7600, 1)
+        for observed, order in ((NativeVersion(0, 100, 100, 1), -1), (NativeVersion(1, 10, 0, 0), 1),
+                                (NativeVersion(1, 9, 0, 0), 2), (NativeVersion(1, 9, 7599, 1), -1),
+                                (NativeVersion(1, 9, 7600, 1), 0), (NativeVersion(1, 9, 0xffffffff, 1), 1)):
+            self.assertEqual(self.lib.wf_compare_version(ctypes.byref(observed), ctypes.byref(target)), order)
 
 
 if __name__=='__main__':

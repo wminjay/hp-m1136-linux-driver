@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+KMDF 安装前的磁盘版本读取已接到 Windows 资源 API。x86、x64 WinPE 通过文本、二进制回退、冲突和缺失文件等六种原生检查。运行中框架的状态核对和实际升级仍待验证。[KMDF 版本读取](analysis/reimplementation/wdf-native/REPORT.md#读取磁盘上的-kmdf-版本)
+
 KMDF 1.9 的版本、驱动名和路径已有独立 C 实现。x86、x64 WinPE 均通过实际目录查询和 UTF‑16 容量边界探针。完整 Windows 的框架安装与回滚仍待验证。[KMDF 路径验收](analysis/reimplementation/wdf-native/REPORT.md)
 
 WIA 0.2.0.8 在应用要求跳过单页平板项时正常结束该项。合成测试确认跳过时没有 USB 请求或流写入，同一设备会话可以继续下载。双架构候选已重建，Windows 验收介质已加入跳过与重试探针，完整 Windows 的回调仍待验收。[跳过平板项](analysis/reimplementation/wia-acquire/REPORT.md#wia-跳过平板项)

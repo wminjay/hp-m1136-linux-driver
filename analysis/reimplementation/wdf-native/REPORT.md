@@ -1,5 +1,15 @@
 # KMDF 版本、驱动名与目录
 
+## 读取磁盘上的 KMDF 版本
+
+两种原安装器都从构造出的驱动路径读取字符串资源 100，并能回退到名为 `KMDF_VERSION_RC` 的资源。独立 Win32 实现以数据文件方式映射 PE。有效字符串提供十进制主、次版本，12 字节二进制资源提供三个小端 32 位字段。只有文本时，构建号保留为未知。文本和二进制同时有效且彼此冲突时返回 `ERROR_INVALID_DATA`。构建号只有在主、次版本相同且双方的构建号已知时才参与判定。独立接口在相同主、次版本而缺少构建号时返回无法确定。[x86 资源读取](../../full-driver/decompiled/WdfCoInstaller01009.dll-14c-7a6bf1f950/pseudocode.c#L4714) · [x64 资源读取](../../full-driver/decompiled/WdfCoInstaller01009.dll-8664-18487b4ff9/pseudocode.c#L3531) · [Win32 数据文件映射](https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexw)
+
+二进制回退夹具的版本为 1.9.7600，12 字节与两架构原安装器中的版本资源一致。独立实现还区分文件不存在、资源不完整、互相冲突和缺少构建号。Mac 通过 63 项相关测试，Pi ARMv6 也通过资源解码和版本比较测试。W02 后续仍需读取正在运行的框架状态，并验证安装、升级、卸载和重启。[资源核对](../../../toolchain/windows-driver-lab/wdf-resource.dzU6QW/resource-pins.txt) · [C 解码器](../../../driver_reimplementation/native/wdf_version.c) · [Win32 读取](../../../driver_reimplementation/native/wdf_version_win32.c) · [主机测试](../../../toolchain/windows-driver-lab/wdf-resource.dzU6QW/host-tests.txt) · [Pi 测试](../../../toolchain/windows-driver-lab/wdf-resource.dzU6QW/pi-tests.txt)
+
+首轮 x64 探针对缺失文件只接受 `ERROR_MOD_NOT_FOUND`，路径测试通过后资源测试退出。补充用例编号和状态，并接受 `ERROR_FILE_NOT_FOUND` 后，x86 和 x64 WinPE 10.0.19041.1288 均通过六种测试并返回 0。两台来宾正常关机并恢复原数据镜像。最终 ISO 读回八个文件，SHA‑256 为 `9cb11d01a74609ed526f83a2aa95e604fe63c99be190d875f1b4713a72e2fe57`。[首轮记录](../../../toolchain/windows-driver-lab/wdf-resource.dzU6QW/first-x64.txt) · [最终控制台](../../../toolchain/windows-driver-lab/wdf-resource.dzU6QW/observed-console.txt) · [镜像恢复](../../../toolchain/windows-driver-lab/wdf-resource.dzU6QW/vm-restored.json) · [测试 ISO](../../../toolchain/windows-driver-lab/wdf-resource.dzU6QW/wdf-version-final.iso)
+
+## 版本编码与路径构造
+
 原始 CAB 中的 x86 和 x64 KMDF 1.9 组件都把主版本转为至少两位、次版本转为三位的小写三十六进制。当前包编码为 `01009`，驱动文件名取主版本前两个 UTF‑16 码元，构成 `wdf01000.sys`。x64 从固定 260 码元的目录缓冲区构造路径，x86 辅助入口接收容量。独立 C 接口允许调用方提供容量，两种架构使用同一实现。[x86 版本证据](../wdf-version-encoder.asm) · [x86 路径证据](../wdf-path-helpers.asm) · [x64 路径证据](../../full-driver/decompiled/WdfCoInstaller01009.dll-8664-18487b4ff9/pseudocode.c#L3470)
 
 Win32 适配器调用 `GetWindowsDirectoryW`，并传递该 API 的失败值。Windows 目录自身装不下时清空结果并返回 122，后缀截断时保留 UTF‑16 前缀。独立版本转换缓冲区可容纳任意 32 位主版本，并拒绝大于 46,655 的次版本。原 x86 对短目录查询缓冲区和过大的版本值存在未验证的边界行为，独立接口为这两种情况定义了结果。[路径实现](../../../driver_reimplementation/native/wdf_path.c) · [Win32 适配](../../../driver_reimplementation/native/wdf_path_win32.c) · [Microsoft 目录查询契约](https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-getwindowsdirectoryw)
