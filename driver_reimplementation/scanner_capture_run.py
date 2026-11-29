@@ -10,7 +10,7 @@ from enum import Enum
 import hashlib
 import time
 
-from .scanner_capture import SinglePageCapture,settings150
+from .scanner_capture import CaptureFault,SinglePageCapture,settings150
 from .scanner_capture_files import CaptureFiles,encoded
 from .scanner_bridge import BridgeFault
 from .scanner_settings import ScanJobSettings,ScanRect
@@ -58,6 +58,14 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
     with CaptureFiles(output) as files:
         files.put('plan.json',encoded(prepared));files.put('reviewed-template.bin',template);files.put('requested-settings.bin',settings.to_wire())
         files.event('attempt-reserved',template_sha256=prepared['template_sha256'],settings_sha256=prepared['settings_sha256'])
+        def advance():
+            if capture.state.send_pending:
+                frame=capture.command_frame();leaf='command-%06d.bin'%len(capture.commands)
+                files.put(leaf,frame.to_wire());files.event('command-intent',operation=frame.header.operation,file=leaf)
+                if frame.header.operation==2:result['scan_may_have_started']=True
+            # Persist command intents before USB writes. Image histories are
+            # already bounded in memory and are written after the final read.
+            return capture.step()
         def native(which,instance):
             if instance is None:return
             history=getattr(instance,'history',())
@@ -106,15 +114,7 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                     if stop() and not cancel_requested and state.phase!=Phase.DONE:
                         cancel_requested=True;files.event('cancel-request-intent')
                         accepted=capture.bridge.cancel();files.event('cancel-request-return',accepted=accepted)
-                    if capture.state.send_pending:
-                        frame=capture.command_frame();leaf='command-%06d.bin'%len(capture.commands)
-                        files.put(leaf,frame.to_wire());files.event('command-intent',operation=frame.header.operation,file=leaf)
-                        if frame.header.operation==2:result['scan_may_have_started']=True
-                    # Capture and native histories already retain the bounded stream in memory.
-                    # Sync command intents before writes, but drain image data without SD-card
-                    # sync delays between frames. Persist the histories after the last USB call.
-                    event=capture.step()
-                    if event in ('local-close','finished'):break
+                    if advance() in ('local-close','finished'):break
                 else:raise RuntimeError('Capture step budget exceeded')
                 state=capture.state
                 result.update(state=json_fact(state),protocol_ownership=state.scanner_ownership.value,
@@ -141,6 +141,21 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                 except BaseException as close_exc:result['query_close_error']=type(close_exc).__name__
             if capture is not None:
                 state=capture.state
+                if isinstance(exc,CaptureFault) and state.cleanup_advice=='explicit-cancel-then-release':
+                    try:
+                        files.event('rejected-image-cleanup-intent')
+                        capture.request_cleanup()
+                        # The session permits at most 64 drained frames, one
+                        # cancel and one release, with its original deadline.
+                        for _ in range(70):
+                            if advance() in ('local-close','finished'):break
+                        else:raise RuntimeError('Capture cleanup step budget exceeded')
+                        state=capture.state
+                        if state.phase==Phase.DONE and state.scanner_ownership.value=='none' and state.local_lease==Lease.NONE:
+                            result['result']='scan-rejected-and-closed'
+                    except Exception as cleanup_exc:
+                        result['cleanup_error']=str(cleanup_exc)[:256]
+                        state=capture.state
                 if state.local_lease==Lease.HELD and not state.possibly_inflight:
                     # Host close does not clear the scanner's protocol ownership.
                     try:

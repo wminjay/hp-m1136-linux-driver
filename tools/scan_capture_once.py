@@ -79,7 +79,7 @@ def main(argv=None):
             result=run(args.output,data,rect,lambda:LinuxBackend(library,args.address),expected_rows=args.expected_rows,
                        expected_width=args.expected_width,stop=lambda:stopped,mode=args.mode)
             if (result['result'] in ('scan-complete-and-closed','scan-cancelled-and-closed','cancelled-before-open',
-                                     'settings-changed-before-lock') and
+                                     'settings-changed-before-lock','scan-rejected-and-closed') and
                     result['protocol_ownership']=='none' and result['local_closed'] and result['query_local_closed'] and
                     not result['native_pending']):
                 lease.settle()

@@ -39,7 +39,9 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
     normal=result['result']=='scan-complete-and-closed'
     cancelled=result['result'] in ('scan-cancelled-and-closed','cancelled-before-open')
     changed=result['result']=='settings-changed-before-lock'
-    need((normal and wait==0) or (cancelled and wait==130) or (changed and wait==2),'known normal/cancel/settings-change result')
+    rejected=result['result']=='scan-rejected-and-closed'
+    need((normal and wait==0) or (cancelled and wait==130) or ((changed or rejected) and wait==2),
+         'known scan completion or cleanup result')
     color = plan['mode'] == 'RGB8'
     if color:
         need(plan['schema'] == 'm1136-one-rgb-scan-v1','RGB8 capture plan')
@@ -143,9 +145,19 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
                  f'lossless {extension.upper()} pixels')
             if plan['expected_rows'] is not None:need(height==plan['expected_rows'],'expected rows')
             if plan['expected_width'] is not None:need(width==plan['expected_width'],'expected width')
+        elif rejected:
+            controls = [(op,payload) for op,payload in parsed if op in (0,1,2,3,4,7)]
+            need(operations==[0,7,2,3,1] and parsed[-1]==(1,b'') and
+                 any(controls==[(0,b''),(7,b''),(2,b''),(response,b''),(1,b'')] for response in (3,4)) and
+                 result['error']=='CaptureFault' and result['state']['outcome']=='failed' and
+                 result['state']['phase']=='done' and result['protocol_complete'] is False,
+                 'rejected scan lacks confirmed cancellation and release')
         else:
             need(result['protocol_complete'] is False,'cancel is not a completed image')
             if operations:need(operations[0]==0 and operations[-1]==1 and parsed[-1]==(1,b''),'cancelled release')
-    return dict(classification='known-scan-normal' if normal else 'known-settings-changed-before-lock' if changed else 'known-scan-cancelled',
+    classification = {'scan-complete-and-closed':'known-scan-normal',
+                      'settings-changed-before-lock':'known-settings-changed-before-lock',
+                      'scan-rejected-and-closed':'known-scan-rejected'}
+    return dict(classification=classification.get(result['result'],'known-scan-cancelled'),
                 width=result.get('width'),height=result.get('height'),**{f'{extension}_sha256':result.get(f'{extension}_sha256')},
                 file_count=len(inventory['files'])+1,manifest_sha256=external['manifest_sha256'],physical_roi_verified=False)

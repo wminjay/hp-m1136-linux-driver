@@ -135,5 +135,35 @@ class Verify(unittest.TestCase):
         self.assertEqual(checked['classification'],'known-settings-changed-before-lock')
         self.assertFalse(result['scan_may_have_started']);self.assertNotIn('image.pgm',list(p.name for p in output.iterdir()))
 
+    def test_rejected_image_requires_a_confirmed_cancel_and_release(self):
+        for response,released in ((3,True),(4,True),(3,False),(None,False)):
+            with self.subTest(response=response,released=released):
+                output=self.output.parent/f'rejected-{response}-{released}'
+                clock=ManualClock()
+                template=settings()
+                frames=stream(())[:4]
+                frames[3]=frame(9,template.with_words({0x4c:99}).to_wire())
+                if response is not None:
+                    frames.append(frame(response))
+                if released:
+                    frames.append(frame(1))
+                backends=iter((RecordedBackend(clock,incoming=frame(6,template.to_wire()).to_wire()),
+                               RecordedBackend(clock,incoming=b''.join(entry.to_wire() for entry in frames))))
+                result=run(output,template.to_wire(),ScanRect(0,0,100,100),lambda:next(backends),clock=clock)
+                self.assertFalse((output/'image.pgm').exists())
+                self.assertFalse(result['protocol_complete'])
+                events=map(json.loads,(output/'events.jsonl').read_bytes().splitlines())
+                commands=[event['operation'] for event in events if event['event']=='command-intent']
+                self.assertEqual(commands,[0,7,2,3]+([1] if response is not None else []))
+                args=(output,encoded(result),b'',2,result['plan'])
+                ids=(os.geteuid(),os.getegid())
+                if not released:
+                    self.assertEqual(result['result'],'scan-not-completed')
+                    with self.assertRaisesRegex(ValueError,'closed scan'):
+                        verify(*args,expected_ids=ids)
+                else:
+                    self.assertEqual(result['result'],'scan-rejected-and-closed')
+                    self.assertEqual(verify(*args,expected_ids=ids)['classification'],'known-scan-rejected')
+
 
 if __name__=='__main__':unittest.main()

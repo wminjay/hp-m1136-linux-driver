@@ -96,13 +96,14 @@ class SinglePageCapture:
         self.bridge=ScanBridge(settings,backend,clock,limits=limits,policy=policy)
         self.frames=[];self.commands=[];self.reported=None;self.assembler=None;self.summary=None
         self.pixel_rows=[];self.failure=None;self._wire_bytes=0;self._pixel_bytes=0;self._begun=False
+        self._cleaning_up=False
 
     @property
     def state(self):return self.bridge.state
 
     def command_frame(self):
         """Expose the next immutable command for a durable intent record."""
-        if not self._begun or self.failure is not None or not self.state.send_pending:
+        if not self._begun or (self.failure is not None and not self._cleaning_up) or not self.state.send_pending:
             raise RuntimeError('No unsent command')
         intent=self.bridge.intent
         return Frame(WireHeader((MAGIC,int(intent.operation),0,0,0,len(intent.payload),0,0)),intent.payload)
@@ -112,6 +113,12 @@ class SinglePageCapture:
         self._begun=True
         try:return self.bridge.begin()
         except BaseException as exc:self.failure=exc;raise
+
+    def request_cleanup(self):
+        if not isinstance(self.failure,CaptureFault) or self._cleaning_up:
+            raise RuntimeError('Expected one rejected capture')
+        self.bridge.request_cleanup()
+        self._cleaning_up=True
 
     def _frame(self,frame):
         self.frames.append(frame);self._wire_bytes+=32+len(frame.payload)
@@ -144,7 +151,8 @@ class SinglePageCapture:
             if self.summary.rows==0:raise CaptureFault('Empty page')
 
     def step(self):
-        if not self._begun or self.failure is not None:raise RuntimeError('Capture not running')
+        if not self._begun or (self.failure is not None and not self._cleaning_up):
+            raise RuntimeError('Capture not running')
         state=self.bridge.state
         try:
             if state.phase==Phase.DONE:
@@ -159,7 +167,7 @@ class SinglePageCapture:
                 self.commands[-1]=Command(frame,receipt);return 'command'
             delivery=self.bridge.poll();self._frame(delivery.frame)
             try:
-                if delivery.kind in ('image','event'):self._content(delivery.frame)
+                if not self._cleaning_up and delivery.kind in ('image','event'):self._content(delivery.frame)
             except Exception as exc:
                 # A content rejection never becomes a successful partial page.
                 # Preserve rows/frames and let the existing bridge record its
@@ -169,7 +177,7 @@ class SinglePageCapture:
                 raise CaptureFault(str(exc)) from exc
             return delivery.kind
         except BaseException as exc:
-            self.failure=exc
+            if self.failure is None:self.failure=exc
             if isinstance(exc,BridgeFault) and exc.frame is not None:
                 self._frame(exc.frame)
             raise

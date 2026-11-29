@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Pi 扫描入口在取得完整帧但发现扫描参数或图像数据不符时，可按同一会话的确认状态执行取消和释放。ACK 或 ABORT 与 RELEASE 均得到确认时才报告资源已清理。上次设备仍待重连。[扫描拒绝后的清理](analysis/reimplementation/linux-scan-reject-cleanup/REPORT.md)
+
 Windows 打印签名介质新增文件端口验收流程，绑定签名候选和 GDI 作业 ID，收集捕获文件并回滚本次创建的资源。主机模型和 ISO 读回通过，原生 Spooler 与实际捕获待验证。[打印队列验收报告](analysis/reimplementation/print-gdi-queue/REPORT.md)
 
 Windows WIA 验收介质新增应用端探针，可检查扫描接口绑定、已安装 DLL 摘要及 WIA 平板属性。ISO 读回和主机模型通过。Windows 原生运行和扫描传输仍待验收。[WIA 应用验收报告](analysis/reimplementation/wia-client-probe/REPORT.md)
