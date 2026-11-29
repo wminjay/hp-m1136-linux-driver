@@ -1,0 +1,78 @@
+--- a/server/scanner.cpp
++++ b/server/scanner.cpp
+@@ -213,6 +213,7 @@
+   std::map<std::string, std::shared_ptr<ScanJob>> mJobs;
+   std::mutex mJobsMutex;
+ 
++  mutable std::mutex mSessionMutex;
+   std::weak_ptr<sanecpp::session> mpSession;
+ 
+   SANE_Status mTemporaryAdfStatus;
+@@ -375,7 +376,8 @@
+ bool
+ Scanner::Private::isOpen() const
+ {
+-  return !!mpSession.lock();
++  std::lock_guard<std::mutex> lock(mSessionMutex);
++  return !mpSession.expired();
+ }
+ 
+ const char*
+@@ -916,7 +918,10 @@
+ Scanner::open()
+ {
+   auto session = std::make_shared<sanecpp::session>(p->mDeviceInfo.name);
+-  p->mpSession = session;
++  if (session->status() == SANE_STATUS_GOOD) {
++    std::lock_guard<std::mutex> lock(p->mSessionMutex);
++    p->mpSession = session;
++  }
+   return session;
+ }
+ 
+--- a/sanecpp/sanecpp.cpp
++++ b/sanecpp/sanecpp.cpp
+@@ -17,6 +17,8 @@
+ */
+ 
+ #include "sanecpp.h"
++
++#include <new>
+ #include <cassert>
+ #include <cstring>
+ #include <iostream>
+@@ -510,7 +512,8 @@
+ {
+   std::unique_lock<std::mutex> lock(s_busy_devices_mutex);
+   if (is_busy_device(name)) {
+-    *pStatus = SANE_STATUS_DEVICE_BUSY;
++    if (pStatus)
++      *pStatus = SANE_STATUS_DEVICE_BUSY;
+     return std::shared_ptr<void>();
+   }
+   sane_init_addref();
+@@ -532,7 +535,23 @@
+         sane_init_release();
+       }
+     };
+-    return std::shared_ptr<void>(h, handle_deleter());
++    try {
++      s_busy_devices.emplace_back(name, h);
++    } catch (const std::bad_alloc&) {
++      ::sane_close(h);
++      sane_init_release();
++      if (pStatus)
++        *pStatus = SANE_STATUS_NO_MEM;
++      return std::shared_ptr<void>();
++    }
++    lock.unlock();
++    try {
++      return std::shared_ptr<void>(h, handle_deleter());
++    } catch (const std::bad_alloc&) {
++      if (pStatus)
++        *pStatus = SANE_STATUS_NO_MEM;
++      return std::shared_ptr<void>();
++    }
+   } else {
+     log << "SANE_Status " << status << std::endl;
+   }

@@ -1,5 +1,15 @@
 # Pi 独立 AirSane 服务协调
 
+## 连续扫描与并发状态
+
+同一个 AirSane 服务进程连续完成四次实体扫描，依次为 150 dpi 彩色 JPEG、300 dpi 偏移灰度 PNG、150 dpi 一位线稿 PNG、150 dpi 彩色 JPEG。每次都核对了设备报告的区域和分辨率、USB 原始帧及 PNM。两个 PNG 的像素全部匹配，两次 JPEG 解码后的通道平均绝对误差均小于 5。四次成功作业均记录一张完成图像，重复取图返回 404，USB 占用在各次间归零。两次彩色作业的图像尺寸和区域一致。[四次扫描回执](../../../toolchain/windows-driver-lab/pi-escl-mixed-jobs.Qx1oCm/pi-series.txt)
+
+第一份彩色作业执行时，第二个作业的取图收到 503 和空响应体，USB 归档只出现正在运行的一个采集。旧 SANE 包装层允许第二个请求打开会话并覆盖扫描仪的状态引用，直到该作业尝试实际采集，USB 层才拒绝它。扫描仪状态错误地从 Processing 变为 Idle，第一份作业仍为 Processing。首个候选仅保护状态引用，实机仍复现该问题。[原始状态对照](../../../toolchain/windows-driver-lab/pi-escl-mixed-jobs.Qx1oCm/baseline-contention.json) · [首个候选](../../../toolchain/windows-driver-lab/pi-escl-mixed-jobs.Qx1oCm/status-candidate/physical.txt)
+
+修订将成功打开的 SANE 句柄登记在忙碌表中，关闭后释放登记，并同步读取和发布扫描仪的有效会话。隔离测试确认竞争请求在启动额外采集进程前返回 503，扫描仪和原作业持续报告 Processing。原作业取消后，下一份合成图像逐字节正确，扫描仪恢复 Idle。实体复验再次观察到竞争请求返回 503，扫描仪和原作业状态保持 Processing。[状态补丁](status-v0.4.16.patch) · [隔离复验](../../../toolchain/windows-driver-lab/pi-escl-mixed-jobs.Qx1oCm/session-candidate/synthetic.txt) · [实体复验](../../../toolchain/windows-driver-lab/pi-escl-mixed-jobs.Qx1oCm/session-candidate/physical.txt)
+
+实体彩色作业结束后，扫描仪报告 Idle。接下来的 300 dpi 灰度选区重组出 1200 × 1500 像素，与 eSCL PNG 逐字节一致。219 项相关主机回归通过。ARMv6 增量构建重编译两份修改过的源文件，复用原构建的其余对象。Pi 已安装 `0.4.16+lineart5`，软件包 SHA-256 为 `b0f002e2bb4ae3671ad6ef077bc2230476a9b0558287d755d1260474a5d14c2f`。包内补丁、动态链接、包完整性、空 USB 占用和原打印服务状态均通过核对。[构建范围](../../../toolchain/windows-driver-lab/pi-escl-mixed-jobs.Qx1oCm/session-candidate/build-scope.txt) · [打包](../../../toolchain/windows-driver-lab/pi-escl-mixed-jobs.Qx1oCm/session-candidate/package.txt) · [部署](../../../toolchain/windows-driver-lab/pi-escl-mixed-jobs.Qx1oCm/session-candidate/deploy.txt)
+
 ## 150 dpi 线稿 PDF 实扫
 
 Pi 已安装的 lab33 与 AirSane `0.4.16+lineart4` 通过私有 eSCL 套接字完成一次 150 dpi 平板线稿 PDF 作业。设备按 `[0,0,1169,826]` 百分之一英寸采集。取图先返回 102，再返回 200 和单页 PDF，随后索取下一页得到 404。176 个 USB 图像帧重组出的 1232 × 1760 灰度像素与 PGM 一致。按阈值 128 转为 1 位后，与 PDF 内嵌图像逐像素一致，共 460,637 个黑像素和 1,707,683 个白像素。[实扫回执](../../../toolchain/windows-driver-lab/pi-lineart-pdf.Ukso0z/pi-scan.txt) · [PDF 图像属性](../../../toolchain/windows-driver-lab/pi-lineart-pdf.Ukso0z/images.txt)

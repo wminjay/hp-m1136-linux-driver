@@ -3,8 +3,8 @@
 # Package a verified Pi build of the patched AirSane without replacing the shared daemon.
 set -eu
 
-if [ "$#" -lt 6 ] || [ "$#" -gt 8 ]; then
-    printf 'Usage: %s BINARY BINARY_SHA256 UPSTREAM_ARCHIVE LINEART_PATCH GEOMETRY_PATCH OUTPUT_DEB [PROCESSING_PATCH [CANCEL_PATCH]]\n' "$0" >&2
+if [ "$#" -lt 6 ] || [ "$#" -gt 9 ]; then
+    printf 'Usage: %s BINARY BINARY_SHA256 UPSTREAM_ARCHIVE LINEART_PATCH GEOMETRY_PATCH OUTPUT_DEB [PROCESSING_PATCH [CANCEL_PATCH [STATUS_PATCH]]]\n' "$0" >&2
     exit 2
 fi
 binary=$(realpath -e -- "$1")
@@ -21,11 +21,16 @@ if [ "$#" -ge 7 ]; then
     version=0.4.16+lineart3
     description='AirSane with eSCL lineart, fixed-point geometry and scan progress'
 fi
-if [ "$#" -eq 8 ]; then
+if [ "$#" -ge 8 ]; then
     cancel_patch=$(realpath -e -- "$8")
     version=0.4.16+lineart4
     minimum_driver=0.1.0~lab33
     description='AirSane with eSCL lineart, fixed-point geometry, scan progress and cancellation'
+fi
+if [ "$#" -eq 9 ]; then
+    status_patch=$(realpath -e -- "$9")
+    version=0.4.16+lineart5
+    description='AirSane with eSCL lineart, fixed-point geometry, scan progress, cancellation and synchronized status'
 fi
 case "$digest" in *[!0-9a-f]*) exit 2 ;; esac
 test "${#digest}" -eq 64
@@ -51,8 +56,11 @@ install -m 644 "$geometry_patch" "$doc/geometry-v0.4.16.patch"
 if [ "$#" -ge 7 ]; then
     install -m 644 "$processing_patch" "$doc/processing-v0.4.16.patch"
 fi
-if [ "$#" -eq 8 ]; then
+if [ "$#" -ge 8 ]; then
     install -m 644 "$cancel_patch" "$doc/cancel-v0.4.16.patch"
+fi
+if [ "$#" -eq 9 ]; then
+    install -m 644 "$status_patch" "$doc/status-v0.4.16.patch"
 fi
 install -m 644 "$0" "$doc/build_m1136_airsane_deb.sh"
 tar -xOf "$upstream" "$archive_root/LICENSE" > "$doc/LICENSE"
@@ -74,6 +82,9 @@ To rebuild the daemon from the corresponding source:
   fi
   if [ -f ../cancel-v0.4.16.patch ]; then
     patch -p1 < ../cancel-v0.4.16.patch
+  fi
+  if [ -f ../status-v0.4.16.patch ]; then
+    patch -p1 < ../status-v0.4.16.patch
   fi
   cmake -S . -B build -DCMAKE_BUILD_TYPE=MinSizeRel
   cmake --build build --parallel 1
