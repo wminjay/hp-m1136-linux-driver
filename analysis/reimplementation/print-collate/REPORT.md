@@ -12,5 +12,6 @@
 - 362 项既有离线编码回归通过，三张全尺寸 A4 单份仍输出 1295 字节。624 项纸张几何和两条 SDD 默认模式入口复测通过。
 - Pi 上以 GCC O0 和 O2 构建的处理器和队列模型均通过，包括逐份页面顺序及容量拒绝测试。
 - 两次 Windows x86/x64 候选目录与清单逐字节一致。候选位于 `toolchain/windows-driver-lab/m1136-print-collate.iidLjB/candidate/driver`。
+- 已将该候选与既有服务探测批处理和 InfVerif 一起打包为 `toolchain/windows-driver-lab/print-collate-native.EyjP3l/m1136-spooler-validation.iso`。7-Zip 解包的 10 个文件均与输入逐字节一致，其中驱动子目录也与候选直接比对。ISO SHA-256 为 `1c64ac191eac4ef112d52f74991fd607e38035cf80b53b36479982e02c795100`。
 
 逐份整理在主机端完成，按输出容量限制可展开的份数。完整 Windows 上的应用与 Spooler 协商，以及设备实际打印顺序和份数仍待验收。
