@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**最新SD参数流程增量：** [DevParams计算核心及完整原入口对照](analysis/reimplementation/print-devparams/REPORT.md)将校验、正常/替代/自定义纸张几何及复制/双面/私有标志串起。656份原SD完整入口实际调用重定位GC尺寸函数，独立C在本机O2/ASan+UBSan、Pi32位O0/O2通过A/W布局及602份PDEV解析接线；配置服务和PDEV扩展载体为合成，未复刻GC完整私有DEVMODE构造或原模块ABI。GC配置/元数据重建、方向/缩放、原渲染/FED、最终打印链/Windows安装及整个驱动仍开放。
+
 **最新打印参数增量：** [SD私有默认/校验叶函数与GC页面尺寸计算](analysis/reimplementation/print-parameters/REPORT.md)取得160份默认、1000份校验和722份几何原指令观察，独立C在本机O2/ASan+UBSan与Pi32位O0/O2通过；573份几何写入完整DEVMODE后由原样生产PDEV解析器核对。Unicode为字段布局转换后对照，配置/Locale/MulDiv为显式替身，未执行Windows原生参数入口。完整GC默认/配置来源、DevParams、原渲染/FED、最终编码/spooler/安装及整个驱动仍开放。
 
 **最新独立打印接收增量：** [ZIMF分帧、标签/源位图读取及生产文档核心接线](analysis/reimplementation/print-zimf-receiver/REPORT.md)新增无原厂依赖的C接收库。原GC32分帧入口在显式分派替身下取得10份文档/235记录、20次分块对照，46组原标签访问通过；没有执行原渲染器。新库在本机优化/ASan+UBSan、Pi32位O0/O2和WinPE x64实际通过48组分块、927项拒绝/截断与20项契约检查；7份/29页生产文档核心经接收回调得到相同元数据/像素摘要。12个pz导出不是原Imf ABI；原绘图/字体/FED、DEVMODE参数解析、ZJS接线、真实spooler/注册安装及整个驱动仍开放。

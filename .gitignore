@@ -64,6 +64,9 @@
 !/analysis/reimplementation/print-parameters/original-04/
 !/analysis/reimplementation/print-parameters/original-04/cases.bin
 !/analysis/reimplementation/print-parameters/original-04/validation.json
+!/analysis/reimplementation/print-devparams/original-03/
+!/analysis/reimplementation/print-devparams/original-03/cases.bin
+!/analysis/reimplementation/print-devparams/original-03/validation.json
 
 # Never add credentials or local caches via the broad source rules above.
 **/__pycache__/

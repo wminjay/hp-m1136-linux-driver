@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**最新P02 SD流程增量：** [DevParams计算与656份完整原入口对照](../reimplementation/print-devparams/REPORT.md)新增独立C控制流程，原SD实际调用重定位的原GC几何函数；本机O2/ASan+UBSan、Pi32位O0/O2通过1312次A/W布局、缺失打印机/零DPI状态及602份PDEV解析接线。配置服务与完整W载体扩展头仍为合成，原SD导出ABI/GC配置和私有DEVMODE生成未接通；方向/缩放、原渲染、spooler/安装及P01/P02/全驱动继续开放。
+
 **最新P02参数计算增量：** [原SD私有默认/校验与GC页面尺寸](../reimplementation/print-parameters/REPORT.md)新增独立C叶函数，160份默认/1000份校验/722份几何原指令结果重现一致；本机O2及ASan+UBSan、Pi32位O0/O2通过，573份几何进入生产DEVMODE/PDEV解析接线。配置/Locale/MulDiv仍为合成服务，Unicode仅转换布局对照，原DevParams/GC配置重建/渲染、Windows原生参数链及spooler/安装和全驱动未完成。
 
 **最新P01独立接收基础：** [ZIMF接收库与文档核心回调接线](../reimplementation/print-zimf-receiver/REPORT.md)已在本机两版、Pi32位两版和WinPE x64自身DLL通过48组分块、46标签、927拒绝/截断和20契约检查。原GC32分帧入口的渲染分派是明确替身，实际取得20次运行/235记录及原标签访问；7份29页生产文档核心→新接收库的元数据/原像素摘要一致。泛型记录保留绘图含义给下游处理，原FED/字形/矢量和最终编码未实现；12项pz接口不关闭原Imf/完整GC ABI，P01/P02、spooler/安装和全驱动继续开放。
