@@ -14,9 +14,14 @@ from tools.build_capture_win32 import ROOT, SOURCES
 NATIVE = ROOT / 'driver_reimplementation/native'
 DS = 'm1136_twain_capture_partial.ds'
 CLIENT = 'm1136-twain-dsm-probe.exe'
-IMPORTS = ('LoadLibraryExW@12', 'GetProcAddress@8', 'FreeLibrary@4', 'GetConsoleWindow@0',
-           'GlobalLock@4', 'GlobalUnlock@4', 'GlobalFree@4', 'GlobalSize@4', 'GetStdHandle@4',
-           'WriteFile@20', 'ExitProcess@4')
+IMPORTS = {
+    'KERNEL32': ('LoadLibraryExW@12', 'GetProcAddress@8', 'FreeLibrary@4', 'GetConsoleWindow@0',
+                 'GlobalAlloc@8', 'GlobalLock@4', 'GlobalUnlock@4', 'GlobalFree@4', 'GlobalSize@4',
+                 'GetStdHandle@4', 'WriteFile@20', 'CreateFileW@28', 'CloseHandle@4', 'DeleteFileW@4',
+                 'GetEnvironmentVariableW@12', 'GetFileAttributesW@4', 'GetLastError@0',
+                 'GetTickCount@0', 'Sleep@4', 'ExitProcess@4'),
+    'USER32': ('CreateWindowExW@48', 'DestroyWindow@4', 'PeekMessageW@20', 'TranslateMessage@4', 'DispatchMessageW@4'),
+}
 
 
 def digest(data):
@@ -34,7 +39,8 @@ def inspect(data, arch, dll):
             raise ValueError(f'Unexpected DS export table for {arch}')
     else:
         imports = {entry.dll.upper(): {value.name for value in entry.imports} for entry in pe.DIRECTORY_ENTRY_IMPORT}
-        if imports != {b'KERNEL32.DLL': {name.split('@')[0].encode() for name in IMPORTS}}:
+        if imports != {f'{dll}.DLL'.encode(): {name.split('@')[0].encode() for name in names}
+                       for dll, names in IMPORTS.items()}:
             raise ValueError(f'Unexpected DSM probe imports for {arch}')
 
 
@@ -57,22 +63,23 @@ def verified_source(build, arch):
 def build_client(directory, arch, args):
     directory.mkdir()
     x86 = arch == 'x86'
-    decorated = IMPORTS if x86 else tuple(name.split('@')[0] for name in IMPORTS)
-    (directory / 'kernel.def').write_text('LIBRARY KERNEL32.dll\nEXPORTS\n' + '\n'.join(decorated) + '\n')
     tool_env = {'PATH': '/usr/bin:/bin', 'LANG': 'C', 'LC_ALL': 'C'}
     linker_env = dict(tool_env)
     if args.linker_library_path:
         linker_env['DYLD_LIBRARY_PATH'] = args.linker_library_path
+    for dll, names in IMPORTS.items():
+        decorated = names if x86 else tuple(name.split('@')[0] for name in names)
+        (directory / f'{dll}.def').write_text(f'LIBRARY {dll}.dll\nEXPORTS\n' + '\n'.join(decorated) + '\n')
+        subprocess.run([args.dlltool, '-m', 'i386' if x86 else 'i386:x86-64', *(['-k'] if x86 else []),
+                        '-d', f'{dll}.def', '-l', f'{dll}.lib'], cwd=directory, env=tool_env, check=True, timeout=90)
     commands = (
-        [args.dlltool, '-m', 'i386' if x86 else 'i386:x86-64', *(['-k'] if x86 else []),
-         '-d', 'kernel.def', '-l', 'kernel.lib'],
         [args.clang, '--target=' + ('i686' if x86 else 'x86_64') + '-pc-windows-msvc', '-std=c11',
          '-Wall', '-Wextra', '-Werror', '-O2', '-ffreestanding', '-fno-builtin', '-fno-stack-protector',
          *(['-mno-sse', '-mno-sse2'] if x86 else ['-fasynchronous-unwind-tables']),
          '-I', NATIVE, '-c', ROOT / 'tools/twain_dsm_probe.c', '-o', 'probe.obj'],
         [args.linker, '/machine:' + arch, '/nodefaultlib', '/subsystem:console,6.00',
          '/entry:m1136_twain_dsm_probe_main', '/Brepro', '/dynamicbase', '/nxcompat',
-         '/safeseh' if x86 else '/highentropyva', '/out:' + CLIENT, 'probe.obj', 'kernel.lib'],
+         '/safeseh' if x86 else '/highentropyva', '/out:' + CLIENT, 'probe.obj', *(f'{dll}.lib' for dll in IMPORTS)],
     )
     for command in commands:
         env = linker_env if command[0] == args.linker else tool_env

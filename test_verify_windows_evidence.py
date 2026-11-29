@@ -5,7 +5,7 @@ import struct
 from tempfile import TemporaryDirectory
 import unittest
 
-from tools.verify_windows_evidence import TWAIN_PASS, verify_twain, verify_wia_image
+from tools.verify_windows_evidence import TWAIN_IMAGE_PASS, TWAIN_PASS, verify_twain, verify_wia_image
 
 
 class WiaImageTests(unittest.TestCase):
@@ -73,9 +73,9 @@ class TwainEvidenceTests(unittest.TestCase):
         self.manifest_path.write_bytes(manifest)
         self.acceptance['package_manifest_sha256'] = hashlib.sha256(manifest).hexdigest()
 
-    def verify(self):
+    def verify(self, *, require_image=False):
         (self.directory / 'twain-acceptance.json').write_text(json.dumps(self.acceptance))
-        return verify_twain(self.directory, self.export, self.manifest_path)
+        return verify_twain(self.directory, self.export, self.manifest_path, require_image=require_image)
 
     def test_confirms_both_architectures_on_x64(self):
         self.assertEqual(self.verify(), {'guest_architecture': 'x64', 'architectures': ['x86', 'x64'],
@@ -103,3 +103,19 @@ class TwainEvidenceTests(unittest.TestCase):
         (self.directory / 'twain-x64.log').write_text('FAIL MSG_CLOSEDSM\n')
         with self.assertRaisesRegex(ValueError, 'TWAIN x64 evidence'):
             self.verify()
+
+    def test_only_native_architecture_may_attest_one_captured_bitmap(self):
+        with self.assertRaisesRegex(ValueError, 'Expected one native TWAIN image receipt'):
+            self.verify(require_image=True)
+        pixels = b'\x00\x00\x00\xff\xff\xff\x00\x00' * 2
+        raw = struct.pack('<2sIHHI', b'BM', 54 + len(pixels), 0, 0, 54)
+        raw += struct.pack('<IiiHHIIiiII', 40, 2, 2, 1, 24, 0, len(pixels), 5906, 5906, 0, 0) + pixels
+        (self.directory / 'twain-scan.bmp').write_bytes(raw)
+        self.export['files'].append({'name': 'twain-scan.bmp'})
+        x86, x64 = self.acceptance['probes']
+        x86['image'] = dict(format='BMP', bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+        with self.assertRaisesRegex(ValueError, 'Expected one native TWAIN image receipt'):
+            self.verify(require_image=True)
+        x64['image'] = x86.pop('image')
+        (self.directory / 'twain-x64.log').write_bytes(TWAIN_IMAGE_PASS + b'\r\n')
+        self.assertEqual(self.verify(require_image=True)['image']['width'], 2)

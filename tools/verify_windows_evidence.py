@@ -12,10 +12,11 @@ from driver_reimplementation.print_zjs import MAX_STREAM
 from tools import verify_print_spooler_gdi as gdi
 
 
-NAME = re.compile(r'[a-z0-9][a-z0-9_-]{0,47}\.(?:json|log|txt|zjs)|test-signing\.cer|wia-scan\.bmp')
+NAME = re.compile(r'[a-z0-9][a-z0-9_-]{0,47}\.(?:json|log|txt|zjs)|test-signing\.cer|(?:wia|twain)-scan\.bmp')
 MAX_BYTES = 96 * 1024 * 1024
-MAX_WIA_IMAGE = 16 * 1024 * 1024
+MAX_SCAN_IMAGE = 16 * 1024 * 1024
 TWAIN_PASS = b'PASS Independent M1136 capture, CAP_XFERCOUNT=-1, source and DSM closed'
+TWAIN_IMAGE_PASS = b'PASS Independent M1136 native BMP transfer, source and DSM closed'
 
 
 def verify(directory, token):
@@ -39,7 +40,7 @@ def verify(directory, token):
         expected = entry['bytes']
         if (type(expected) is not int or expected < 0 or total + expected > MAX_BYTES
                 or (path.name == 'test-signing.cer' and not 1 <= expected <= 16 * 1024)
-                or (path.name == 'wia-scan.bmp' and not 54 <= expected <= MAX_WIA_IMAGE)
+                or (path.suffix == '.bmp' and not 54 <= expected <= MAX_SCAN_IMAGE)
                 or path.is_symlink() or not path.is_file() or path.stat().st_size != expected):
             raise ValueError(f'Unexpected file type or size: {path.name}')
         total += expected
@@ -96,29 +97,35 @@ def verify_print(directory, export, decoder, source_manifest):
     return gdi.verify(gdi.read_bounded(directory / 'print-capture.zjs', MAX_STREAM), trace, decoder.resolve())
 
 
-def verify_wia_image(path, native_probe):
-    image = native_probe['image']
-    raw = gdi.read_bounded(path, MAX_WIA_IMAGE)
+def verify_scan_bitmap(path, image, source):
+    raw = gdi.read_bounded(path, MAX_SCAN_IMAGE)
     if (image['format'] != 'BMP' or len(raw) < 54 or len(raw) != image['bytes']
             or image['sha256'] != hashlib.sha256(raw).hexdigest()):
-        raise ValueError('WIA image does not match the transfer receipt')
+        raise ValueError(f'{source} image does not match the transfer receipt')
     signature, file_size, _, _, offset = struct.unpack_from('<2sIHHI', raw)
     dib_size, width, signed_height, planes, bits, compression, pixels_size = struct.unpack_from('<IiiHHII', raw, 14)
     height = abs(signed_height)
     if (signature != b'BM' or file_size != len(raw) or dib_size not in (40, 108, 124)
             or not 14 + dib_size <= offset < len(raw) or planes != 1 or bits != 24 or compression != 0
-            or not 1 <= width <= 2000 or not 1 <= height <= 2000
-            or (width, height) != (image['width'], image['height'])
-            or (width, height) != (native_probe['width'], native_probe['height'])
-            or (native_probe['x_dpi'], native_probe['y_dpi'], native_probe['depth'], native_probe['data_type']) != (75, 75, 24, 3)):
-        raise ValueError('Unexpected WIA bitmap geometry or pixel format')
+            or not 1 <= width <= 2000 or not 1 <= height <= 2000):
+        raise ValueError(f'Unexpected {source} bitmap geometry or pixel format')
     stride = (width * 3 + 3) & ~3
     if len(raw) - offset != stride * height or pixels_size not in (0, stride * height):
-        raise ValueError('WIA bitmap does not contain the complete pixel array')
+        raise ValueError(f'{source} bitmap does not contain the complete pixel array')
     uniform_row = raw[offset:offset + 3] * width
     if all(raw[row:row + width * 3] == uniform_row for row in range(offset, len(raw), stride)):
-        raise ValueError('WIA bitmap has no spatial pixel variation')
+        raise ValueError(f'{source} bitmap has no spatial pixel variation')
     return dict(width=width, height=height, bits_per_pixel=bits, sha256=image['sha256'])
+
+
+def verify_wia_image(path, native_probe):
+    image = native_probe['image']
+    result = verify_scan_bitmap(path, image, 'WIA')
+    size = result['width'], result['height']
+    if (size != (image['width'], image['height']) or size != (native_probe['width'], native_probe['height'])
+            or (native_probe['x_dpi'], native_probe['y_dpi'], native_probe['depth'], native_probe['data_type']) != (75, 75, 24, 3)):
+        raise ValueError('Unexpected WIA bitmap geometry or pixel format')
+    return result
 
 
 def verify_wia(directory, export, source_manifest, *, require_image=False):
@@ -164,7 +171,7 @@ def verify_wia(directory, export, source_manifest, *, require_image=False):
     return result
 
 
-def verify_twain(directory, export, source_manifest):
+def verify_twain(directory, export, source_manifest, *, require_image=False):
     """Check discovery, closure and source removal receipts against the exact TWAIN media."""
     names = {entry['name'] for entry in export['files']}
     if 'twain-acceptance.json' not in names:
@@ -185,15 +192,23 @@ def verify_twain(directory, export, source_manifest):
     if logs != {f'twain-{arch}.log' for arch in architectures}:
         raise ValueError('TWAIN probe log inventory differs from the receipt')
     files = manifest['files']
+    captures = [probe for probe in probes if 'image' in probe]
+    if require_image or captures or 'twain-scan.bmp' in names:
+        if captures != [probes[-1]] or 'twain-scan.bmp' not in names:
+            raise ValueError('Expected one native TWAIN image receipt and its exported bitmap')
     for arch, probe in zip(architectures, probes):
         dsm = gdi.read_bounded(source_manifest.parent / arch / 'TWAINDSM.dll', 2 * 1024 * 1024)
         if (type(probe['exit_code']) is not int or probe['exit_code'] != 0 or probe['rollback_complete'] is not True
                 or probe['probe_sha256'] != files[f'{arch}/m1136-twain-dsm-probe.exe']['sha256']
                 or probe['source_sha256'] != files[f'{arch}/m1136_twain_capture_partial.ds']['sha256']
                 or probe['dsm_sha256'] != hashlib.sha256(dsm).hexdigest()
-                or gdi.read_bounded(directory / f'twain-{arch}.log', 1024).splitlines() != [TWAIN_PASS]):
+                or gdi.read_bounded(directory / f'twain-{arch}.log', 1024).splitlines() !=
+                    [TWAIN_IMAGE_PASS if 'image' in probe else TWAIN_PASS]):
             raise ValueError(f'TWAIN {arch} evidence does not confirm the probe and rollback')
-    return dict(guest_architecture=guest, architectures=architectures, rollback_complete=True, cap_xfercount=-1)
+    result = dict(guest_architecture=guest, architectures=architectures, rollback_complete=True, cap_xfercount=-1)
+    if captures:
+        result['image'] = verify_scan_bitmap(directory / 'twain-scan.bmp', captures[0]['image'], 'TWAIN')
+    return result
 
 
 def main():
@@ -205,11 +220,14 @@ def main():
     parser.add_argument('--wia-manifest', type=Path, help='check WIA binding and rollback with the original WIA driver manifest')
     parser.add_argument('--wia-image', action='store_true', help='require a verified WIA bitmap in addition to the binding')
     parser.add_argument('--twain-manifest', type=Path, help='check TWAIN discovery and rollback with the original twain/PACKAGE.json and adjacent DSMs')
+    parser.add_argument('--twain-image', action='store_true', help='require a verified TWAIN bitmap')
     args = parser.parse_args()
     if bool(args.gdi_decoder) != bool(args.print_manifest):
         parser.error('--gdi-decoder and --print-manifest must be used together')
     if args.wia_image and not args.wia_manifest:
         parser.error('--wia-image requires --wia-manifest')
+    if args.twain_image and not args.twain_manifest:
+        parser.error('--twain-image requires --twain-manifest')
     try:
         result = verify(args.directory, args.token)
         if args.gdi_decoder:
@@ -217,7 +235,7 @@ def main():
         if args.wia_manifest:
             result['wia_binding'] = verify_wia(args.directory, result, args.wia_manifest, require_image=args.wia_image)
         if args.twain_manifest:
-            result['twain_enumeration'] = verify_twain(args.directory, result, args.twain_manifest)
+            result['twain_enumeration'] = verify_twain(args.directory, result, args.twain_manifest, require_image=args.twain_image)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired) as error:
         parser.exit(2, f'{error}\n')
     print(json.dumps(result, indent=2))

@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S06/W02 的 Windows 验收介质新增一次 TWAIN 原生 RGB 传输及 BMP 校验。C 和 PowerShell 模型验证传输、异常及清理，两架构探针已构建。完整 Windows 实机传输待验收。[TWAIN 图像验收](../reimplementation/twain-dsm-package/REPORT.md)
+
 S07/W02 的 Windows 验收介质新增单次 WIA BMP 采集和证据校验。模拟客户端通过取图、导出及回滚核验，79 个介质文件读回一致。原生图像和实体纸面仍待验收。[WIA 图像验收](../reimplementation/wia-client-probe/REPORT.md)
 
 M05/U01 的 Pi lab30 新增 `management` 占用重连恢复。Pi 用实际内核重连记录验证隔离标记的时间约束和同一 inode 的清理。生产共享占用与服务前后一致。[管理重连验收](../reimplementation/management-usb/REPORT.md)

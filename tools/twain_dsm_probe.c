@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Exercise the installed source through DSM without enabling acquisition. */
+/* Exercise the installed source through DSM. Image transfer requires an output path. */
 #include "twain_core.h"
 
 #define WIN_IMPORT __declspec(dllimport)
@@ -8,13 +8,29 @@ WIN_IMPORT void * __stdcall LoadLibraryExW(const wchar_t *,void *,uint32_t);
 WIN_IMPORT win_proc __stdcall GetProcAddress(void *,const char *);
 WIN_IMPORT int __stdcall FreeLibrary(void *);
 WIN_IMPORT void * __stdcall GetConsoleWindow(void);
+WIN_IMPORT uint32_t __stdcall GetEnvironmentVariableW(const wchar_t *,wchar_t *,uint32_t);
+WIN_IMPORT uint32_t __stdcall GetFileAttributesW(const wchar_t *);
+WIN_IMPORT uint32_t __stdcall GetLastError(void);
+WIN_IMPORT uint32_t __stdcall GetTickCount(void);
+WIN_IMPORT void __stdcall Sleep(uint32_t);
+WIN_IMPORT void * __stdcall GlobalAlloc(uint32_t,size_t);
 WIN_IMPORT void * __stdcall GlobalLock(void *);
 WIN_IMPORT int __stdcall GlobalUnlock(void *);
 WIN_IMPORT void * __stdcall GlobalFree(void *);
 WIN_IMPORT size_t __stdcall GlobalSize(void *);
 WIN_IMPORT void * __stdcall GetStdHandle(uint32_t);
 WIN_IMPORT int __stdcall WriteFile(void *,const void *,uint32_t,uint32_t *,void *);
+WIN_IMPORT void * __stdcall CreateFileW(const wchar_t *,uint32_t,uint32_t,void *,uint32_t,uint32_t,void *);
+WIN_IMPORT int __stdcall CloseHandle(void *);
+WIN_IMPORT int __stdcall DeleteFileW(const wchar_t *);
 WIN_IMPORT __declspec(noreturn) void __stdcall ExitProcess(uint32_t);
+struct win_message {void *window;uint32_t message;uintptr_t wparam;intptr_t lparam;uint32_t time;int32_t x,y;uint32_t reserved;};
+WIN_IMPORT void * __stdcall CreateWindowExW(uint32_t,const wchar_t *,const wchar_t *,uint32_t,
+    int32_t,int32_t,int32_t,int32_t,void *,void *,void *,void *);
+WIN_IMPORT int __stdcall DestroyWindow(void *);
+WIN_IMPORT int __stdcall PeekMessageW(struct win_message *,void *,uint32_t,uint32_t,uint32_t);
+WIN_IMPORT int __stdcall TranslateMessage(const struct win_message *);
+WIN_IMPORT intptr_t __stdcall DispatchMessageW(const struct win_message *);
 
 typedef uint16_t (__stdcall *dsm_entry)(struct tw_identity *,const struct tw_identity *,
                                       uint32_t,uint16_t,uint16_t,void *);
@@ -54,14 +70,103 @@ static void report_failure(const char *stage,const char *cleanup) {
     if(cleanup) {out("CLEANUP-FAIL ");out(cleanup);out("\r\n");}
 }
 
-static unsigned probe(void) {
-    void *dsm=NULL,*parent=GetConsoleWindow();
+static int set_one(dsm_entry entry,struct tw_identity *app,struct tw_identity *source,uint16_t cap,
+                   uint16_t type,uint32_t value) {
+    void *handle=GlobalAlloc(2,sizeof(struct tw_onevalue));
+    if(!handle)return 0;
+    struct tw_onevalue *one=GlobalLock(handle);
+    uint16_t rc=TWC_FAILURE;
+    if(one) {
+        one->type=type;one->item=value;GlobalUnlock(handle);
+        struct tw_capability capability={cap,TWON_ONEVALUE,handle};
+        rc=entry(app,source,TWC_CONTROL,TWC_CAPABILITY,TWC_SET,&capability);
+    }
+    return GlobalFree(handle)==NULL && rc==TWC_SUCCESS;
+}
+
+static int wait_ready(dsm_entry entry,struct tw_identity *app,struct tw_identity *source) {
+    uint32_t start=GetTickCount();
+    while(GetTickCount()-start<200000u) {
+        struct win_message message;
+        if(!PeekMessageW(&message,NULL,0,0,1)) {Sleep(10);continue;}
+        if(message.message==0x12)return 0; /* WM_QUIT */
+        struct tw_event event={&message,0};
+        uint16_t rc=entry(app,source,TWC_CONTROL,TWC_EVENT,TWC_PROCESSEVENT,&event);
+        if(rc==TWC_DSEVENT) {
+            if(event.message==TWC_XFERREADY)return 1;
+            if(event.message==0x102 || event.message==0x103)return 0;
+        } else if(rc==TWC_NOTDSEVENT) {
+            TranslateMessage(&message);DispatchMessageW(&message);
+        } else return 0;
+    }
+    return 0;
+}
+
+static uint32_t le32(const unsigned char *p) {
+    return p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24;
+}
+static void put32(unsigned char *p,uint32_t value) {
+    for(unsigned i=0;i<4;i++)p[i]=(unsigned char)(value>>(8*i));
+}
+static int write_bitmap(const wchar_t *path,const unsigned char *dib,size_t capacity,const struct tw_image_info *info) {
+    if(capacity<40 || info->width<1 || info->width>2000 || info->height<1 || info->height>2000 ||
+       info->bits_per_pixel!=24 || le32(dib)!=40 || le32(dib+4)!=(uint32_t)info->width ||
+       le32(dib+8)!=(uint32_t)info->height || le32(dib+12)!=0x00180001u || le32(dib+16)!=0)return 0;
+    uint32_t pixels=(((uint32_t)info->width*3+3)&~3u)*(uint32_t)info->height;
+    if(capacity<40u+pixels || le32(dib+20)!=pixels || le32(dib+32)!=0)return 0;
+    unsigned char header[14]={'B','M'};put32(header+2,54+pixels);put32(header+10,54);
+    void *file=CreateFileW(path,0x40000000u,0,NULL,1,0x80,NULL); /* CREATE_NEW */
+    if((intptr_t)file==-1)return 0;
+    uint32_t wrote=0;
+    int valid=WriteFile(file,header,sizeof(header),&wrote,NULL) && wrote==sizeof(header) &&
+              WriteFile(file,dib,40+pixels,&wrote,NULL) && wrote==40+pixels;
+    if(!CloseHandle(file))valid=0;
+    if(!valid)(void)DeleteFileW(path);
+    return valid;
+}
+
+static const char *capture(dsm_entry entry,struct tw_identity *app,struct tw_identity *source,void *window,
+                           const wchar_t *path,const char **cleanup) {
+    if(!set_one(entry,app,source,CAP_XFERCOUNT,TWTY_INT16,1) ||
+       !set_one(entry,app,source,0x101,4,2) || !set_one(entry,app,source,0x103,4,0))return "configure one native RGB transfer";
+    struct tw_ui ui={0,0,window};
+    if(entry(app,source,TWC_CONTROL,TWC_UI,TWC_ENABLEDS,&ui)!=TWC_SUCCESS)return "MSG_ENABLEDS";
+    const char *stage="MSG_XFERREADY";
+    struct tw_pending pending={0};
+    if(wait_ready(entry,app,source)) {
+        stage="DAT_IMAGEINFO";
+        struct tw_image_info info={0};
+        if(entry(app,source,TWC_IMAGE,TWC_IMAGE_INFO,TWC_GET,&info)==TWC_SUCCESS) {
+            stage="DAT_IMAGENATIVEXFER";
+            void *image=NULL;
+            uint16_t result=entry(app,source,TWC_IMAGE,TWC_IMAGE_NATIVE,TWC_GET,&image);
+            if(result==TWC_XFERDONE || result==TWC_CANCEL) {
+                if(entry(app,source,TWC_CONTROL,TWC_PENDING,TWC_ENDXFER,&pending)!=TWC_SUCCESS || pending.count)
+                    *cleanup="MSG_ENDXFER";
+                else if(result==TWC_XFERDONE && image) {
+                    stage="write native BMP";
+                    size_t bytes=GlobalSize(image);
+                    const unsigned char *dib=GlobalLock(image);
+                    if(dib) {if(write_bitmap(path,dib,bytes,&info))stage=NULL;GlobalUnlock(image);}
+                }
+            }
+            if(image && GlobalFree(image)!=NULL)*cleanup="free native DIB";
+        }
+    }
+    if(stage || *cleanup)(void)entry(app,source,TWC_CONTROL,TWC_PENDING,TWC_RESET,&pending);
+    if(entry(app,source,TWC_CONTROL,TWC_UI,TWC_DISABLEDS,&ui)!=TWC_SUCCESS)*cleanup="MSG_DISABLEDS";
+    return stage;
+}
+
+static unsigned probe(const wchar_t *path) {
+    void *dsm=NULL,*parent=path?CreateWindowExW(0,L"STATIC",L"M1136 DSM capture",0x80000000u,0,0,1,1,
+                                              NULL,NULL,NULL,NULL):GetConsoleWindow();
     struct tw_identity app={0},selected={0},current={0};
     struct tw_capability capability={CAP_XFERCOUNT,0,NULL};
     int opened_dsm=0,opened_source=0,owns_capability=0;
     unsigned matches=0;
     dsm_entry entry=NULL;
-    const char *stage="console parent",*cleanup=NULL;
+    const char *stage="application parent",*cleanup=NULL;
     if(!parent)goto done;
     stage="load TWAINDSM.dll";
     dsm=LoadLibraryExW(L"TWAINDSM.dll",NULL,
@@ -106,7 +211,7 @@ static unsigned probe(void) {
     if(!current_count)goto done;
     int valid_count=current_count->type==TWTY_INT16 && current_count->item==UINT32_MAX;
     GlobalUnlock(capability.handle);
-    if(valid_count)stage=NULL;
+    if(valid_count)stage=path?capture(entry,&app,&selected,parent,path,&cleanup):NULL;
 
 done:
     if(owns_capability && GlobalFree(capability.handle)!=NULL)cleanup="free CAP_XFERCOUNT";
@@ -115,13 +220,23 @@ done:
     if(opened_dsm && entry(&app,NULL,TWC_CONTROL,DAT_PARENT,MSG_CLOSEDSM,&parent)!=TWC_SUCCESS)
         cleanup="MSG_CLOSEDSM";
     if(dsm && !FreeLibrary(dsm))cleanup="free TWAINDSM.dll";
+    if(path && parent && !DestroyWindow(parent))cleanup="destroy application window";
     if(stage || cleanup) {
         report_failure(stage ? stage : "DSM teardown",cleanup);
         return 1;
     }
-    return out("PASS Independent M1136 capture, CAP_XFERCOUNT=-1, source and DSM closed\r\n") ? 0 : 2;
+    return out(path?"PASS Independent M1136 native BMP transfer, source and DSM closed\r\n":
+                    "PASS Independent M1136 capture, CAP_XFERCOUNT=-1, source and DSM closed\r\n") ? 0 : 2;
 }
 
 void __cdecl m1136_twain_dsm_probe_main(void) {
-    ExitProcess(probe());
+    wchar_t path[260];
+    uint32_t count=GetEnvironmentVariableW(L"M1136_TWAIN_CAPTURE_PATH",path,260);
+    if(count>=260 || (!count && GetLastError()!=203)) {
+        report_failure("capture output path",NULL);ExitProcess(1);
+    }
+    if(count && (GetFileAttributesW(path)!=UINT32_MAX || GetLastError()!=2)) {
+        report_failure("capture output path is not new",NULL);ExitProcess(1);
+    }
+    ExitProcess(probe(count?path:NULL));
 }

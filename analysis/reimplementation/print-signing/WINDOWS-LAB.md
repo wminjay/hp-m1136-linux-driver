@@ -52,6 +52,12 @@ The x86 and x64 probe directories each have an official TWAIN DSM 2.5.1 DLL besi
 
 The script runs both architectures on an x64 guest and x86 on an x86 guest. It records the probe output, the binaries' hashes, and confirmation that the test data source was removed. The probe enumerates and opens the source, checks `CAP_XFERCOUNT=-1`, and closes both the source and DSM. The `twain` directory contains the candidate source ZIP and the DSM license. Real WIA and TWAIN image transfer requires a connected scanner and a non-sensitive test page.
 
+To verify image transfer, place the test sheet on the platen and run the script with `-CaptureTestPage`. One native-architecture client acquires one RGB bitmap through DSM. The x86 client on x64 still runs the enumeration check.
+
+```powershell
+& D:\twain\test_twain_dsm.ps1 -OutputDirectory C:\M1136-Twain-Image -CaptureTestPage
+```
+
 ## Export test evidence
 
 With the guest off, attach the prepared `m1136-evidence.raw` as a separate writable disk. After boot, identify its `M1136LOG` FAT32 volume and assign its drive root to `$destination`. Set `$token` to the export token supplied by the host. Use a fresh run name and select the files produced in this run.
@@ -79,6 +85,8 @@ The export manifest records missing inputs alongside hashes of copied files.
 
 For the WIA image test, use the files from `C:\M1136-Wia-Image` in the export mapping, including `wia-acceptance.json`, `pnputil-add.log` and `pnputil-delete.log`. Add `'wia-scan.bmp' = 'C:\M1136-Wia-Image\wia-scan.bmp'` to the mapping before exporting.
 
+For the TWAIN image test, use the TWAIN receipt and available logs from `C:\M1136-Twain-Image` and add `'twain-scan.bmp' = 'C:\M1136-Twain-Image\twain-scan.bmp'` to the export mapping.
+
 After the test drivers have been removed, remove this run’s certificate before shutting down the guest. The public `.cer` stays in the run directory for evidence.
 
 ```powershell
@@ -96,5 +104,7 @@ python3 -m tools.verify_windows_evidence "$run_directory" --token "$token" \
 For an export containing a subset of the tests, use those tests' options. With no test-specific options, the verifier checks the file inventory and hashes. The GDI decoder is the independent JBIG executable described in the [GDI acceptance report](../print-spooler-gdi/REPORT.md).
 
 For image acceptance, include `--wia-image` with `--wia-manifest`. The host verifies the signed binding and rollback, then independently checks the bitmap dimensions, 24-bit pixels and complete row data. Review the acquired page for legibility and test marks on the guest or from the read-only export.
+
+Include `--twain-image` with `--twain-manifest` to require the native TWAIN bitmap and verify its pixels, digest and cleanup receipt.
 
 See Microsoft’s guidance on the [test certificate stores](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/installing-test-certificates).
