@@ -24,3 +24,22 @@ EMPTY_DIR_EXIT=0
 | x86 `TWAINDSM.dll` | `cee9a6ff8026dde09eda9f892c57cc928d42e4a4d22bb740fe38ee6e91797a28` |
 | x86 `m1136-twain-dsm-probe.exe` | `3f5c78500cb595c2eb73d094e444daddda9065fe223f97707f1a21d48a752af3` |
 | x86 `m1136_twain_capture_partial.ds` | `3e0b211815edd4f0ca66113345bc83f0b7b4de6018b76c8380e3e21c137da652` |
+
+## 新版单页探针的原生回归
+
+在同一无硬盘的隔离 x86 WinPE 中，从只读介质运行新版探针。官方 DSM 2.5.1 枚举并打开已绑定的候选源，读取 `CAP_XFERCOUNT=-1`，随后正常关闭。第二次将探针的采集输出路径指向 RAM 目录中已存在的文件，验证它在开始采集前拒绝该路径。测试后移除临时发现目录，并用 `wpeutil shutdown` 关机。原测试光盘镜像恢复并逐字节核对。[输入摘要](../../../toolchain/windows-driver-lab/windows-twain-native-x86.VJpDCh/hashes.txt) · [关机状态](../../../toolchain/windows-driver-lab/windows-twain-native-x86.VJpDCh/vm-after.txt)
+
+以下为控制台目视抄录。
+
+```text
+Microsoft Windows [Version 10.0.19041.1288]
+ARCH=x86
+PASS Independent M1136 capture, CAP_XFERCOUNT=-1, source and DSM closed
+DSM_EXIT=0
+FAIL capture output path is not new
+EXISTING_PATH_EXIT=1
+RETIRE_EXIT=0
+EMPTY_DIR_EXIT=0
+```
+
+新版 x86 探针 SHA-256 为 `3a341369ac8b340d91ef8eb4460b330146dae2b4f363bccb1b617fe7fde06e2c`。本轮没有连接实体设备，也没有启动图像传输。完整 Windows 安装、x64 新版探针及实体扫描仍待验证。[本轮验收介质](../../../toolchain/windows-driver-lab/windows-twain-native-x86.VJpDCh/new.iso)

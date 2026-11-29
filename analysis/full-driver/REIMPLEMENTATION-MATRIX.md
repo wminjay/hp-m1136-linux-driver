@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S06/W02 的新版 TWAIN x86 探针在隔离 WinPE 通过官方 DSM 枚举、能力查询与关闭。采集模式在打开源前拒绝已存在的输出路径。完整 Windows 和实体传输待验收。[原生回归](../reimplementation/windows-x86-driver-lab/REPORT.md)
+
 S06/W02 的 Windows 验收介质新增一次 TWAIN 原生 RGB 传输及 BMP 校验。C 和 PowerShell 模型验证传输、异常及清理，两架构探针已构建。完整 Windows 实机传输待验收。[TWAIN 图像验收](../reimplementation/twain-dsm-package/REPORT.md)
 
 S07/W02 的 Windows 验收介质新增单次 WIA BMP 采集和证据校验。模拟客户端通过取图、导出及回滚核验，79 个介质文件读回一致。原生图像和实体纸面仍待验收。[WIA 图像验收](../reimplementation/wia-client-probe/REPORT.md)
