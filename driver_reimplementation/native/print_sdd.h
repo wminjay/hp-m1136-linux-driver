@@ -24,6 +24,8 @@ struct psdd_value {
  * into the caller's buffer and may be empty. The source stays immutable.
  */
 struct psdd_value psdd_lookup(const struct psdd_source *, const char *, const char *);
+/* Resolve a numbered SDD table, including a selected model table override. */
+struct psdd_value psdd_numbered_value(const struct psdd_source *, const char *, int32_t);
 
 /* Paper callbacks for pp_profile, dp_source and pc_source. A geometry lookup
  * uses the selected model section, then DefaultPrinter. An unknown paper

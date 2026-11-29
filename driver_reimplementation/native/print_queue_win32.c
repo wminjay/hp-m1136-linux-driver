@@ -326,6 +326,171 @@ static int32_t default_mode(void *context, const uint16_t *device,
     return psdd_defaults_w(&queue->config, &text, out, capacity);
 }
 
+/* The Windows configuration module asks for a count first, then uses the
+   same selector with a buffer sized to hold that many fixed-size entries. */
+enum {
+    PQ_DC_FIELDS = 1, PQ_DC_PAPERS = 2, PQ_DC_PAPERSIZE = 3,
+    PQ_DC_BINS = 6, PQ_DC_DUPLEX = 7, PQ_DC_SIZE = 8, PQ_DC_EXTRA = 9,
+    PQ_DC_VERSION = 10, PQ_DC_DRIVER = 11, PQ_DC_BINNAMES = 12,
+    PQ_DC_ENUMRESOLUTIONS = 13, PQ_DC_PAPERNAMES = 16, PQ_DC_ORIENTATION = 17,
+    PQ_DC_COPIES = 18, PQ_DC_COLLATE = 22, PQ_DC_COLORDEVICE = 32,
+    PQ_DC_NUP = 33, PQ_DC_MEDIATYPENAMES = 34, PQ_DC_MEDIATYPES = 35
+};
+
+static uint32_t little(const unsigned char *p, uint32_t bytes) {
+    uint32_t value = 0;
+    for (uint32_t i = 0; i < bytes; i++) value |= (uint32_t)p[i] << (8 * i);
+    return value;
+}
+
+static void write_little(unsigned char *p, uint32_t bytes, uint32_t value) {
+    for (uint32_t i = 0; i < bytes; i++) p[i] = (unsigned char)(value >> (8 * i));
+}
+
+static uint32_t mode_capability(struct pq_state *queue, uint16_t capability) {
+    int32_t size = default_mode(queue, NULL, NULL, 0);
+    if (size < 76) return UINT32_MAX;
+    unsigned char *mode = HeapAlloc(GetProcessHeap(), 0, (uint32_t)size);
+    if (!mode) return UINT32_MAX;
+    uint32_t result = UINT32_MAX;
+    if (default_mode(queue, NULL, mode, (uint32_t)size) == 1) {
+        static const uint8_t offsets[] = {68, 70, 64, 66};
+        uint32_t fields = little(mode + 72, 4);
+        if (capability == PQ_DC_FIELDS) result = fields;
+        else if (capability == PQ_DC_COPIES) result = fields & 0x100 ? 999 : UINT32_MAX;
+        else result = little(mode + offsets[capability - PQ_DC_SIZE], 2);
+    }
+    (void)HeapFree(GetProcessHeap(), 0, mode);
+    return result;
+}
+
+static int paper_dimensions(struct psdd_source *source, int32_t id, unsigned char *entry) {
+    struct pp_paper paper;
+    if (!psdd_paper_size(source, id, &paper) || paper.id != id ||
+        paper.width <= 0 || paper.height <= 0 || (paper.unit != 2 && paper.unit != 4))
+        return 0;
+    uint64_t width = (uint32_t)paper.width, height = (uint32_t)paper.height;
+    if (paper.unit == 4) {
+        width = (width * 254 + 50) / 100;
+        height = (height * 254 + 50) / 100;
+    }
+    if (width > INT32_MAX || height > INT32_MAX) return 0;
+    write_little(entry, 4, (uint32_t)width);
+    write_little(entry + 4, 4, (uint32_t)height);
+    return 1;
+}
+
+static int option_label(const struct psdd_source *source, const char *section, int32_t id,
+                        unsigned char *entry, uint32_t bytes) {
+    struct psdd_value name = psdd_numbered_value(source, section, id);
+    char local[64];
+    if (!name.bytes || name.bytes >= sizeof(local)) return 0;
+    for (size_t i = 0; i < name.bytes; i++) local[i] = name.data[i];
+    local[name.bytes] = 0;
+    return pm_win32_text(NULL, 1, (const unsigned char *)local, (uint32_t)name.bytes + 1,
+                         entry, bytes / 2) != 0;
+}
+
+static uint32_t list_capability(struct psdd_config *config, uint16_t capability, void *output) {
+    const int32_t *values = config->papers;
+    uint32_t count = config->base.paper_count, entry_bytes = 2;
+    const char *names = NULL;
+    switch (capability) {
+    case PQ_DC_PAPERS: break;
+    case PQ_DC_PAPERSIZE: entry_bytes = 8; break;
+    case PQ_DC_PAPERNAMES: entry_bytes = 128; names = "PaperName"; break;
+    case PQ_DC_BINS:
+    case PQ_DC_BINNAMES:
+        values = config->bins;
+        count = config->base.bin_count;
+        if (capability == PQ_DC_BINNAMES) {
+            entry_bytes = 48;
+            names = "BinName";
+        }
+        break;
+    case PQ_DC_ENUMRESOLUTIONS:
+        count = config->base.resolution_count;
+        entry_bytes = 8;
+        break;
+    case PQ_DC_MEDIATYPES:
+    case PQ_DC_MEDIATYPENAMES:
+        values = config->media;
+        count = config->validation.media_count;
+        entry_bytes = 4;
+        if (capability == PQ_DC_MEDIATYPENAMES) {
+            entry_bytes = 128;
+            names = "MediaName";
+        }
+        break;
+    case PQ_DC_NUP: {
+        if (output) write_little(output, 4, 1);
+        return 1;
+    }
+    default:
+        return UINT32_MAX;
+    }
+    if (!output || !count) return count;
+    uint32_t bytes = count * entry_bytes;
+    unsigned char *staged = HeapAlloc(GetProcessHeap(), 8, bytes);
+    if (!staged) return UINT32_MAX;
+    uint32_t result = count;
+    for (uint32_t i = 0; i < count; i++) {
+        unsigned char *entry = staged + i * entry_bytes;
+        if (names) {
+            if (!option_label(&config->source, names, values[i], entry, entry_bytes)) {
+                result = UINT32_MAX;
+                break;
+            }
+        } else if (capability == PQ_DC_PAPERSIZE) {
+            if (!paper_dimensions(&config->source, values[i], entry)) {
+                result = UINT32_MAX;
+                break;
+            }
+        } else if (capability == PQ_DC_ENUMRESOLUTIONS) {
+            write_little(entry, 4, (uint32_t)config->resolutions[i].x);
+            write_little(entry + 4, 4, (uint32_t)config->resolutions[i].y);
+        } else {
+            write_little(entry, entry_bytes, (uint32_t)values[i]);
+        }
+    }
+    if (result != UINT32_MAX)
+        for (uint32_t i = 0; i < bytes; i++) ((unsigned char *)output)[i] = staged[i];
+    (void)HeapFree(GetProcessHeap(), 0, staged);
+    return result;
+}
+
+uint32_t PQ_CALL DrvDeviceCapabilities(void *handle, const uint16_t *device,
+                                       uint16_t capability, void *output,
+                                       const unsigned char *mode) {
+    (void)device;
+    (void)mode;
+    struct pq_state queue = {0};
+    uint32_t result = UINT32_MAX;
+    if (open_queue(handle, &queue)) {
+        switch (capability) {
+        case PQ_DC_FIELDS:
+        case PQ_DC_SIZE:
+        case PQ_DC_EXTRA:
+        case PQ_DC_VERSION:
+        case PQ_DC_DRIVER:
+        case PQ_DC_COPIES:
+            result = mode_capability(&queue, capability);
+            break;
+        case PQ_DC_DUPLEX:
+        case PQ_DC_ORIENTATION:
+        case PQ_DC_COLLATE:
+        case PQ_DC_COLORDEVICE:
+            result = 0;
+            break;
+        default:
+            result = list_capability(&queue.config, capability, output);
+            break;
+        }
+    }
+    close_queue(&queue);
+    return result;
+}
+
 int PQ_CALL DrvPrinterEvent(const uint16_t *printer, int32_t event, uint32_t flags,
                             intptr_t parameter) {
     (void)event;

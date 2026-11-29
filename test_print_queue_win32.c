@@ -214,6 +214,93 @@ static void write_word(unsigned char *p, uint32_t value) {
     p[1] = (unsigned char)(value >> 8);
 }
 
+static int label_is(const uint16_t *label, const char *text, uint32_t capacity) {
+    uint32_t i = 0;
+    while (i < capacity && text[i] && label[i] == (unsigned char)text[i]) i++;
+    if (i == capacity || text[i]) return 0;
+    for (; i < capacity; i++)
+        if (label[i]) return 0;
+    return 1;
+}
+
+static void check_capabilities(void) {
+    struct {int32_t width, height;} sizes[18];
+    uint16_t papers[18], labels[18][64], bins[5], bin_labels[5][24], media_names[12][64];
+    uint32_t media[12], resolutions[2], nup = 0;
+    unsigned char mode[MODE_BYTES];
+    assert(DrvDocumentProperties(NULL, &printer, NULL, mode, NULL, 2) == 1);
+    uint32_t fields = word(mode + 72) | word(mode + 74) << 16;
+    assert(DrvDeviceCapabilities(NULL, NULL, 2, NULL, NULL) == UINT32_MAX);
+    assert(DrvDeviceCapabilities(&printer, NULL, 1, NULL, NULL) == fields);
+    assert(DrvDeviceCapabilities(&printer, NULL, 8, NULL, NULL) == 220);
+    assert(DrvDeviceCapabilities(&printer, NULL, 9, NULL, NULL) == 0x334);
+    assert(DrvDeviceCapabilities(&printer, NULL, 10, NULL, NULL) == 0x401);
+    assert(DrvDeviceCapabilities(&printer, NULL, 11, NULL, NULL) == 0x600);
+    assert(DrvDeviceCapabilities(&printer, NULL, 18, NULL, NULL) == 999);
+    const uint16_t no_support[] = {7, 17, 22, 32};
+    for (size_t i = 0; i < sizeof(no_support) / sizeof(*no_support); i++)
+        assert(!DrvDeviceCapabilities(&printer, NULL, no_support[i], NULL, NULL));
+    assert(DrvDeviceCapabilities(&printer, NULL, 33, &nup, NULL) == 1 && nup == 1);
+    assert(DrvDeviceCapabilities(&printer, NULL, 2, NULL, NULL) == 18);
+    assert(DrvDeviceCapabilities(&printer, NULL, 2, papers, NULL) == 18);
+    assert(DrvDeviceCapabilities(&printer, NULL, 3, sizes, NULL) == 18);
+    assert(DrvDeviceCapabilities(&printer, NULL, 16, labels, NULL) == 18);
+    assert(papers[0] == 1 && sizes[0].width == 2159 && sizes[0].height == 2794);
+    assert(label_is(labels[0], "Letter", 64));
+    assert(papers[2] == 9 && sizes[2].width == 2100 && sizes[2].height == 2970);
+    assert(label_is(labels[2], "A4", 64));
+    assert(papers[13] == 20 && sizes[13].width == 1046 && sizes[13].height == 2413);
+    uint32_t bin_count = DrvDeviceCapabilities(&printer, NULL, 6, NULL, NULL);
+    assert((bin_count == 2 || bin_count == 5) &&
+           DrvDeviceCapabilities(&printer, NULL, 6, bins, NULL) == bin_count &&
+           DrvDeviceCapabilities(&printer, NULL, 12, bin_labels, NULL) == bin_count);
+    assert(bins[0] == 7 && bins[1] == 4 && label_is(bin_labels[0], "Auto Select", 24) &&
+           label_is(bin_labels[1], "Manual Feed", 24));
+    uint32_t media_count = DrvDeviceCapabilities(&printer, NULL, 35, NULL, NULL);
+    assert((media_count == 1 || media_count == 12) &&
+           DrvDeviceCapabilities(&printer, NULL, 35, media, NULL) == media_count &&
+           DrvDeviceCapabilities(&printer, NULL, 34, media_names, NULL) == media_count);
+    assert(media[0] == 1 && label_is(media_names[0], "Plain Paper", 64));
+    assert(DrvDeviceCapabilities(&printer, NULL, 13, resolutions, NULL) == 1);
+    assert(resolutions[0] == 600 && resolutions[1] == 600);
+    assert(DrvDeviceCapabilities(&printer, NULL, 0xffff, NULL, NULL) == UINT32_MAX);
+
+    /* The name list is published as a unit even when the last label fails. */
+    static const char missing_last[] = "[DefaultPrinter]\nPapers=1,9\nFields=1,2\n"
+                                      "Resolution=600\n[PaperName]\n1=Letter\n";
+    const char *saved_contents = file_contents;
+    uint32_t saved_bytes = file_bytes;
+    file_contents = missing_last;
+    file_bytes = sizeof(missing_last) - 1;
+    memset(labels, 0x45, sizeof(labels));
+    assert(DrvDeviceCapabilities(&printer, NULL, 16, labels, NULL) == UINT32_MAX);
+    for (size_t i = 0; i < sizeof(labels); i++)
+        assert(((const unsigned char *)labels)[i] == 0x45);
+    file_contents = saved_contents;
+    file_bytes = saved_bytes;
+    assert(!allocations && opens == closes);
+}
+
+static void compare_original_capabilities(const char *path) {
+    FILE *file = fopen(path, "rb");
+    assert(file);
+    unsigned char expected[2304], actual[2304];
+    for (size_t i = 0; i < 6; i++) {
+        uint32_t header[3];
+        assert(fread(header, sizeof(header), 1, file) == 1);
+        assert(header[0] <= UINT16_MAX && header[2] <= sizeof(expected));
+        assert(fread(expected, 1, header[2], file) == header[2]);
+        assert(DrvDeviceCapabilities(&printer, NULL, (uint16_t)header[0], NULL, NULL) == header[1]);
+        assert(DrvDeviceCapabilities(&printer, NULL, (uint16_t)header[0], actual, NULL) == header[1]);
+        if (memcmp(expected, actual, header[2]))
+            fprintf(stderr, "Original capability %u payload differs\n", header[0]);
+        assert(!memcmp(expected, actual, header[2]));
+    }
+    assert(fgetc(file) == EOF && feof(file) && !fclose(file));
+    assert(!allocations && opens == closes);
+    puts("Six Win32 list selectors matched the original GC payload");
+}
+
 static void verify_event(unsigned char *input, int expect_dark, int reset) {
     struct pm_create_dc create = {.mode = input};
     unsigned char *packed = NULL;
@@ -234,7 +321,7 @@ static void verify_event(unsigned char *input, int expect_dark, int reset) {
 }
 
 int main(int argc, char **argv) {
-    assert(argc == 2);
+    assert(argc == 2 || argc == 3);
     FILE *sdd = fopen(argv[1], "rb");
     assert(sdd && fseek(sdd, 0, SEEK_END) == 0);
     long length = ftell(sdd);
@@ -315,6 +402,9 @@ int main(int argc, char **argv) {
     assert(DrvDocumentProperties(NULL, &printer, NULL, mode, NULL, 2) == -1);
     assert(opens == last_open);
     assert(!allocations && opens == closes);
+    bad_pointer = 0;
+    check_capabilities();
+    if (argc == 3) compare_original_capabilities(argv[2]);
     free(bytes);
     printf("Win32 queue model passed (%u metadata calls, %u closed files, %u queue value reads)\n",
            queries, closes, overrides);

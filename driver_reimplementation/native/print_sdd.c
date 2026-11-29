@@ -174,7 +174,7 @@ static int read_list(struct psdd_value value, int32_t *out, size_t count) {
     return 1;
 }
 
-static struct psdd_value paper_value(const struct psdd_source *source, const char *section,
+struct psdd_value psdd_numbered_value(const struct psdd_source *source, const char *section,
                                      int32_t id) {
     char name[64];
     const struct psdd_value override = model_value(source, section);
@@ -211,7 +211,7 @@ uint32_t psdd_paper_size(void *context, int32_t id, struct pp_paper *size) {
     if (!source || !source->data || !source->bytes || !source->model || !size)
         return 0;
     int32_t custom[3];
-    if (read_list(paper_value(source, "PaperSize", id), custom, 3)) {
+    if (read_list(psdd_numbered_value(source, "PaperSize", id), custom, 3)) {
         if (custom[0] <= 0 || custom[1] <= 0 || custom[2] < 1 || custom[2] > 5)
             return 0;
         *size = (struct pp_paper){id, custom[0], custom[1], custom[2]};
@@ -232,7 +232,7 @@ uint32_t psdd_paper_area(void *context, int32_t id, uint32_t portrait,
     if (!psdd_paper_size(context, id, &paper))
         return 0;
     int32_t rectangle[4];
-    if (!read_list(paper_value(source, "PaperArea", paper.id), rectangle, 4)) {
+    if (!read_list(psdd_numbered_value(source, "PaperArea", paper.id), rectangle, 4)) {
         if (!read_list(model_value(source, "MarginEnglish"), rectangle, 4))
             return 0;
         if (paper.unit == 2)
@@ -289,7 +289,7 @@ static uint32_t paper_list(struct psdd_config *config) {
     size_t all = read_values(model_value(source, "Papers"), config->papers,
                              sizeof(config->papers) / sizeof(*config->papers), 0);
     int32_t automatic[128];
-    size_t limit = read_values(paper_value(source, "PapersPerBin", 7), automatic,
+    size_t limit = read_values(psdd_numbered_value(source, "PapersPerBin", 7), automatic,
                                sizeof(automatic) / sizeof(*automatic), 0);
     if (!limit)
         return (uint32_t)all;

@@ -2,7 +2,7 @@
 ; DataFile for the independent M1136 IMF print pipeline.
 
 [DefaultPrinter]
-Fields=1,2,3,4,9,10,12
+Fields=1,2,3,4,9,10,11,12,14
 Resolution=600
 PrintQuality=600
 Color=1
@@ -34,6 +34,33 @@ MarginPerCM=118
 258=850,1300,4
 263=1840,2600,2
 264=1950,2700,2
+
+[PaperName]
+1=Letter
+5=Legal
+7=Executive
+9=A4
+11=A5
+13=B5 (JIS)
+20=Envelope #10
+27=Envelope DL
+28=Envelope C5
+34=Envelope B5
+37=Envelope Monarch
+43=Japanese Postcard
+70=A6
+82=Double Japan Postcard Rotated
+257=16K 197x273
+258=8.5 x 13
+263=16K 184x260
+264=16K 195x270
+
+[BinName]
+4=Manual Feed
+7=Auto Select
+
+[MediaName]
+1=Plain Paper
 
 [DefaultPaper]
 2=1

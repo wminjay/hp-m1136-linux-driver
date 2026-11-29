@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P02 Windows 设备能力：** 独立配置模块提供一致的纸张、盒、介质、分辨率和默认 W 模式属性查询。六个列表通过原厂输出对照。完整配置 UI、原生 Windows 应用和设备结果仍待验证。[验证报告](../reimplementation/print-device-capabilities/REPORT.md)
+
 **P02/P04/Windows 打印安装候选：** 独立 Printer INF、SDD 和双架构打印 DLL 已可重建。模型验证 A4 输出和队列初始化，待原生 WDK 检查、签名、真实队列、设备能力和卸载回滚。[验证报告](../reimplementation/print-installation/REPORT.md)
 
 **P01/P04 全尺寸多页 IMF：** 处理器逐页压缩，三张实际 SDD 尺寸的合成 A4 光栅经生产序列化器和读入器输出一致，转换同时只保留一页光栅。完整 Windows 与设备验收仍开放。[验证报告](../reimplementation/print-imf-multipage/REPORT.md)

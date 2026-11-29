@@ -13,6 +13,8 @@
 int32_t PQ_CALL DrvDocumentEvent(void *, void *, int32_t, uint32_t, void *,
                                   uint32_t, void *);
 int PQ_CALL DrvPrinterEvent(const uint16_t *, int32_t, uint32_t, intptr_t);
+uint32_t PQ_CALL DrvDeviceCapabilities(void *, const uint16_t *, uint16_t, void *,
+                                       const unsigned char *);
 
 /* Non-interactive size query, default output and public DEVMODEW merge. The
  * caller allocates output using the returned size and supplies complete

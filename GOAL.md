@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**Windows 打印设备能力：** 配置 DLL 导出纸型、尺寸、名称、纸盒、介质、分辨率和模式信息。六个列表与原 GC 输出逐字节一致，独立安装候选已更新。Windows 应用、属性页与设备继续待验收。[验证报告](analysis/reimplementation/print-device-capabilities/REPORT.md)
+
 **Windows 打印安装候选：** 独立 v3 INF 与自有 SDD 已装配 x86/x64 打印 DDI、配置与 IMF 处理器。两次打包一致，独立数据文件通过 624 项几何对照与 A4 作业模型。WDK 验证、目录签名、队列安装和回滚仍开放。[验证报告](analysis/reimplementation/print-installation/REPORT.md)
 
 **Windows IMF 全尺寸多页：** 实际 SDD 生成的三张 A4 光栅通过独立转换。接收一页即压缩并释放其光栅，作业完整后发布。真实 Windows、半色调和设备验收继续开放。[验证报告](analysis/reimplementation/print-imf-multipage/REPORT.md)
