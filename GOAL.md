@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Windows TWAIN x86/x64 绑定数据源与 DSM 应用端探针已装配成可复建验收包，含分架构安装与移除脚本。主机模型通过，Windows DSM 和物理扫描仍待验收。[TWAIN 验收包报告](analysis/reimplementation/twain-dsm-package/REPORT.md)
+
 Pi 扫描的远程入口现在保留实际验收结果。成功退出要求完整图像通过独立检查并恢复服务，取消、图像拒绝与设置变化各自保有原退出状态。实机重连仍待完成。[扫描退出状态验收](analysis/reimplementation/linux-scan-exit-status/REPORT.md)
 
 Pi 扫描入口在取得完整帧但发现扫描参数或图像数据不符时，可按同一会话的确认状态执行取消和释放。ACK 或 ABORT 与 RELEASE 均得到确认时才报告资源已清理。上次设备仍待重连。[扫描拒绝后的清理](analysis/reimplementation/linux-scan-reject-cleanup/REPORT.md)

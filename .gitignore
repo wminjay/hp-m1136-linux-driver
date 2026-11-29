@@ -42,6 +42,7 @@
 !/tools/*.sh
 !/tools/*.s
 !/tools/*.md
+!/tools/install_twain_source.ps1
 
 !/analysis/
 /analysis/**
