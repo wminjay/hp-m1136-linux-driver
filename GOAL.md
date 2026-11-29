@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**M1136 Windows 光栅作业参数：** ZIMF 到 PJL/ZJS 的纯黑白转换已能从每页 W DEVMODE 得到纸型、进纸、省墨和份数，实际 SDD 的两条默认模式入口通过 A4 合成作业验证。打印处理器、原渲染、Windows 运行和纸面验收仍开放。[验证报告](analysis/reimplementation/print-zimf-job/MODE.md)
+
 **独立 ZIMF 光栅输出：** 新增每页一幅纯黑白整页位图的 ZIMF→PJL/ZJS 转换。生产文档核心的两页合成作业与直接编码逐字节一致，本机和 Pi 已运行，Windows 双架构 DLL 已交叉链接。默认打印入口、原半色调、真实队列与纸面验收仍开放。[验证报告](analysis/reimplementation/print-zimf-job/REPORT.md)
 
 **Windows 非交互式打印属性合并：** 已接通 `DM_IN_BUFFER | DM_OUT_BUFFER`，应用选择的受支持公开字段经过现有 GC/SD 校验后以带校验的 W 模式输出。本机确认短输入失败时保留输出、输入输出同址可用，x86/x64 DLL 均重新链接。仍待完整 Windows 队列验收。[合并验证](analysis/reimplementation/print-queue-win32/MERGE.md)

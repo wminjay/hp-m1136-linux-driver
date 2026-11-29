@@ -13,7 +13,7 @@ struct job_reader {
     unsigned char *bits[PJ_MAX_PAGES];
     struct pz_raster raster;
     enum job_phase phase;
-    uint32_t expected_pages, page_count, bit_bytes, error;
+    uint32_t expected_pages, page_count, bit_bytes, error, copies;
     uint32_t row, column, channel, pixel, raster_active;
 };
 
@@ -22,7 +22,7 @@ static int range(const void *p, uint32_t n) {
 }
 
 static int overlap(const void *a, uint32_t na, const void *b, uint32_t nb) {
-    return (uintptr_t)a < (uintptr_t)b + nb && (uintptr_t)b < (uintptr_t)a + na;
+    return na && nb && (uintptr_t)a < (uintptr_t)b + nb && (uintptr_t)b < (uintptr_t)a + na;
 }
 
 static uint32_t reject(struct job_reader *job, uint32_t error) {
@@ -36,7 +36,16 @@ static uint32_t zero_bytes(const unsigned char *data, uint32_t count) {
     return 1;
 }
 
-static uint32_t packet_kind(const struct pz_record *record, uint32_t expected) {
+static uint32_t le16(const unsigned char *p) {
+    return p[0] | (uint32_t)p[1] << 8;
+}
+
+static uint32_t le32(const unsigned char *p) {
+    return le16(p) | le16(p + 2) << 16;
+}
+
+static uint32_t packet_kind(const struct pz_record *record, uint32_t expected,
+    struct pz_tag *mode) {
     const unsigned char *tags;
     struct pz_tag tag;
     uint32_t bytes, offset = 0, value;
@@ -44,9 +53,78 @@ static uint32_t packet_kind(const struct pz_record *record, uint32_t expected) {
         pz_tag_next(tags, bytes, &offset, &tag) || tag.id ||
         pz_tag_uint(&tag, &value) || value != expected)
         return 0;
-    while (offset < bytes)
+    while (offset < bytes) {
         if (pz_tag_next(tags, bytes, &offset, &tag)) return 0;
-    return 1;
+        if (mode && tag.id == 3) {
+            if (mode->data || tag.type != 1 || tag.unit != 2 || !tag.data || (tag.bytes & 1))
+                return 0;
+            *mode = tag;
+        }
+    }
+    return !mode || mode->data;
+}
+
+static uint32_t m1136_page(struct job_reader *job, const struct pz_tag *mode) {
+    enum {
+        DM_ORIENTATION = 1, DM_PAPERSIZE = 2, DM_SCALE = 16, DM_COPIES = 0x100,
+        DM_DEFAULTSOURCE = 0x200, DM_PRINTQUALITY = 0x400, DM_COLOR = 0x800,
+        DM_DUPLEX = 0x1000, DM_YRESOLUTION = 0x2000, DM_COLLATE = 0x8000,
+        DM_MEDIATYPE = 0x02000000
+    };
+    const unsigned char *dm = mode->data;
+    const uint32_t public_bytes = 220;
+    if (mode->bytes < public_bytes + 0x200 || le16(dm + 68) != public_bytes ||
+        le16(dm + 70) != mode->bytes - public_bytes)
+        return reject(job, PZ_FORMAT);
+    const unsigned char *private_mode = dm + public_bytes;
+    if (le32(private_mode) != 0x4d444453 ||
+        le32(private_mode + 0x174) != mode->bytes - public_bytes)
+        return reject(job, PZ_FORMAT);
+
+    uint32_t fields = le32(dm + 72);
+    uint32_t paper = le16(dm + 78), scale = le16(dm + 84);
+    uint32_t copies = fields & DM_COPIES ? le16(dm + 86) : 1;
+    uint32_t source = fields & DM_DEFAULTSOURCE ? le16(dm + 88) : 7;
+    uint32_t y = le16(dm + 96);
+    uint32_t private_scale = le32(private_mode + 0x14c);
+    if (!(fields & DM_PAPERSIZE) ||
+        ((fields & DM_ORIENTATION) && le16(dm + 76) != 1) ||
+        ((fields & DM_SCALE) && scale != 0 && scale != 100) ||
+        ((fields & DM_PRINTQUALITY) && le16(dm + 90) != 600) ||
+        ((fields & DM_YRESOLUTION) && y != 0 && y != 600) ||
+        ((fields & DM_COLOR) && le16(dm + 92) != 1) ||
+        ((fields & DM_DUPLEX) && le16(dm + 94) > 1) ||
+        ((fields & DM_COLLATE) && copies > 1 && le16(dm + 100) != 0) ||
+        ((fields & DM_MEDIATYPE) && le32(dm + 196) != 1) ||
+        le32(private_mode + 0x140) > 1 || le32(private_mode + 0x148) ||
+        (private_scale && private_scale != 100) ||
+        (uint32_t)private_mode[0x15c] * private_mode[0x15d] > 1 ||
+        (source != 7 && source != 4) || !copies || copies > INT16_MAX ||
+        (job->copies && job->copies != copies))
+        return reject(job, PZ_UNSUPPORTED);
+
+    /* IDs from HPM1130SD.SDD and the matching M1136 HPLIP PPD. Windows
+       manual feed is DMBIN_MANUAL (4). The PPD uses MediaPosition 2. */
+    static const struct { uint16_t dm, zjs; } papers[] = {
+        {1, 2}, {5, 3}, {7, 1}, {9, 9}, {11, 25}, {13, 96},
+        {20, 81}, {27, 27}, {28, 91}, {34, 100}, {37, 96}, {43, 71},
+        {70, 24}, {82, 72}, {257, 17}, {258, 10}, {263, 89}, {264, 34}
+    };
+    for (size_t i = 0; i < sizeof(papers) / sizeof(*papers); i++) {
+        if (papers[i].dm != paper) continue;
+        struct pj_page *page = &job->pages[job->page_count];
+        page->bitmap.stripe_height = 128;
+        page->bitmap.codec = PJ_TWO_LINE_TP;
+        page->resolution_x = 600;
+        page->resolution_y = le32(private_mode + 0x40) == 1 ? 400 : 600;
+        page->paper = papers[i].zjs;
+        page->source = source == 4 ? 2 : 7;
+        page->media = 0; /* PPD plain paper. */
+        page->toner_save = (private_mode[0x180] >> 3) & 1;
+        job->copies = copies;
+        return 1;
+    }
+    return reject(job, PZ_UNSUPPORTED);
 }
 
 static uint32_t begin_raster(struct job_reader *job, const struct pz_record *record) {
@@ -78,12 +156,20 @@ static uint32_t begin_raster(struct job_reader *job, const struct pz_record *rec
     unsigned char *bits = job->allocator->allocate(job->allocator->context, bitmap_bytes);
     if (!bits) return reject(job, PZ_MEMORY);
     for (uint32_t i = 0; i < bitmap_bytes; i++) bits[i] = 0;
-    const struct pz_job_page *setting = &job->settings[job->page_count];
-    job->pages[job->page_count] = (struct pj_page){
-        {bits, bitmap_bytes, stride * 8, raster->height, setting->stripe_height, setting->codec},
-        raster->width, setting->resolution_x, setting->resolution_y,
-        setting->paper, setting->source, setting->media, setting->toner_save
-    };
+    struct pj_page *page = &job->pages[job->page_count];
+    page->bitmap = (struct pj_bitmap){bits, bitmap_bytes, stride * 8, raster->height, 0, 0};
+    page->width = raster->width;
+    if (job->settings) {
+        const struct pz_job_page *setting = &job->settings[job->page_count];
+        page->bitmap.stripe_height = setting->stripe_height;
+        page->bitmap.codec = setting->codec;
+        page->resolution_x = setting->resolution_x;
+        page->resolution_y = setting->resolution_y;
+        page->paper = setting->paper;
+        page->source = setting->source;
+        page->media = setting->media;
+        page->toner_save = setting->toner_save;
+    }
     job->bits[job->page_count] = bits;
     job->bit_bytes += bitmap_bytes;
     job->row = job->column = job->channel = 0;
@@ -106,19 +192,24 @@ static uint32_t begin_record(void *context, const struct pz_record *record) {
             job->page_count < job->expected_pages) job->phase = JOB_RASTER;
         else if (kind == 3 && job->phase == JOB_PAGE_END) job->phase = JOB_PAGE_MODE;
         else if (kind == 4 && job->phase == JOB_BETWEEN_PAGES &&
-            job->page_count == job->expected_pages) job->phase = JOB_INDEX;
+            job->page_count && (!job->settings || job->page_count == job->expected_pages))
+            job->phase = JOB_INDEX;
         else return reject(job, PZ_FORMAT);
         return 1;
     }
 
-    if (kind == 1 && !flags && job->phase == JOB_MODE && packet_kind(record, 1))
+    if (kind == 1 && !flags && job->phase == JOB_MODE && packet_kind(record, 1, NULL))
         job->phase = JOB_BETWEEN_PAGES;
-    else if (kind == 5 && !flags && job->phase == JOB_BETWEEN_PAGES && packet_kind(record, 4))
+    else if (kind == 5 && !flags && job->phase == JOB_BETWEEN_PAGES && packet_kind(record, 4, NULL))
         return 1;
-    else if (kind == 13 && !flags && job->phase == JOB_PAGE_MODE && packet_kind(record, 3)) {
+    else if (kind == 13 && !flags && job->phase == JOB_PAGE_MODE) {
+        struct pz_tag mode = {0};
+        if (!packet_kind(record, 3, job->settings ? NULL : &mode))
+            return reject(job, PZ_FORMAT);
+        if (!job->settings && !m1136_page(job, &mode)) return 0;
         job->page_count++;
         job->phase = JOB_BETWEEN_PAGES;
-    } else if (kind == 12 && flags == job->page_count && job->phase == JOB_INDEX && packet_kind(record, 2))
+    } else if (kind == 12 && flags == job->page_count && job->phase == JOB_INDEX && packet_kind(record, 2, NULL))
         job->phase = JOB_CLOSE;
     else if (kind == 0 && flags == UINT32_MAX && job->phase == JOB_CLOSE)
         job->phase = JOB_CLOSED;
@@ -176,19 +267,19 @@ static uint32_t end_record(void *context) {
     return 1;
 }
 
-uint32_t pz_build_job(const struct pz_allocator *allocator,
+static uint32_t build_job(const struct pz_allocator *allocator,
     const unsigned char *wire, uint32_t wire_bytes,
     const struct pz_job_page *settings, uint32_t page_count, uint32_t copies,
     unsigned char *output, uint32_t capacity, uint32_t *used) {
     uint32_t workspace;
-    if (!page_count || page_count > PJ_MAX_PAGES || !copies || copies > INT32_MAX ||
+    if (!page_count || page_count > PJ_MAX_PAGES || copies > INT32_MAX ||
         pj_workspace(capacity, 1, &workspace) || !range(allocator, sizeof(*allocator)) ||
         !allocator->allocate || !allocator->release || !wire_bytes || !range(wire, wire_bytes) ||
         !range(output, capacity) || !range(used, sizeof(*used)))
         return PZ_ARGUMENT;
 
-    uint32_t settings_bytes = page_count * sizeof(*settings);
-    if (!range(settings, settings_bytes) ||
+    uint32_t settings_bytes = settings ? page_count * sizeof(*settings) : 0;
+    if ((settings && !range(settings, settings_bytes)) ||
         overlap(used, sizeof(*used), output, capacity) ||
         overlap(used, sizeof(*used), wire, wire_bytes) ||
         overlap(used, sizeof(*used), settings, settings_bytes) ||
@@ -200,7 +291,7 @@ uint32_t pz_build_job(const struct pz_allocator *allocator,
     *used = 0;
 
     struct job_reader job = {.allocator = allocator, .settings = settings,
-        .expected_pages = page_count};
+        .expected_pages = page_count, .copies = copies};
     struct pz_callbacks callbacks = {&job, begin_record, raster_data, end_record};
     struct pz_limits limits = {256 * 1024, PJ_MAX_PIXELS * 3u};
     struct pz_decoder *decoder = pz_create(allocator, &callbacks, limits);
@@ -210,11 +301,11 @@ uint32_t pz_build_job(const struct pz_allocator *allocator,
     if (!rc) rc = pz_finish(decoder);
     pz_destroy(decoder);
     if (rc == PZ_CALLBACK) rc = job.error;
-    if (!rc && (job.phase != JOB_CLOSED || job.page_count != page_count)) rc = PZ_FORMAT;
+    if (!rc && job.phase != JOB_CLOSED) rc = PZ_FORMAT;
     if (!rc) {
         void *scratch = allocator->allocate(allocator->context, workspace);
         if (scratch) {
-            uint32_t result = pj_build_job(job.pages, page_count, copies, output, capacity,
+            uint32_t result = pj_build_job(job.pages, job.page_count, job.copies, output, capacity,
                 used, scratch, workspace);
             rc = result == PJ_OK ? PZ_OK : result == PJ_ARGUMENT ? PZ_ARGUMENT : PZ_LIMIT;
             allocator->release(allocator->context, scratch);
@@ -223,4 +314,17 @@ uint32_t pz_build_job(const struct pz_allocator *allocator,
     for (uint32_t i = 0; i < page_count; i++)
         if (job.bits[i]) allocator->release(allocator->context, job.bits[i]);
     return rc;
+}
+
+uint32_t pz_build_job(const struct pz_allocator *allocator,
+    const unsigned char *wire, uint32_t wire_bytes, const struct pz_job_page *settings,
+    uint32_t page_count, uint32_t copies, unsigned char *output, uint32_t capacity, uint32_t *used) {
+    if (!settings || !copies) return PZ_ARGUMENT;
+    return build_job(allocator, wire, wire_bytes, settings, page_count, copies, output, capacity, used);
+}
+
+uint32_t pz_build_m1136_job(const struct pz_allocator *allocator,
+    const unsigned char *wire, uint32_t wire_bytes,
+    unsigned char *output, uint32_t capacity, uint32_t *used) {
+    return build_job(allocator, wire, wire_bytes, NULL, PJ_MAX_PAGES, 0, output, capacity, used);
 }

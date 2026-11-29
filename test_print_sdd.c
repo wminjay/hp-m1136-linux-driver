@@ -8,6 +8,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef TEST_ZIMF_JOB
+#include "print_zimf_job.h"
+#endif
 
 static const char *models[] = {
     "HP LaserJet Professional M1136 MFP",
@@ -135,6 +138,57 @@ static int32_t defaults(void *context, const uint16_t *device, unsigned char *ou
     return psdd_defaults_w(&pipeline->config, &pipeline->packaging, out, capacity);
 }
 
+#ifdef TEST_ZIMF_JOB
+struct test_wire {
+    unsigned char data[4096];
+    uint32_t count;
+};
+
+static void *job_allocate(void *context, uint32_t bytes) {
+    return allocate(context, 0, bytes);
+}
+
+static void job_release(void *context, void *data) {
+    release(context, 0, data);
+}
+
+static uint32_t write_wire(void *context, void *printer, const unsigned char *data,
+                           uint32_t count, uint32_t *used) {
+    (void)printer;
+    struct test_wire *wire = context;
+    assert(count <= sizeof(wire->data) - wire->count);
+    memcpy(wire->data + wire->count, data, count);
+    wire->count += count;
+    *used = count;
+    return 1;
+}
+
+static void check_mode_job(const struct pm_buffer *mode, const struct pd_config *config) {
+    struct test_wire wire = {0};
+    struct pd_services services = {.context = &wire, .allocate = job_allocate,
+        .release = job_release, .write = write_wire};
+    unsigned char raster[96];
+    struct pd_surface surface = {.sizlBitmap = {32, 1}, .iBitmapFormat = 5,
+        .cjBits = sizeof(raster), .lDelta = sizeof(raster), .pvBits = raster, .pvScan0 = raster};
+    uint32_t public_bytes = mode->data[68] | (uint32_t)mode->data[69] << 8;
+    struct pd_document *doc = pd_doc_start(&services, NULL, mode->data,
+        public_bytes + config->private_offset, NULL, NULL, &surface);
+    assert(doc && pd_doc_page_start(doc, &surface) && pd_doc_send(doc, &surface));
+    assert(pd_doc_finish(doc, 0, &surface));
+    pd_doc_delete(doc);
+
+    struct pz_allocator allocator = {NULL, job_allocate, job_release};
+    unsigned char output[1024], reference[1024], scratch[2048];
+    unsigned char white[4] = {0};
+    struct pj_page page = {{white, sizeof(white), 32, 1, 128, PJ_TWO_LINE_TP},
+        32, 600, 400, 9, 7, 0, 0};
+    uint32_t used, expected;
+    assert(pz_build_m1136_job(&allocator, wire.data, wire.count, output, sizeof(output), &used) == PZ_OK);
+    assert(pj_build_job(&page, 1, 1, reference, sizeof(reference), &expected, scratch, sizeof(scratch)) == PJ_OK);
+    assert(used == expected && !memcmp(output, reference, used));
+}
+#endif
+
 static void check_pipeline(struct psdd_source *profile) {
     const struct gs_source environment = {
         .printer_name = models[0], .printer_name_bytes = (uint32_t)strlen(models[0]) + 1,
@@ -180,11 +234,18 @@ static void check_pipeline(struct psdd_source *profile) {
     assert(config.caps.ulLogPixelsX == 600 && config.caps.ulLogPixelsY == 600);
     assert(config.caps.ulHorzSize == (uint32_t)geometry.mm_x);
     assert(config.caps.ulVertSize == (uint32_t)geometry.mm_y);
+#ifdef TEST_ZIMF_JOB
+    check_mode_job(&result, &config);
+#endif
     const struct pm_request post = {.event = 4, .mode = result.data};
     assert(pm_event(&post, &pipeline.packaging, NULL));
     const struct pm_request fallback = {.event = 3};
     assert(pm_event(&fallback, &pipeline.packaging, &result));
     assert(pd_parse_devmode(result.data, result.bytes, 0, &config));
+#ifdef TEST_ZIMF_JOB
+    check_mode_job(&result, &config);
+    puts("Both SDD-backed W mode paths matched A4 ZJS with the SD 400 dpi Y override");
+#endif
     const struct pm_request fallback_post = {.event = 4, .mode = result.data};
     assert(pm_event(&fallback_post, &pipeline.packaging, NULL));
 

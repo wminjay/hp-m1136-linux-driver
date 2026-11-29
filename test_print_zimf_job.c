@@ -41,6 +41,16 @@ static uint32_t word(const unsigned char *p) {
     return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
 }
 
+static void put16(unsigned char *p, uint32_t v) {
+    p[0] = (unsigned char)v;
+    p[1] = (unsigned char)(v >> 8);
+}
+
+static void put32(unsigned char *p, uint32_t v) {
+    put16(p, v);
+    put16(p + 2, v >> 16);
+}
+
 static unsigned char *record(uint32_t kind, uint32_t ordinal) {
     for (uint32_t at = 4; at < wire_bytes; at += word(wire + at + 4))
         if (word(wire + at + 16) == kind && !ordinal--) return wire + at;
@@ -61,9 +71,45 @@ static void check_failure(uint32_t bytes, uint32_t pages, uint32_t capacity, uin
     for (size_t i = 0; i < sizeof(output); i++) assert(output[i] == 0x5a);
 }
 
+static void check_mode_rejection(unsigned char *field, uint32_t value, uint32_t rc) {
+    uint32_t used = 123, saved = word(field);
+    put32(field, value);
+    memset(output, 0x5a, sizeof(output));
+    assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, sizeof(output), &used) == rc);
+    assert(!used && !outstanding);
+    for (size_t i = 0; i < sizeof(output); i++) assert(output[i] == 0x5a);
+    put32(field, saved);
+}
+
+static unsigned char *page_mode(uint32_t page) {
+    unsigned char *packet = record(13, page);
+    struct pz_record rec = {
+        packet, word(packet + 4), word(packet + 4), 0, word(packet + 12), 13, 0, 1
+    };
+    const unsigned char *tags;
+    uint32_t count;
+    struct pz_tag mode;
+    assert(pz_vector(&rec, 0, &tags, &count) == PZ_OK);
+    assert(pz_tag_find(tags, count, 3, &mode) == PZ_OK);
+    return (unsigned char *)mode.data;
+}
+
 int main(void) {
-    unsigned char mode[72] = {0};
-    mode[68] = sizeof(mode);
+    enum {PUBLIC = 220, PRIVATE = 0x334};
+    unsigned char mode[PUBLIC + PRIVATE] = {0};
+    put16(mode + 68, PUBLIC);
+    put16(mode + 70, PRIVATE);
+    put32(mode + 72, 0x0200b703);
+    put16(mode + 76, 1);
+    put16(mode + 78, 9);
+    put16(mode + 86, 2);
+    put16(mode + 88, 7);
+    put16(mode + 90, 600);
+    put16(mode + 94, 1);
+    put16(mode + 96, 600);
+    put32(mode + 196, 1);
+    put32(mode + PUBLIC, 0x4d444453);
+    put32(mode + PUBLIC + 0x174, PRIVATE);
     struct pd_services services = {.allocate = allocate, .release = release, .write = write_wire};
     struct pd_surface surface = {0};
     struct pd_document *document = pd_doc_start(&services, NULL, mode, sizeof(mode), NULL, NULL, &surface);
@@ -96,7 +142,12 @@ int main(void) {
             width, settings[i].resolution_x, settings[i].resolution_y, settings[i].paper,
             settings[i].source, settings[i].media, settings[i].toner_save
         };
-        if (!i) assert(pd_doc_reset(document, mode, sizeof(mode)));
+        if (!i) {
+            put16(mode + 78, 1);
+            put16(mode + 88, 4);
+            mode[PUBLIC + 0x180] = 8;
+            assert(pd_doc_reset(document, mode, sizeof(mode)));
+        }
     }
     assert(pd_doc_finish(document, 0, &surface));
     pd_doc_delete(document);
@@ -145,5 +196,49 @@ int main(void) {
     assert(used == 777);
     printf("2 pages, %u output bytes, %u allocation failures, 10 rejection checks\n",
         expected_bytes, total_allocations);
+
+    for (unsigned i = 0; i < 2; i++) {
+        pages[i].bitmap.stripe_height = 128;
+        pages[i].bitmap.codec = PJ_TWO_LINE_TP;
+        pages[i].resolution_x = pages[i].resolution_y = 600;
+        pages[i].paper = i ? 2 : 9;
+        pages[i].source = i ? 2 : 7;
+        pages[i].media = 0;
+        pages[i].toner_save = i;
+    }
+    assert(pj_build_job(pages, 2, 2, expected, sizeof(expected), &expected_bytes, scratch, sizeof(scratch)) == PJ_OK);
+    assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, sizeof(output), &used) == PZ_OK);
+    assert(used == expected_bytes && !memcmp(output, expected, used) && !outstanding);
+    unsigned char *mode1 = page_mode(0), *mode2 = page_mode(1);
+    check_mode_rejection(mode2 + 86, 0x00040003, PZ_UNSUPPORTED);
+    check_mode_rejection(mode1 + 94, 0x02580002, PZ_UNSUPPORTED);
+    check_mode_rejection(mode1 + 196, 262, PZ_UNSUPPORTED);
+    check_mode_rejection(mode1 + 78, 500, PZ_UNSUPPORTED);
+    check_mode_rejection(mode1 + 78, 256, PZ_UNSUPPORTED);
+    check_mode_rejection(mode1 + 76, 0x00090002, PZ_UNSUPPORTED);
+    check_mode_rejection(mode1 + 90, 1200, PZ_UNSUPPORTED);
+    check_mode_rejection(mode1 + PUBLIC + 0x174, 0x200, PZ_FORMAT);
+    check_mode_rejection(mode2 + PUBLIC + 0x140, 2, PZ_UNSUPPORTED);
+    printf("2 mode-derived pages, %u output bytes, 9 mode rejection checks\n", expected_bytes);
+    put32(mode2 + PUBLIC + 0x40, 1);
+    pages[1].resolution_y = 400;
+    assert(pj_build_job(pages, 2, 2, expected, sizeof(expected), &expected_bytes, scratch, sizeof(scratch)) == PJ_OK);
+    assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, sizeof(output), &used) == PZ_OK);
+    assert(used == expected_bytes && !memcmp(output, expected, used) && !outstanding);
+    puts("SD Y resolution override matched on page 2");
+    static const uint16_t formats[][2] = {
+        {9, 9}, {1, 2}, {5, 3}, {7, 1}, {11, 25}, {13, 96},
+        {20, 81}, {27, 27}, {28, 91}, {34, 100}, {37, 96}, {43, 71},
+        {70, 24}, {82, 72}, {257, 17}, {258, 10}, {263, 89}, {264, 34}
+    };
+    for (size_t i = 0; i < sizeof(formats) / sizeof(formats[0]); i++) {
+        put16(mode1 + 78, formats[i][0]);
+        pages[0].paper = formats[i][1];
+        assert(pj_build_job(pages, 2, 2, expected, sizeof(expected),
+            &expected_bytes, scratch, sizeof(scratch)) == PJ_OK);
+        assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, sizeof(output), &used) == PZ_OK);
+        assert(used == expected_bytes && !memcmp(output, expected, used) && !outstanding);
+    }
+    puts("18 HPM1130SD.SDD paper IDs mapped to M1136 PPD codes");
     return 0;
 }

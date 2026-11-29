@@ -25,4 +25,13 @@ uint32_t pz_build_job(const struct pz_allocator *allocator,
     const struct pz_job_page *settings, uint32_t page_count, uint32_t copies,
     unsigned char *output, uint32_t capacity, uint32_t *used);
 
+/* Same input/output ownership. Read SD's per-page W DEVMODE and confirm the
+ * page count against the document index record. Supports M1136 portrait,
+ * plain paper, simplex and one consistent device-copy count across the job.
+ * The fixed encoder profile uses 128-row stripes and two-line TP.
+ */
+uint32_t pz_build_m1136_job(const struct pz_allocator *allocator,
+    const unsigned char *wire, uint32_t wire_bytes,
+    unsigned char *output, uint32_t capacity, uint32_t *used);
+
 #endif
