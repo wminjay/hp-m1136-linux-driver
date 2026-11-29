@@ -1,5 +1,14 @@
 # Pi 独立 CUPS 服务
 
+## 纯文本输入
+
+lab19 的私有 CUPS 筛选器目录接入系统 `cups-filters` 的 `texttopdf`。在 Pi 文件端口提交一份自带分页符的纯文本文档，保留 `texttopdf` 生成的两页 PDF，再单独提交该 PDF。两个作业由独立 `rastertom1136` 产生逐字节相同的 A4、600 dpi ZJS，SHA-256 为 `6c65fee5fe77f3241161be3796f1fe8e6607c388199a08aa50cb70b7878fa931`。隔离服务已停止，生产快照一致。Mac 另通过 47 项打印、ZJS 和网络回归。[文件端口回执](../../../toolchain/windows-driver-lab/pi-cups-text.hSW1Dw/pi-fileport-v2.txt)
+
+中间 PDF 能正常渲染，但首轮测试的 `pdftotext` 无法准确提取文字。改用独立 JBIG 解码核对最终两页像素和断行。OCR 读出两页标题及测试行，第二页一个数字被识别成斜杠。直接对照两页的十个数字字形，全部像素逐个匹配，次序相反。验收文本使用 ASCII 字符，其他字符集和实际纸面仍待验证。本轮用纸 0 张。[光栅核验](../../../toolchain/windows-driver-lab/pi-cups-text.hSW1Dw/verified.txt) · [倒序数字核验](../../../toolchain/windows-driver-lab/pi-cups-text.hSW1Dw/glyph-verification.txt)
+
+Pi 系统已安装 lab19。安装包 SHA-256 为 `3e84d638a318ac833dab96f4f083c7967e5f981ac4e792a127cf19d0fb0384bc`。包内文件、扫描与管理计划、扫描占用、打印记录和原服务状态均通过核对。打印机仍使用故障时的 USB 地址 6。[系统升级](../../../toolchain/windows-driver-lab/pi-cups-text.hSW1Dw/pi-production-install.txt) · [对应源码](../../../toolchain/windows-driver-lab/pi-cups-text.hSW1Dw/m1136-independent_0.1.0~lab19_source.tar.gz)
+
+
 ## 拒绝截断的光栅作业
 
 lab17 在隔离文件端口接受了两份截断的 PWG Raster。一份缺少最后的行数据，仍产生 1295 字节 ZJS。另一份声明三页却只带一页，产生 503 字节。两个作业均被旧链路标为完成。[旧行为回执](../../../toolchain/windows-driver-lab/pi-cups-short-raster.9vtYK5/pi-fileport.txt)

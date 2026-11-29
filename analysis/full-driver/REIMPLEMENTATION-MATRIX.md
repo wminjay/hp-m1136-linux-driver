@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P01/P04 的 Pi lab19 接通 `text/plain`。Pi 文件端口完成带分页的两页纯文本，并用独立解码核对输出和字形。其他字符集和实体输出仍待验证。[纯文本验收](../reimplementation/linux-cups-service/REPORT.md)
+
 S04/S05/U01/P04 的 Pi 系统安装 lab18 实测首次实扫留下的未确认占用。独立 CUPS 后端返回 HOLD，AirSane 取图返回 503 且无输出，保持生产占用和持久记录。实体恢复及完成作业仍待重连。[实际占用验收](../reimplementation/linux-airsane-service/REPORT.md)
 
 P04/U01 的 Pi lab18 在 PWG 和 Apple Raster 转换前核对每页像素行和已声明页数。三个截断样本在实际 CUPS 文件端口产生零字节，完整样本仍通过独立解码。[光栅预检验收](../reimplementation/linux-cups-service/REPORT.md)

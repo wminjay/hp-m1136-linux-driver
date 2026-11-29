@@ -147,7 +147,7 @@ def build(stage, output, version, arch, cc, cups_headers, epoch):
                                                                  library, pins[library], backend=True), 0o555)
     copy(ROOT / 'tools/m1136_cups_prepare.sh', runtime / 'cups-prepare', 0o555)
     copy(ROOT / 'tools/m1136_network.py', runtime / 'm1136-network', 0o555)
-    for path in ('daemon/cups-exec', 'filter/pdftopdf', 'filter/gstoraster', 'filter/imagetopdf'):
+    for path in ('daemon/cups-exec', 'filter/pdftopdf', 'filter/gstoraster', 'filter/imagetopdf', 'filter/texttopdf'):
         generate(stage / CUPS_INSTANCE.lstrip('/') / path,
                  f'#!/bin/sh\nexec /usr/lib/cups/{path} "$@"\n', 0o555)
     raster_preflight = stage / CUPS_INSTANCE.lstrip('/') / 'filter/rastertopdf'
@@ -210,7 +210,7 @@ def main():
     destination.add_argument('--output', type=Path, help='binary Debian package')
     destination.add_argument('--source-output', type=Path, help='corresponding source tar.gz')
     parser.add_argument('--epoch', type=int, required=True)
-    parser.add_argument('--version', default='0.1.0~lab18')
+    parser.add_argument('--version', default='0.1.0~lab19')
     parser.add_argument('--cc', default='cc')
     parser.add_argument('--cups-include', type=Path)
     args = parser.parse_args()
