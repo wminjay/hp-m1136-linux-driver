@@ -1,5 +1,11 @@
 # KMDF 版本、驱动名与目录
 
+## 驱动存储暂存与回滚
+
+`wdf-store-x86.exe` 和 `wdf-store-x64.exe` 使用 `SetupCopyOEMInfW` 的 `SP_COPY_NOOVERWRITE` 标志暂存单个驱动包。只有 SetupAPI 确认本次新增了发布条目，探针才定位驱动存储中的原名 INF，并逐字节核对调用者列出的包成员。清理前再次核对发布 INF，从本次调用取得的 `oemN.inf` 执行普通卸载，再确认发布文件及已核实的存储 INF 已消失。探针分别输出暂存、成员核对和回滚的 Win32 状态。[探针源码](../../../driver_reimplementation/native/wdf_store_win32.c) · [暂存 API](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupcopyoeminfw) · [存储定位 API](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupgetinfdriverstorelocationw) · [卸载 API](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupuninstalloeminfw)
+
+x86、x64 WinPE 10.0.19041.1288 均将原版签名 EWS 包暂存为 `oem0.inf`，逐字节核对 INF、CAT 和本机架构的三个二进制，再移除发布条目和存储副本，三个阶段均返回 0。两台来宾对缺失 INF 均返回 2。对无 CAT 的独立 Windows 10 候选，x86 成功暂存并回滚，x64 在暂存阶段返回 `0xE000022F`（`ERROR_NO_CATALOG_FOR_OEM_INF`）。测试仅涉及驱动存储。独立包的签名、完整 Windows 上的设备绑定及驱动加载仍待验证。两台来宾已关机并恢复原数据盘，ISO 的 15 个文件读回一致，78 项主机回归通过。[WinPE 控制台](../../../toolchain/windows-driver-lab/wdf-store.ChUofg/observed-console.txt) · [测试介质摘要](../../../toolchain/windows-driver-lab/wdf-store.ChUofg/iso.sha256) · [数据盘恢复](../../../toolchain/windows-driver-lab/wdf-store.ChUofg/vm-restored.json) · [主机测试](../../../toolchain/windows-driver-lab/wdf-store.ChUofg/host-tests.txt)
+
 ## 检查 SetupAPI 选中的驱动
 
 安装前入口接收安装流程持有的设备信息集和设备信息元素，通过 `SetupDiGetSelectedDriverW` 与 `SetupDiGetDriverInfoDetailW` 取得所选驱动的 INF 绝对路径和未修饰的 `DDInstall` 节。SetupAPI 在硬件 ID 列表装不下时仍填好固定字段，入口在该错误下保留所需字段并继续检查。缺少所选驱动时返回 SetupAPI 错误，版本检查仍按选中 INF 的服务声明、磁盘资源和运行版本执行。[独立实现](../../../driver_reimplementation/native/wdf_selected_win32.c) · [原 x86 读取](../../full-driver/decompiled/WdfCoInstaller01009.dll-14c-7a6bf1f950/pseudocode.c#L288) · [原 x64 读取](../../full-driver/decompiled/WdfCoInstaller01009.dll-8664-18487b4ff9/pseudocode.c#L343) · [选中驱动 API](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdigetselecteddriverw) · [驱动详情 API](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdigetdriverinfodetailw)

@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+独立驱动存储探针已在 x86、x64 WinPE 实测原版签名 EWS 包的暂存、逐字节核对及回滚。无 CAT 的独立包在 x86 可暂存并回滚，x64 返回缺少 CAT。签名候选和实体绑定仍待验收。[驱动存储验收](analysis/reimplementation/wdf-native/REPORT.md#驱动存储暂存与回滚)
+
 五套 EWS 构建已分别打包为 Windows 签名验收介质。120 个文件通过 ISO 读回核对，PowerShell 模拟通过目录、签名和成员检查。原生 CAT 生成、签名及实体设备安装仍待完整 Windows 验收。[EWS 签名介质](analysis/reimplementation/ews-kernel-legacy/REPORT.md#ews-签名验收介质)
 
 KMDF 检查已接通 SetupAPI 选中的驱动。x86、x64 WinPE 均通过原版和独立 Windows 10 EWS INF 的选择及版本门槛检查。实体设备绑定、签名安装及卸载待验收。[所选驱动验收](analysis/reimplementation/wdf-native/REPORT.md#检查-setupapi-选中的驱动)

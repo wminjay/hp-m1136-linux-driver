@@ -22,6 +22,7 @@ def main():
                                          'wdf_preinstall.c', 'wdf_preinstall_win32.c', 'wdf_inf_win32.c',
                                          'wdf_selected_win32.c')]
     sources.extend(ROOT / name for name in ('test_wdf_path_win32.c', 'test_wdf_selected_win32.c'))
+    store_source = native / 'wdf_store_win32.c'
     include_flags = [part for path in (args.sdk_include / 'um', args.sdk_include / 'shared',
                                       args.crt_include, args.sdk_include / 'ucrt') for part in ('-isystem', path)]
     rc = args.resource_compiler or args.clang.with_name('llvm-rc')
@@ -35,8 +36,11 @@ def main():
         imports = {'kernel32': {'GetWindowsDirectoryW': 8, 'GetLastError': 0, 'GetStdHandle': 4, 'WriteFile': 20,
                                'ExitProcess': 4, 'GetModuleFileNameW': 12, 'LoadLibraryExW': 12, 'FreeLibrary': 4,
                                'FindResourceW': 12, 'SizeofResource': 8, 'LoadResource': 8, 'LockResource': 4,
-                               'CompareStringOrdinal': 20, 'VerSetConditionMask': 16, 'VerifyVersionInfoW': 16},
+                               'CompareStringOrdinal': 20, 'VerSetConditionMask': 16, 'VerifyVersionInfoW': 16,
+                               'CreateFileW': 28, 'ReadFile': 20, 'CloseHandle': 4, 'GetFileAttributesW': 4,
+                               'GetCommandLineW': 0, 'LocalFree': 4, 'WideCharToMultiByte': 32},
                    'user32': {'LoadStringW': 16},
+                   'shell32': {'CommandLineToArgvW': 8},
                    'advapi32': {'OpenSCManagerW': 12, 'OpenServiceW': 12, 'QueryServiceStatusEx': 20,
                                 'CloseServiceHandle': 4, 'RegGetValueW': 28, 'RegOpenKeyExW': 20, 'RegCloseKey': 4},
                    'setupapi': {'SetupOpenInfFileW': 16, 'SetupCloseInfFile': 4,
@@ -46,7 +50,8 @@ def main():
                                 'SetupDiCreateDeviceInfoList': 8, 'SetupDiDestroyDeviceInfoList': 4,
                                 'SetupDiGetDeviceInstallParamsW': 12, 'SetupDiSetDeviceInstallParamsW': 12,
                                 'SetupDiBuildDriverInfoList': 12, 'SetupDiEnumDriverInfoW': 20,
-                                'SetupDiSetSelectedDriverW': 12}}
+                                'SetupDiSetSelectedDriverW': 12, 'SetupCopyOEMInfW': 32,
+                                'SetupGetInfDriverStoreLocationW': 24, 'SetupUninstallOEMInfW': 12}}
         commands, libraries = [], []
         for dll, exports in imports.items():
             definitions = output / (dll + '.def')
@@ -57,21 +62,28 @@ def main():
             libraries.append(library)
             commands.append([args.dlltool, '-m', machine, '-k', '-d', definitions, '-l', library])
         objects = []
-        for source in sources:
+        for source in [*sources, store_source]:
             obj = output / (source.stem + '.obj')
-            objects.append(obj)
+            if source != store_source:
+                objects.append(obj)
             commands.append([args.clang, f'--target={target}-pc-windows-msvc', '-std=c11', '-O2',
                              '-Wall', '-Wextra', '-Werror', '-ffreestanding', '-fno-builtin',
                              '-fno-stack-protector', '-I', native, *include_flags, '-c', source, '-o', obj])
         probe = output / f'wdf-path-{arch}.exe'
+        store = output / f'wdf-store-{arch}.exe'
         commands.append([args.linker, f'/machine:{arch}', '/subsystem:console', '/entry:mainCRTStartup',
                          '/nodefaultlib', '/Brepro', f'/out:{probe}', *objects, *libraries])
+        commands.append([args.linker, f'/machine:{arch}', '/subsystem:console', '/entry:wdfStoreMain',
+                         '/nodefaultlib', '/Brepro', f'/out:{store}', output / 'wdf_store_win32.obj',
+                         output / 'wdf_path.obj', *libraries])
         commands = [list(map(str, command)) for command in commands]
         (output / 'commands.json').write_text(json.dumps(commands, indent=2) + '\n')
-        for command in commands[:-1]:
+        for command in commands[:-2]:
             subprocess.run(command, check=True, timeout=60)
-        subprocess.run(commands[-1], check=True, timeout=60, env=environment)
-        receipt[arch] = {'probe': probe.name, 'sha256': hashlib.sha256(probe.read_bytes()).hexdigest()}
+        for command in commands[-2:]:
+            subprocess.run(command, check=True, timeout=60, env=environment)
+        receipt[arch] = {'probe': probe.name, 'sha256': hashlib.sha256(probe.read_bytes()).hexdigest(),
+                         'store_probe': store.name, 'store_sha256': hashlib.sha256(store.read_bytes()).hexdigest()}
     fixtures = (args.output / 'fixtures').resolve()
     fixtures.mkdir()
     receipt['fixtures'] = {}
@@ -105,7 +117,7 @@ def main():
         path.write_bytes((base_inf + sections).replace('\n', '\r\n').encode('ascii'))
         receipt['fixtures'][path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
     receipt['sources'] = {source.name: hashlib.sha256(source.read_bytes()).hexdigest()
-                          for source in [*sources, native / 'wdf_path.h', native / 'wdf_version.h',
+                          for source in [*sources, store_source, native / 'wdf_path.h', native / 'wdf_version.h',
                                          native / 'wdf_preinstall.h']}
     (args.output / 'build-result.json').write_text(json.dumps(receipt, indent=2) + '\n')
 

@@ -174,3 +174,9 @@ With the lab signing certificate already provisioned, use a second fresh output 
 ```
 
 Preserve the build receipt, catalog, tool logs and `verified-catalog.json` for device-installation testing. The package checks use SignTool's Authenticode policy. Windows kernel trust and successful driver loading require separate evidence from the target OS. [Microsoft SignTool verification policies](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool) · [Microsoft test signing](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/test-signing-driver-packages)
+
+Use the matching architecture's `wdf-store` probe from `tools/build_wdf_path_win32.py` to check a freshly signed package in the guest's driver store before binding any devices. The probe stages only a new package, reads back the signed members, and removes the publication it created. Save the console output and exit code with the signing receipt. [Driver store probe and native results](../wdf-native/REPORT.md#驱动存储暂存与回滚)
+
+```powershell
+& D:\wdf-store-x64.exe C:\M1136-SignedEws\driver\m1136ews.inf m1136ews.cat m1136_ews_candidate.sys
+```
