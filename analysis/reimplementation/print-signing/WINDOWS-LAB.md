@@ -52,10 +52,10 @@ The x86 and x64 probe directories each have an official TWAIN DSM 2.5.1 DLL besi
 
 The script runs both architectures on an x64 guest and x86 on an x86 guest. It records the probe output, the binaries' hashes, and confirmation that the test data source was removed. The probe enumerates and opens the source, checks `CAP_XFERCOUNT=-1`, and closes both the source and DSM. The `twain` directory contains the candidate source ZIP and the DSM license. Real WIA and TWAIN image transfer requires a connected scanner and a non-sensitive test page.
 
-To verify image transfer, place the test sheet on the platen and run the script with `-CaptureTestPage`. One native-architecture client acquires one RGB bitmap through DSM. The x86 client on x64 still runs the enumeration check.
+To verify image transfer, place the test sheet on the platen and pass the M1136 scan interface's instance ID as `$instanceId`. The script requires one present M1136 scan interface with a healthy USBScan binding. It checks the bound INF and parent before and after acquisition. One native-architecture client acquires an RGB bitmap through DSM. The x86 client on x64 still runs the enumeration check. [Windows USB device class drivers](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/supported-usb-classes)
 
 ```powershell
-& D:\twain\test_twain_dsm.ps1 -OutputDirectory C:\M1136-Twain-Image -CaptureTestPage
+& D:\twain\test_twain_dsm.ps1 -OutputDirectory C:\M1136-Twain-Image -CaptureTestPage -InstanceId $instanceId
 ```
 
 ## Export test evidence

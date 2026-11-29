@@ -192,6 +192,23 @@ def verify_wia(directory, export, source_manifest, *, require_image=False):
     return result
 
 
+def verify_twain_usbscan(evidence):
+    if not isinstance(evidence, dict) or evidence.keys() != {'before', 'after'}:
+        raise ValueError('Expected TWAIN USBScan binding before and after capture')
+    binding = evidence['before']
+    fields = {'instance_id', 'parent_id', 'status', 'problem', 'service', 'published_inf'}
+    if (not isinstance(binding, dict) or binding.keys() != fields
+            or not isinstance(evidence['after'], dict) or evidence['after'] != binding
+            or any(type(binding[key]) is not str for key in fields - {'problem'})
+            or type(binding['problem']) is not int or type(evidence['after']['problem']) is not int
+            or binding['problem'] != 0 or binding['status'] != 'OK' or binding['service'] != 'usbscan'
+            or not re.fullmatch(r'USB\\VID_03F0&PID_042A&MI_02\\[0-9A-Z&_-]+', binding['instance_id'])
+            or not re.fullmatch(r'USB\\VID_03F0&PID_042A\\[0-9A-Z&_-]+', binding['parent_id'])
+            or not re.fullmatch(r'[a-z0-9_.-]+\.inf', binding['published_inf'])):
+        raise ValueError('TWAIN USBScan binding changed or is not a healthy M1136 scan interface')
+    return binding
+
+
 def verify_twain(directory, export, source_manifest, *, require_image=False):
     """Check discovery, closure and source removal receipts against the exact TWAIN media."""
     names = {entry['name'] for entry in export['files']}
@@ -217,6 +234,8 @@ def verify_twain(directory, export, source_manifest, *, require_image=False):
     if require_image or captures or 'twain-scan.bmp' in names:
         if captures != [probes[-1]] or 'twain-scan.bmp' not in names:
             raise ValueError('Expected one native TWAIN image receipt and its exported bitmap')
+    if [probe for probe in probes if 'usbscan' in probe] != captures:
+        raise ValueError('USBScan binding evidence must accompany the TWAIN image receipt')
     for arch, probe in zip(architectures, probes):
         dsm = gdi.read_bounded(source_manifest.parent / arch / 'TWAINDSM.dll', 2 * 1024 * 1024)
         if (type(probe['exit_code']) is not int or probe['exit_code'] != 0 or probe['rollback_complete'] is not True
@@ -228,6 +247,7 @@ def verify_twain(directory, export, source_manifest, *, require_image=False):
             raise ValueError(f'TWAIN {arch} evidence does not confirm the probe and rollback')
     result = dict(guest_architecture=guest, architectures=architectures, rollback_complete=True, cap_xfercount=-1)
     if captures:
+        result['usbscan'] = verify_twain_usbscan(captures[0]['usbscan'])
         result['image'] = verify_scan_bitmap(directory / 'twain-scan.bmp', captures[0]['image'], 'TWAIN')
     return result
 

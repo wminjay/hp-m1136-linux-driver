@@ -47,3 +47,9 @@ Mac PowerShell 在磁盘副本上完成合成二进制和日志导出。排除 M
 新版介质可将 TWAIN 验收结果与打印、WIA 一并导出。来宾脚本按系统架构运行适用探针，记录 `CAP_XFERCOUNT`、关闭操作和探针退出码，校验包内探针、应用本地 DSM 和临时安装的数据源，并确认数据源已移除。主机使用原介质的 TWAIN 清单和 DSM 核对回执。x64 来宾须同时具备 x86 和 x64 证据。[来宾脚本](../print-signing/test_twain_dsm.ps1) · [主机核验器](../../../tools/verify_windows_evidence.py)
 
 Mac PowerShell 使用解包读回的脚本在临时目录运行 x86 和 x64 来宾模型。模型使用实际安装与移除脚本和模拟探针，两组回执经介质内导出器写出并由主机核验。失败探针保留日志并移除数据源，已存在的数据源保持原状。主机回归拒绝缺少 x64 记录、错误的二进制摘要及未确认的回滚。旧打印和 WIA 导出也通过回归。新版 ISO 的 79 个文件均通过 7-Zip 读回核对，SHA-256 为 `87ce3601fe7b4e62c4bb4975d531f9f3a4bb9f0bb85fee4b7c3ab5eeecfe5377`。完整 Windows 来宾的原生运行及实际图像传输仍待验收。[模型结果](../../../toolchain/windows-driver-lab/windows-twain-evidence.6RqsSw/test.txt) · [新版 ISO](../../../toolchain/windows-driver-lab/windows-twain-evidence.6RqsSw/guest/m1136-windows-acceptance.iso)
+
+## 实扫回执核对 USBScan 绑定
+
+基线为 `8db693b`。TWAIN 实扫入口要求指定 M1136 的 `MI_02` 设备实例，并核对它是来宾唯一在场的 M1136 扫描接口。开始测试前、原生采集前及采集结束后检查 USBScan 服务、设备问题代码、父 USB 设备和已绑定 INF。导出回执保留采集前后记录，Mac 核验器将两份记录与同一次 BMP 传输和回滚回执核对。仅枚举的验收仍可在无设备时运行。[来宾脚本](../print-signing/test_twain_dsm.ps1) · [主机核验器](../../../tools/verify_windows_evidence.py) · [Microsoft PnP 属性接口](https://learn.microsoft.com/en-us/powershell/module/pnpdevice/get-pnpdeviceproperty) · [Microsoft USBScan 驱动说明](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/supported-usb-classes)
+
+从新 ISO 读回的脚本在 Mac PowerShell 运行 x86 和 x64 来宾模型。绑定一致时，x64 模型导出一张合成 BMP 及成对记录，并通过主机复核。重复设备、错误服务和传输后更换 INF 的模型均被拒绝，临时数据源已移除，未生成通过回执。来宾说明的 9 段 PowerShell 命令通过语法解析。ISO 的 79 个文件均逐字节核对，SHA-256 为 `6bc256ee43ad7dd86d575717d95c529986b5f526838c7e2c4aa5716aebfe0e31`。完整 Windows 的 USBScan 实物采集待验收。[读回模型](../../../toolchain/windows-driver-lab/twain-usbscan-evidence.AFTWs5/model.txt) · [主机核验结果](../../../toolchain/windows-driver-lab/twain-usbscan-evidence.AFTWs5/verified-image.json) · [新版验收 ISO](../../../toolchain/windows-driver-lab/twain-usbscan-evidence.AFTWs5/guest/m1136-windows-acceptance.iso)

@@ -142,4 +142,19 @@ class TwainEvidenceTests(unittest.TestCase):
             self.verify(require_image=True)
         x64['image'] = x86.pop('image')
         (self.directory / 'twain-x64.log').write_bytes(TWAIN_IMAGE_PASS + b'\r\n')
+        with self.assertRaisesRegex(ValueError, 'USBScan binding evidence must accompany'):
+            self.verify(require_image=True)
+        binding = dict(instance_id=r'USB\VID_03F0&PID_042A&MI_02\6&17&0&0002',
+                       parent_id=r'USB\VID_03F0&PID_042A\SAMPLE',
+                       status='OK', problem=0, service='usbscan', published_inf='oem12.inf')
+        x64['usbscan'] = dict(before=binding, after=dict(binding))
         self.assertEqual(self.verify(require_image=True)['image']['width'], 2)
+        self.assertEqual(self.verify(require_image=True)['usbscan'], binding)
+        for field, changed in (('published_inf', 'oem13.inf'), ('problem', False), ('parent_id', 'USB\\ROOT_HUB')):
+            with self.subTest(field=field):
+                x64['usbscan']['after'] = dict(binding, **{field: changed})
+                with self.assertRaisesRegex(ValueError, 'TWAIN USBScan binding changed'):
+                    self.verify(require_image=True)
+        x64['usbscan'] = dict(before=dict(binding, service='WinUSB'), after=dict(binding, service='WinUSB'))
+        with self.assertRaisesRegex(ValueError, 'TWAIN USBScan binding changed'):
+            self.verify(require_image=True)
