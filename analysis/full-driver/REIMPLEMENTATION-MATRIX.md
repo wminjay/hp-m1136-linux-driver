@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P01 独立 ZIMF 光栅输出：** 纯黑白 BGR24 整页 SRCCOPY 可离线转换为完整 PJL/ZJS，支持正负行距和显式每页参数。生产文档核心生成的两页合成作业经本机和 Pi 验证，Windows x86/x64 已交叉链接。Windows 参数映射、原半色调及完整打印链继续开放。[验证报告](../reimplementation/print-zimf-job/REPORT.md)
+
 **P02 打印属性合并：** 非交互式 `DrvDocumentProperties` 支持以队列默认模式为基底合并应用指定的公开字段。优化和 sanitizer 模型通过，Windows 双架构 DLL 已链接。私有设置合并、交互属性页与真实 spooler 仍开放。[合并验证](../reimplementation/print-queue-win32/MERGE.md)
 
 **P02 Windows 队列入口：** 独立配置 DLL 导出 `DrvDocumentEvent` 与非交互式 `DrvDocumentProperties`。本机 Win32 API 模型用实际 SDD 验证从队列元数据到 PDEV 的路径。WinPE x64 成功装载 DLL 并调用导出，来宾缺少 spoolsv.exe。x86 已链接，完整 Windows 队列、GDI 调用、原渲染和安装验收继续开放。[报告](../reimplementation/print-queue-win32/REPORT.md)
