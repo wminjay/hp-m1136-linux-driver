@@ -5,21 +5,28 @@ No PJL SET, scan command, reset, interrupt endpoint read or retry. A settled
 failed query may be locally closed; a lost native return keeps its context.
 """
 import time
-from .management_protocol import PJL_NAMES,PJL_REQUESTS,CONSUMABLES_REQUEST,pjl_reply,consumables_reply
+from .management_protocol import (PJL_NAMES,PJL_REQUESTS,CONSUMABLES_REQUEST,PRODUCT_STATUS_REQUEST,
+                                  pjl_reply,consumables_reply,product_status_reply)
 from .scanner_capture_files import CaptureFiles
 
 QUERIES=tuple((name,0,PJL_REQUESTS[name]) for name in PJL_NAMES)+(('CONSUMABLES',1,CONSUMABLES_REQUEST),)
+PRODUCT_STATUS_QUERIES=(('PRODUCT_STATUS',1,PRODUCT_STATUS_REQUEST),)
+EWS_READERS={'CONSUMABLES':consumables_reply,'PRODUCT_STATUS':product_status_reply}
 
 
-def plan():
-    return dict(schema='m1136-management-read-v1',queries=[dict(name=n,channel=c,request_bytes=len(p)) for n,c,p in QUERIES],
+def plan(*, product_status=False):
+    queries = PRODUCT_STATUS_QUERIES if product_status else QUERIES
+    schema = 'm1136-management-product-status-v1' if product_status else 'm1136-management-read-v1'
+    return dict(schema=schema,queries=[dict(name=n,channel=c,request_bytes=len(p)) for n,c,p in queries],
                 per_query_seconds=30,read_bytes=4096,read_calls=32,response_bytes=65536,write_retries=0)
 
 
-def run(output,factory,*,clock=time.monotonic,stop=lambda:False):
+def run(output,factory,*,clock=time.monotonic,stop=lambda:False,product_status=False):
     values={};contexts=[];error=None
+    queries = PRODUCT_STATUS_QUERIES if product_status else QUERIES
+    planned = plan(product_status=product_status)
     with CaptureFiles(output) as files:
-        files.event('management-begin',plan=plan())
+        files.event('management-begin',plan=planned)
         backend=None;handle=None;recorded=0;current_channel=None;context=None
         def flush():
             nonlocal recorded
@@ -44,7 +51,7 @@ def run(output,factory,*,clock=time.monotonic,stop=lambda:False):
             if context['pending'] or not context['closed']:raise RuntimeError('Unresolved native context')
             backend=None;handle=None
         try:
-            for name,channel,request in QUERIES:
+            for name,channel,request in queries:
                 if stop():raise RuntimeError('Stopped before next read query')
                 if current_channel!=channel:
                     close();current_channel=channel;recorded=0
@@ -70,7 +77,7 @@ def run(output,factory,*,clock=time.monotonic,stop=lambda:False):
                         data.extend(read.data)
                         if len(data)>65536:raise RuntimeError('Query response byte budget')
                         if read.error:raise RuntimeError('Query IN returned a native error')
-                        parsed=consumables_reply(bytes(data)) if name=='CONSUMABLES' else pjl_reply(name,bytes(data))
+                        parsed=EWS_READERS[name](bytes(data)) if channel==1 else pjl_reply(name,bytes(data))
                         if parsed is not None:break
                     if parsed is None:raise RuntimeError('Query read call budget')
                     values[name]=parsed;files.event('query-complete',name=name,response_bytes=len(data),value=parsed)
@@ -85,9 +92,9 @@ def run(output,factory,*,clock=time.monotonic,stop=lambda:False):
         # process exit. No cleanup or automatic retry is inferred here.
         if backend is not None:
             context.update(pending=backend.possibly_inflight,closed=backend.closed)
-        complete=error is None and len(values)==5
+        complete=error is None and len(values)==len(queries)
         result=dict(result='management-complete-and-closed' if complete else 'management-incomplete',
-            values=values,contexts=contexts,error=error,queries_completed=len(values),plan=plan())
+            values=values,contexts=contexts,error=error,queries_completed=len(values),plan=planned)
         receipt=files.finish(result)
     result['manifest_sha256']=receipt['sha256']
     return result

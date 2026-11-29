@@ -1,5 +1,13 @@
 # 独立 PRINT/EWS 管理读取已在 Pi 跑通
 
+## EWS 产品状态
+
+新增可选命令 `m1136-management --product-status`。它通过现有 EWS 通道计划一次固定的 `GET /DevMgmt/ProductStatusDyn.xml`，沿用原始请求、响应和 USB 关闭证据。解析器保留设备报告的状态类别、原顺序和未知值。完整的 HTTP 404 返回状态码与空缺的类别字段，完整但无法解析的 200 XML 保留诊断，无后续请求。默认五项管理查询计划与 lab20 逐字节一致。[HPLIP 参考实现](../../hplip-status.py) · [只读请求与解析](../../../driver_reimplementation/management_protocol.py)
+
+Mac 通过 54 项管理、协议及扫描相关回归。Pi ARMv6 从 lab21 的实际安装包解出命令，核对新选项只计划一条 EWS 请求，计划模式不加载原生库、打开设备或创建输出目录。安装包内代码另通过分段的合成 HTTP 200 和 404，只发送一条模拟请求，保留原始回复并关闭模拟通道。实际设备是否支持该端点还需 USB 重连后验证。[安装包检查](../../../toolchain/windows-driver-lab/pi-product-status.qcvlW6/pi-package-check.txt)
+
+Pi 已安装 lab21。默认和产品状态计划通过安装后检查，保持原扫描占用、USB 地址、打印记录和服务状态。本轮用纸 0 张。[系统升级](../../../toolchain/windows-driver-lab/pi-product-status.qcvlW6/pi-production-install.txt) · [对应源码](../../../toolchain/windows-driver-lab/pi-product-status.qcvlW6/m1136-independent_0.1.0~lab21_source.tar.gz)
+
 独立同步 libusb 核心和 Python 入口在真实 M1136 完成五个固定只读查询，使用接口0的OUT01/IN81和接口1的OUT02/IN82，无 HPLIP/HP 运行时依赖。SCAN接口2仅增加固定描述符配置及替身验证；本轮没有扫描图像、打印作业或设置写入。
 
 本次采集到的结果：

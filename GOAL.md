@@ -2,7 +2,9 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
-Pi 系统已安装 lab20，独立 CUPS 的纯文本路径通过 ASCII 和选定简体中文的文件端口及字形核验。安装包推荐提供汉字映射所需的字体。实体 USB 与完整 Windows 验收待完成。[Pi 纯文本验收](analysis/reimplementation/linux-cups-service/REPORT.md)
+Pi 系统已安装 lab21。独立管理入口可选读 `ProductStatusDyn.xml`，安装包通过合成 HTTP 200、404 及原五项计划兼容性核验。实体 USB 与完整 Windows 验收待完成。[EWS 管理验收](analysis/reimplementation/management-usb/REPORT.md)
+
+lab20 的独立 CUPS 纯文本路径通过 ASCII 和选定简体中文的文件端口及字形核验。安装包推荐提供汉字映射所需的字体。[Pi 纯文本验收](analysis/reimplementation/linux-cups-service/REPORT.md)
 
 lab18 在转换 PWG Raster 和 Apple Raster 前检查图像行及已声明的页数。Pi 文件端口确认截断输入产生零字节，完整输入仍经独立解码核对。[Pi 光栅预检验收](analysis/reimplementation/linux-cups-service/REPORT.md)
 

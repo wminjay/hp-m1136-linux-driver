@@ -6,7 +6,8 @@ import tempfile
 import unittest
 from types import SimpleNamespace
 
-from driver_reimplementation.management_run import run,plan,QUERIES
+from driver_reimplementation.management_run import run,plan,QUERIES,PRODUCT_STATUS_QUERIES
+from driver_reimplementation.management_protocol import product_status_reply
 from driver_reimplementation.scanner_transport import ClaimResult,ReadResult,WriteResult,CloseResult
 from driver_reimplementation.scanner_capture_files import encoded
 from tools.management_verify import verify
@@ -18,9 +19,10 @@ REPLIES=(b'@PJL INQUIRE POWERSAVETIME\r\n15\r\n\x0c',b'@PJL INQUIRE INACTIVEOFFT
 
 
 class Fake:
-    def __init__(self,channel,mode='normal'):
+    def __init__(self,channel,mode='normal',*,queries=QUERIES,replies=REPLIES):
         self.channel=channel;self.mode=mode;self.history=[];self.closed=False;self.possibly_inflight=False
-        self.index=-1 if channel==0 else 3;self.data=b'';self.writes=[]
+        self.queries=queries;self.replies=replies
+        self.index=next(i for i,query in enumerate(queries) if query[1]==channel)-1;self.data=b'';self.writes=[]
     def record(self,op,data=b'',count=0,result=0):
         facts=dict(result=result,native_rc=0 if result==0 else -7,raw_count=count,count_known=int(op in ('read','write')),
             claim_attempted=1,claimed=1,release_attempted=int(op=='close'),release_returned=int(op=='close'),
@@ -34,10 +36,10 @@ class Fake:
             return ClaimResult(None,False,error='failed post-claim check and release')
         return ClaimResult(self,True)
     def write(self,handle,data,timeout):
-        self.index+=1;self.writes.append(data);assert data==QUERIES[self.index][2]
+        self.index+=1;self.writes.append(data);assert data==self.queries[self.index][2]
         if self.mode=='short':self.record('write',count=7,result=-1);return WriteResult(7,error='timeout')
         push=b'@PJL USTATUS DEVICE\r\nCODE=10407\r\nDISPLAY="'+ '文档'.encode()+b'"\r\nONLINE=TRUE\r\n\x0c'
-        self.data=(push if self.index==0 else b'')+REPLIES[self.index]
+        self.data=(push if self.channel==0 and self.index==0 else b'')+self.replies[self.index]
         self.record('write',count=len(data));return WriteResult(len(data))
     def read(self,handle,size,timeout):
         if self.mode=='lost':self.possibly_inflight=True;raise KeyboardInterrupt('unobserved fake return')
@@ -87,6 +89,40 @@ class Runner(unittest.TestCase):
         with self.assertRaises(ValueError):self.checked(result,2)
         (self.output/'PAGECOUNT.response').write_bytes(b'changed')
         with self.assertRaises(ValueError):self.checked(result,0)
+
+    def test_product_status_reads_one_endpoint_and_preserves_reported_categories(self):
+        body = (b'<p:ProductStatusDyn xmlns:p="urn:product" xmlns:d="urn:status">'
+                b'<p:Status><d:StatusCategory>ready</d:StatusCategory></p:Status>'
+                b'<p:Status><d:StatusCategory>unknownFutureValue</d:StatusCategory></p:Status>'
+                b'</p:ProductStatusDyn>')
+        reply = b'HTTP/1.1 200 OK\r\nContent-Type: application/xml\r\nContent-Length: %d\r\n\r\n' % len(body) + body
+        backend = Fake(1,queries=PRODUCT_STATUS_QUERIES,replies=(reply,))
+        result = run(self.output,lambda channel: backend if channel==1 else self.fail('Unexpected PRINT channel'),
+                     clock=lambda:0,product_status=True)
+        self.assertEqual(result['values'],{'PRODUCT_STATUS':dict(http_status=200,
+            status_categories=['ready','unknownFutureValue'])})
+        self.assertEqual(result['queries_completed'],1)
+        self.assertEqual(len(backend.writes),1)
+        self.assertEqual(backend.writes[0].splitlines()[0],b'GET /DevMgmt/ProductStatusDyn.xml HTTP/1.1')
+        proof = verify(self.output,encoded(result),b'',0,plan(product_status=True),
+                       expected_ids=(os.getuid(),os.getgid()))
+        self.assertEqual(proof['classification'],'management-normal')
+
+    def test_product_status_records_http_failure_without_another_request(self):
+        reply = b'HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n'
+        backend = Fake(1,queries=PRODUCT_STATUS_QUERIES,replies=(reply,))
+        result = run(self.output,lambda channel:backend,clock=lambda:0,product_status=True)
+        self.assertEqual(len(backend.writes),1)
+        self.assertTrue(backend.closed)
+        self.assertEqual(result['result'],'management-complete-and-closed')
+        self.assertEqual(result['values']['PRODUCT_STATUS'],dict(http_status=404,status_categories=None))
+
+    def test_product_status_rejects_xml_declarations_and_does_not_infer_ready(self):
+        body = b'<!DOCTYPE ProductStatusDyn><ProductStatusDyn/>'
+        reply = b'HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: %d\r\n\r\n' % len(body) + body
+        self.assertIsNone(product_status_reply(reply[:-1]))
+        self.assertEqual(product_status_reply(reply),dict(http_status=200,status_categories=None,
+            response_error='DTD and entity declarations are not permitted'))
 
 
 if __name__=='__main__':unittest.main()

@@ -24,7 +24,8 @@ def verify(output,stdout,stderr,wait,expected_plan,*,expected_ids=(1000,1000)):
     result=json.loads(files['result.json']);need(external==dict(result,manifest_sha256=hashlib.sha256(raw).hexdigest()) and
         result['plan']==expected_plan,'management child result binding')
     complete=result['result']=='management-complete-and-closed'
-    need((complete and wait==0 and result['queries_completed']==5 and result['error'] is None) or
+    queries = expected_plan['queries']
+    need((complete and wait==0 and result['queries_completed']==len(queries) and result['error'] is None) or
          (not complete and wait==2 and result['result']=='management-incomplete'),'management outcome and exit')
     events=[json.loads(line) for line in files['events.jsonl'].splitlines()]
     need([e['sequence'] for e in events]==list(range(len(events))) and events[0]['event']=='management-begin' and
@@ -38,8 +39,9 @@ def verify(output,stdout,stderr,wait,expected_plan,*,expected_ids=(1000,1000)):
             need(channel in (0,1) and event['index']==len(items),'fixed management native order');items.append(event)
             facts=event['native'];op=event['operation']
             if op=='write':
-                need(current is not None and channel==expected_plan['queries'][len(writes)]['channel'],'ordered write channel')
-                request=files[current+'.request'];need(len(request)==expected_plan['queries'][len(writes)]['request_bytes'],'request size')
+                need(current is not None and len(writes)<len(queries) and channel==queries[len(writes)]['channel'],
+                     'ordered write channel')
+                request=files[current+'.request'];need(len(request)==queries[len(writes)]['request_bytes'],'request size')
                 writes.append(current)
                 if complete:need(event['result']==0 and facts['native_rc']==0 and facts['count_known']==1 and
                                  facts['raw_count']==len(request),'complete confirmed OUT')
@@ -68,6 +70,6 @@ def verify(output,stdout,stderr,wait,expected_plan,*,expected_ids=(1000,1000)):
             if final['claimed']==1:
                 need(final['release_attempted']==final['release_returned']==1 and final['release_rc']==0,
                      'failed-open interface release')
-    if complete:need(writes==[q['name'] for q in expected_plan['queries']] and set(lifetimes)=={0,1},'all five query exchanges')
+    if complete:need(writes==[q['name'] for q in queries] and set(lifetimes)=={q['channel'] for q in queries},'all planned query exchanges')
     return dict(classification='management-normal' if complete else 'management-incomplete-locally-closed',
                 queries_completed=result['queries_completed'],manifest_sha256=external['manifest_sha256'],file_count=len(files)+1)

@@ -100,20 +100,24 @@ def _text(node: ET.Element | None, name: str) -> str | None:
     return element.text.strip()
 
 
+def _parse_xml(data: bytes, description: str) -> ET.Element:
+    _bounded(data)
+    text = data.decode('utf-8-sig', errors='strict')
+    if re.search(r'<!\s*(DOCTYPE|ENTITY)\b', text, re.I):
+        raise ValueError('DTD and entity declarations are not permitted')
+    try:
+        return ET.fromstring(text)
+    except ET.ParseError as exc:
+        raise ValueError(f'Malformed {description} XML') from exc
+
+
 def parse_consumables_xml(data: bytes) -> list[dict]:
     """Parse an offline UTF-8 ConsumableConfigDyn body, not an HTTP response.
 
     Missing/negative/out-of-range percentage is unknown, never zero percent.
     Namespace prefixes may differ; keep state/label strings verbatim.
     """
-    _bounded(data)
-    text = data.decode('utf-8-sig', errors='strict')
-    if re.search(r'<!\s*(DOCTYPE|ENTITY)\b', text, re.I):
-        raise ValueError('DTD and entity declarations are not permitted')
-    try:
-        root = ET.fromstring(text)
-    except ET.ParseError as exc:
-        raise ValueError('Malformed consumable XML') from exc
+    root = _parse_xml(data, 'consumable')
     if _local(root.tag) != 'ConsumableConfigDyn':
         raise ValueError('Not a ConsumableConfigDyn document')
     result = []
@@ -132,6 +136,25 @@ def parse_consumables_xml(data: bytes) -> list[dict]:
                        'serial_number': _text(node, 'SerialNumber'),
                        'percentage_remaining': percent, 'percentage_raw': raw})
     return result
+
+
+def parse_product_status_xml(data: bytes) -> list[str]:
+    """Preserve the categories reported by ProductStatusDyn in document order."""
+    root = _parse_xml(data, 'product status')
+    if _local(root.tag) != 'ProductStatusDyn':
+        raise ValueError('Not a ProductStatusDyn document')
+    categories = []
+    for status in root:
+        if _local(status.tag) != 'Status':
+            continue
+        for field in status:
+            if _local(field.tag) != 'StatusCategory':
+                continue
+            value = (field.text or '').strip()
+            if len(field) or not value or len(value) > 128 or len(categories) >= 64:
+                raise ValueError('Invalid or excessive product status categories')
+            categories.append(value)
+    return categories
 
 
 def parse_scan_header(data: bytes) -> dict:

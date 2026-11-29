@@ -1,14 +1,15 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Five fixed read requests and strict bounded reply decoding; no I/O."""
+"""Fixed read requests and strict bounded reply decoding; no I/O."""
 import json
 import re
-from device_protocol import parse_pjl_messages,parse_consumables_xml
+from device_protocol import parse_pjl_messages,parse_consumables_xml,parse_product_status_xml
 
 UEL=b'\x1b%-12345X'
 PJL_NAMES=('POWERSAVETIME','INACTIVEOFFTIME','STATUS','PAGECOUNT')
 PJL_REQUESTS={name:UEL+('@PJL '+('INQUIRE ' if name in PJL_NAMES[:2] else 'INFO ')+name+'\r\n').encode()+UEL for name in PJL_NAMES}
 CONSUMABLES_REQUEST=(b'GET /DevMgmt/ConsumableConfigDyn.xml HTTP/1.1\r\nHost: localhost:3910\r\n'
     b'Content-Length: 0\r\nUser-Agent: m1136-readonly-research/1.0\r\nConnection: close\r\n\r\n')
+PRODUCT_STATUS_REQUEST=CONSUMABLES_REQUEST.replace(b'ConsumableConfigDyn.xml',b'ProductStatusDyn.xml')
 MAX_RESPONSE=65536
 
 
@@ -100,3 +101,23 @@ def consumables_reply(data):
     items=parse_consumables_xml(response['body'])
     if not items:raise ValueError('No consumable entries')
     return dict(http_status=200,consumables=[{key:item[key] for key in ('label','state','brand','product_number','percentage_remaining')} for item in items])
+
+
+def product_status_reply(data):
+    response = http_reply(data)
+    if response is None:
+        return None
+    status = response['status']
+    if 100 <= status < 200:
+        raise ValueError('An interim HTTP reply is not a final product status response')
+    result = dict(http_status=status, status_categories=None)
+    if status != 200:
+        return result
+    if response['content_type'].split(';', 1)[0].strip().lower() not in ('text/xml', 'application/xml'):
+        result['response_error'] = 'Product status XML media type'
+        return result
+    try:
+        result['status_categories'] = parse_product_status_xml(response['body'])
+    except ValueError as exc:
+        result['response_error'] = str(exc)
+    return result

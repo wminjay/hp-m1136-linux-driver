@@ -1,4 +1,4 @@
-"""Plan or execute the five fixed read queries on the ordinary Pi process."""
+"""Plan or execute fixed read queries on the ordinary Pi process."""
 import argparse
 import hashlib
 import json
@@ -30,10 +30,12 @@ def main(argv=None):
     parser.add_argument('--library',type=Path,required=True);parser.add_argument('--library-sha256',required=True)
     parser.add_argument('--address',type=int,required=True);parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--device-lock',type=Path,help='provisioned shared Linux USB lease file')
+    parser.add_argument('--product-status',action='store_true',help='read only the EWS product status endpoint')
     parser.add_argument('--execute',action='store_true');args=parser.parse_args(argv)
     if type(args.address) is not int or not 1<=args.address<=127:raise ValueError('Fresh device address required')
     if not args.execute:
-        print(json.dumps(dict(result='management-plan-only',plan=plan(),native_library_loaded=False,device_opened=False),sort_keys=True));return 0
+        print(json.dumps(dict(result='management-plan-only',plan=plan(product_status=args.product_status),
+                              native_library_loaded=False,device_opened=False),sort_keys=True));return 0
     resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.umask(0o077)
     stopped=False
     def stop(signum,frame):
@@ -46,7 +48,8 @@ def main(argv=None):
             from driver_reimplementation.device_linux import DeviceLibrary,DeviceBackend
             library=DeviceLibrary(args.library.resolve(strict=True),args.library_sha256)
             lease.begin('management')
-            result=run(args.output,lambda channel:DeviceBackend(library,args.address,channel),stop=lambda:stopped)
+            result=run(args.output,lambda channel:DeviceBackend(library,args.address,channel),
+                       stop=lambda:stopped,product_status=args.product_status)
             if result['result']=='management-complete-and-closed':
                 lease.settle()
     finally:
