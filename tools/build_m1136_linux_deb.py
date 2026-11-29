@@ -122,8 +122,8 @@ Priority: optional
 Maintainer: M1136 Power Research
 Depends: cups (>= 2.4), cups-filters, libcups2, libusb-1.0-0 (>= 2:1.0.26), libusb-1.0-0 (<< 2:1.0.27), python3 (>= 3.10), systemd
 Description: Independent CUPS and USB tools for the HP M1136 on printpi
- Includes an A4 CUPS filter and backend, a shared USB lease, and the
- configured scan and device-management command entry points.
+ Includes a CUPS filter and backend for A4, Letter and Legal, a shared USB
+ lease, and the configured scan and device-management command entry points.
 ''')
     sums = []
     for path in sorted(stage.rglob('*')):
@@ -141,7 +141,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--epoch', type=int, required=True)
-    parser.add_argument('--version', default='0.1.0~lab7')
+    parser.add_argument('--version', default='0.1.0~lab8')
     parser.add_argument('--cc', default='cc')
     parser.add_argument('--cups-include', type=Path)
     args = parser.parse_args()

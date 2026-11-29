@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P01/P02/P04 的 Pi lab8 候选新增 CUPS Letter 和 Legal。隔离文件端口完成 PDF 提交，独立解码核对有效像素和白色填充，三种纸型混合作业保留页序。生产部署、实物纸面和精度待验收。[纸型验收](../reimplementation/linux-print-paper-sizes/REPORT.md)
+
 P04/U01/U02 已在 Pi 安装 lab7。CUPS 后端在申请 USB 接口前持久化设备占用。未确认的申请或释放继续阻止后续任务，有明确清理证据的申请失败或取消可解除占用。已验证原生错误收据、后端故障模型和隔离安装的暂挂入口，实体出纸仍待重连。[CUPS 接口占用验收](../reimplementation/linux-print-claim-lease/REPORT.md)
 
 S04/S05/P04/U01 已在 Pi 生产安装 lab6，检查安装文件、扫描占用状态、队列配置和两个扫描计划入口。真实设备仍使用故障前 USB 地址，恢复工具拒绝解除占用。[lab6 部署](../reimplementation/linux-scan-lab6-deploy/REPORT.md)

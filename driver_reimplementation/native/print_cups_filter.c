@@ -6,7 +6,28 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { WIDTH = 4800, HEIGHT = 6827, STRIDE = WIDTH / 8 };
+enum { MAX_WIDTH = 4900, MAX_HEIGHT = 8200, MAX_STRIDE = (MAX_WIDTH + 31) / 32 * 4 };
+
+struct paper {
+    unsigned points_x, points_y_min, points_y_max, width, height, zjs;
+};
+
+static const struct paper *select_paper(const cups_page_header2_t *header) {
+    /* Preserve the tested A4 geometry. Letter and Legal use the model's
+       12-point margins at 600 dpi. */
+    static const struct paper media[] = {
+        {595, 841, 842, 4800, 6827, 9},
+        {612, 792, 792, 4900, 6400, 2},
+        {612, 1008, 1008, 4900, 8200, 3},
+    };
+    for (size_t i = 0; i < sizeof(media) / sizeof(*media); ++i) {
+        const struct paper *paper = &media[i];
+        if (header->PageSize[0] == paper->points_x &&
+            header->PageSize[1] >= paper->points_y_min && header->PageSize[1] <= paper->points_y_max &&
+            header->cupsWidth == paper->width && header->cupsHeight == paper->height) return paper;
+    }
+    return NULL;
+}
 
 struct raster_input {
     FILE *file;
@@ -30,26 +51,30 @@ static ssize_t read_raster(void *context, unsigned char *buffer, size_t length) 
     return ferror(input->file) ? -1 : (ssize_t)bytes;
 }
 
-static int read_page(cups_raster_t *raster, const cups_page_header2_t *header, unsigned char *bitmap) {
+static int read_page(cups_raster_t *raster, const cups_page_header2_t *header,
+                     unsigned char *bitmap, const struct paper *paper, unsigned stride) {
     int black_bits = header->cupsBitsPerColor == 1 && header->cupsColorSpace == CUPS_CSPACE_K;
     int gray_bytes = header->cupsBitsPerColor == 8 &&
         (header->cupsColorSpace == CUPS_CSPACE_W || header->cupsColorSpace == CUPS_CSPACE_SW);
-    if ((!black_bits && !gray_bytes) || header->cupsWidth != WIDTH || header->cupsHeight != HEIGHT ||
+    unsigned black_bytes = (paper->width + 7) / 8;
+    if ((!black_bits && !gray_bytes) ||
         header->HWResolution[0] != 600 || header->HWResolution[1] != 600 ||
-        header->PageSize[0] != 595 || (header->PageSize[1] != 841 && header->PageSize[1] != 842) ||
         header->cupsBitsPerPixel != header->cupsBitsPerColor || header->cupsNumColors != 1 ||
         header->cupsColorOrder != CUPS_ORDER_CHUNKED || header->Duplex || header->ManualFeed ||
         header->MediaPosition || header->cupsMediaType ||
-        header->cupsBytesPerLine != (black_bits ? STRIDE : WIDTH)) return 0;
+        header->cupsBytesPerLine != (black_bits ? black_bytes : paper->width)) return 0;
 
-    unsigned char gray[WIDTH];
-    for (size_t y = 0; y < HEIGHT; y++) {
-        unsigned char *row = bitmap + STRIDE * y;
+    unsigned char gray[MAX_WIDTH];
+    for (size_t y = 0; y < paper->height; y++) {
+        unsigned char *row = bitmap + stride * y;
         unsigned char *source = black_bits ? row : gray;
         if (cupsRasterReadPixels(raster, source, header->cupsBytesPerLine) != header->cupsBytesPerLine) return 0;
-        if (gray_bytes) {
-            memset(row, 0, STRIDE);
-            for (size_t x = 0; x < WIDTH; x++)
+        if (black_bits) {
+            if (paper->width % 8) row[black_bytes - 1] &= (unsigned char)(0xffu << (8 - paper->width % 8));
+            memset(row + black_bytes, 0, stride - black_bytes);
+        } else {
+            memset(row, 0, stride);
+            for (size_t x = 0; x < paper->width; x++)
                 if (gray[x] < 128) row[x / 8] |= (unsigned char)(0x80 >> (x % 8));
         }
     }
@@ -65,13 +90,11 @@ static const char *convert(FILE *file) {
     if (!raster) return "Cannot open CUPS raster";
 
     const char *error = "Cannot allocate print workspace";
-    unsigned char *bitmap = malloc(STRIDE * HEIGHT);
+    unsigned char *bitmap = malloc(MAX_STRIDE * MAX_HEIGHT);
     unsigned char *work = malloc(2 * PJ_MAX_OUTPUT);
     uint32_t position;
     if (!bitmap || !work || pj_stage_begin(work, PJ_MAX_OUTPUT, &position) != PJ_OK) goto done;
     const uint32_t pages_start = position;
-    struct pj_page page = {{bitmap, STRIDE * HEIGHT, WIDTH, HEIGHT, 128, PJ_TWO_LINE_TP},
-                           WIDTH, 600, 600, 9, 7, 0, 0};
     unsigned count = 0, copies = 0, collate = 0;
     for (;;) {
         cups_page_header2_t header;
@@ -92,8 +115,16 @@ static const char *convert(FILE *file) {
             error = "Inconsistent copy settings across CUPS raster pages";
             goto done;
         }
-        if (!read_page(raster, &header, bitmap)) {
-            error = "Unsupported A4 raster geometry, color format or incomplete pixels";
+        const struct paper *paper = select_paper(&header);
+        if (!paper) {
+            error = "Unsupported raster paper size or geometry";
+            goto done;
+        }
+        unsigned stride = (paper->width + 31) / 32 * 4;
+        struct pj_page page = {{bitmap, stride * paper->height, stride * 8, paper->height, 128, PJ_TWO_LINE_TP},
+                               paper->width, 600, 600, paper->zjs, 7, 0, 0};
+        if (!read_page(raster, &header, bitmap, paper, stride)) {
+            error = "Unsupported raster color format, settings or incomplete pixels";
             goto done;
         }
         if (pj_stage_page(work, PJ_MAX_OUTPUT, &position, &page, collate ? 1 : copies, 1) != PJ_OK) {

@@ -151,6 +151,25 @@ class CupsUsbTests(unittest.TestCase):
                 self.submit(job=job)
         self.factory.assert_not_called()
 
+    def test_paper_identifier_and_bih_must_match_the_page_geometry(self):
+        start, head, bih, *rest = zjs.decode_stream(JOB[len(cups.PROLOGUE):])
+        letter = {3: 2, 12: 4928, 13: 6400, 17: 4928, 18: 6400}
+        letter_items = tuple(zjs.UIntItem(item.identifier, letter.get(item.identifier, item.value))
+                             for item in head.items)
+        letter_head = zjs.Chunk(head.kind, letter_items, head.data)
+        values = zjs.BIH.unpack(bih.data)
+        letter_bih = zjs.Chunk(bih.kind, bih.items, zjs.BIH.pack(*values[:4], 4928, 6400, *values[6:]))
+        for page_head, body, error in ((letter_head, bih, 'JBIG header'),
+                                       (head, letter_bih, 'JBIG header')):
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                self.submit(cups.PROLOGUE + zjs.encode_stream((start, page_head, body, *rest)))
+        legal_tag_with_letter_geometry = tuple(zjs.UIntItem(item.identifier, 3) if item.identifier == 3 else item
+                                               for item in letter_items)
+        wrong_paper = zjs.Chunk(head.kind, legal_tag_with_letter_geometry, head.data)
+        with self.assertRaisesRegex(ValueError, 'page fields'):
+            self.submit(cups.PROLOGUE + zjs.encode_stream((start, wrong_paper, letter_bih, *rest)))
+        self.factory.assert_not_called()
+
     def test_shared_intent_is_present_during_write_and_cleared_after_close(self):
         path = self.state / 'shared'
         with path.open('w+b') as shared, patch.object(cups, 'usb_lease', return_value=nullcontext(UsbLease(shared.fileno()))):
