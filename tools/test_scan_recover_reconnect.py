@@ -1,6 +1,7 @@
 """Model retry boundaries without changing USB or service state."""
 from contextlib import ExitStack
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -40,6 +41,26 @@ class KernelConnectionTests(unittest.TestCase):
             self.assertEqual(recovery.reconnect(6, 8, 99)['attached_monotonic_usec'], 203)
 
 
+class IndependentSetupTests(unittest.TestCase):
+    def test_spool_data_refused_but_cancelled_job_history_allowed(self):
+        config = {unit: dict(LoadState='loaded', UnitFileState='static', DropInPaths='',
+                             FragmentPath=f'/lib/systemd/system/{unit}') for unit in recovery.INDEPENDENT_UNITS}
+        template = b'\0'*100
+        digest = hashlib.sha256(template).hexdigest().encode('ascii')
+        receipts = {'sane-template.bin': template, 'sane-template.sha256': digest}
+        spool = SimpleNamespace(lstat=lambda: SimpleNamespace(st_mode=stat.S_IFDIR, st_uid=0),
+                                iterdir=lambda: iter((Path('c00001'),)))
+        with patch.object(recovery, 'INDEPENDENT_SPOOL', spool), patch.object(
+                recovery, 'root_receipt', side_effect=lambda _, name, _mode: (receipts[name], 0)):
+            recovery.validate_independent_setup(config)
+            spool.iterdir = lambda: iter((Path('c00001'), Path('d00002-001')))
+            with self.assertRaisesRegex(ValueError, 'already has queued document files'):
+                recovery.validate_independent_setup(config)
+            receipts['sane-template.sha256'] = b'wrong'
+            with self.assertRaisesRegex(ValueError, 'template and digest differ'):
+                recovery.validate_independent_setup(config)
+
+
 class ReconnectRetryTests(unittest.TestCase):
     def setUp(self):
         mocks = self.enterContext(ExitStack())
@@ -56,6 +77,7 @@ class ReconnectRetryTests(unittest.TestCase):
                          for unit in recovery.UNITS}
         self.original['cups.path']['ActiveState'] = 'inactive'
         self.current = {unit: dict(row, ActiveState='inactive') for unit, row in self.original.items()}
+        self.independent = {unit: {'ActiveState': 'inactive'} for unit in recovery.INDEPENDENT_UNITS}
         since = time.time_ns() // 1000 + 1000000
         inode = self.lease.stat().st_ino
         fstat = os.fstat
@@ -73,6 +95,8 @@ class ReconnectRetryTests(unittest.TestCase):
         for name, value in dict(LEASE=self.lease, address=lambda: 7, reconnect=lambda *_: self.connection,
                                 inspect_window=lambda *_: (6, since, self.original), root_receipt=root_receipt,
                                 states=lambda: {unit: row.copy() for unit, row in self.current.items()},
+                                independent_states=lambda: {unit: row.copy() for unit, row in self.independent.items()},
+                                validate_independent_setup=lambda _: None,
                                 Path=lambda _: SimpleNamespace(stat=lambda: SimpleNamespace(st_mode=stat.S_IFCHR)),
                                 command=self.command).items():
             mocks.enter_context(patch.object(recovery, name, value))
@@ -84,18 +108,32 @@ class ReconnectRetryTests(unittest.TestCase):
         mocks.enter_context(patch.object(recovery.subprocess, 'run',
                                         return_value=subprocess.CompletedProcess([], 1, b'', b'')))
         self.starts = []
+        self.stops = []
         self.fail_during_start = False
 
     def command(self, executable, action, *units):
-        self.assertEqual((executable, action), ('/usr/bin/systemctl', 'start'))
+        self.assertEqual(executable, '/usr/bin/systemctl')
+        if action == 'stop':
+            self.stops.append(units)
+            for unit in units:
+                self.independent[unit]['ActiveState'] = 'inactive'
+            return
+        independent = action == '--job-mode=fail'
+        if independent:
+            action, *units = units
+            with self.lease.open('rb') as lease:
+                with self.assertRaises(BlockingIOError):
+                    fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        self.assertEqual(action, 'start')
+        units = tuple(units)
         self.starts.append(units)
         for unit in units:
-            self.current[unit]['ActiveState'] = 'active'
+            (self.independent if independent else self.current)[unit]['ActiveState'] = 'active'
             if self.fail_during_start:
                 raise OSError('Lost service control response')
 
-    def run_recovery(self, restore=True):
-        return recovery.run(self.control, self.digest, restore)
+    def run_recovery(self, restore=True, *, independent=False):
+        return recovery.run(self.control, self.digest, restore, independent=independent)
 
     def test_completed_restore_can_be_repeated_and_probed(self):
         self.assertFalse(self.run_recovery(restore=False)['restored'])
@@ -170,6 +208,39 @@ class ReconnectRetryTests(unittest.TestCase):
         self.assertEqual(json.loads(path.read_bytes()), {'test': 1})
         self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
         self.assertEqual(list(self.control.iterdir()), [path])
+
+    def test_independent_recovery_starts_only_the_two_new_units(self):
+        result = self.run_recovery(restore=False, independent=True)
+        self.assertFalse(result['restored'])
+        self.assertEqual(self.lease.read_bytes(), b'scan\n')
+        self.assertEqual(list(self.control.iterdir()), [])
+        result = self.run_recovery(independent=True)
+        self.assertTrue(result['restored'])
+        self.assertEqual(result['target'], 'independent')
+        self.assertEqual(self.starts, [recovery.INDEPENDENT_UNITS])
+        self.assertTrue(all(row['ActiveState'] == 'inactive' for row in self.current.values()))
+        self.assertEqual(self.run_recovery(independent=True), result)
+        with self.assertRaisesRegex(ValueError, 'Existing recovery receipt does not match'):
+            self.run_recovery()
+
+    def test_failed_independent_start_stops_new_units_and_remains_retryable(self):
+        self.fail_during_start = True
+        with self.assertRaisesRegex(OSError, 'Lost service control response'):
+            self.run_recovery(independent=True)
+        self.assertEqual(self.stops, [(recovery.INDEPENDENT_UNITS[0],)])
+        self.assertEqual(self.lease.read_bytes(), b'')
+        self.assertTrue((self.control/'reconnect-intent.json').is_file())
+        self.assertFalse((self.control/'reconnect-restored.json').exists())
+        self.fail_during_start = False
+        self.assertTrue(self.run_recovery(independent=True)['restored'])
+
+    def test_independent_preflight_failure_preserves_pending_lease(self):
+        with patch.object(recovery, 'validate_independent_setup', side_effect=ValueError('Queued document')):
+            with self.assertRaisesRegex(ValueError, 'Queued document'):
+                self.run_recovery(independent=True)
+        self.assertEqual(self.lease.read_bytes(), b'scan\n')
+        self.assertEqual(list(self.control.iterdir()), [])
+        self.assertEqual(self.starts, [])
 
 
 if __name__ == '__main__':

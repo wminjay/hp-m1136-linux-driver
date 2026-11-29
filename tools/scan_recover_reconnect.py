@@ -16,6 +16,9 @@ import tempfile
 PORT = Path('/sys/bus/usb/devices/1-1.3')
 LEASE = Path('/var/lib/m1136-independent/usb.lease')
 UNITS = ('airsaned.service', 'cups.service', 'cups.path', 'cups.socket')
+INDEPENDENT_UNITS = ('m1136-cupsd.service', 'm1136-airsaned.service')
+INDEPENDENT_CONFIG = Path('/etc/m1136-independent')
+INDEPENDENT_SPOOL = Path('/var/lib/m1136-independent-cups/spool')
 USB_EVENT = re.compile(r'usb 1-1\.3: (?:USB disconnect, device number ([0-9]+)$|'
                        r'new high-speed USB device number ([0-9]+) using )')
 
@@ -29,11 +32,11 @@ def command(*args):
     return subprocess.run(args, capture_output=True, text=True, timeout=30, check=True).stdout
 
 
-def root_receipt(control, name):
+def root_receipt(control, name, permissions=0o600):
     with os.fdopen(os.open(control / name, os.O_RDONLY | os.O_NOFOLLOW), 'rb') as stream:
         info = os.fstat(stream.fileno())
         require(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and
-                stat.S_IMODE(info.st_mode) == 0o600 and info.st_size <= 65536, 'Unexpected root receipt')
+                stat.S_IMODE(info.st_mode) == permissions and info.st_size <= 65536, 'Unexpected root receipt')
         return stream.read(65537), info.st_mtime_ns
 
 
@@ -104,11 +107,54 @@ def reconnect(old, new, since):
     return dict(boot_id=boot, attached_monotonic_usec=int(stamp))
 
 
-def states():
+def service_states(units):
     text = command('/usr/bin/systemctl', 'show',
-                   '-p', 'Id,ActiveState,LoadState,UnitFileState,Triggers,TriggeredBy', *UNITS)
-    units = [dict(line.split('=', 1) for line in group.splitlines()) for group in text.strip().split('\n\n')]
-    return {unit.pop('Id'): unit for unit in units}
+                   '-p', 'Id,ActiveState,LoadState,UnitFileState,Triggers,TriggeredBy,Job,FragmentPath,DropInPaths', *units)
+    rows = [dict(line.split('=', 1) for line in group.splitlines()) for group in text.strip().split('\n\n')]
+    return {row.pop('Id'): row for row in rows}
+
+
+def states():
+    return service_states(UNITS)
+
+
+def independent_states():
+    return service_states(INDEPENDENT_UNITS)
+
+
+def validate_independent_setup(current):
+    for unit in INDEPENDENT_UNITS:
+        row = current[unit]
+        require(row['LoadState'] == 'loaded' and row['UnitFileState'] == 'static' and
+                row['FragmentPath'] in (f'/lib/systemd/system/{unit}', f'/usr/lib/systemd/system/{unit}') and
+                not row['DropInPaths'], f'Expected the installed independent unit {unit}')
+    template, _ = root_receipt(INDEPENDENT_CONFIG, 'sane-template.bin', 0o644)
+    pin, _ = root_receipt(INDEPENDENT_CONFIG, 'sane-template.sha256', 0o644)
+    require(len(template) == 100 and pin.strip() == hashlib.sha256(template).hexdigest().encode('ascii'),
+            'Independent SANE template and digest differ')
+    try:
+        spool = INDEPENDENT_SPOOL.lstat()
+    except FileNotFoundError:
+        return
+    require(stat.S_ISDIR(spool.st_mode) and spool.st_uid == 0, 'Unexpected independent CUPS spool directory')
+    require(not any(re.fullmatch(r'd[0-9]+-[0-9]+', entry.name) for entry in INDEPENDENT_SPOOL.iterdir()),
+            'Independent CUPS already has queued document files')
+
+
+def start_independent(current, desired):
+    missing = [unit for unit in INDEPENDENT_UNITS if current[unit]['ActiveState'] != 'active']
+    try:
+        if missing:
+            command('/usr/bin/systemctl', '--job-mode=fail', 'start', *missing)
+        final = states() | independent_states()
+        require(all(final[unit]['ActiveState'] == value and not final[unit].get('Job')
+                    for unit, value in desired.items()), 'Independent services did not reach the requested state')
+    except Exception:
+        after = independent_states()
+        started = [unit for unit in missing if after[unit]['ActiveState'] != 'inactive' or after[unit].get('Job')]
+        if started:
+            command('/usr/bin/systemctl', 'stop', *started)
+        raise
 
 
 def save(control, name, record):
@@ -125,22 +171,25 @@ def save(control, name, record):
         os.close(fd)
 
 
-def run(control, digest, restore):
+def run(control, digest, restore, *, independent=False):
     require(os.uname().nodename == 'printpi' and os.geteuid() == 0, 'Requires root on printpi')
     fd = os.open(control, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
-        # The device lease must be released before starting services. Serialize recovery separately.
+        # Recovery remains exclusive even when releasing the device lease for legacy startup.
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        return recover(control, digest, restore)
+        return recover(control, digest, restore, independent=independent)
     finally:
         os.close(fd)
 
 
-def recover(control, digest, restore):
+def recover(control, digest, restore, *, independent=False):
     old, since, original = inspect_window(control, digest)
     new = address()
     connection = reconnect(old, new, since)
-    active = [unit for unit in UNITS if original[unit]['ActiveState'] == 'active']
+    desired = {unit: original[unit]['ActiveState'] for unit in UNITS}
+    if independent:
+        desired = dict.fromkeys(UNITS, 'inactive') | dict.fromkeys(INDEPENDENT_UNITS, 'active')
+    active = [unit for unit, value in desired.items() if value == 'active']
     node = Path(f'/dev/bus/usb/001/{new:03d}')
     require(stat.S_ISCHR(node.stat().st_mode), 'Missing reconnected USB device node')
     mode = 'r+b' if restore else 'rb'
@@ -154,16 +203,21 @@ def recover(control, digest, restore):
         keys = ('LoadState', 'UnitFileState', 'Triggers', 'TriggeredBy')
         require(all(all(current[unit][key] == original[unit][key] for key in keys) for unit in UNITS),
                 'Service configuration differs from the paused scan window')
+        if independent:
+            current.update(independent_states())
+            require(not any(row.get('Job') for row in current.values()), 'A printer or scanner service has a pending job')
         base = dict(old_address=old, new_address=new, child_sha256=digest, previous_lease='scan',
                     lease_inode=info.st_ino, lease_device=info.st_dev, units=active)
         evidence = dict(base, connection=connection)
+        if independent:
+            evidence['target'] = 'independent'
         try:
             intent, _ = root_receipt(control, 'reconnect-intent.json')
         except FileNotFoundError:
             intent = None
         if intent is not None:
             existing = json.loads(intent)
-            require(existing == evidence or existing == base, 'Existing recovery receipt does not match')
+            require(existing == evidence or (not independent and existing == base), 'Existing recovery receipt does not match')
             evidence = existing
         pending = stream.read(6)
         try:
@@ -173,19 +227,21 @@ def recover(control, digest, restore):
         if completed is not None:
             result = dict(evidence, restored=True)
             require(intent is not None and json.loads(completed) == result and not pending and
-                    all(current[unit]['ActiveState'] == original[unit]['ActiveState'] for unit in UNITS),
+                    all(current[unit]['ActiveState'] == value for unit, value in desired.items()),
                     'Completed recovery no longer matches the current lease or service state')
             return result
         if pending:
             require(pending == b'scan\n' and info.st_mtime_ns // 1000 <= since and
-                    all(current[unit]['ActiveState'] == 'inactive' for unit in UNITS),
+                    all(row['ActiveState'] == 'inactive' for row in current.values()),
                     'Unexpected pending scan lease or service state')
             users = subprocess.run(('/usr/bin/fuser', str(node)), capture_output=True, timeout=15)
             require(users.returncode == 1 and not users.stdout and not users.stderr, 'USB hold check failed')
         else:
             require(intent is not None and all(current[unit]['ActiveState'] in
-                    ({'active', 'inactive'} if unit in active else {'inactive'}) for unit in UNITS),
+                    ({'active', 'inactive'} if unit in active else {'inactive'}) for unit in desired),
                     'The scan lease is empty without matching recovery evidence')
+        if independent:
+            validate_independent_setup(current)
         if not restore:
             return dict(evidence, restored=False)
         require(address() == new and reconnect(old, new, since) == connection,
@@ -196,6 +252,12 @@ def recover(control, digest, restore):
             stream.truncate(0)
             stream.flush()
             os.fsync(stream.fileno())
+        if independent:
+            # Hold the now-empty lease through startup so a job cannot reach USB mid-transition.
+            start_independent(current, desired)
+            evidence['restored'] = True
+            save(control, 'reconnect-restored.json', evidence)
+            return evidence
     missing = [unit for unit in active if current[unit]['ActiveState'] != 'active']
     if missing:
         command('/usr/bin/systemctl', 'start', *missing)
@@ -211,10 +273,14 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('control', type=Path)
     parser.add_argument('child_sha256')
-    parser.add_argument('--restore', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--restore', action='store_true')
+    mode.add_argument('--restore-independent', action='store_true', help='restore using the installed independent services')
+    mode.add_argument('--check-independent', action='store_true', help='verify independent recovery without changing state')
     args = parser.parse_args()
     try:
         require(re.fullmatch('[0-9a-f]{64}', args.child_sha256), 'Expected the recorded child SHA-256')
-        print(json.dumps(run(args.control, args.child_sha256, args.restore), sort_keys=True))
+        print(json.dumps(run(args.control, args.child_sha256, args.restore or args.restore_independent,
+                             independent=args.restore_independent or args.check_independent), sort_keys=True))
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
         sys.exit(str(exc))

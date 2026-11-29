@@ -1,5 +1,11 @@
 # Pi 扫描异常重连的恢复重试
 
+## 重连后直接启用独立服务
+
+恢复工具新增 `--check-independent` 和 `--restore-independent`。核对原实扫回执和新连接后，验证包内的独立 systemd 单元、扫描模板及其摘要，并检查独立 CUPS spool 中没有作业数据文件。已取消作业的历史可保留。恢复时保留设备文件锁直到两个独立服务的启动核对结束，旧 CUPS 和 AirSane 继续暂停，原配置保持原样。恢复意图记录独立服务目标。若第一次启动只有部分成功，停止本次启动的单元，保留意图以便同一连接重试。原有 `--restore` 仍可用于选择恢复旧服务的窗口。[恢复工具](../../../tools/scan_recover_reconnect.py)
+
+Mac 通过 37 项扫描恢复和打印相关回归。Pi ARMv6 通过 14 项恢复模型，覆盖启动期间的设备锁、部分启动清理、拒绝带作业数据的 spool 以及目标一致性。Pi 上实查已安装的 lab22 单元、模板和 spool 均通过只读检查。用原实扫收据进行完整预检时，工具仍拒绝故障时的地址 6。生产服务、队列和扫描占用的快照一致，本轮用纸 0 张。[Pi 验收](../../../toolchain/windows-driver-lab/pi-independent-recovery.6be10L/pi-test.txt)
+
 恢复现在核对固定 USB 端口的最后一次连接事件。后续断开会使较早的连接失效。新收据同时记录系统启动 ID 和该次连接的单调时钟时间，设备地址被复用时也能识别另一条连接。清除扫描占用前重新核对设备和连接事件。已有旧格式收据仍可读取。[恢复实现](../../../tools/scan_recover_reconnect.py)
 
 Mac 通过 14 项扫描窗口与重连测试，Pi ARMv6 通过 10 项重连模型。Pi 上的只读实测用原故障收据核对连接，再次拒绝故障时的 USB 地址 6。`scan` 占用保持原样。实体重连后的恢复、打印与扫描仍待验收，本轮用纸 0 张。[Pi 回归和实机预检](../../../toolchain/windows-driver-lab/pi-reconnect-continuity.z5OBLu/pi-regression.txt)
