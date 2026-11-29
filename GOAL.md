@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Mac 图像捕捉通过 Bonjour 和 Pi 独立 AirSane 保存 150 dpi A4 实扫彩色 JPEG，尺寸 1248 × 1753。独立校验将 117 个 USB 图像帧逐字节匹配 Pi 的 PPM，再核对 Mac JPEG 解码像素。300 dpi 彩色的 Pi 实体采集已完成，Mac 整页取图仍失败。[Mac 实体验收](analysis/reimplementation/mac-native-graphics/REPORT.md)
+
 独立 x86 SDK 加载器在 WinPE 以 38 个合成 DLL 通过装载、报告与释放测试。缺少向量测试 DLL 时按预期失败，恢复后复跑通过。实际 SDK 算法、x64 和完整安装仍待验收。[原生加载器验收](analysis/reimplementation/loader-native/REPORT.md)
 
 Pi 已安装 AirSane `0.4.16+lineart2`，修正 eSCL 定点毫米选区的舍入。相同的 300 dpi 灰度偏移请求现取得四条边均匹配的 1200 × 1500 图像，PNG 与 100 个 USB 图像帧逐像素一致，设备释放和原服务恢复均已确认。[偏移选区实体验收](analysis/reimplementation/linux-airsane-service/REPORT.md)

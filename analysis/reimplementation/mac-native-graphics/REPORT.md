@@ -1,5 +1,17 @@
 # Mac 原生打印面板与整页彩色扫描
 
+## 实体扫描验收
+
+2026-11-29，Mac 图像捕捉经 Bonjour 发现 Pi 上的独立扫描仪。Pi 局域网测试窗口仅放行本机 Mac，在同一张原稿上完成 150 dpi 彩色预览和 A4 整页扫描。整页请求从建立作业到传完首份文档用时约 42 秒。AirSane 返回 HTTP 200，传出 2,331,731 字节。客户端再次请求文档时收到 404，并保存一份 1248 × 1753、150 dpi 的 JPEG。[取图日志](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/native-150/scan-journal.txt) · [图像元数据](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/native-150/mac-image-metadata.txt)
+
+独立校验将 117 个 USB 图像帧恢复成 RGB，逐字节匹配 Pi 保存的 PPM。Mac JPEG 解码后与 PPM 的 RGB 平均绝对误差分别为 3.99、2.51、4.56，采用 0 至 255 的通道标度。复核确认设备协议释放和 USB 接口关闭，USB 占用归零，临时局域网服务撤下，原打印服务恢复。图像捕捉恢复到 US Letter 和 Pictures。未新增打印页。[像素与释放回执](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/native-150/verified.json) · [服务清理](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/native-150/pi-window.txt)
+
+300 dpi A4 的三次 Mac 请求均取得 2480 × 3506 的实体采集，客户端未保存文件。已安装版本采用原有超时时返回 503。将 AirSane 作业超时临时调到 300 秒时，请求约 156 秒后返回 200，响应体为零字节。候选在 USB 关闭后批量同步观察记录，保留 USB 命令发送前的落盘检查和成功回执前的同步检查。恢复原超时后，用候选复测 300 dpi，请求约 77 秒后失败，服务日志记录发送流不可写。Mac 的 300 dpi 整页交付仍待修复和实测。[延长超时复验](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/lifetime-retest/timing.txt) · [候选 300 dpi 日志](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/batch-retest/scan-journal.txt) · [Linux 同步语义](https://man7.org/linux/man-pages/man2/sync.2.html)
+
+本机通过 216 项相关测试，覆盖批量同步先于成功回执、同步报错时拒绝发布清单。Pi 已安装 `0.1.0~lab32`，其安装包相对于 lab31 仅更改两个经实扫验证的扫描模块，SHA-256 为 `4a3823e039c042aa810f013aa4b23c9be950a4f96e8e2699d6bf261b1ddaf156`。安装后两软件包通过完整性检查，原服务实例、共享 USB 占用文件、设置模板和打印回执均通过对照。[构建](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/lab32/build.txt) · [部署](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/lab32/deploy.txt)
+
+## 隔离服务验收
+
 基线为 `5c8c53a`。在 Pi 从 lab14 安装包解出独立 CUPS 和 AirSane，使用临时 Bonjour 服务及合成扫描进程。测试副本的 USB 库已移除。macOS 27.2.1 的“预览”打开一页 A4 样张，原生打印弹出菜单显示 `HP LaserJet M1136 Independent (printpi)`。测试随后关闭打印面板，独立队列没有收到作业。没有更改系统打印配置。[Apple 打印面板说明](https://support.apple.com/guide/mac-help/prtct002/mac) · [Pi 服务与清理](../../../toolchain/windows-driver-lab/mac-native-graphics.WoNEZP/pi-cleanup.txt)
 
 “图像捕捉”在“共享”下发现独立扫描器。首次扫描没有保存文件。启用临时服务的请求日志后确认，Apple AirScan 客户端默认获取 US Letter、300 dpi、RGB8 整页。原独立 SANE 后端的 4 Mi 彩色像素限额使 `sane_start` 返回参数错误，eSCL 取图返回 503。新实现支持 300 dpi 名义 A4 和 Letter 整页彩色，仍核对设备回报尺寸、行和完整源数据。300 dpi 彩色的线包记录上限为 32 MiB，含原生入站记录、帧和图像的总证据上限为 96 MiB。独立验收按顺序复核两份原始字节流的摘要，并逐行对照成像像素，避免额外重建整幅图像。[失败与复验日志](../../../toolchain/windows-driver-lab/mac-native-graphics.WoNEZP/pi-full-ui-outcome.txt)

@@ -187,7 +187,11 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                 result.update(transport_reason=str(fault)[:256],transport_backend_error=fault.backend_error,
                               transport_evidence_truncated=fault.evidence_truncated or len(received)<len(fault.received))
                 if received:files.put('capture-fault-received.bin',received)
-        observations()
+        if result['result'] == 'scan-complete-and-closed':
+            with files.batch_observations():
+                observations()
+        else:
+            observations()
         if capture is not None and capture.pixel_rows and result['result']!='scan-complete-and-closed':
             files.put('pixels.partial',b''.join(capture.pixel_rows))
         result['query_local_closed']=query is None or query.lease==Lease.NONE

@@ -1,7 +1,10 @@
 import contextlib
+import ctypes
+import errno
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import stat
 import tempfile
@@ -155,6 +158,30 @@ class CaptureRun(unittest.TestCase):
         with mock.patch.object(CaptureFiles,'put',put):
             with self.assertRaises(OSError):self.perform(self.factory())
         self.assertFalse((self.output/'manifest.json').exists());self.assertTrue((self.output/'events.jsonl').exists())
+
+    def test_observation_batch_finishes_before_receipt(self):
+        def sync(fd):
+            self.assertEqual(self.output.stat().st_ino, os.fstat(fd).st_ino)
+            self.assertTrue((self.output/'frame-000000.bin').exists())
+            self.assertFalse((self.output/'manifest.json').exists())
+            return 0
+
+        with mock.patch('driver_reimplementation.scanner_capture_files.filesystem_sync', return_value=mock.Mock(side_effect=sync)) as get_sync:
+            result = self.perform(self.factory())
+        get_sync.return_value.assert_called_once()
+        self.assertEqual(result['result'], 'scan-complete-and-closed')
+        self.verify()
+
+    def test_observation_sync_failure_prevents_success_receipt(self):
+        def sync(fd):
+            ctypes.set_errno(errno.EIO)
+            return -1
+
+        with mock.patch('driver_reimplementation.scanner_capture_files.filesystem_sync', return_value=sync):
+            with self.assertRaises(OSError) as error:
+                self.perform(self.factory())
+        self.assertEqual(error.exception.errno, errno.EIO)
+        self.assertFalse((self.output/'manifest.json').exists())
 
     def test_local_short_writes_complete_their_known_suffix(self):
         import os

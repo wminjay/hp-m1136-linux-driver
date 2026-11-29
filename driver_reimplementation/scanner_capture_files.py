@@ -5,21 +5,35 @@ Local short writes may continue with their known suffix. Files are never
 replaced, deleted or reopened for a new attempt. Failed/partial output remains.
 The final manifest is a file receipt, not a device completion or retry grant.
 """
+from contextlib import contextmanager
+import ctypes
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import stat
+import sys
 
 
 def encoded(value):return (json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=True)+'\n').encode()
+
+
+def filesystem_sync():
+    if sys.platform != 'linux':
+        return None
+    sync = getattr(ctypes.CDLL(None, use_errno=True), 'syncfs', None)
+    if sync is not None:
+        sync.argtypes = [ctypes.c_int]
+        sync.restype = ctypes.c_int
+    return sync
 
 
 class CaptureFiles:
     def __init__(self,path,*,full_color=False):
         self.path=Path(path);self.fd=None;self.journal=None;self.failed=False;self.sealed=False
         self.files={};self.total=0;self.events=0
+        self.batching=False
         self.image_limit=(32 if full_color else 16)*1024*1024
         self.total_limit=(96 if full_color else 64)*1024*1024
         self.path.mkdir(mode=0o700,parents=False,exist_ok=False)
@@ -38,6 +52,28 @@ class CaptureFiles:
 
     def __enter__(self):return self
     def __exit__(self,*args):self.close()
+
+    @contextmanager
+    def batch_observations(self):
+        """Persist post-transfer records together before publishing the receipt."""
+        if self.batching or self.failed or self.sealed or self.fd is None:
+            raise RuntimeError('Artifact writer unavailable for an observation batch')
+        sync = filesystem_sync()
+        if sync is None:
+            yield
+            return
+        self.batching = True
+        try:
+            yield
+        except BaseException:
+            self.failed = True
+            raise
+        finally:
+            self.batching = False
+            if sync(self.fd) != 0:
+                self.failed = True
+                error = ctypes.get_errno()
+                raise OSError(error, os.strerror(error), self.path)
 
     def close(self):
         # Drop each known fd before its one close attempt, including exceptions.
@@ -66,7 +102,9 @@ class CaptureFiles:
         fd=None
         try:
             fd=os.open(name,os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=self.fd)
-            self._write(fd,data);os.fsync(fd)
+            self._write(fd,data)
+            if not self.batching:
+                os.fsync(fd)
             s=os.fstat(fd)
             if not(stat.S_ISREG(s.st_mode) and s.st_uid==os.geteuid() and stat.S_IMODE(s.st_mode)==0o600 and
                    s.st_nlink==1 and s.st_size==len(data)):raise OSError('Artifact metadata changed')
@@ -76,7 +114,9 @@ class CaptureFiles:
                 if not block:raise OSError('Artifact readback ended early')
                 digest.update(block);offset+=len(block)
             if digest.digest()!=hashlib.sha256(data).digest():raise OSError('Artifact readback differs')
-            known=fd;fd=None;os.close(known);os.fsync(self.fd)
+            known=fd;fd=None;os.close(known)
+            if not self.batching:
+                os.fsync(self.fd)
             fact=dict(bytes=len(data),sha256=digest.hexdigest());self.files[name]=fact;self.total+=len(data)
             return fact
         except BaseException:
@@ -89,10 +129,16 @@ class CaptureFiles:
         data=encoded(dict(sequence=self.events,event=event,**facts))
         if len(data)>32768 or self.events>=20000 or os.fstat(self.journal).st_size+len(data)>4*1024*1024:
             raise ValueError('Event budget')
-        try:self._write(self.journal,data);os.fsync(self.journal);self.events+=1
+        try:
+            self._write(self.journal,data)
+            if not self.batching:
+                os.fsync(self.journal)
+            self.events += 1
         except BaseException:self.failed=True;raise
 
     def finish(self,result):
+        if self.batching:
+            raise RuntimeError('Observation batch must be durable before publishing the receipt')
         self.event('result-candidate',result=result)
         size=os.fstat(self.journal).st_size;raw=os.pread(self.journal,size+1,0)
         if len(raw)!=size:raise OSError('Event journal size changed')
