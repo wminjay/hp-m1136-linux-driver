@@ -1,0 +1,57 @@
+{
+  "evidence_kind": "manual-transcription-from-WinPE-console",
+  "runtime": "Microsoft Windows 10.0.19041.1288 WinPE x64",
+  "vm": "M1136 Driver Lab Fresh x64",
+  "vm_uuid": "BB16D57D-EDD3-4CC4-BFEB-16CC5A46B71A",
+  "implementation_commit": "2263aefd51c6b2aece96f5da4accd2f288a606d2",
+  "exit": 0,
+  "result": {
+    "result": "passed",
+    "original_cases": 480,
+    "events": 480,
+    "post_events": 495,
+    "converter_cases": 240,
+    "PDEV_bridges": 160,
+    "PDEV_refused": 5,
+    "zero_size_contracts": 2,
+    "bounds": 2016,
+    "original_faults": 5
+  },
+  "media": {
+    "cases.bin": {
+      "bytes": 2362452,
+      "sha256": "3ad7170b0eacea719da363ea5a281f080cd7a0010ae63b9e13f0e480bd762e0b"
+    },
+    "go.cmd": {
+      "bytes": 389,
+      "sha256": "064294ddf84e18cca7efbc006f58bcb964b6614cf52072a6baacd695e1f7672c"
+    },
+    "packaging-test.exe": {
+      "bytes": 49664,
+      "sha256": "bcd998be3eb5b53b8cc266da4ec714c32ae96ee39e16acaedeafa328ca257e68"
+    }
+  },
+  "iso": {
+    "bytes": 2467840,
+    "sha256": "2c1e6785c082f2ff67adf98682b0d2853961bcc195c6dadc66d20d9153c354e1"
+  },
+  "PE_machine": "0x8664",
+  "PE_imports": [
+    "msvcrt.dll",
+    "ntdll.dll"
+  ],
+  "media_files_match_separate_rebuild": true,
+  "guest_logs_exported": false,
+  "configuration_provider_fixture": true,
+  "codepage_service_fixture": true,
+  "document_properties_fixture": true,
+  "original_binaries_loaded": false,
+  "driver_entrypoint_tested": false,
+  "spooler_jobs": false,
+  "real_USB": false,
+  "x86_executed": false,
+  "Windows_EULA_accepted": false,
+  "Windows_installed": false,
+  "original_ISO_restored": true,
+  "driver_complete": false
+}

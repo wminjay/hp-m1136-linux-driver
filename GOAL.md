@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**WinPE x64 打印模式复核：** 封存的 SU→GC→PDEV 合成对照已在隔离 WinPE x64 实际运行，480 组对照、495 次后置事件、240 次 A/W 转换、2016 个长度或容量边界通过，160 份完整 W 模式匹配 PDEV 字段，5 份触及生产解析器限制并按预期拒绝。当前仍使用配置、DocumentProperties 和 CP1252 测试替身。后续为 Win32 入口和系统服务接线、完整渲染链及安装验收。[运行报告](analysis/reimplementation/print-mode-winpe/REPORT.md)
+
 **最新SU模式包装增量：** [A/W转换、四事件所有权与完整W输出](analysis/reimplementation/print-mode-packaging/REPORT.md)新增独立C，直接组合既有GC校验与上下文构造，再交给原样生产PDEV解析器。480份原SU/GC/SD用例两次独立对照一致，新实现匹配475份原返回，另5份原版除零用例返回失败并释放临时区。160份完整W输出匹配PDEV能力字段，5份触及生产解析器限制而被正确拒绝。本机、Pi和隔离源码包通过。配置/DocumentProperties/ACP为显式服务，原对象ABI与Win32入口接线、原渲染/FED、spooler/安装和全驱动仍开放。
 
 **最新GC标准默认值增量：** [完整默认流程与155条上下文连续调用](analysis/reimplementation/print-defaults/REPORT.md)新增独立C公开尺寸选择和标准默认值计算，512份完整原GC对照含880次真实SD默认调用，四种ANSI结构尺寸及配置节覆盖/纸型/颜色/字段/超时规则一致。本机优化/ASan+UBSan、Pi32位O0/O2与隔离源码包状态由阶段审计确认；每版另512份非对齐、1024次尺寸操作及979项边界。155份原默认输出继续经原GetDDMInfo/校验/SD参数，独立组合逐字节一致。原配置后端/对象ABI、W包装/Win32入口、原渲染/FED、spooler/安装和全驱动仍开放。
