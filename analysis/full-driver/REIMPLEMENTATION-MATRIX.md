@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S04/S05 的 lab16 修复了前端屏蔽 SIGTERM 导致采集进程无法处理取消的问题。Pi 原生回归验证同句柄可继续取得完整合成图像。系统升级保留待恢复占用。真实 USB 取消仍待验收。[SANE 原生回归与升级](../reimplementation/linux-sane-backend/REPORT.md)
+
 S04/S05/U01 的 Pi 重连恢复已纳入端口最后连接事件和当前连接标识。Pi 回归覆盖连接已断开、地址被复用和清除占用前连接变化，实际设备仍等待重连。[重连验收](../reimplementation/linux-scan-reconnect-retry/REPORT.md)
 
 P04/S06/S07/W02 的外置 Windows 来宾已准备可单独挂载的 FAT32 证据盘。Mac 模拟导出并只读核验原始打印数据和日志，现行 ISO 的 77 个文件通过核对。来宾写盘、完整 Windows 验收及实体输出仍待验证。[离线证据导出](../reimplementation/windows-lab-external/REPORT.md)

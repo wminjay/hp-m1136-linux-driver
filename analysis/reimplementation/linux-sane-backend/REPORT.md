@@ -1,5 +1,15 @@
 # Pi 独立 SANE 后端
 
+## 采集进程的取消信号
+
+Pi ARMv6 的原生测试将前端线程的 SIGTERM 屏蔽，同时将该信号设为忽略。lab15 启动的合成采集进程没有处理 SANE 发出的 SIGTERM。修正版用独立的进程信号设置启动采集进程，取消后 SANE 不返回像素，前端的信号设置保持一致。同一个句柄随后取得另一张 2×2 合成彩色图，12 个 RGB 字节和流结束状态均匹配。Mac 另通过 37 项采集、USB 和重连回归。[Pi 原生回归](../../../toolchain/windows-driver-lab/sane-cancel-signals.Eb8f7K/pi-native-cancel.txt) · [C 测试](../../../test_sane_m1136_cancel.c) · [合成采集进程](../../../tools/sane_cancel_worker_fixture.py)
+
+从对应源码归档在 Pi 上两次构建 lab16，安装包逐字节一致，大小 106016 字节，SHA-256 为 `6a285b65f490c738a7b03b51200319620c7488db751065d414a0592b2d5dbc4f`，构建 epoch 为 `1795945172`。隔离升级验证保留原扫描占用，包内仅 SANE 动态库内容变化。最终 ARMv6 动态库通过实际装载和初始化。[安装包](../../../toolchain/windows-driver-lab/sane-cancel-signals.Eb8f7K/m1136-independent_0.1.0~lab16_armhf.deb) · [对应源码](../../../toolchain/windows-driver-lab/sane-cancel-signals.Eb8f7K/m1136-independent_0.1.0~lab16_source.tar.gz) · [隔离升级](../../../toolchain/windows-driver-lab/sane-cancel-signals.Eb8f7K/pi-isolated-install.txt)
+
+Pi 系统已升级到 lab16。生产队列、独立打印记录、原服务和待恢复的扫描占用核对一致。扫描和管理入口通过计划检查，实体设备仍在故障时的 USB 地址。采集进程收到取消信号后的真实 USB 清理仍待重连后验证。本轮用纸 0 张。[系统升级](../../../toolchain/windows-driver-lab/sane-cancel-signals.Eb8f7K/pi-production-install.txt)
+
+## 初次接入 SANE
+
 基线为 `29b259b`。新增 `m1136:flatbed` SANE 后端，接受 150/300 dpi、Gray8/RGB8 和毫米选区。调用端的毫米值四舍五入到协议的百分之一英寸。后端复用现有 Pi 扫描入口、USB 占用与扫描过程的取消处理，只有完整图像、协议释放与本地关闭均确认后才输出图像。SANE 的 `start` 等待本次取得整幅有界图像，`read` 提供精确的尺寸、行字节和像素。仅支持阻塞读取。进程处理中取消请求由信号安全标志传递，硬件清理仍取决于正在执行的调用返回。[SANE API](https://sane-project.gitlab.io/standard/api.html) · [后端](../../../driver_reimplementation/native/sane_m1136.c) · [采集进程](../../../tools/scan_sane_worker.py)
 
 Pi ARMv6 上真实的 SANE 动态装载器和 `scanimage` 发现 `m1136:flatbed`。用一个合成采集进程核对默认 150 dpi Gray8 和自定义选区的 300 dpi RGB8，`scanimage` 交付预期的 P5/P6 像素。短数据、尾随数据、设备忙和采集中 SIGINT 均产生对应失败结果，输出无图像。Mac 通过 78 项扫描入口、SANE 进程、USB 与相邻打印回归。[Pi scanimage 日志](../../../toolchain/windows-driver-lab/linux-sane-backend.l7NMfJ/pi-sane.txt)

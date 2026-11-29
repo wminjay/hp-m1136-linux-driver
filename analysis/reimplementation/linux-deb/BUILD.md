@@ -2,7 +2,7 @@
 
 This archive contains the corresponding sources and build script for the `m1136-independent` armhf Debian package. The binary package provides the CUPS filter and backend, SANE backend, USB libraries, and command-line tools. The package installs systemd unit files for optional CUPS and AirSane services. AirSane itself is a separate dependency of the optional scanning service.
 
-Build on an armhf Pi with Python 3, a C compiler, `pkg-config`, `dpkg-deb`, CUPS and SANE development headers, and libusb 1.0.26 development files. Use the same compiler, headers, libraries, version, and timestamp as the reference build for a byte-for-byte comparison. Run from the extracted archive root.
+Build on an armhf Pi with Python 3, a C compiler, `pkg-config`, `dpkg-deb`, CUPS and SANE development headers, and libusb 1.0.26 development files. Use the same compiler, headers, libraries, version, and timestamp as the reference build for a byte-for-byte comparison. Run from the extracted archive root. The command below reproduces lab15. For a later archive, use its recorded version and epoch.
 
 ```sh
 python3 tools/build_m1136_linux_deb.py \

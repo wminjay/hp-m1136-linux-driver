@@ -192,6 +192,24 @@ static uint32_t big_word(const unsigned char *p) {
     return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
 }
 
+static int spawn_worker(pid_t *child, const posix_spawn_file_actions_t *actions, char **args, char **env) {
+    posix_spawnattr_t attributes;
+    int error = posix_spawnattr_init(&attributes);
+    if (error) return error;
+
+    /* A frontend may block signals in the thread that starts the scan. */
+    sigset_t mask, defaults;
+    sigemptyset(&mask);
+    sigemptyset(&defaults);
+    sigaddset(&defaults, SIGTERM);
+    error = posix_spawnattr_setsigmask(&attributes, &mask);
+    if (!error) error = posix_spawnattr_setsigdefault(&attributes, &defaults);
+    if (!error) error = posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF);
+    if (!error) error = posix_spawn(child, M1136_SANE_WORKER, actions, &attributes, args, env);
+    posix_spawnattr_destroy(&attributes);
+    return error;
+}
+
 static SANE_Status acquire(struct scanner *s, size_t limit) {
     char dpi[16], edges[4][16];
     snprintf(dpi, sizeof(dpi), "%d", s->dpi);
@@ -208,7 +226,7 @@ static SANE_Status acquire(struct scanner *s, size_t limit) {
         error = posix_spawn_file_actions_adddup2(&actions, output[1], STDOUT_FILENO);
         if (!error) error = posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
         /* The pipe itself has CLOEXEC; dup2 only exposes its write end as stdout. */
-        if (!error) error = posix_spawn(&child, M1136_SANE_WORKER, &actions, NULL, args, env);
+        if (!error) error = spawn_worker(&child, &actions, args, env);
         posix_spawn_file_actions_destroy(&actions);
     }
     close(output[1]);
