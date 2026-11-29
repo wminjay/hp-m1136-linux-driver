@@ -197,6 +197,57 @@ static void chunk(struct writer *w,uint32_t kind,const uint32_t *pairs,uint32_t 
     for(uint32_t i=0;i<count;i++) {unsigned char item[12];put(item,12);item[4]=(unsigned char)(pairs[2*i]>>8);item[5]=(unsigned char)pairs[2*i];item[6]=1;item[7]=0;put(item+8,pairs[2*i+1]);bytes(w,item,12);}
     bytes(w,data,n);
 }
+static uint32_t page_valid(const struct pj_page *p) {
+    uint32_t rc=bitmap_valid(&p->bitmap);if(rc)return rc;
+    if(!p->width || p->width>65535 || ((p->width+31)/32)*32!=p->bitmap.width ||
+        !p->resolution_x || p->resolution_x>65535 || !p->resolution_y || p->resolution_y>65535 || p->toner_save>1)
+        return PJ_ARGUMENT;
+    return PJ_OK;
+}
+
+uint32_t pj_stage_begin(unsigned char *work,uint32_t cap,uint32_t *position) {
+    static const unsigned char prologue[]="\033E\033%-12345X@PJL ENTER LANGUAGE=ZJS\nJZJZ";
+    struct writer w={work,0,cap,0};
+    bytes(&w,prologue,sizeof(prologue)-1);
+    const uint32_t start[]={1,0,0,0,2,1};
+    chunk(&w,0,start,3,NULL,0);
+    if(w.bad)return PJ_LIMIT;
+    *position=w.n;
+    return PJ_OK;
+}
+
+uint32_t pj_stage_page(unsigned char *work,uint32_t cap,uint32_t *position,const struct pj_page *p,uint32_t copies) {
+    uint32_t rc=page_valid(p);if(rc)return rc;
+    if(cap-*position<284+16)return PJ_LIMIT;
+    uint32_t remaining=cap-*position-16;
+    uint32_t budget=remaining-248;if(budget>PJ_MAX_OUTPUT-4096)budget=PJ_MAX_OUTPUT-4096;
+    unsigned char *encoded=work+cap;
+    uint32_t n=0;rc=encode(&p->bitmap,encoded,budget,&n);if(rc)return rc;
+    uint32_t body=n-20,full=body/65536,padding=(16-body%16)%16;
+    if(184+36+(full+1)*16+body+padding+16+16>remaining)return PJ_LIMIT;
+    struct writer w={work,*position,cap,0};
+    const uint32_t attrs[]={4,copies,6,p->media,3,p->paper,5,p->source,7,1,8,p->resolution_x,9,p->resolution_y,
+        12,p->bitmap.width,13,p->bitmap.height,16,1,17,p->bitmap.width,18,p->bitmap.height,22,1,23,p->toner_save};
+    chunk(&w,2,attrs,14,NULL,0);chunk(&w,4,NULL,0,encoded,20);
+    for(uint32_t j=0;j<full;j++)chunk(&w,5,NULL,0,encoded+20+j*65536,65536);
+    uint32_t last=body-full*65536;unsigned char pad[16]={0};
+    /* Final HID exists even when the compressed body is an exact64KiB multiple. */
+    unsigned char header[16];put(header,16+last+padding);put(header+4,5);put(header+8,0);header[12]=header[13]=0;header[14]=header[15]=0x5a;
+    bytes(&w,header,16);bytes(&w,encoded+20+full*65536,last);bytes(&w,pad,padding);
+    chunk(&w,6,NULL,0,NULL,0);chunk(&w,3,NULL,0,NULL,0);
+    if(w.bad)return PJ_LIMIT;
+    *position=w.n;
+    return PJ_OK;
+}
+
+uint32_t pj_stage_end(unsigned char *work,uint32_t cap,uint32_t *position) {
+    struct writer w={work,*position,cap,0};
+    chunk(&w,1,NULL,0,NULL,0);
+    if(w.bad)return PJ_LIMIT;
+    *position=w.n;
+    return PJ_OK;
+}
+
 uint32_t pj_build_job(const struct pj_page *pages,uint32_t count,uint32_t copies,unsigned char *out,uint32_t cap,
     uint32_t *used,void *work,uint32_t wn) {
     uint32_t needed,cc=pj_workspace(cap,1,&needed);if(cc)return cc;
@@ -211,35 +262,16 @@ uint32_t pj_build_job(const struct pj_page *pages,uint32_t count,uint32_t copies
     }
     *used=0;if(storage_result)return storage_result;
     for(uint32_t i=0;i<count;i++) {
-        const struct pj_page *p=&pages[i];cc=bitmap_valid(&p->bitmap);if(cc)return cc;
-        if(!p->width || p->width>65535 || ((p->width+31)/32)*32!=p->bitmap.width ||
-            !p->resolution_x || p->resolution_x>65535 || !p->resolution_y || p->resolution_y>65535 || p->toner_save>1)return PJ_ARGUMENT;
+        const struct pj_page *p=&pages[i];cc=page_valid(p);if(cc)return cc;
         pixels+=(uint64_t)p->bitmap.width*p->bitmap.height;raw+=p->bitmap.bytes;
     }
     if(pixels>PJ_MAX_PIXELS || raw>8u*1024*1024)return PJ_LIMIT;
-    static const unsigned char prologue[]="\033E\033%-12345X@PJL ENTER LANGUAGE=ZJS\nJZJZ";
-    if(cap<sizeof(prologue)-1+52+284*count+16)return PJ_LIMIT;
-    struct writer w={work,0,cap,0};bytes(&w,prologue,sizeof(prologue)-1);
-    const uint32_t start[]={1,0,0,0,2,1};chunk(&w,0,start,3,NULL,0);
-    unsigned char *encoded=(unsigned char *)work+cap;
+    uint32_t position=0;
+    cc=pj_stage_begin(work,cap,&position);if(cc)return cc;
+    if(cap-position<284*count+16)return PJ_LIMIT;
     for(uint32_t i=0;i<count;i++) {
-        const struct pj_page *p=&pages[i];uint32_t remaining=cap-w.n-16;
-        if(remaining<284)return PJ_LIMIT;
-        uint32_t budget=remaining-248;if(budget>PJ_MAX_OUTPUT-4096)budget=PJ_MAX_OUTPUT-4096;
-        uint32_t n=0;cc=encode(&p->bitmap,encoded,budget,&n);if(cc)return cc;
-        uint32_t body=n-20,full=body/65536,padding=(16-body%16)%16;
-        if(184+36+(full+1)*16+body+padding+16+16>remaining)return PJ_LIMIT;
-        const uint32_t attrs[]={4,copies,6,p->media,3,p->paper,5,p->source,7,1,8,p->resolution_x,9,p->resolution_y,
-            12,p->bitmap.width,13,p->bitmap.height,16,1,17,p->bitmap.width,18,p->bitmap.height,22,1,23,p->toner_save};
-        chunk(&w,2,attrs,14,NULL,0);chunk(&w,4,NULL,0,encoded,20);
-        for(uint32_t j=0;j<full;j++)chunk(&w,5,NULL,0,encoded+20+j*65536,65536);
-        uint32_t last=body-full*65536;unsigned char pad[16]={0};
-        /* Final HID exists even when the compressed body is an exact64KiB multiple. */
-        unsigned char header[16];put(header,16+last+padding);put(header+4,5);put(header+8,0);header[12]=header[13]=0;header[14]=header[15]=0x5a;
-        bytes(&w,header,16);bytes(&w,encoded+20+full*65536,last);bytes(&w,pad,padding);
-        chunk(&w,6,NULL,0,NULL,0);chunk(&w,3,NULL,0,NULL,0);
-        if(w.bad)return PJ_LIMIT;
+        cc=pj_stage_page(work,cap,&position,&pages[i],copies);if(cc)return cc;
     }
-    chunk(&w,1,NULL,0,NULL,0);if(w.bad)return PJ_LIMIT;
-    copy(out,work,w.n);*used=w.n;return 0;
+    cc=pj_stage_end(work,cap,&position);if(cc)return cc;
+    copy(out,work,position);*used=position;return PJ_OK;
 }

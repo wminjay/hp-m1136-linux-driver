@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "print_zimf_job.h"
+#include "print_jbig_internal.h"
 
 enum job_phase {
     JOB_START, JOB_MODE, JOB_BETWEEN_PAGES, JOB_RASTER, JOB_PAGE_END,
@@ -9,11 +10,12 @@ enum job_phase {
 struct job_reader {
     const struct pz_allocator *allocator;
     const struct pz_job_page *settings;
-    struct pj_page pages[PJ_MAX_PAGES];
-    unsigned char *bits[PJ_MAX_PAGES];
+    struct pj_page page;
+    unsigned char *bits, *scratch;
     struct pz_raster raster;
     enum job_phase phase;
     uint32_t expected_pages, page_count, bit_bytes, error, copies;
+    uint32_t capacity, workspace, position;
     uint32_t row, column, channel, pixel, raster_active;
 };
 
@@ -112,7 +114,7 @@ static uint32_t m1136_page(struct job_reader *job, const struct pz_tag *mode) {
     };
     for (size_t i = 0; i < sizeof(papers) / sizeof(*papers); i++) {
         if (papers[i].dm != paper) continue;
-        struct pj_page *page = &job->pages[job->page_count];
+        struct pj_page *page = &job->page;
         page->bitmap.stripe_height = 128;
         page->bitmap.codec = PJ_TWO_LINE_TP;
         page->resolution_x = 600;
@@ -156,7 +158,7 @@ static uint32_t begin_raster(struct job_reader *job, const struct pz_record *rec
     unsigned char *bits = job->allocator->allocate(job->allocator->context, bitmap_bytes);
     if (!bits) return reject(job, PZ_MEMORY);
     for (uint32_t i = 0; i < bitmap_bytes; i++) bits[i] = 0;
-    struct pj_page *page = &job->pages[job->page_count];
+    struct pj_page *page = &job->page;
     page->bitmap = (struct pj_bitmap){bits, bitmap_bytes, stride * 8, raster->height, 0, 0};
     page->width = raster->width;
     if (job->settings) {
@@ -170,10 +172,25 @@ static uint32_t begin_raster(struct job_reader *job, const struct pz_record *rec
         page->media = setting->media;
         page->toner_save = setting->toner_save;
     }
-    job->bits[job->page_count] = bits;
-    job->bit_bytes += bitmap_bytes;
+    job->bits = bits;
+    if (job->settings) job->bit_bytes += bitmap_bytes;
     job->row = job->column = job->channel = 0;
     job->raster_active = 1;
+    return 1;
+}
+
+static uint32_t stage_page(struct job_reader *job) {
+    uint32_t rc = PJ_OK;
+    if (!job->scratch) {
+        job->scratch = job->allocator->allocate(job->allocator->context, job->workspace);
+        if (!job->scratch) return reject(job, PZ_MEMORY);
+        rc = pj_stage_begin(job->scratch, job->capacity, &job->position);
+    }
+    if (!rc)
+        rc = pj_stage_page(job->scratch, job->capacity, &job->position, &job->page, job->copies);
+    if (rc) return reject(job, rc == PJ_ARGUMENT ? PZ_ARGUMENT : PZ_LIMIT);
+    job->allocator->release(job->allocator->context, job->bits);
+    job->bits = NULL;
     return 1;
 }
 
@@ -207,6 +224,7 @@ static uint32_t begin_record(void *context, const struct pz_record *record) {
         if (!packet_kind(record, 3, job->settings ? NULL : &mode))
             return reject(job, PZ_FORMAT);
         if (!job->settings && !m1136_page(job, &mode)) return 0;
+        if (!stage_page(job)) return 0;
         job->page_count++;
         job->phase = JOB_BETWEEN_PAGES;
     } else if (kind == 12 && flags == job->page_count && job->phase == JOB_INDEX && packet_kind(record, 2, NULL))
@@ -220,8 +238,8 @@ static uint32_t begin_record(void *context, const struct pz_record *record) {
 static uint32_t raster_data(void *context, uint32_t offset, const unsigned char *data, uint32_t count) {
     struct job_reader *job = context;
     const struct pz_raster *raster = &job->raster;
-    uint32_t stride = job->pages[job->page_count].bitmap.width / 8;
-    unsigned char *bits = job->bits[job->page_count];
+    uint32_t stride = job->page.bitmap.width / 8;
+    unsigned char *bits = job->bits;
     (void)offset;
 
     while (count) {
@@ -314,7 +332,8 @@ static uint32_t build_job(const struct pz_allocator *allocator,
     *used = 0;
 
     struct job_reader job = {.allocator = allocator, .settings = settings,
-        .expected_pages = page_count, .copies = copies};
+        .expected_pages = page_count, .copies = copies,
+        .capacity = capacity, .workspace = workspace};
     struct pz_callbacks callbacks = {&job, begin_record, raster_data, end_record};
     struct pz_limits limits = {256 * 1024, PJ_MAX_PIXELS * 3u};
     struct pz_decoder *decoder = pz_create(allocator, &callbacks, limits);
@@ -326,17 +345,13 @@ static uint32_t build_job(const struct pz_allocator *allocator,
     pz_destroy(decoder);
     if (rc == PZ_CALLBACK && job.error) rc = job.error;
     if (!rc && job.phase != JOB_CLOSED) rc = PZ_FORMAT;
+    if (!rc && pj_stage_end(job.scratch, capacity, &job.position)) rc = PZ_LIMIT;
     if (!rc) {
-        void *scratch = allocator->allocate(allocator->context, workspace);
-        if (scratch) {
-            uint32_t result = pj_build_job(job.pages, job.page_count, job.copies, output, capacity,
-                used, scratch, workspace);
-            rc = result == PJ_OK ? PZ_OK : result == PJ_ARGUMENT ? PZ_ARGUMENT : PZ_LIMIT;
-            allocator->release(allocator->context, scratch);
-        } else rc = PZ_MEMORY;
+        for (uint32_t i = 0; i < job.position; i++) output[i] = job.scratch[i];
+        *used = job.position;
     }
-    for (uint32_t i = 0; i < page_count; i++)
-        if (job.bits[i]) allocator->release(allocator->context, job.bits[i]);
+    if (job.bits) allocator->release(allocator->context, job.bits);
+    if (job.scratch) allocator->release(allocator->context, job.scratch);
     return rc;
 }
 

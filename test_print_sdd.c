@@ -187,6 +187,107 @@ static void check_mode_job(const struct pm_buffer *mode, const struct pd_config 
     assert(pj_build_job(&page, 1, 1, reference, sizeof(reference), &expected, scratch, sizeof(scratch)) == PJ_OK);
     assert(used == expected && !memcmp(output, reference, used));
 }
+
+#ifdef TEST_ZIMF_FULL_A4
+struct full_a4 {
+    FILE *spool;
+    uint32_t bitmap_bytes, live_bitmaps, peak_bitmaps;
+    void *bitmap;
+};
+
+static uint32_t write_spool(void *context, void *printer, const unsigned char *data,
+                            uint32_t count, uint32_t *used) {
+    (void)printer;
+    FILE *spool = context;
+    *used = (uint32_t)fwrite(data, 1, count, spool);
+    return *used == count;
+}
+
+static uint32_t read_spool(void *context, unsigned char *data, uint32_t count, uint32_t *used) {
+    FILE *spool = context;
+    *used = (uint32_t)fread(data, 1, count, spool);
+    return ferror(spool) ? PZ_CALLBACK : PZ_OK;
+}
+
+static void *a4_allocate(void *context, uint32_t bytes) {
+    struct full_a4 *a4 = context;
+    void *memory = malloc(bytes);
+    assert(memory);
+    if (bytes == a4->bitmap_bytes) {
+        assert(!a4->bitmap);
+        a4->bitmap = memory;
+        if (++a4->live_bitmaps > a4->peak_bitmaps) a4->peak_bitmaps = a4->live_bitmaps;
+    }
+    return memory;
+}
+
+static void a4_release(void *context, void *memory) {
+    struct full_a4 *a4 = context;
+    if (memory == a4->bitmap) {
+        a4->bitmap = NULL;
+        a4->live_bitmaps--;
+    }
+    free(memory);
+}
+
+static void check_full_a4(const struct pm_buffer *mode, const struct pd_config *config) {
+    enum { PAGES = 3, CAPACITY = 32768, END_BYTES = 16 };
+    const uint32_t prefix_bytes = sizeof("\033E\033%-12345X@PJL ENTER LANGUAGE=ZJS\nJZJZ") - 1 + 52;
+    uint32_t width = config->width, height = config->height;
+    uint32_t packed_stride = ((width + 31) / 32) * 4, stride = (width * 3 + 3) & ~3u;
+    struct full_a4 a4 = { .spool = tmpfile(), .bitmap_bytes = packed_stride * height };
+    assert(a4.spool && a4.bitmap_bytes <= PJ_MAX_PIXELS / 8 &&
+           PAGES * a4.bitmap_bytes > PJ_MAX_PIXELS / 8);
+    unsigned char *raster = malloc(stride * height), *packed = calloc(1, a4.bitmap_bytes);
+    assert(raster && packed);
+    struct pd_services services = {.context = a4.spool, .allocate = job_allocate,
+        .release = job_release, .write = write_spool};
+    struct pd_surface surface = {.sizlBitmap = {(int32_t)width, (int32_t)height},
+        .iBitmapFormat = 5, .cjBits = stride * height, .lDelta = (int32_t)stride,
+        .pvBits = raster, .pvScan0 = raster};
+    uint32_t public_bytes = mode->data[68] | (uint32_t)mode->data[69] << 8;
+    struct pd_document *doc = pd_doc_start(&services, NULL, mode->data,
+        public_bytes + config->private_offset, NULL, NULL, &surface);
+    assert(doc);
+
+    static unsigned char output[CAPACITY], expected[CAPACITY], single[CAPACITY], scratch[2 * CAPACITY];
+    uint32_t expected_bytes = 0, single_bytes = 0;
+    struct pj_page page = {{packed, a4.bitmap_bytes, packed_stride * 8, height, 128, PJ_TWO_LINE_TP},
+        width, 600, 400, 9, 7, 0, 0};
+    for (uint32_t i = 0; i < PAGES; i++) {
+        assert(pd_doc_page_start(doc, &surface));
+        uint32_t x = i * 31 + 1, y = i * 233 + 2;
+        memset(raster + y * stride + x * 3, 0, 3);
+        assert(pd_doc_send(doc, &surface));
+
+        packed[y * packed_stride + x / 8] = (unsigned char)(128 >> (x % 8));
+        assert(pj_build_job(&page, 1, 1, single, sizeof(single), &single_bytes,
+            scratch, sizeof(scratch)) == PJ_OK);
+        packed[y * packed_stride + x / 8] = 0;
+        uint32_t start = i ? prefix_bytes : 0, bytes = single_bytes - start - END_BYTES;
+        assert(bytes + END_BYTES <= sizeof(expected) - expected_bytes);
+        memcpy(expected + expected_bytes, single + start, bytes);
+        expected_bytes += bytes;
+    }
+    memcpy(expected + expected_bytes, single + single_bytes - END_BYTES, END_BYTES);
+    expected_bytes += END_BYTES;
+    assert(pd_doc_finish(doc, 0, &surface));
+    pd_doc_delete(doc);
+    free(packed);
+    free(raster);
+
+    long wire_bytes = ftell(a4.spool);
+    assert(wire_bytes > 0 && !fseek(a4.spool, 0, SEEK_SET));
+    struct pz_allocator allocator = {&a4, a4_allocate, a4_release};
+    uint32_t used;
+    assert(pz_build_m1136_job_reader(&allocator, read_spool, a4.spool,
+        output, sizeof(output), &used) == PZ_OK);
+    assert(used == expected_bytes && !memcmp(expected, output, used));
+    assert(a4.peak_bitmaps == 1 && !a4.live_bitmaps && !a4.bitmap && !fclose(a4.spool));
+    printf("%d SDD A4 pages, %u x %u, %ld ZIMF bytes, %u ZJS bytes, one live bitmap\n",
+        PAGES, width, height, wire_bytes, used);
+}
+#endif
 #endif
 
 static void check_pipeline(struct psdd_source *profile) {
@@ -236,6 +337,9 @@ static void check_pipeline(struct psdd_source *profile) {
     assert(config.caps.ulVertSize == (uint32_t)geometry.mm_y);
 #ifdef TEST_ZIMF_JOB
     check_mode_job(&result, &config);
+#ifdef TEST_ZIMF_FULL_A4
+    check_full_a4(&result, &config);
+#endif
 #endif
     const struct pm_request post = {.event = 4, .mode = result.data};
     assert(pm_event(&post, &pipeline.packaging, NULL));
