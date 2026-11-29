@@ -2,11 +2,15 @@
 
 ## 实体扫描验收
 
+300 dpi A4 整页已通过 Mac 图像捕捉验收。候选对尚未完成的 HTTP/1.1 取图每隔 15 秒发送一次 HTTP 102。在同一 TCP 连接上观察到五次 102，以及取图开始 77.819 秒时发出的最终 200。Pi 传出 9,859,138 字节，下一次取图返回 404。图像捕捉保存 2480 × 3506、300 dpi 的 JPEG，随后恢复 US Letter 和 Pictures。[网络状态序列](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/processing-candidate/wire-meta.jsonl) · [eSCL 服务日志](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/processing-candidate/scan-journal.txt) · [图像元数据](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/processing-candidate/mac-image-metadata.txt)
+
+独立验收逐字节确认 234 个 USB 图像帧与 Pi 的 PPM 一致。Mac JPEG 解码后与 PPM 的 RGB 平均绝对误差为 4.18、2.81、6.19。设备报告的选区为 `[0,0,1169,827]` 百分之一英寸，扫描协议及 USB 接口均确认释放。临时监听撤下，原打印队列仍为空闲。[像素与释放回执](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/processing-candidate/verified.json) · [服务清理](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/processing-candidate/pi-window.txt)
+
 2026-11-29，Mac 图像捕捉经 Bonjour 发现 Pi 上的独立扫描仪。Pi 局域网测试窗口仅放行本机 Mac，在同一张原稿上完成 150 dpi 彩色预览和 A4 整页扫描。整页请求从建立作业到传完首份文档用时约 42 秒。AirSane 返回 HTTP 200，传出 2,331,731 字节。客户端再次请求文档时收到 404，并保存一份 1248 × 1753、150 dpi 的 JPEG。[取图日志](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/native-150/scan-journal.txt) · [图像元数据](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/native-150/mac-image-metadata.txt)
 
 独立校验将 117 个 USB 图像帧恢复成 RGB，逐字节匹配 Pi 保存的 PPM。Mac JPEG 解码后与 PPM 的 RGB 平均绝对误差分别为 3.99、2.51、4.56，采用 0 至 255 的通道标度。复核确认设备协议释放和 USB 接口关闭，USB 占用归零，临时局域网服务撤下，原打印服务恢复。图像捕捉恢复到 US Letter 和 Pictures。未新增打印页。[像素与释放回执](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/native-150/verified.json) · [服务清理](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/native-150/pi-window.txt)
 
-300 dpi A4 的三次 Mac 请求均取得 2480 × 3506 的实体采集，客户端未保存文件。已安装版本采用原有超时时返回 503。将 AirSane 作业超时临时调到 300 秒时，请求约 156 秒后返回 200，响应体为零字节。候选在 USB 关闭后批量同步观察记录，保留 USB 命令发送前的落盘检查和成功回执前的同步检查。恢复原超时后，用候选复测 300 dpi，请求约 77 秒后失败，服务日志记录发送流不可写。Mac 的 300 dpi 整页交付仍待修复和实测。[延长超时复验](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/lifetime-retest/timing.txt) · [候选 300 dpi 日志](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/batch-retest/scan-journal.txt) · [Linux 同步语义](https://man7.org/linux/man-pages/man2/sync.2.html)
+加入 HTTP 进度响应前，300 dpi A4 的三次 Mac 请求均取得 2480 × 3506 的实体采集，客户端未保存文件。已安装版本采用原有超时时返回 503。将 AirSane 作业超时临时调到 300 秒时，请求约 156 秒后返回 200，响应体为零字节。候选在 USB 关闭后批量同步观察记录，保留 USB 命令发送前的落盘检查和成功回执前的同步检查。恢复原超时后，用候选复测 300 dpi，请求约 77 秒后失败，服务日志记录发送流不可写。[延长超时复验](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/lifetime-retest/timing.txt) · [批量同步复验](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/batch-retest/scan-journal.txt) · [Linux 同步语义](https://man7.org/linux/man-pages/man2/sync.2.html)
 
 本机通过 216 项相关测试，覆盖批量同步先于成功回执、同步报错时拒绝发布清单。Pi 已安装 `0.1.0~lab32`，其安装包相对于 lab31 仅更改两个经实扫验证的扫描模块，SHA-256 为 `4a3823e039c042aa810f013aa4b23c9be950a4f96e8e2699d6bf261b1ddaf156`。安装后两软件包通过完整性检查，原服务实例、共享 USB 占用文件、设置模板和打印回执均通过对照。[构建](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/lab32/build.txt) · [部署](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/lab32/deploy.txt)
 

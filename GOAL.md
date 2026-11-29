@@ -2,7 +2,7 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
-Mac 图像捕捉通过 Bonjour 和 Pi 独立 AirSane 保存 150 dpi A4 实扫彩色 JPEG，尺寸 1248 × 1753。独立校验将 117 个 USB 图像帧逐字节匹配 Pi 的 PPM，再核对 Mac JPEG 解码像素。300 dpi 彩色的 Pi 实体采集已完成，Mac 整页取图仍失败。[Mac 实体验收](analysis/reimplementation/mac-native-graphics/REPORT.md)
+Mac 图像捕捉通过 Bonjour 和 Pi 独立 AirSane 保存 150 dpi 和 300 dpi A4 实扫彩色 JPEG，尺寸分别为 1248 × 1753 和 2480 × 3506。300 dpi 取图以 HTTP 102 保持连接，待采集及归档完成后返回最终图像。更多客户端、格式和长期运行待验收。[Mac 实体验收](analysis/reimplementation/mac-native-graphics/REPORT.md)
 
 独立 x86 SDK 加载器在 WinPE 以 38 个合成 DLL 通过装载、报告与释放测试。缺少向量测试 DLL 时按预期失败，恢复后复跑通过。实际 SDK 算法、x64 和完整安装仍待验收。[原生加载器验收](analysis/reimplementation/loader-native/REPORT.md)
 

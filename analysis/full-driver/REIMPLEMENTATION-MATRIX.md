@@ -1,6 +1,6 @@
 # 全范围复刻与验收矩阵
 
-S05/S08 的 Mac 图像捕捉经 Bonjour 完成 150 dpi A4 实扫彩色 JPEG。Pi PPM 与 117 个 USB 图像帧逐字节一致，Mac JPEG 解码像素通过对照。300 dpi 整页已完成 Pi 采集，Mac 取图仍失败。[Mac 实体验收](../reimplementation/mac-native-graphics/REPORT.md)
+S05/S08 的 Mac 图像捕捉经 Bonjour 完成 150 dpi 和 300 dpi A4 实扫彩色 JPEG。300 dpi 连接在采集及归档期间收到五次 HTTP 102，随后收到 2480 × 3506 的整页图像。[Mac 实体验收](../reimplementation/mac-native-graphics/REPORT.md)
 
 L01/L02 的独立加载器已通过 x86 WinPE 实际装载测试。用 38 个合成 DLL 检查名称及序号、重复装卸、模块引用和向量调用。缺失其中一个 DLL 时按预期退出，恢复后复跑成功。[原生加载器验收](../reimplementation/loader-native/REPORT.md)
 
@@ -491,7 +491,7 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 | S05 | 灰度/彩色、dpi/区域、图像格式 | Pi 独立 SANE／AirSane 已完成 150 dpi A4 Gray8、RGB8 和 BlackAndWhite1、300 dpi A4 RGB8 以及 300 dpi Gray8 偏移选区的实扫。PNM 和 eSCL PNG 已与原始帧逐像素核对，线稿另验阈值 128 与 PNG 位深。亮度处理、75–1200 dpi 软件候选、六单位协商和区域换算通过选定的合成验证 | 300 dpi 灰度整页、其他分辨率与区域、亮度和可调阈值、预览、更多图像编辑和容器的实机验证。物理位置、缩放、颜色及重复性待量测 |
 | S06 | TWAIN数据源及会话接口 | 独立 C 会话、可配置 DPI/BW-Gray-RGB/亮度/ROI、六单位、USBSCAN/ASP 绑定及 NATIVE/FILE/MEMORY。x86 与 x64 WinPE 官方 DSM 已通过四种像素类型的合成传输及每架构 20 页的原生句柄检查 | 完整 Windows 安装和实际 USB 图像、其余能力/默认值/状态、palette/高 DPI 和不等轴成图、CRT locale 变体、完整传输/界面、多个设备、并发及恢复 |
 | S07 | WIA设备属性、回调、COM边界 | 独立属性/WIASERVC、COM、树/项属性、STI端口、平板采集/回调、写属性/删除等已接线；96流场景/46合成图像、当前源码Pi32位和包内源码复建已有证据。独立HPImgFlt系统属性/流、RAW、预览及原四导出已实现并交叉构建，[滤镜证据](../reimplementation/image-filter-win32/REPORT.md) | Windows真实端口/服务/事件/安装、WIA桥接、真实图像及滤镜像素效果、RAW公布/属性联动、Feeder/Film/多页/存储、非对称DPI、WIA1、完整取消/恢复/并发及剩余包功能；不关闭 |
-| S08 | eSCL/Bonjour共享 | Mac 图像捕捉已从 Pi 独立后端保存 150 dpi A4 实扫 JPEG，并与 USB 源像素对照。Pi 本地 eSCL 已通过 150 dpi A4 灰度、彩色、1 位线稿及 300 dpi A4 彩色实体传输 | Mac 300 dpi 整页、更多格式及长期服务验收 |
+| S08 | eSCL/Bonjour共享 | Mac 图像捕捉已从 Pi 独立后端保存 150 dpi 和 300 dpi A4 实扫彩色 JPEG。Pi 本地 eSCL 已通过 150 dpi A4 灰度、彩色、1 位线稿及 300 dpi A4 彩色实体传输 | 更多客户端、格式及长期服务验收 |
 
 ## 已开始实现的支持逻辑
 

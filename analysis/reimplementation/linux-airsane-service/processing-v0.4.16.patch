@@ -1,0 +1,61 @@
+--- a/web/httpserver.h
++++ b/web/httpserver.h
+@@ -137,6 +137,7 @@
+     Response& setHeader(const std::string& key, const std::string& value);
+     Response& setHeader(const std::string& key, int value);
+     const std::string& header(const std::string& key) const;
++    bool sendProcessing();
+     std::ostream& send();
+     void sendWithContent(const std::string&);
+     bool sent() const { return mSent; }
+--- a/web/httpserver.cpp
++++ b/web/httpserver.cpp
+@@ -709,6 +709,15 @@
+   return mHeaders[ctolower(ctrim(key))];
+ }
+ 
++bool
++HttpServer::Response::sendProcessing()
++{
++  if (mSent)
++    return false;
++  mStream << "HTTP/1.1 102 Processing\r\n\r\n" << std::flush;
++  return bool(mStream);
++}
++
+ std::ostream&
+ HttpServer::Response::send()
+ {
+--- a/server/server.cpp
++++ b/server/server.cpp
+@@ -23,6 +23,8 @@
+ #include <csignal>
+ #include <ctime>
+ #include <cstdint>
++#include <chrono>
++#include <future>
+ #include <regex>
+ #include <sstream>
+ #include <iomanip>
+@@ -636,7 +638,20 @@
+         response.setStatus(HttpServer::HTTP_NOT_FOUND);
+         response.send();
+       } else {
+-        if (job->beginTransfer()) {
++        bool started;
++        if (request.protocol() == "HTTP/1.1") {
++          // Keep the connection active while the backend acquires the image.
++          // The final status still depends on the acquisition result.
++          auto transfer = std::async(std::launch::async, [job] { return job->beginTransfer(); });
++          while (transfer.wait_for(std::chrono::seconds(15)) == std::future_status::timeout) {
++            if (!response.sendProcessing())
++              break;
++          }
++          started = transfer.get();
++        } else {
++          started = job->beginTransfer();
++        }
++        if (started) {
+           response.setStatus(HttpServer::HTTP_OK);
+           response.setHeader(HttpServer::HTTP_HEADER_CONTENT_TYPE, job->documentFormat());
+           response.setHeader(HttpServer::HTTP_HEADER_TRANSFER_ENCODING, "chunked");

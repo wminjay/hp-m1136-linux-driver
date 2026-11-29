@@ -1,5 +1,13 @@
 # Pi 独立 AirSane 服务协调
 
+## eSCL 整页取图等待
+
+独立 AirSane 在 HTTP/1.1 的 `NextDocument` 等待设备读取及证据归档时，每隔 15 秒发送一次无响应体的 HTTP 102。最终响应继续依据 SANE 启动与读图结果。ARMv6 隔离验收覆盖快速成功、延迟成功、延迟失败及 HTTP/1.0。响应序列分别是 200、102→200、102→503 和 200。逐字节验证三份成功的合成 PNG，并确认延迟失败的响应体为空。[源码补丁](processing-v0.4.16.patch) · [隔离验收记录](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/processing-candidate/verify-processing.txt) · [HTTP 1xx 语义](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.2)
+
+Mac URLSession 的本地对照设定了 5 秒请求超时。无响应字节的连接在约 5 秒关闭，发送 102 的连接在约 9 秒收到完整的最终 200。实际图像捕捉随后从候选完成 300 dpi A4 彩色实体扫描，并在同一连接接收进度与最终图像。[本机对照](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/cfnetwork-fixture/requests.txt) · [Apple 请求超时定义](https://developer.apple.com/documentation/foundation/urlsessionconfiguration/timeoutintervalforrequest) · [Mac 实体验收](../mac-native-graphics/REPORT.md)
+
+Pi 已安装 `0.4.16+lineart3`。ARMv6 构建重编译了修改过的源文件，并复用了源文件及编译参数已核对的对象。安装包随附上游归档、三份补丁和构建入口。包内二进制与实扫运行的二进制逐字节一致，动态链接检查通过。安装后两软件包通过完整性检查，原打印服务、空 USB 占用及既有打印回执均通过对照。ARMHF 包的 SHA-256 为 `5d6ec22b06fb57f9e28c96a80403cccca7150b00fb1df67d85c359ad86a4ea6c`。[构建记录](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/processing-candidate/build.txt) · [打包记录](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/processing-candidate/package.txt) · [部署回执](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/processing-candidate/deploy.txt)
+
 ## eSCL 定点选区坐标
 
 已安装的 `0.4.16+lineart1` 对 300 dpi 灰度选区返回了完整的 1200 × 1500 图像。原始图像帧、PGM 和 PNG 的像素一致，但设备回报为 `[98,98,598,500]` 百分之一英寸，eSCL 请求换算后应为 `[100,100,600,500]`。窗口中的严格几何检查因此拒绝验收，设备释放和旧服务恢复仍通过。[请求与设备回执](../../../toolchain/windows-driver-lab/pi-rgb300.W5HR0G/gray-roi/pi-receipt.txt) · [按实际区域核对的原始像素](../../../toolchain/windows-driver-lab/pi-rgb300.W5HR0G/gray-roi/pi-observed-roi.json)
