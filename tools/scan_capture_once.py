@@ -23,6 +23,10 @@ from driver_reimplementation.usb_lease import usb_lease
 CANCELLED = ('scan-cancelled-and-closed', 'cancelled-before-open', 'cancelled-after-settings')
 
 
+class ScanWindowBusy(ValueError):
+    """Legacy scanners or printers still own the maintenance window."""
+
+
 def read_template(path,pin):
     fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
     try:
@@ -39,13 +43,39 @@ def require_paused(address):
     if (os.uname().nodename,os.uname().machine,os.getuid(),os.geteuid(),struct.calcsize('P'))!=('printpi','armv6l',1000,1000,4):
         raise ValueError('Ordinary fixed Pi process required')
     if any(row['ActiveState']!='inactive' or row.get('Job') for row in unit_states().values()):
-        raise ValueError('Coordinated service pause required')
+        raise ScanWindowBusy('Coordinated service pause required')
     usb=Path('/sys/bus/usb/devices/1-1.3')
     for leaf,value in dict(idVendor='03f0',idProduct='042a',serial='000000000QHDAGR6PR1a',busnum='1',devnum=str(address),
                            bConfigurationValue='1',bNumInterfaces='3').items():
         if (usb/leaf).read_text().strip()!=value:raise ValueError('Fixed device cache changed')
     if hashlib.sha256((usb/'descriptors').read_bytes()).hexdigest()!='e4969af455a2367264e76ae2a3ca9d45928224fadd4c54938ffeb212585b1f20':
         raise ValueError('Device descriptors changed')
+
+
+def execute_capture(output, data, rect, address, library_path, library_pin, device_lock, *,
+                    mode, dpi, expected_width=None, expected_rows=None):
+    resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.umask(0o077)
+    stopped=False
+    def stop(signum,frame):
+        nonlocal stopped
+        stopped=True
+    previous={number:signal.signal(number,stop) for number in (signal.SIGINT,signal.SIGTERM)}
+    try:
+        with usb_lease(device_lock) as lease:
+            require_paused(address)
+            from driver_reimplementation.scanner_linux import Library,LinuxBackend
+            library=Library(library_path.resolve(strict=True),library_pin)
+            lease.begin('scan')
+            result=run(output,data,rect,lambda:LinuxBackend(library,address),expected_rows=expected_rows,
+                       expected_width=expected_width,stop=lambda:stopped,mode=mode,dpi=dpi)
+            if (result['result'] in (*CANCELLED, 'scan-complete-and-closed',
+                                     'settings-changed-before-lock','scan-rejected-and-closed') and
+                    result['protocol_ownership']=='none' and result['local_closed'] and result['query_local_closed'] and
+                    not result['native_pending']):
+                lease.settle()
+    finally:
+        for number,handler in previous.items():signal.signal(number,handler)
+    return result
 
 
 def main(argv=None):
@@ -68,27 +98,8 @@ def main(argv=None):
         print(json.dumps(dict(result='scan-plan-only',plan=preview,address=args.address,output=str(args.output),
             library_sha256=args.library_sha256,native_library_loaded=False,device_opened=False),sort_keys=True));return 0
     if args.source_kind is None:raise ValueError('Non-sensitive original/empty-glass information required')
-    resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.umask(0o077)
-    stopped=False
-    def stop(signum,frame):
-        nonlocal stopped
-        stopped=True
-    previous={number:signal.signal(number,stop) for number in (signal.SIGINT,signal.SIGTERM)}
-    try:
-        with usb_lease(args.device_lock) as lease:
-            require_paused(args.address)
-            from driver_reimplementation.scanner_linux import Library,LinuxBackend
-            library=Library(args.library.resolve(strict=True),args.library_sha256)
-            lease.begin('scan')
-            result=run(args.output,data,rect,lambda:LinuxBackend(library,args.address),expected_rows=args.expected_rows,
-                       expected_width=args.expected_width,stop=lambda:stopped,mode=args.mode,dpi=args.dpi)
-            if (result['result'] in (*CANCELLED, 'scan-complete-and-closed',
-                                     'settings-changed-before-lock','scan-rejected-and-closed') and
-                    result['protocol_ownership']=='none' and result['local_closed'] and result['query_local_closed'] and
-                    not result['native_pending']):
-                lease.settle()
-    finally:
-        for number,handler in previous.items():signal.signal(number,handler)
+    result=execute_capture(args.output,data,rect,args.address,args.library,args.library_sha256,args.device_lock,
+                           mode=args.mode,dpi=args.dpi,expected_width=args.expected_width,expected_rows=args.expected_rows)
     # Image and wire bytes remain in the private directory. The caller receives
     # only metadata after the writer has closed its known files and directory.
     print(json.dumps(dict(result,source_kind_declared=args.source_kind),sort_keys=True),flush=True)

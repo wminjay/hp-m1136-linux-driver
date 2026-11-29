@@ -1,0 +1,73 @@
+"""SANE worker frame and receipt tests with a synthetic scan provider."""
+import hashlib
+from io import BytesIO
+from pathlib import Path
+import struct
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from driver_reimplementation.usb_lease import UsbUnavailable
+from test_scanner_capture import settings
+from tools import scan_sane_worker as worker
+
+
+class SaneWorkerTest(unittest.TestCase):
+    def test_frame_contains_exact_pixels_and_matching_dimensions(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            for mode, extension, magic, components in (('Gray8', 'pgm', 'P5', 1), ('RGB8', 'ppm', 'P6', 3)):
+                with self.subTest(mode=mode):
+                    pixels = bytes(range(6 * components))
+                    pnm = f'{magic}\n3 2\n255\n'.encode() + pixels
+                    path = root / f'image.{extension}'
+                    path.write_bytes(pnm)
+                    receipt = {'width': 3, 'height': 2, f'{extension}_sha256': hashlib.sha256(pnm).hexdigest()}
+                    stream = BytesIO()
+                    worker.send_pixels(root, receipt, mode, stream)
+                    self.assertEqual(stream.getvalue(), struct.pack('>4sIII', b'M113', 3, 2, components) + pixels)
+                    for changed in (pnm[:-1], pnm + b'x', pnm[:-1] + b'x'):
+                        path.write_bytes(changed)
+                        stream = BytesIO()
+                        with self.assertRaisesRegex(OSError, 'differs from its receipt'):
+                            worker.send_pixels(root, receipt, mode, stream)
+                        self.assertEqual(stream.getvalue(), b'')
+
+    def test_worker_uses_existing_capture_and_maps_busy_cancel_and_failure(self):
+        template = settings().to_wire()
+        cases = [
+            ({'result': 'scan-complete-and-closed'}, 0),
+            ({'result': 'scan-cancelled-and-closed'}, worker.CANCEL),
+            ({'result': 'scan-not-completed'}, worker.IO_ERROR),
+            (UsbUnavailable('unresolved'), worker.BUSY),
+            (worker.ScanWindowBusy('legacy scanner'), worker.BUSY),
+        ]
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            argv = ['RGB8','300','20','10','70','110','--library','/pinned.so',
+                    '--library-sha256','0'*64,'--device-lock','/lease']
+            for outcome, expected in cases:
+                def provider(output, *_args, **_kwargs):
+                    if isinstance(outcome, Exception):
+                        raise outcome
+                    if expected != 0:
+                        return outcome
+                    output.mkdir()
+                    pnm = b'P6\n3 2\n255\n' + bytes(range(18))
+                    (output/'image.ppm').write_bytes(pnm)
+                    return dict(outcome,width=3,height=2,ppm_sha256=hashlib.sha256(pnm).hexdigest())
+                with self.subTest(outcome=outcome), patch.object(worker,'STATE',root), \
+                        patch.object(worker,'configured_pin',return_value='1'*64), \
+                        patch.object(worker,'read_template',return_value=template), \
+                        patch.object(worker,'device_address',return_value=6), \
+                        patch.object(worker,'execute_capture',side_effect=provider) as capture, \
+                        patch.object(worker,'sys',SimpleNamespace(stdout=SimpleNamespace(buffer=BytesIO()))):
+                    self.assertEqual(worker.main(argv), expected)
+                    args, kwargs = capture.call_args
+                    self.assertEqual(args[1:2], (template,))
+                    self.assertEqual((args[2].top,args[2].left,args[2].bottom,args[2].right), (20,10,70,110))
+                    self.assertEqual((args[3],args[4],args[6]), (6,Path('/pinned.so'),Path('/lease')))
+                    self.assertEqual(kwargs, {'mode':'RGB8','dpi':300})
+                    output = struct.pack('>4sIII', b'M113', 3, 2, 3) + bytes(range(18)) if expected == 0 else b''
+                    self.assertEqual(worker.sys.stdout.buffer.getvalue(), output)

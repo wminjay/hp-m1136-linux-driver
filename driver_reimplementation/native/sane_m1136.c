@@ -1,0 +1,305 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+#define _GNU_SOURCE
+#include <sane/sane.h>
+#include <sane/saneopts.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <signal.h>
+#include <spawn.h>
+#include <stdatomic.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#ifndef M1136_SANE_WORKER
+#define M1136_SANE_WORKER "/usr/bin/m1136-sane-capture-worker"
+#endif
+
+#define API(name) sane_m1136_##name
+enum { COUNT, MODE, RESOLUTION, LEFT, TOP, RIGHT, BOTTOM, SOURCE, OPTION_COUNT };
+_Static_assert(ATOMIC_INT_LOCK_FREE == 2, "SANE cancellation requires a signal-safe flag");
+
+static const SANE_Device device = {"flatbed", "HP", "LaserJet M1136 MFP (independent)", "flatbed scanner"};
+static const SANE_Device *const devices[] = {&device, NULL};
+static const SANE_Device *const no_devices[] = {NULL};
+static const SANE_String_Const modes[] = {"Gray", "Color", NULL};
+static const SANE_String_Const sources[] = {"Flatbed", NULL};
+static const SANE_Word resolutions[] = {2, 150, 300};
+static const SANE_Range x_range = {0, SANE_FIX(215.9), 0};
+static const SANE_Range y_range = {0, SANE_FIX(296.926), 0};
+#define OPTIONS (SANE_CAP_SOFT_SELECT | SANE_CAP_SOFT_DETECT)
+#define COORD(name, label, description, limit) \
+    {name, label, description, SANE_TYPE_FIXED, SANE_UNIT_MM, sizeof(SANE_Word), OPTIONS, SANE_CONSTRAINT_RANGE, {.range = limit}}
+static const SANE_Option_Descriptor options[] = {
+    {"", "Number of options", "Number of options", SANE_TYPE_INT, SANE_UNIT_NONE, sizeof(SANE_Word), SANE_CAP_SOFT_DETECT, SANE_CONSTRAINT_NONE, {0}},
+    {SANE_NAME_SCAN_MODE, SANE_TITLE_SCAN_MODE, SANE_DESC_SCAN_MODE, SANE_TYPE_STRING, SANE_UNIT_NONE, 6, OPTIONS, SANE_CONSTRAINT_STRING_LIST, {.string_list = modes}},
+    {SANE_NAME_SCAN_RESOLUTION, SANE_TITLE_SCAN_RESOLUTION, SANE_DESC_SCAN_RESOLUTION, SANE_TYPE_INT, SANE_UNIT_DPI, sizeof(SANE_Word), OPTIONS, SANE_CONSTRAINT_WORD_LIST, {.word_list = resolutions}},
+    COORD(SANE_NAME_SCAN_TL_X, SANE_TITLE_SCAN_TL_X, SANE_DESC_SCAN_TL_X, &x_range),
+    COORD(SANE_NAME_SCAN_TL_Y, SANE_TITLE_SCAN_TL_Y, SANE_DESC_SCAN_TL_Y, &y_range),
+    COORD(SANE_NAME_SCAN_BR_X, SANE_TITLE_SCAN_BR_X, SANE_DESC_SCAN_BR_X, &x_range),
+    COORD(SANE_NAME_SCAN_BR_Y, SANE_TITLE_SCAN_BR_Y, SANE_DESC_SCAN_BR_Y, &y_range),
+    {SANE_NAME_SCAN_SOURCE, SANE_TITLE_SCAN_SOURCE, SANE_DESC_SCAN_SOURCE, SANE_TYPE_STRING, SANE_UNIT_NONE, 8, OPTIONS, SANE_CONSTRAINT_STRING_LIST, {.string_list = sources}},
+};
+
+struct scanner {
+    int color, dpi, edges[4];
+    atomic_int cancelled;
+    SANE_Parameters parameters;
+    unsigned char *pixels;
+    size_t bytes, offset;
+};
+
+static void discard(struct scanner *s) {
+    free(s->pixels);
+    s->pixels = NULL;
+    s->bytes = s->offset = 0;
+}
+
+SANE_Status API(init)(SANE_Int *version, SANE_Auth_Callback authenticate) {
+    (void)authenticate;
+    if (version) *version = SANE_VERSION_CODE(SANE_CURRENT_MAJOR, 0, 1);
+    return SANE_STATUS_GOOD;
+}
+
+void API(exit)(void) {}
+
+SANE_Status API(get_devices)(const SANE_Device ***out, SANE_Bool local_only) {
+    (void)local_only;
+    if (!out) return SANE_STATUS_INVAL;
+    *out = (const SANE_Device **)(access(M1136_SANE_WORKER, X_OK) == 0 ? devices : no_devices);
+    return SANE_STATUS_GOOD;
+}
+
+SANE_Status API(open)(SANE_String_Const name, SANE_Handle *out) {
+    if (!name || !out || (*name && strcmp(name, device.name))) return SANE_STATUS_INVAL;
+    *out = NULL;
+    if (access(M1136_SANE_WORKER, X_OK) != 0) return SANE_STATUS_INVAL;
+    struct scanner *s = calloc(1, sizeof(*s));
+    if (!s) return SANE_STATUS_NO_MEM;
+    atomic_init(&s->cancelled, 0);
+    s->dpi = 150;
+    s->edges[2] = 826;
+    s->edges[3] = 1169;
+    *out = s;
+    return SANE_STATUS_GOOD;
+}
+
+void API(close)(SANE_Handle handle) {
+    struct scanner *s = handle;
+    if (!s) return;
+    discard(s);
+    free(s);
+}
+
+const SANE_Option_Descriptor *API(get_option_descriptor)(SANE_Handle handle, SANE_Int option) {
+    return handle && option >= 0 && option < OPTION_COUNT ? &options[option] : NULL;
+}
+
+static SANE_Word fixed_mm(int hundredths) {
+    return (SANE_Word)((int64_t)hundredths * 254 * 65536 / 1000);
+}
+
+SANE_Status API(control_option)(SANE_Handle handle, SANE_Int index, SANE_Action action, void *value, SANE_Int *info) {
+    struct scanner *s = handle;
+    const SANE_Option_Descriptor *option = API(get_option_descriptor)(s, index);
+    if (info) *info = 0;
+    if (!option || !value) return SANE_STATUS_INVAL;
+    SANE_Word *word = value;
+    if (action == SANE_ACTION_GET_VALUE) {
+        switch (index) {
+        case COUNT: *word = OPTION_COUNT; break;
+        case MODE: strcpy(value, modes[s->color]); break;
+        case SOURCE: strcpy(value, sources[0]); break;
+        case RESOLUTION: *word = s->dpi; break;
+        default: *word = fixed_mm(s->edges[index - LEFT]); break;
+        }
+        return SANE_STATUS_GOOD;
+    }
+    if (action != SANE_ACTION_SET_VALUE || !(option->cap & SANE_CAP_SOFT_SELECT)) return SANE_STATUS_INVAL;
+    if (s->pixels && s->offset < s->bytes && !s->cancelled) return SANE_STATUS_DEVICE_BUSY;
+    if (index == SOURCE || index == MODE) {
+        if (!memchr(value, 0, option->size)) return SANE_STATUS_INVAL;
+        if (index == SOURCE) return strcmp(value, sources[0]) ? SANE_STATUS_INVAL : SANE_STATUS_GOOD;
+        if (!strcmp(value, modes[0])) s->color = 0;
+        else if (!strcmp(value, modes[1])) s->color = 1;
+        else return SANE_STATUS_INVAL;
+    } else if (index == RESOLUTION) {
+        if (*word != resolutions[1] && *word != resolutions[2]) return SANE_STATUS_INVAL;
+        s->dpi = *word;
+    } else {
+        const SANE_Range *range = option->constraint.range;
+        SANE_Word constrained = *word < range->min ? range->min : *word > range->max ? range->max : *word;
+        int64_t quantum = (int64_t)254 * 65536;
+        int ticks = ((int64_t)constrained * 1000 + quantum / 2) / quantum;
+        s->edges[index - LEFT] = ticks;
+        SANE_Word exact = fixed_mm(ticks);
+        if (info && exact != *word) *info |= SANE_INFO_INEXACT;
+        *word = exact;
+    }
+    discard(s);
+    if (info) *info |= SANE_INFO_RELOAD_PARAMS;
+    return SANE_STATUS_GOOD;
+}
+
+static void parameters(struct scanner *s, int width, int height, SANE_Parameters *out) {
+    *out = (SANE_Parameters){
+        .format = s->color ? SANE_FRAME_RGB : SANE_FRAME_GRAY, .last_frame = SANE_TRUE,
+        .bytes_per_line = width * (s->color ? 3 : 1), .pixels_per_line = width, .lines = height, .depth = 8,
+    };
+}
+
+SANE_Status API(get_parameters)(SANE_Handle handle, SANE_Parameters *out) {
+    struct scanner *s = handle;
+    if (!s || !out) return SANE_STATUS_INVAL;
+    if (s->pixels && !s->cancelled) *out = s->parameters;
+    else {
+        int width = s->edges[2] - s->edges[0], height = s->edges[3] - s->edges[1];
+        parameters(s, width > 0 ? (width * s->dpi + 99) / 100 : 0,
+                  height > 0 ? (height * s->dpi + 99) / 100 : 0, out);
+    }
+    return SANE_STATUS_GOOD;
+}
+
+static void notify_cancel(struct scanner *s, pid_t child, int *sent) {
+    if (s->cancelled && !*sent) {
+        *sent = 1;
+        (void)kill(child, SIGTERM);
+    }
+}
+
+static ssize_t read_pipe(struct scanner *s, pid_t child, int *sent, int fd, void *buf, size_t size) {
+    size_t count = 0;
+    while (count < size) {
+        notify_cancel(s, child, sent);
+        struct pollfd p = {.fd = fd, .events = POLLIN};
+        int ready = poll(&p, 1, 100);
+        if (ready < 0 && errno != EINTR) return -1;
+        if (ready <= 0) continue;
+        ssize_t n = read(fd, (unsigned char *)buf + count, size - count);
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0) return -1;
+        if (!n) break;
+        count += (size_t)n;
+    }
+    return (ssize_t)count;
+}
+
+static uint32_t big_word(const unsigned char *p) {
+    return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
+}
+
+static SANE_Status acquire(struct scanner *s, size_t limit) {
+    char dpi[16], edges[4][16];
+    snprintf(dpi, sizeof(dpi), "%d", s->dpi);
+    for (size_t i = 0; i < 4; ++i)
+        snprintf(edges[i], sizeof(edges[i]), "%d", s->edges[i]);
+    char *args[] = {M1136_SANE_WORKER, s->color ? "RGB8" : "Gray8", dpi, edges[1], edges[0], edges[3], edges[2], NULL};
+    char *env[] = {"PATH=/usr/bin:/bin", "LANG=C", "LC_ALL=C", NULL};
+    int output[2];
+    if (pipe2(output, O_CLOEXEC) != 0) return SANE_STATUS_IO_ERROR;
+    posix_spawn_file_actions_t actions;
+    int error = posix_spawn_file_actions_init(&actions);
+    pid_t child;
+    if (!error) {
+        error = posix_spawn_file_actions_adddup2(&actions, output[1], STDOUT_FILENO);
+        if (!error) error = posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
+        /* The pipe itself has CLOEXEC; dup2 only exposes its write end as stdout. */
+        if (!error) error = posix_spawn(&child, M1136_SANE_WORKER, &actions, NULL, args, env);
+        posix_spawn_file_actions_destroy(&actions);
+    }
+    close(output[1]);
+    if (error) {
+        close(output[0]);
+        return SANE_STATUS_IO_ERROR;
+    }
+
+    SANE_Status result = SANE_STATUS_IO_ERROR;
+    unsigned char header[16], extra;
+    int sent = 0, status = 0;
+    if (read_pipe(s, child, &sent, output[0], header, sizeof(header)) == sizeof(header) &&
+        !memcmp(header, "M113", 4) && big_word(header + 12) == (s->color ? 3u : 1u)) {
+        uint32_t width = big_word(header + 4), height = big_word(header + 8);
+        if (width && width <= 65536 && height && height <= 10000 && width <= limit / height) {
+            s->bytes = (size_t)width * height * (s->color ? 3u : 1u);
+            s->pixels = malloc(s->bytes);
+            if (!s->pixels) result = SANE_STATUS_NO_MEM;
+            else if (read_pipe(s, child, &sent, output[0], s->pixels, s->bytes) == (ssize_t)s->bytes &&
+                     read_pipe(s, child, &sent, output[0], &extra, 1) == 0) {
+                parameters(s, width, height, &s->parameters);
+                result = SANE_STATUS_GOOD;
+            }
+        }
+    }
+    close(output[0]);
+
+    pid_t waited;
+    for (;;) {
+        notify_cancel(s, child, &sent);
+        waited = waitpid(child, &status, WNOHANG);
+        if (waited > 0 || (waited < 0 && errno != EINTR)) break;
+        if (!waited) (void)poll(NULL, 0, 100);
+    }
+    if (s->cancelled) result = SANE_STATUS_CANCELLED;
+    else if (waited != child || !WIFEXITED(status)) result = SANE_STATUS_IO_ERROR;
+    else if (WEXITSTATUS(status)) {
+        switch (WEXITSTATUS(status)) {
+        case 3: result = SANE_STATUS_DEVICE_BUSY; break;
+        case 4: result = SANE_STATUS_ACCESS_DENIED; break;
+        case 5: result = SANE_STATUS_INVAL; break;
+        case 130: result = SANE_STATUS_CANCELLED; break;
+        default: result = SANE_STATUS_IO_ERROR; break;
+        }
+    }
+    if (result != SANE_STATUS_GOOD) discard(s);
+    return result;
+}
+
+SANE_Status API(start)(SANE_Handle handle) {
+    struct scanner *s = handle;
+    if (!s) return SANE_STATUS_INVAL;
+    if (s->pixels && s->offset < s->bytes && !s->cancelled) return SANE_STATUS_DEVICE_BUSY;
+    discard(s);
+    s->cancelled = 0;
+    SANE_Parameters plan;
+    API(get_parameters)(s, &plan);
+    size_t limit = (s->dpi == 300 && !s->color ? 9u : 4u) * 1024u * 1024u;
+    if (!plan.pixels_per_line || !plan.lines || (size_t)plan.pixels_per_line > limit / (unsigned)plan.lines)
+        return SANE_STATUS_INVAL;
+    return acquire(s, limit);
+}
+
+SANE_Status API(read)(SANE_Handle handle, SANE_Byte *data, SANE_Int maximum, SANE_Int *length) {
+    struct scanner *s = handle;
+    if (!length) return SANE_STATUS_INVAL;
+    *length = 0;
+    if (!s || maximum < 0 || (maximum && !data)) return SANE_STATUS_INVAL;
+    if (s->cancelled) return SANE_STATUS_CANCELLED;
+    if (!s->pixels) return SANE_STATUS_INVAL;
+    size_t count = s->bytes - s->offset;
+    if (!count) return SANE_STATUS_EOF;
+    if (count > (size_t)maximum) count = maximum;
+    if (count) memcpy(data, s->pixels + s->offset, count);
+    s->offset += count;
+    *length = (SANE_Int)count;
+    return SANE_STATUS_GOOD;
+}
+
+void API(cancel)(SANE_Handle handle) {
+    struct scanner *s = handle;
+    if (s) s->cancelled = 1;
+}
+
+SANE_Status API(set_io_mode)(SANE_Handle handle, SANE_Bool nonblocking) {
+    if (!handle || !((struct scanner *)handle)->pixels) return SANE_STATUS_INVAL;
+    return nonblocking ? SANE_STATUS_UNSUPPORTED : SANE_STATUS_GOOD;
+}
+
+SANE_Status API(get_select_fd)(SANE_Handle handle, SANE_Int *fd) {
+    (void)handle;
+    (void)fd;
+    return SANE_STATUS_UNSUPPORTED;
+}

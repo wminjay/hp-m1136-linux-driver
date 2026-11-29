@@ -26,6 +26,7 @@ MODULES = (
 )
 COMMANDS = {
     'm1136-scan-capture': ('scan_capture_once', 'libscan_usb_linux.so'),
+    'm1136-sane-capture-worker': ('scan_sane_worker', 'libscan_usb_linux.so'),
     'm1136-scan-settings': ('scan_configure_once', 'libscan_usb_linux.so'),
     'm1136-management': ('management_once', 'libdevice_usb_linux.so'),
 }
@@ -83,6 +84,11 @@ def build(stage, output, version, arch, cc, cups_headers, epoch):
     command(*flags, *cups_headers, NATIVE / 'print_cups_filter.c', NATIVE / 'print_job.c',
             '-Wl,-z,relro,-z,now', '-l:libcups.so.2', '-o', filter_path, env=env)
     filter_path.chmod(0o555)
+    sane_path = stage / 'usr/lib/arm-linux-gnueabihf/sane/libsane-m1136.so.1'
+    sane_path.parent.mkdir(parents=True, exist_ok=True)
+    command(*flags, '-fPIC', '-shared', NATIVE / 'sane_m1136.c',
+            '-Wl,-soname,libsane-m1136.so.1', '-Wl,-z,relro,-z,now', '-o', sane_path, env=env)
+    sane_path.chmod(0o555)
     if subprocess.check_output(['pkg-config', '--modversion', 'libusb-1.0'], text=True).strip() != '1.0.26':
         raise ValueError('The native USB adapters require libusb 1.0.26')
     usb_cflags = shlex.split(subprocess.check_output(['pkg-config', '--cflags', 'libusb-1.0'], text=True))
@@ -102,6 +108,7 @@ def build(stage, output, version, arch, cc, cups_headers, epoch):
 
     generate(stage / f'usr/lib/tmpfiles.d/{PACKAGE}.conf', f'''d {STATE} 0755 root root -
 d {STATE}/print 0700 lp lp -
+d {STATE}/sane 0700 1000 1000 -
 f {STATE}/usb.lease 0660 root lp -
 ''')
     generate(stage / 'DEBIAN/postinst', f'''#!/bin/sh
@@ -120,10 +127,10 @@ Architecture: {arch}
 Section: utils
 Priority: optional
 Maintainer: M1136 Power Research
-Depends: cups (>= 2.4), cups-filters, libcups2, libusb-1.0-0 (>= 2:1.0.26), libusb-1.0-0 (<< 2:1.0.27), python3 (>= 3.10), systemd
+Depends: cups (>= 2.4), cups-filters, libcups2, libsane1, libusb-1.0-0 (>= 2:1.0.26), libusb-1.0-0 (<< 2:1.0.27), python3 (>= 3.10), systemd
 Description: Independent CUPS and USB tools for the HP M1136 on printpi
  Includes a CUPS filter and backend for A4, Letter and Legal, a shared USB
- lease, and the configured scan and device-management command entry points.
+ lease, and the configured scan, SANE and device-management entry points.
 ''')
     sums = []
     for path in sorted(stage.rglob('*')):
@@ -141,7 +148,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--epoch', type=int, required=True)
-    parser.add_argument('--version', default='0.1.0~lab10')
+    parser.add_argument('--version', default='0.1.0~lab11')
     parser.add_argument('--cc', default='cc')
     parser.add_argument('--cups-include', type=Path)
     args = parser.parse_args()

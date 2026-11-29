@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S02/S03/S04/S05/G03 的 Pi lab11 新增独立 SANE 后端。Pi 的 `scanimage` 通过合成灰度、彩色和失败/取消流程，隔离 AirSane eSCL 的 PNG 像素及单页生命周期通过。实体扫描、常驻 AirSane USB 协调及客户端发现仍待验收。[SANE 接口验收](../reimplementation/linux-sane-backend/REPORT.md)
+
 P04/U01/U02 用已安装的 lab9 组件在隔离 CUPS 验证一份已知低覆盖率 A4 作业的手工暂挂、显式恢复、后端 HOLD 和取消。筛选流与已验证样张一致，模拟占用清除后没有自动重新提交。生产服务和队列配置通过前后核对，纸面仍待重连后确认。[单页暂挂演练](../reimplementation/linux-print-held-one-sheet/REPORT.md)
 
 S02/S03/S04 的 Pi 扫描候选新增 300 dpi A4 Gray8 和限区域 RGB8。当前完成 CLI、封存参数和独立原始字节到图像核验，实体分辨率和区域仍需重连后测量。[扫描验收](../reimplementation/linux-scan-300/REPORT.md)

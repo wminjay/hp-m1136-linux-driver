@@ -1,0 +1,99 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Serve one local SANE acquisition through the coordinated Pi capture entry point."""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import re
+import stat
+import struct
+import sys
+from tempfile import mkdtemp
+
+from driver_reimplementation.print_cups_usb import device_address
+from driver_reimplementation.scanner_capture import PROFILES, RESOLUTIONS
+from driver_reimplementation.scanner_capture_run import plan
+from driver_reimplementation.scanner_settings import ScanRect
+from driver_reimplementation.usb_lease import UsbUnavailable
+from tools.scan_capture_once import CANCELLED, ScanWindowBusy, execute_capture, read_template
+
+CONFIG = Path('/etc/m1136-independent')
+STATE = Path('/var/lib/m1136-independent/sane')
+IO_ERROR, BUSY, ACCESS, INVALID, CANCEL = 2, 3, 4, 5, 130
+
+
+def configured_pin(directory):
+    fd = os.open(directory / 'sane-template.sha256', os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
+            raise PermissionError('Administrator-owned scan template pin required')
+        digest = os.read(fd, 67)
+        if not re.fullmatch(rb'[0-9a-f]{64}\n?', digest):
+            raise PermissionError('Invalid scan template pin')
+        return digest.strip().decode('ascii')
+    finally:
+        os.close(fd)
+
+
+def send_pixels(path, receipt, mode, stream):
+    extension, components, magic = ('ppm', 3, 'P6') if mode == 'RGB8' else ('pgm', 1, 'P5')
+    width, height = receipt['width'], receipt['height']
+    if type(width) is not int or type(height) is not int or not 1 <= width <= 65536 or not 1 <= height <= 10000:
+        raise OSError('Invalid captured image geometry')
+    prefix = f'{magic}\n{width} {height}\n255\n'.encode('ascii')
+    expected = width * height * components + len(prefix)
+    if expected > 16 * 1024 * 1024:
+        raise OSError('Captured image exceeds the worker limit')
+    with (path / f'image.{extension}').open('rb') as image:
+        data = image.read(expected + 1)
+    if len(data) != expected or not data.startswith(prefix) or hashlib.sha256(data).hexdigest() != receipt[f'{extension}_sha256']:
+        raise OSError('Captured image differs from its receipt')
+    stream.write(struct.pack('>4sIII', b'M113', width, height, components))
+    stream.write(memoryview(data)[len(prefix):])
+    stream.flush()
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('mode', choices=tuple(PROFILES))
+    parser.add_argument('dpi', type=int, choices=RESOLUTIONS)
+    parser.add_argument('roi', type=int, nargs=4)
+    parser.add_argument('--library', type=Path, required=True)
+    parser.add_argument('--library-sha256', required=True)
+    parser.add_argument('--device-lock', type=Path, required=True)
+    args = parser.parse_args(argv)
+    try:
+        data = read_template(CONFIG / 'sane-template.bin', configured_pin(CONFIG))
+        rect = ScanRect(*args.roi)
+        plan(data, rect, mode=args.mode, dpi=args.dpi)
+    except (FileNotFoundError, PermissionError):
+        return ACCESS
+    except ValueError:
+        return INVALID
+    except OSError:
+        return IO_ERROR
+    try:
+        info = STATE.lstat()
+        if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700):
+            return ACCESS
+        address = device_address()
+        output = Path(mkdtemp(prefix='scan-', dir=STATE)) / 'capture'
+        receipt = execute_capture(output, data, rect, address, args.library, args.library_sha256, args.device_lock,
+                                  mode=args.mode, dpi=args.dpi)
+        if receipt['result'] in CANCELLED:
+            return CANCEL
+        if receipt['result'] != 'scan-complete-and-closed':
+            return IO_ERROR
+        send_pixels(output, receipt, args.mode, sys.stdout.buffer)
+        return 0
+    except (FileNotFoundError, PermissionError):
+        return ACCESS
+    except (UsbUnavailable, ScanWindowBusy):
+        return BUSY
+    except (OSError, RuntimeError, ValueError):
+        return IO_ERROR
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

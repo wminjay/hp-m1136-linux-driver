@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Pi 的 lab11 候选加入独立 SANE 后端。ARMv6 的 `scanimage` 和隔离 AirSane eSCL 通过合成输入、参数与像素核验。生产仍运行 lab9，实机扫描和常驻 AirSane 协调待验收。[SANE 接口验收](analysis/reimplementation/linux-sane-backend/REPORT.md)
+
 Pi 使用 lab9 的独立 CUPS 队列演练了同一张低覆盖率 A4 样张。手工暂挂期间未启动筛选器或后端。显式恢复后只生成一份已核对的样张流，模拟扫描占用使后端返回 HOLD，随后确认取消。生产默认队列仍处于原 HPLIP 路径，实际独立打印待重连。[单页暂挂演练](analysis/reimplementation/linux-print-held-one-sheet/REPORT.md)
 
 Pi 扫描候选新增 300 dpi，覆盖 A4 灰度和预算内的彩色选区。软件流程已将设置、设备回报、原始源行和无损 PGM/PPM 绑定至同一计划。150 dpi 默认值保留。300 dpi 实机待验证。[扫描验收](analysis/reimplementation/linux-scan-300/REPORT.md)
