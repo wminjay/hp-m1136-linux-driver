@@ -12,6 +12,7 @@ import time
 
 from .scanner_capture import SinglePageCapture,settings150
 from .scanner_capture_files import CaptureFiles,encoded
+from .scanner_bridge import BridgeFault
 from .scanner_settings import ScanJobSettings,ScanRect
 from .scanner_session import Phase,Outcome
 from .scanner_transport import BoundedChannel,Policy,Lease,TransportFault
@@ -109,8 +110,10 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                         frame=capture.command_frame();leaf='command-%06d.bin'%len(capture.commands)
                         files.put(leaf,frame.to_wire());files.event('command-intent',operation=frame.header.operation,file=leaf)
                         if frame.header.operation==2:result['scan_may_have_started']=True
-                    try:event=capture.step()
-                    finally:observations()
+                    # Capture and native histories already retain the bounded stream in memory.
+                    # Sync command intents before writes, but drain image data without SD-card
+                    # sync delays between frames. Persist the histories after the last USB call.
+                    event=capture.step()
                     if event in ('local-close','finished'):break
                 else:raise RuntimeError('Capture step budget exceeded')
                 state=capture.state
@@ -129,15 +132,31 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
         except BaseException as exc:
             result.update(error=type(exc).__name__,reason=str(exc)[:256])
             if isinstance(exc,SettingsChanged):result['result']='settings-changed-before-lock'
-            if isinstance(exc,TransportFault) and exc.received:files.put('query-fault-received.bin',exc.received)
+            fault=exc.transport_fault if isinstance(exc,BridgeFault) else None
             # GET does not take the protocol scan lock. Close its known, settled
             # local channel once; never close through a potentially active call.
             if query is not None and query.lease==Lease.HELD and not query.possibly_inflight:
                 try:
                     files.event('failed-settings-channel-close-intent');query.close(clock()+5000)
                 except BaseException as close_exc:result['query_close_error']=type(close_exc).__name__
-            if capture is not None:result.update(state=json_fact(capture.state),protocol_ownership=capture.state.scanner_ownership.value,
-                                               local_closed=capture.state.local_lease==Lease.NONE)
+            if capture is not None:
+                state=capture.state
+                if state.local_lease==Lease.HELD and not state.possibly_inflight:
+                    # Host close does not clear the scanner's protocol ownership.
+                    try:
+                        files.event('failed-scan-channel-close-intent')
+                        capture.bridge.close_local(clock()+5000)
+                    except BaseException as close_exc:
+                        result['capture_close_error']=type(close_exc).__name__
+                    state=capture.state
+                result.update(state=json_fact(state),protocol_ownership=state.scanner_ownership.value,
+                              local_closed=state.local_lease==Lease.NONE)
+            if isinstance(exc,TransportFault) and exc.received:files.put('query-fault-received.bin',exc.received)
+            if fault is not None:
+                received=fault.received[:16*1024*1024]
+                result.update(transport_reason=str(fault)[:256],transport_backend_error=fault.backend_error,
+                              transport_evidence_truncated=fault.evidence_truncated or len(received)<len(fault.received))
+                if received:files.put('capture-fault-received.bin',received)
         observations()
         if capture is not None and capture.pixel_rows and result['result']!='scan-complete-and-closed':
             files.put('pixels.partial',b''.join(capture.pixel_rows))

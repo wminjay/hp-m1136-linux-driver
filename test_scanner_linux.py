@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from driver_reimplementation.scanner_linux import Library,LinuxBackend
 from driver_reimplementation.scanner_transport import BoundedChannel,Policy
@@ -61,6 +62,14 @@ class NativeBinding(unittest.TestCase):
         self.assertEqual(result.count,0);self.assertEqual(result.error,'pending-input-before-write')
         self.assertEqual([e.operation for e in self.backend.history],['open','read'])
         self.assertEqual(len(self.backend.history[-1].data),132)
+
+    def test_large_read_uses_one_usbfs_bulk_block(self):
+        native_read=self.library.api.su_read
+        with patch.object(self.library.api,'su_read',wraps=native_read) as observed:
+            result=self.backend.read(self.handle,55440,5000)
+        self.assertEqual(observed.call_args.args[2],16*1024)
+        self.assertEqual(len(result.data),132)
+        self.assertIsNone(result.error)
 
     def test_timeout_count_is_preserved_and_write_is_not_resumed(self):
         self.library.api.su_fake_scenario(22)

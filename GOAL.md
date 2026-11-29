@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Pi 首次独立彩色实扫已收到格式 10 的图像数据。USB 中断令第三块缺 3072 字节，未取得完整 PPM 或设备 RELEASE。已部署 lab4 单次 16 KiB USB 读取和失败处理修订，等待确认设备重新初始化、恢复服务及实机验证。[实扫与恢复报告](analysis/reimplementation/linux-scan-rgb-live/REPORT.md)
+
 Pi 已升级到 `m1136-independent 0.1.0~lab3`，独立扫描入口支持 150 dpi Gray8 和 RGB8。彩色完整源行和 PPM 像素通过全尺寸合成验证，两种模式的已安装计划入口均通过。USB 已重新识别，实机扫描、SANE 和网络客户端验收待完成。[彩色扫描报告](analysis/reimplementation/linux-scan-rgb/REPORT.md)
 
 已准备 Windows WIA 双架构目录签名介质。真实候选的 INF、x86/x64 DLL 和微软工具通过 ISO 读回核对。主机通过签名脚本的双包及失败路径验证。完整 Windows 中的 CAT 生成、PnP 安装和扫描仍待验收。[WIA 介质报告](analysis/reimplementation/wia-signing/REPORT.md)

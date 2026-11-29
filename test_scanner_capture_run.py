@@ -75,7 +75,21 @@ class CaptureRun(unittest.TestCase):
     def test_missing_pixel_bytes_remain_partial_without_a_completed_image(self):
         result=self.perform(self.factory(frames=stream((b'abcXdef',))))
         self.assertEqual(result['result'],'scan-not-completed');self.assertEqual(result['protocol_ownership'],'lock-acknowledged-release-unconfirmed')
-        self.assertFalse(result['local_closed']);self.assertEqual((self.output/'pixels.partial').read_bytes(),b'abc')
+        self.assertTrue(result['local_closed']);self.assertEqual((self.output/'pixels.partial').read_bytes(),b'abc')
+        self.assertEqual(self.calls[1].events[-1][0],'close')
+        self.assertFalse((self.output/'image.pgm').exists());self.verify()
+
+    def test_captured_framing_fault_preserves_cause_and_exact_received_header(self):
+        factory=self.factory(frames=stream((b'abcX',))[:7])
+        def corrupt():
+            backend=factory()
+            if len(self.calls)==2:backend.incoming+=b'x'*32
+            return backend
+        result=self.perform(corrupt)
+        self.assertEqual(result['transport_reason'],'Malformed scanner frame')
+        self.assertEqual((self.output/'capture-fault-received.bin').read_bytes(),b'x'*32)
+        self.assertEqual(result['protocol_ownership'],'lock-acknowledged-release-unconfirmed')
+        self.assertTrue(result['local_closed'])
         self.assertFalse((self.output/'image.pgm').exists());self.verify()
 
     def test_unsettled_query_is_not_closed_and_is_reported_pending(self):

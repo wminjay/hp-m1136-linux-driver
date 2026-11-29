@@ -20,6 +20,7 @@ from .scanner_transport import ClaimResult,ReadResult,WriteResult,CloseResult
 
 MAX_BYTES=64*1024*1024
 MAX_CALLS=65536
+USBFS_READ_BLOCK=16*1024
 _LIBRARIES=[]  # Process-lifetime loads; no unsafe dlclose of native code.
 _LIVE={}       # Retain unresolved native ownership/buffers on Python failures.
 
@@ -160,7 +161,9 @@ class LinuxBackend:
             if self._failed:raise RuntimeError('Native backend stopped')
             if self._spill:
                 result=self._spill[:max_bytes];self._spill=self._spill[len(result):];return ReadResult(result)
-            capacity=((max_bytes+511)//512)*512
+            # Keep each SCAN IN within a single libusb usbfs bulk URB, including
+            # on controllers that split larger requests and queue continuations.
+            capacity=min(((max_bytes+511)//512)*512,USBFS_READ_BLOCK)
             if len(self._history)>=MAX_CALLS or self._reserved+capacity>MAX_BYTES:
                 self._failed=True;return ReadResult(b'',error='native-evidence-budget')
             self._reserved+=capacity

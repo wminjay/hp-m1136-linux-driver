@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S01–S05/U01 在 Pi 首次独立彩色实扫中取得真实格式 10 图像段；USB 丢段及未确认释放保留为失败证据。lab4 已部署较小 USB 接收块、接收期间延后磁盘同步及已停止调用的主机关闭。完整图像和异常恢复继续待验收。[实扫与恢复报告](../reimplementation/linux-scan-rgb-live/REPORT.md)
+
 S01–S05/U01 的 Pi 扫描命令新增 150 dpi RGB8。模式选择、格式 10 行重组、完整 PPM 写入和独立回执验证已接通，ARMv6 回归及包更新通过。真机图像、物理范围和 SANE 客户端继续待验收。[彩色扫描报告](../reimplementation/linux-scan-rgb/REPORT.md)
 
 S07/WIA 的 Windows 10 21H2 x86/x64 候选现有目录签名介质。签名脚本按三个驱动成员逐项核对，主机验证了完整控制流程及失败路径。Windows 原生签名、目录信任、MI_02 安装和回滚仍待验收。[WIA 介质报告](../reimplementation/wia-signing/REPORT.md)
