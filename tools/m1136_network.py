@@ -12,6 +12,7 @@ import sys
 
 CONFIG = Path('/etc/m1136-independent/lan.conf')
 AIRSANE = '/usr/local/bin/airsaned'
+PRIVATE_AIRSANE = Path('/usr/lib/m1136-independent/airsaned-lineart')
 
 
 @dataclass(frozen=True)
@@ -96,9 +97,19 @@ def cups_config(run, profile):
     ])
 
 
-def airsane_args(run, sane_dir, profile):
+def airsane_program():
+    try:
+        info = PRIVATE_AIRSANE.lstat()
+    except FileNotFoundError:
+        return AIRSANE
+    if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022 or not info.st_mode & 0o001:
+        raise ValueError('Expected a root-owned executable for independent AirSane')
+    return str(PRIVATE_AIRSANE)
+
+
+def airsane_args(run, sane_dir, profile, program=AIRSANE):
     args = [
-        AIRSANE, '--local-scanners-only=true', '--web-interface=false', '--reset-option=false',
+        program, '--local-scanners-only=true', '--web-interface=false', '--reset-option=false',
         '--hotplug=false', '--network-hotplug=false',
         f'--options-file={sane_dir}/options.conf', f'--ignore-list={sane_dir}/ignore.conf',
     ]
@@ -127,9 +138,10 @@ def main(argv=None):
         if args.service == 'cups':
             sys.stdout.write(cups_config(args.run, profile))
         else:
+            command = airsane_args(args.run, args.sane_dir, profile, airsane_program())
             if profile:
                 (args.run / 'access.conf').write_text(airsane_access(profile), encoding='ascii')
-            os.execv(AIRSANE, airsane_args(args.run, args.sane_dir, profile))
+            os.execv(command[0], command)
     except (OSError, ValueError) as exc:
         parser.exit(2, f'{exc}\n')
     return 0

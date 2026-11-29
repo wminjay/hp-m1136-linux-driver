@@ -1,11 +1,15 @@
 """Check local defaults, LAN ACL rendering and malformed network profiles."""
 import os
 from pathlib import Path
+from types import SimpleNamespace
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from tools.m1136_network import airsane_access, airsane_args, cups_config, parse_profile, read_profile
+from tools.m1136_network import (
+    AIRSANE, PRIVATE_AIRSANE, airsane_access, airsane_args, airsane_program,
+    cups_config, parse_profile, read_profile,
+)
 
 PROFILE = """address=192.168.100.30
 clients=192.168.100.10/32,fe80::10/128
@@ -17,6 +21,19 @@ escl_port=18090
 
 
 class NetworkProfileTest(unittest.TestCase):
+    def test_airsane_prefers_the_installed_private_program(self):
+        with patch.object(Path, 'lstat', side_effect=FileNotFoundError):
+            self.assertEqual(airsane_program(), AIRSANE)
+        with patch.object(Path, 'lstat', return_value=SimpleNamespace(st_uid=0, st_mode=0o100555)):
+            args = airsane_args('/run/scan-test', '/etc/sane-test', None, airsane_program())
+            self.assertEqual(args[0], str(PRIVATE_AIRSANE))
+            self.assertIn('--unix-socket=/run/scan-test/eSCL.sock', args)
+        for owner, mode in ((1000, 0o100555), (0, 0o100775), (0, 0o120777), (0, 0o100644)):
+            with self.subTest(owner=owner, mode=mode), patch.object(
+                Path, 'lstat', return_value=SimpleNamespace(st_uid=owner, st_mode=mode)
+            ), self.assertRaises(ValueError):
+                airsane_program()
+
     def test_no_profile_exposes_only_unix_sockets(self):
         cups = cups_config('/run/cups-test', None)
         self.assertIn('Listen /run/cups-test/cups.sock\nBrowsing Off\n', cups)
@@ -59,7 +76,6 @@ class NetworkProfileTest(unittest.TestCase):
             path.chmod(0o644)
             actual_fstat = os.fstat
             def root_metadata(fd):
-                from types import SimpleNamespace
                 info = actual_fstat(fd)
                 return SimpleNamespace(st_uid=0, st_mode=info.st_mode, st_size=info.st_size)
             with patch('tools.m1136_network.os.fstat', side_effect=root_metadata):

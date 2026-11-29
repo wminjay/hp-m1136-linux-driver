@@ -1,6 +1,6 @@
 # 全范围复刻与验收矩阵
 
-S05/S08 的 AirSane 候选在 Pi 私有 socket 通过 eSCL 黑白线稿验收，合成 PNG/PDF 保留 1 位像素，JPEG 和原有灰度/彩色模式通过回归。生产切换及实体采集待验证。[AirSane 线稿验收](../reimplementation/linux-airsane-service/REPORT.md)
+S05/S08 的 AirSane 线稿包已在 Pi lab24 装载。实际 systemd 服务公布 `BlackAndWhite1`，隔离环境已验证合成 PNG/PDF 的 1 位像素及 JPEG、灰度和彩色输出。实体采集待重连。[AirSane 线稿验收](../reimplementation/linux-airsane-service/REPORT.md)
 
 S03/S05 的 Pi SANE 后端新增 `Lineart`。Pi 的 `scanimage` 使用合成灰度帧验证 1 位 PBM 的阈值、行尾填充及异常流拒绝，真实设备采集仍待重连。[线稿验收](../reimplementation/linux-sane-backend/REPORT.md)
 

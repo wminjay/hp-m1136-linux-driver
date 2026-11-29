@@ -18,7 +18,15 @@ Pi ARMv6 原生构建的候选 SHA-256 为 `8456369b29c4ca9e1641c4e50bd476cef868
 
 同一候选改用没有 `Lineart` 的 lab22 SANE 后端后，能力接口仅公布灰度和彩色。黑白请求的取图返回 HTTP 404 和空响应体。[lab22 兼容性](../../../toolchain/windows-driver-lab/pi-airsane-lineart.GpsCcw/pi-pre-lab23.txt) · [合成输出及摘要](../../../toolchain/windows-driver-lab/pi-airsane-lineart.GpsCcw/response.sha256)
 
-候选保留在独立构建目录，Pi 已安装的 AirSane 二进制摘要、独立服务的停用状态和实际 `scan` 占用均通过核对。设备仍在旧 USB 地址 6，实体扫描和生产切换待验证。用纸 0 张。
+隔离演练后，原 AirSane 二进制摘要、独立服务的停用状态和实际 `scan` 占用均通过核对。设备仍在旧 USB 地址 6。用纸 0 张。
+
+## lab24 系统服务集成
+
+独立服务使用可单独安装的 `m1136-independent-airsane-lineart` 包。包将已验收程序装到 `/usr/lib/m1136-independent/airsaned-lineart`，随安装包提供对应上游源码、补丁、许可证和构建入口。lab24 只改动独立网络启动器。安装线稿包时使用专用程序，缺少该包时沿用系统 AirSane。[构建入口](../../../tools/build_m1136_airsane_deb.sh) · [lab24 源码](../../../toolchain/windows-driver-lab/pi-airsane-integrated.HjMK2S/m1136-independent_0.1.0~lab24_source.tar.gz) · [线稿包](../../../toolchain/windows-driver-lab/pi-airsane-integrated.HjMK2S/m1136-independent-airsane-lineart_0.4.16%2Blineart1_armhf.deb)
+
+Pi 已安装 lab24 和 `0.4.16+lineart1`。在安装线稿包前后分别启动系统的 `m1136-airsaned.service`，通过进程可执行文件和私有 Unix socket 的能力 XML 核对两种路径。安装后公布 `BlackAndWhite1`、`Grayscale8` 和 `RGB24`。`dpkg-shlibdeps` 报告 ARM 专用的 `__aeabi_atexit` 无法解析，实查 Pi 的 `libstdc++.so.6` 导出该符号，实际 systemd 服务成功装载。Mac 通过 23 项网络、扫描和恢复回归。[依赖与构建日志](../../../toolchain/windows-driver-lab/pi-airsane-integrated.HjMK2S/pi-addon-build.txt) · [安装验收](../../../toolchain/windows-driver-lab/pi-airsane-integrated.HjMK2S/pi-production.txt)
+
+验收只读取能力。既有 AirSane、USB 占用、队列及服务前后一致。独立服务回到停用，等待实体重连后恢复和采集。用纸 0 张。
 
 ## 系统安装件与实际未确认占用
 
