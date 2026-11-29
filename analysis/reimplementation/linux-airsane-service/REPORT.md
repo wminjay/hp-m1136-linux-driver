@@ -6,6 +6,12 @@
 
 AirSane 在把像素转换为毫米后会取整，25.4 毫米因此变成了 25 毫米。候选针对 SANE 定点毫米选项直接传递转换值。整数毫米和像素选项继续沿用原取整规则。主机用候选代码验证四个定点毫米边界和三个旧取整场景。新版打包脚本将原线稿补丁和独立几何补丁一起纳入 `0.4.16+lineart2` 对应源码。[几何补丁](geometry-v0.4.16.patch) · [构建入口](../../../tools/build_m1136_airsane_deb.sh) · [主机边界核对](../../../toolchain/windows-driver-lab/pi-rgb300.W5HR0G/geometry-host.txt)
 
+ARMv6 从已核对的上游归档和两份补丁构建了 `0.4.16+lineart2`。第一次临时挂载使用的 `/run` 带有 `noexec`，扫描服务在提交作业前因无法执行候选程序退出。原 CUPS 服务已恢复，设备占用为空。改用系统数据卷上的私有目录挂载同一候选，核对了运行进程的可执行文件摘要。[构建记录](../../../toolchain/windows-driver-lab/pi-rgb300.W5HR0G/pi-geometry-build.txt) · [启动诊断](../../../toolchain/windows-driver-lab/pi-rgb300.W5HR0G/geometry-retest/noexec.txt)
+
+同一 300 dpi eSCL 请求返回 HTTP 200，设备回报的四条边为 `[100,100,600,500]`。100 个图像帧恢复了 1200 × 1500 的灰度图，PGM、PNG 和 USB 源像素逐字节一致。协议与 USB 均确认释放，原服务恢复。随后安装同一候选，核对包文件、可执行文件摘要、空闲队列、既有打印回执和服务调用 ID。物理位置仍待独立量测。39 项主机网络与扫描回归通过。[实体选区复验](../../../toolchain/windows-driver-lab/pi-rgb300.W5HR0G/geometry-exec-retest/pi-scan.txt) · [部署回执](../../../toolchain/windows-driver-lab/pi-rgb300.W5HR0G/pi-geometry-deploy.txt) · [ARMHF 安装包](../../../toolchain/windows-driver-lab/pi-rgb300.W5HR0G/m1136-independent-airsane-lineart_0.4.16+lineart2_armhf.deb)
+
+部署后通过实际 systemd 服务复扫 150 dpi A4 线稿。设备回报右边界 `826` 百分之一英寸，符合 eSCL 的 `2478` 三百分之一英寸请求。旧取整版本回报 `827`。设备返回 1232 × 1760 的图像，176 个原始灰度帧按阈值 128 转换后与新 1 位 PNG 的每个像素一致。USB 占用归零，原队列恢复为空闲，两次验收均复用测试页。[已安装线稿复验](../../../toolchain/windows-driver-lab/pi-rgb300.W5HR0G/installed-geometry-lineart/pi-scan.txt)
+
 ## lab31 实体线稿
 
 Pi 上已安装的 lab31 独立 SANE 后端与 `0.4.16+lineart1` AirSane 接收了一次 150 dpi A4 `BlackAndWhite1` 作业。复用彩色扫描的测试页，从 176 个设备图像帧恢复灰度源行，并从每行去除设备填充。eSCL 返回 HTTP 200 和 1240 × 1760 的 PNG。解析 PNG 头确认位深为 1。独立验收对源像素使用阈值 128，结果与 PNG 的 463,685 个黑像素和 1,718,715 个白像素逐点一致。

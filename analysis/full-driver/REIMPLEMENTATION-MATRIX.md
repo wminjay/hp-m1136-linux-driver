@@ -2,7 +2,7 @@
 
 L01/L02 的独立加载器已通过 x86 WinPE 实际装载测试。用 38 个合成 DLL 检查名称及序号、重复装卸、模块引用和向量调用。缺失其中一个 DLL 时按预期退出，恢复后复跑成功。[原生加载器验收](../reimplementation/loader-native/REPORT.md)
 
-S02/S05/S08 的 300 dpi 灰度偏移选区在 AirSane 端出现整数毫米舍入。1200 × 1500 像素与原始帧一致，区域相对请求有偏差。几何候选保留 SANE 定点毫米小数，已通过主机边界检查，实体选区复验待原生构建。[选区复刻证据](../reimplementation/linux-airsane-service/REPORT.md)
+S02/S05/S08 的 AirSane `0.4.16+lineart2` 保留 SANE 定点毫米坐标的小数。相同的 300 dpi 灰度偏移请求通过实扫，设备回报四条边均匹配，1200 × 1500 的 PGM 与 eSCL PNG 均和 USB 原始像素一致。通过验收的版本已安装到 Pi。[偏移选区实体验收](../reimplementation/linux-airsane-service/REPORT.md)
 
 G04 的 lab31 对应源码已在 Pi ARMv6 的新目录重建，安装包与当前部署采用的原文件逐字节相同。系统中的 lab31 和 AirSane 线稿包均通过包文件校验。[重建回执](../reimplementation/linux-deb/REPORT.md)
 
@@ -486,7 +486,7 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 | S02 | 100字节作业设置、get/set/default | 独立25字无损编解码及 WIA 字段变换。Pi 取得实体 GET6 模板，验证 1 英寸 Gray8 区域的 SET 和释放。150 dpi A4 灰度实扫核对设备报告的分辨率、格式和区域 | 剩余字段语义、默认设置和更多模式。设备支持的平板范围待物理测量 |
 | S03 | 24字节图像子头、行布局、图像传输 | 独立 Python 编解码、行重组及原帧/PNM 入口，原生 C 实现 Gray6/BRG10 重组、源填充保留和 TWAIN 快照绑定。Pi 的 A4 Gray8/RGB8 实扫从 176/117 个原始图像帧验证每个像素 | 其他模式及布局的实体图像，Windows USBSCAN 运行 |
 | S04 | 资源锁定、开始、取消、中止、事件状态机 | 已接通 Python 及 Windows 采集。Pi A4 灰度实扫确认 GET、LOCK、SET、START、完整图像、结束事件、RELEASE 和接口关闭。启动前取消已通过实机。ACK3 和 ABORT4 的协议取消已通过模型 | 启动后取消、异常恢复、并发及其他分支的实机验证 |
-| S05 | 灰度/彩色、dpi/区域、图像格式 | Pi 独立 SANE／AirSane 已完成 150 dpi A4 Gray8、RGB8 和 BlackAndWhite1 实扫，另通过 300 dpi A4 RGB8 实扫。PNM 和 eSCL PNG 已与原始帧逐像素核对，线稿另验阈值 128 与 PNG 位深。亮度处理、75–1200 dpi 软件候选、六单位协商和区域换算通过选定的合成验证 | 300 dpi 灰度、其他分辨率与区域、亮度和可调阈值、预览、更多图像编辑和容器的实机验证。物理位置、缩放、颜色及重复性待量测 |
+| S05 | 灰度/彩色、dpi/区域、图像格式 | Pi 独立 SANE／AirSane 已完成 150 dpi A4 Gray8、RGB8 和 BlackAndWhite1、300 dpi A4 RGB8 以及 300 dpi Gray8 偏移选区的实扫。PNM 和 eSCL PNG 已与原始帧逐像素核对，线稿另验阈值 128 与 PNG 位深。亮度处理、75–1200 dpi 软件候选、六单位协商和区域换算通过选定的合成验证 | 300 dpi 灰度整页、其他分辨率与区域、亮度和可调阈值、预览、更多图像编辑和容器的实机验证。物理位置、缩放、颜色及重复性待量测 |
 | S06 | TWAIN数据源及会话接口 | 独立 C 会话、可配置 DPI/BW-Gray-RGB/亮度/ROI、六单位、USBSCAN/ASP 绑定及 NATIVE/FILE/MEMORY。x86 与 x64 WinPE 官方 DSM 已通过四种像素类型的合成传输及每架构 20 页的原生句柄检查 | 完整 Windows 安装和实际 USB 图像、其余能力/默认值/状态、palette/高 DPI 和不等轴成图、CRT locale 变体、完整传输/界面、多个设备、并发及恢复 |
 | S07 | WIA设备属性、回调、COM边界 | 独立属性/WIASERVC、COM、树/项属性、STI端口、平板采集/回调、写属性/删除等已接线；96流场景/46合成图像、当前源码Pi32位和包内源码复建已有证据。独立HPImgFlt系统属性/流、RAW、预览及原四导出已实现并交叉构建，[滤镜证据](../reimplementation/image-filter-win32/REPORT.md) | Windows真实端口/服务/事件/安装、WIA桥接、真实图像及滤镜像素效果、RAW公布/属性联动、Feeder/Film/多页/存储、非对称DPI、WIA1、完整取消/恢复/并发及剩余包功能；不关闭 |
 | S08 | eSCL/Bonjour共享 | Mac 图像捕捉已在隔离 LAN 服务接收合成页。Pi 独立 SANE 后端与 AirSane 已通过本地 eSCL 的 150 dpi A4 灰度、彩色、1 位线稿及 300 dpi A4 彩色实体传输 | Mac 客户端使用独立后端完成实体传输、更多格式及长期服务验收 |

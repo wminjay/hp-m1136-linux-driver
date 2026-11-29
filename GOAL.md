@@ -4,7 +4,7 @@
 
 独立 x86 SDK 加载器在 WinPE 以 38 个合成 DLL 通过装载、报告与释放测试。缺少向量测试 DLL 时按预期失败，恢复后复跑通过。实际 SDK 算法、x64 和完整安装仍待验收。[原生加载器验收](analysis/reimplementation/loader-native/REPORT.md)
 
-Pi 300 dpi 灰度偏移选区已取得完整图像，验收发现 AirSane 的整数毫米舍入令设备回报起点偏离请求。定点毫米候选通过主机边界检查，待原生构建和同一选区复验。[选区复刻证据](analysis/reimplementation/linux-airsane-service/REPORT.md)
+Pi 已安装 AirSane `0.4.16+lineart2`，修正 eSCL 定点毫米选区的舍入。相同的 300 dpi 灰度偏移请求现取得四条边均匹配的 1200 × 1500 图像，PNG 与 100 个 USB 图像帧逐像素一致，设备释放和原服务恢复均已确认。[偏移选区实体验收](analysis/reimplementation/linux-airsane-service/REPORT.md)
 
 Pi lab31 复用测试页通过 300 dpi A4 彩色及 150 dpi A4 线稿实扫。彩色输出为 2480 × 3506，逐字节复核原始 USB 帧、PPM 和 PNG。线稿输出为 1240 × 1760 的 1 位 PNG，逐像素复核阈值转换。两次均确认设备释放、占用归零和原打印服务恢复。[300 dpi 实扫](analysis/reimplementation/linux-scan-300/REPORT.md) · [线稿实扫](analysis/reimplementation/linux-airsane-service/REPORT.md)
 
