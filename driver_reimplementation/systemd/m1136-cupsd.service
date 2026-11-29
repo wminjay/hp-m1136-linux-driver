@@ -1,7 +1,7 @@
 [Unit]
 Description=Independent HP M1136 CUPS queue
 Conflicts=airsaned.service cups.service cups.socket cups.path
-After=airsaned.service cups.service cups.socket cups.path
+After=airsaned.service cups.service cups.socket cups.path avahi-daemon.service
 
 [Service]
 Type=exec

@@ -64,21 +64,5 @@ Printcap $run/printcap
 CreateSelfSignedCerts No
 FileDevice No
 CONFIG
-cat > "$run/cupsd.conf" <<CONFIG
-Listen $run/cups.sock
-Browsing Off
-WebInterface No
-LogLevel info
-PreserveJobHistory Yes
-PreserveJobFiles No
-<Location />
-  Order deny,allow
-  Allow localhost
-</Location>
-<Location /admin>
-  Order deny,allow
-  Allow localhost
-  AuthType Default
-  Require user @SYSTEM
-</Location>
-CONFIG
+/usr/bin/python3 -I -B "$prefix/usr/lib/m1136-independent/m1136-network" cups "$run" \
+    --profile "$prefix/etc/m1136-independent/lan.conf" > "$run/cupsd.conf"

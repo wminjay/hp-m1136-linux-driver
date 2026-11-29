@@ -113,7 +113,8 @@ def build(stage, output, version, arch, cc, cups_headers, epoch):
     generate(stage / instance_backend.lstrip('/'), launch_script(instance_backend, 'driver_reimplementation.print_cups_usb',
                                                                  library, pins[library], backend=True), 0o555)
     copy(ROOT / 'tools/m1136_cups_prepare.sh', runtime / 'cups-prepare', 0o555)
-    for path in ('daemon/cups-exec', 'filter/pdftopdf', 'filter/gstoraster'):
+    copy(ROOT / 'tools/m1136_network.py', runtime / 'm1136-network', 0o555)
+    for path in ('daemon/cups-exec', 'filter/pdftopdf', 'filter/gstoraster', 'filter/rastertopdf'):
         generate(stage / CUPS_INSTANCE.lstrip('/') / path,
                  f'#!/bin/sh\nexec /usr/lib/cups/{path} "$@"\n', 0o555)
     filter_entry = f'{CUPS_INSTANCE}/filter/rastertom1136'
@@ -170,7 +171,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--epoch', type=int, required=True)
-    parser.add_argument('--version', default='0.1.0~lab13')
+    parser.add_argument('--version', default='0.1.0~lab14')
     parser.add_argument('--cc', default='cc')
     parser.add_argument('--cups-include', type=Path)
     args = parser.parse_args()
