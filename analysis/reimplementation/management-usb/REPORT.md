@@ -1,5 +1,13 @@
 # 独立 PRINT/EWS 管理读取已在 Pi 跑通
 
+## EWS 纸盒和附件
+
+新增 `m1136-management --media-handling`，使用现有 EWS 通道向固定路径 `GET /DevMgmt/MediaHandlingDyn.xml` 发送一次请求。读取设备原始 XML 里的纸盒和附件名称，保留顺序及未知值。合法 XML 中没有附件时返回空列表，HTTP 404 时保留状态码和缺失字段。选项与 `--product-status` 互斥，两个现有计划与 lab21 逐字节一致。[HPLIP 参考实现](../../hplip-status.py) · [管理协议](../../../driver_reimplementation/management_protocol.py)
+
+Mac 通过 56 项回归，覆盖分块回复、未知的纸盒或附件名称、空列表及 HTTP 404。Pi ARMv6 从 lab22 安装包运行计划和合成的分段 HTTP 200、404，核对一次模拟请求、原始回复和本地关闭。计划没有打开 USB 或创建输出目录。实际设备的纸盒和附件回报待重连后验证。[安装包核验](../../../toolchain/windows-driver-lab/pi-media-handling.4w2T8o/pi-package-check.txt)
+
+Pi 已安装 lab22，扫描、默认管理、产品状态和纸盒附件计划均通过安装后检查，原扫描占用及服务状态保持一致。本轮用纸 0 张。[系统安装](../../../toolchain/windows-driver-lab/pi-media-handling.4w2T8o/pi-production-install.txt) · [对应源码](../../../toolchain/windows-driver-lab/pi-media-handling.4w2T8o/m1136-independent_0.1.0~lab22_source.tar.gz)
+
 ## EWS 产品状态
 
 新增可选命令 `m1136-management --product-status`。它通过现有 EWS 通道计划一次固定的 `GET /DevMgmt/ProductStatusDyn.xml`，沿用原始请求、响应和 USB 关闭证据。解析器保留设备报告的状态类别、原顺序和未知值。完整的 HTTP 404 返回状态码与空缺的类别字段，完整但无法解析的 200 XML 保留诊断，无后续请求。默认五项管理查询计划与 lab20 逐字节一致。[HPLIP 参考实现](../../hplip-status.py) · [只读请求与解析](../../../driver_reimplementation/management_protocol.py)

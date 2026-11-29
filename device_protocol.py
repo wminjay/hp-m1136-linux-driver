@@ -138,23 +138,36 @@ def parse_consumables_xml(data: bytes) -> list[dict]:
     return result
 
 
+def _reported_xml_values(root: ET.Element, group: str, name: str, description: str) -> list[str]:
+    values = []
+    for node in root:
+        if _local(node.tag) != group:
+            continue
+        for field in node:
+            if _local(field.tag) != name:
+                continue
+            value = (field.text or '').strip()
+            if len(field) or not value or len(value) > 128 or len(values) >= 64:
+                raise ValueError(f'Invalid or excessive {description}')
+            values.append(value)
+    return values
+
+
 def parse_product_status_xml(data: bytes) -> list[str]:
     """Preserve the categories reported by ProductStatusDyn in document order."""
     root = _parse_xml(data, 'product status')
     if _local(root.tag) != 'ProductStatusDyn':
         raise ValueError('Not a ProductStatusDyn document')
-    categories = []
-    for status in root:
-        if _local(status.tag) != 'Status':
-            continue
-        for field in status:
-            if _local(field.tag) != 'StatusCategory':
-                continue
-            value = (field.text or '').strip()
-            if len(field) or not value or len(value) > 128 or len(categories) >= 64:
-                raise ValueError('Invalid or excessive product status categories')
-            categories.append(value)
-    return categories
+    return _reported_xml_values(root, 'Status', 'StatusCategory', 'product status categories')
+
+
+def parse_media_handling_xml(data: bytes) -> dict:
+    """Return the tray and accessory names reported by MediaHandlingDyn."""
+    root = _parse_xml(data, 'media handling')
+    if _local(root.tag) != 'MediaHandlingDyn':
+        raise ValueError('Not a MediaHandlingDyn document')
+    return dict(input_trays=_reported_xml_values(root, 'InputTray', 'InputBin', 'input trays'),
+                accessories=_reported_xml_values(root, 'Accessories', 'MediaHandlingDeviceFunctionType', 'accessories'))
 
 
 def parse_scan_header(data: bytes) -> dict:

@@ -2,7 +2,7 @@
 """Fixed read requests and strict bounded reply decoding; no I/O."""
 import json
 import re
-from device_protocol import parse_pjl_messages,parse_consumables_xml,parse_product_status_xml
+from device_protocol import parse_pjl_messages,parse_consumables_xml,parse_product_status_xml,parse_media_handling_xml
 
 UEL=b'\x1b%-12345X'
 PJL_NAMES=('POWERSAVETIME','INACTIVEOFFTIME','STATUS','PAGECOUNT')
@@ -10,6 +10,7 @@ PJL_REQUESTS={name:UEL+('@PJL '+('INQUIRE ' if name in PJL_NAMES[:2] else 'INFO 
 CONSUMABLES_REQUEST=(b'GET /DevMgmt/ConsumableConfigDyn.xml HTTP/1.1\r\nHost: localhost:3910\r\n'
     b'Content-Length: 0\r\nUser-Agent: m1136-readonly-research/1.0\r\nConnection: close\r\n\r\n')
 PRODUCT_STATUS_REQUEST=CONSUMABLES_REQUEST.replace(b'ConsumableConfigDyn.xml',b'ProductStatusDyn.xml')
+MEDIA_HANDLING_REQUEST=CONSUMABLES_REQUEST.replace(b'ConsumableConfigDyn.xml',b'MediaHandlingDyn.xml')
 MAX_RESPONSE=65536
 
 
@@ -103,21 +104,31 @@ def consumables_reply(data):
     return dict(http_status=200,consumables=[{key:item[key] for key in ('label','state','brand','product_number','percentage_remaining')} for item in items])
 
 
-def product_status_reply(data):
+def _optional_xml_reply(data, description, parser, *fields):
     response = http_reply(data)
     if response is None:
         return None
     status = response['status']
     if 100 <= status < 200:
-        raise ValueError('An interim HTTP reply is not a final product status response')
-    result = dict(http_status=status, status_categories=None)
+        raise ValueError(f'An interim HTTP reply is not a final {description.lower()} response')
+    result = dict.fromkeys(fields)
+    result['http_status'] = status
     if status != 200:
         return result
     if response['content_type'].split(';', 1)[0].strip().lower() not in ('text/xml', 'application/xml'):
-        result['response_error'] = 'Product status XML media type'
+        result['response_error'] = f'{description} XML media type'
         return result
     try:
-        result['status_categories'] = parse_product_status_xml(response['body'])
+        result.update(parser(response['body']))
     except ValueError as exc:
         result['response_error'] = str(exc)
     return result
+
+
+def product_status_reply(data):
+    return _optional_xml_reply(data, 'Product status',
+        lambda body: dict(status_categories=parse_product_status_xml(body)), 'status_categories')
+
+
+def media_handling_reply(data):
+    return _optional_xml_reply(data, 'Media handling', parse_media_handling_xml, 'input_trays', 'accessories')

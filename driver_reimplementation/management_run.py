@@ -6,25 +6,37 @@ failed query may be locally closed; a lost native return keeps its context.
 """
 import time
 from .management_protocol import (PJL_NAMES,PJL_REQUESTS,CONSUMABLES_REQUEST,PRODUCT_STATUS_REQUEST,
-                                  pjl_reply,consumables_reply,product_status_reply)
+                                  MEDIA_HANDLING_REQUEST,pjl_reply,consumables_reply,product_status_reply,
+                                  media_handling_reply)
 from .scanner_capture_files import CaptureFiles
 
 QUERIES=tuple((name,0,PJL_REQUESTS[name]) for name in PJL_NAMES)+(('CONSUMABLES',1,CONSUMABLES_REQUEST),)
 PRODUCT_STATUS_QUERIES=(('PRODUCT_STATUS',1,PRODUCT_STATUS_REQUEST),)
-EWS_READERS={'CONSUMABLES':consumables_reply,'PRODUCT_STATUS':product_status_reply}
+MEDIA_HANDLING_QUERIES=(('MEDIA_HANDLING',1,MEDIA_HANDLING_REQUEST),)
+EWS_READERS={'CONSUMABLES':consumables_reply,'PRODUCT_STATUS':product_status_reply,
+             'MEDIA_HANDLING':media_handling_reply}
 
 
-def plan(*, product_status=False):
-    queries = PRODUCT_STATUS_QUERIES if product_status else QUERIES
-    schema = 'm1136-management-product-status-v1' if product_status else 'm1136-management-read-v1'
+def _profile(product_status, media_handling):
+    if product_status and media_handling:
+        raise ValueError('Choose at most one optional management endpoint')
+    if product_status:
+        return 'm1136-management-product-status-v1', PRODUCT_STATUS_QUERIES
+    if media_handling:
+        return 'm1136-management-media-handling-v1', MEDIA_HANDLING_QUERIES
+    return 'm1136-management-read-v1', QUERIES
+
+
+def plan(*, product_status=False, media_handling=False):
+    schema, queries = _profile(product_status, media_handling)
     return dict(schema=schema,queries=[dict(name=n,channel=c,request_bytes=len(p)) for n,c,p in queries],
                 per_query_seconds=30,read_bytes=4096,read_calls=32,response_bytes=65536,write_retries=0)
 
 
-def run(output,factory,*,clock=time.monotonic,stop=lambda:False,product_status=False):
+def run(output,factory,*,clock=time.monotonic,stop=lambda:False,product_status=False,media_handling=False):
     values={};contexts=[];error=None
-    queries = PRODUCT_STATUS_QUERIES if product_status else QUERIES
-    planned = plan(product_status=product_status)
+    _, queries = _profile(product_status, media_handling)
+    planned = plan(product_status=product_status,media_handling=media_handling)
     with CaptureFiles(output) as files:
         files.event('management-begin',plan=planned)
         backend=None;handle=None;recorded=0;current_channel=None;context=None

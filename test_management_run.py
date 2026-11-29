@@ -6,8 +6,8 @@ import tempfile
 import unittest
 from types import SimpleNamespace
 
-from driver_reimplementation.management_run import run,plan,QUERIES,PRODUCT_STATUS_QUERIES
-from driver_reimplementation.management_protocol import product_status_reply
+from driver_reimplementation.management_run import run,plan,QUERIES,PRODUCT_STATUS_QUERIES,MEDIA_HANDLING_QUERIES
+from driver_reimplementation.management_protocol import product_status_reply,media_handling_reply
 from driver_reimplementation.scanner_transport import ClaimResult,ReadResult,WriteResult,CloseResult
 from driver_reimplementation.scanner_capture_files import encoded
 from tools.management_verify import verify
@@ -123,6 +123,35 @@ class Runner(unittest.TestCase):
         self.assertIsNone(product_status_reply(reply[:-1]))
         self.assertEqual(product_status_reply(reply),dict(http_status=200,status_categories=None,
             response_error='DTD and entity declarations are not permitted'))
+
+    def test_media_handling_preserves_reported_values_from_chunked_http(self):
+        body = (b'<m:MediaHandlingDyn xmlns:m="urn:media" xmlns:d="urn:status">'
+                b'<m:InputTray><d:InputBin>Tray1</d:InputBin></m:InputTray>'
+                b'<m:InputTray><d:InputBin>futureTray</d:InputBin></m:InputTray>'
+                b'<m:Accessories><d:MediaHandlingDeviceFunctionType>futureAccessory'
+                b'</d:MediaHandlingDeviceFunctionType></m:Accessories></m:MediaHandlingDyn>')
+        reply = (b'HTTP/1.1 200 OK\r\nContent-Type: application/xml\r\nTransfer-Encoding: chunked\r\n\r\n'
+                 + b''.join(b'%x\r\n' % len(part) + part + b'\r\n' for part in (body[:155], body[155:]))
+                 + b'0\r\n\r\n')
+        backend = Fake(1,queries=MEDIA_HANDLING_QUERIES,replies=(reply,))
+        result = run(self.output,lambda channel: backend if channel==1 else self.fail('Unexpected PRINT channel'),
+                     clock=lambda:0,media_handling=True)
+        self.assertEqual(result['values'],{'MEDIA_HANDLING':dict(http_status=200,
+            input_trays=['Tray1','futureTray'],accessories=['futureAccessory'])})
+        self.assertEqual([request.splitlines()[0] for request in backend.writes],
+                         [b'GET /DevMgmt/MediaHandlingDyn.xml HTTP/1.1'])
+        proof = verify(self.output,encoded(result),b'',0,plan(media_handling=True),
+                       expected_ids=(os.getuid(),os.getgid()))
+        self.assertEqual(proof['classification'],'management-normal')
+
+    def test_media_handling_does_not_infer_capabilities_from_failed_or_empty_response(self):
+        not_found = b'HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n'
+        empty = b'<MediaHandlingDyn/>'
+        reply = b'HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: %d\r\n\r\n' % len(empty) + empty
+        self.assertEqual(media_handling_reply(not_found),dict(http_status=404,input_trays=None,accessories=None))
+        self.assertEqual(media_handling_reply(reply),dict(http_status=200,input_trays=[],accessories=[]))
+        with self.assertRaises(ValueError):
+            plan(product_status=True, media_handling=True)
 
 
 if __name__=='__main__':unittest.main()
