@@ -55,4 +55,9 @@ uint32_t wf_windows_assess_inf(const uint16_t *path, const uint16_t *install_sec
 uint32_t wf_windows_assess_selected_driver(void *device_set, void *device, const uint16_t *service,
                                            const struct wf_version *candidate, int equal_eligible,
                                            struct wf_preinstall_plan *plan);
+/* Restrict the device's compatible list to a single INF in the caller's
+ * private SetupAPI set. Leave a selection only if the assessment succeeds. */
+uint32_t wf_windows_assess_device_inf(void *device_set, void *device, const uint16_t *path,
+                                     const uint16_t *service, const struct wf_version *candidate,
+                                     struct wf_preinstall_plan *plan);
 #endif

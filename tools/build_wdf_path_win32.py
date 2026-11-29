@@ -48,8 +48,10 @@ def main():
                                 'SetupGetLineByIndexW': 16, 'SetupGetFieldCount': 4, 'SetupGetStringFieldW': 20,
                                 'SetupDiGetSelectedDriverW': 12, 'SetupDiGetDriverInfoDetailW': 24,
                                 'SetupDiCreateDeviceInfoList': 8, 'SetupDiDestroyDeviceInfoList': 4,
+                                'SetupDiCreateDeviceInfoW': 28, 'SetupDiSetDeviceRegistryPropertyW': 20,
                                 'SetupDiGetDeviceInstallParamsW': 12, 'SetupDiSetDeviceInstallParamsW': 12,
-                                'SetupDiBuildDriverInfoList': 12, 'SetupDiEnumDriverInfoW': 20,
+                                'SetupDiBuildDriverInfoList': 12, 'SetupDiDestroyDriverInfoList': 12,
+                                'SetupDiEnumDriverInfoW': 20,
                                 'SetupDiSetSelectedDriverW': 12, 'SetupCopyOEMInfW': 32,
                                 'SetupGetInfDriverStoreLocationW': 24, 'SetupUninstallOEMInfW': 12}}
         commands, libraries = [], []

@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+独立 EWS 候选已在 x86、x64 WinPE 通过设备级 SetupAPI 选择。临时 `MI_01` 实例匹配候选，`MI_00` 无兼容项，版本不符时可清理后重试。实体 USB 绑定和驱动加载仍待验收。[指定设备实例匹配](analysis/reimplementation/wdf-native/REPORT.md#指定设备实例的-ews-匹配)
+
 独立驱动存储探针已在 x86、x64 WinPE 实测原版签名 EWS 包的暂存、逐字节核对及回滚。无 CAT 的独立包在 x86 可暂存并回滚，x64 返回缺少 CAT。签名候选和实体绑定仍待验收。[驱动存储验收](analysis/reimplementation/wdf-native/REPORT.md#驱动存储暂存与回滚)
 
 五套 EWS 构建已分别打包为 Windows 签名验收介质。120 个文件通过 ISO 读回核对，PowerShell 模拟通过目录、签名和成员检查。原生 CAT 生成、签名及实体设备安装仍待完整 Windows 验收。[EWS 签名介质](analysis/reimplementation/ews-kernel-legacy/REPORT.md#ews-签名验收介质)

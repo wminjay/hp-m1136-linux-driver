@@ -1,5 +1,11 @@
 # KMDF 版本、驱动名与目录
 
+## 指定设备实例的 EWS 匹配
+
+设备级入口在调用者的临时 SetupAPI 设备信息集中，将兼容驱动搜索限制到单个 INF。入口要求唯一兼容项，调用现有的所选驱动 KMDF 检查，并在版本不满足时清理兼容驱动列表。成功时，所选驱动留在指定设备元素上，供后续安装步骤使用。[独立实现](../../../driver_reimplementation/native/wdf_selected_win32.c) · [兼容驱动列表 API](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdibuilddriverinfolist) · [列表清理 API](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdidestroydriverinfolist)
+
+x86 和 x64 WinPE 10.0.19041.1288 各创建两个未注册的设备实例，分别配置 M1136 的打印接口 `MI_00` 和 EWS 接口 `MI_01` 硬件 ID。独立 EWS 候选 INF 对 `MI_00` 无兼容项。对 `MI_01` 先拒绝 KMDF 1.14，再确认 1.15 候选可复用本机框架。重试后仅 `MI_01` 保留所选驱动，两台来宾均退出 0。78 项主机测试通过，ISO 的 16 个文件读回一致，两台来宾关机后原数据盘已恢复。实体 USB 枚举、签名安装和驱动加载仍待验证。[探针源码](../../../test_wdf_selected_win32.c) · [WinPE 控制台](../../../toolchain/windows-driver-lab/wdf-device.4zjVXW/observed-console.txt) · [测试介质摘要](../../../toolchain/windows-driver-lab/wdf-device.4zjVXW/iso.sha256) · [数据盘恢复](../../../toolchain/windows-driver-lab/wdf-device.4zjVXW/vm-restored.json) · [主机测试](../../../toolchain/windows-driver-lab/wdf-device.4zjVXW/host-tests.txt)
+
 ## 驱动存储暂存与回滚
 
 `wdf-store-x86.exe` 和 `wdf-store-x64.exe` 使用 `SetupCopyOEMInfW` 的 `SP_COPY_NOOVERWRITE` 标志暂存单个驱动包。只有 SetupAPI 确认本次新增了发布条目，探针才定位驱动存储中的原名 INF，并逐字节核对调用者列出的包成员。清理前再次核对发布 INF，从本次调用取得的 `oemN.inf` 执行普通卸载，再确认发布文件及已核实的存储 INF 已消失。探针分别输出暂存、成员核对和回滚的 Win32 状态。[探针源码](../../../driver_reimplementation/native/wdf_store_win32.c) · [暂存 API](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupcopyoeminfw) · [存储定位 API](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupgetinfdriverstorelocationw) · [卸载 API](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupuninstalloeminfw)

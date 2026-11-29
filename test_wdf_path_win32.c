@@ -10,6 +10,7 @@ __declspec(dllimport) int __stdcall WriteFile(void *file, const void *buffer, ui
                                             uint32_t *written, void *overlapped);
 __declspec(dllimport) __attribute__((noreturn)) void __stdcall ExitProcess(uint32_t result);
 uint32_t check_selected_driver(const uint16_t *path, const uint16_t *service, struct wf_version target);
+uint32_t check_device_driver(const uint16_t *path, unsigned *step);
 
 static void print(const char *message)
 {
@@ -155,6 +156,17 @@ static void check_inf(void)
         ExitProcess(21);
     }
     print("PASS selected original and independent EWS drivers\r\n");
+    unsigned step;
+    status = check_device_driver(path, &step);
+    if (status) {
+        print("FAIL EWS device match step ");
+        print_status(step);
+        print(" status ");
+        print_status(status);
+        print("\r\n");
+        ExitProcess(22);
+    }
+    print("PASS device-specific EWS selection rejects sibling MI_00\r\n");
 }
 
 static void check_preinstall(void)
