@@ -14,6 +14,7 @@ import sys
 from . import print_zjs as zjs
 from .device_linux import DeviceBackend, DeviceLibrary
 from .print_job import PROLOGUE
+from .usb_lease import usb_lease
 
 
 URI = 'm1136usb:/printer'
@@ -61,12 +62,13 @@ def check_job(job):
         cursor += 2
 
 
-def write_once(state, queue, job_id, job, make_device, stopped):
+def write_once(state, queue, job_id, job, make_device, stopped, *, device_lock=None):
     """Serialize this device and retire the job identity before the first OUT."""
     if not re.fullmatch(r'[0-9]{1,10}', job_id) or not re.fullmatch(r'[A-Za-z0-9_-]{1,127}', queue):
         raise ValueError('Unexpected CUPS queue or job identity')
     check_job(job)
     with ExitStack() as stack:
+        lease = stack.enter_context(usb_lease(device_lock))
         directory = os.open(state, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
         stack.callback(os.close, directory)
         info = os.fstat(directory)
@@ -103,6 +105,7 @@ def write_once(state, queue, job_id, job, make_device, stopped):
                 os.link(marker, 'device.pending', src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
                 pending = True
                 os.fsync(directory)
+                lease.begin('print')
                 for pos in range(0, len(job), USB_BLOCK):
                     if stopped():
                         break
@@ -121,6 +124,7 @@ def write_once(state, queue, job_id, job, make_device, stopped):
         if pending and not (canceled and attempted):
             os.unlink('device.pending', dir_fd=directory)
             os.fsync(directory)
+            lease.settle()
         if canceled:
             return HOLD if attempted else CANCEL
         return OK
@@ -131,6 +135,7 @@ def main():
     parser.add_argument('--library', type=Path, required=True)
     parser.add_argument('--sha256', required=True)
     parser.add_argument('--state', type=Path, required=True)
+    parser.add_argument('--device-lock', type=Path, help='provisioned shared Linux USB lease file')
     parser.add_argument('job', nargs='*')
     args = parser.parse_args()
     if not args.job:
@@ -156,7 +161,8 @@ def main():
                 job = source.read(SIZE_LIMIT + 1)
         else:
             job = sys.stdin.buffer.read(SIZE_LIMIT + 1)
-        result = write_once(args.state, os.getenv('PRINTER', ''), args.job[0], job, device, lambda: canceled)
+        result = write_once(args.state, os.getenv('PRINTER', ''), args.job[0], job, device, lambda: canceled,
+                            device_lock=args.device_lock)
         if result == OK:
             print(f'INFO: Independent USB confirmed {len(job)} bytes', file=sys.stderr)
         return result

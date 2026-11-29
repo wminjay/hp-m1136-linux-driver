@@ -9,6 +9,7 @@ from pathlib import Path
 from driver_reimplementation.scanner_capture_run import plan
 from driver_reimplementation.scanner_configure import run
 from driver_reimplementation.scanner_settings import ScanRect
+from driver_reimplementation.usb_lease import usb_lease
 from tools.scan_capture_once import read_template,require_paused
 
 
@@ -17,16 +18,23 @@ def main(argv=None):
     p.add_argument('--template',type=Path,required=True);p.add_argument('--template-sha256',required=True)
     p.add_argument('--library',type=Path,required=True);p.add_argument('--library-sha256',required=True)
     p.add_argument('--address',type=int,required=True);p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--device-lock',type=Path,help='provisioned shared Linux USB lease file')
     p.add_argument('--roi',type=int,nargs=4,required=True);p.add_argument('--execute',action='store_true');a=p.parse_args(argv)
     template=read_template(a.template,a.template_sha256);rect=ScanRect(*a.roi);prepared=plan(template,rect)
     if not 1<=a.address<=127:raise ValueError('Current device address required')
     if not a.execute:
         print(json.dumps(dict(result='scan-configuration-plan-only',configuration_only=True,plan=prepared,
             permitted_operations=[6,0,7,1],device_opened=False,native_library_loaded=False),sort_keys=True));return 0
-    resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.umask(0o077);require_paused(a.address)
-    from driver_reimplementation.scanner_linux import Library,LinuxBackend
-    library=Library(a.library.resolve(strict=True),a.library_sha256)
-    result=run(a.output,template,rect,lambda:LinuxBackend(library,a.address));print(json.dumps(result,sort_keys=True),flush=True)
+    resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.umask(0o077)
+    with usb_lease(a.device_lock) as lease:
+        require_paused(a.address)
+        from driver_reimplementation.scanner_linux import Library,LinuxBackend
+        library=Library(a.library.resolve(strict=True),a.library_sha256)
+        lease.begin('scan-settings')
+        result=run(a.output,template,rect,lambda:LinuxBackend(library,a.address))
+        if result['configuration_complete'] and result['query_local_closed']:
+            lease.settle()
+    print(json.dumps(result,sort_keys=True),flush=True)
     return 130 if result['configuration_complete'] else 2
 
 

@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**Linux USB 跨入口协调：** 独立 CUPS、扫描和管理入口可使用共享设备锁及持久意图。Pi 实际服务用户进程双向互斥和退出后继续阻断均通过。生产部署及独立图像扫描待验收。[验证报告](analysis/reimplementation/usb-shared-lease/REPORT.md)
+
 **CUPS 直接使用独立 USB：** Pi 隔离队列从 PDF 提交到新后端，再经独立 libusb 一次完整写入 503 字节，CUPS 报告完成，生产服务恢复。持久发送记录防止未知结果自动重发。生产部署、跨服务协调及纸面待验收。[实机报告](analysis/reimplementation/print-cups-direct-usb/REPORT.md)
 
 **CUPS PDF 到独立 USB 实机交接：** Pi 隔离队列的原始文件端口作业经独立 libusb 一次完整发送，设备页数从 5773 增至 5779，四项服务恢复。常规队列直接连接和纸面顺序待验收。[实机报告](analysis/reimplementation/print-cups-usb/REPORT.md)

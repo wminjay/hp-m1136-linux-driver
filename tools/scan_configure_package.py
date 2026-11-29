@@ -8,7 +8,7 @@ import re
 import stat
 
 DRIVER_MODULES=('__init__','loader','scanner_settings','scanner_wire','scanner_rows','scanner_session','scanner_transport',
-    'scanner_completion','scanner_bridge','scanner_linux','scanner_capture','scanner_capture_files','scanner_capture_run','scanner_configure')
+    'scanner_completion','scanner_bridge','scanner_linux','scanner_capture','scanner_capture_files','scanner_capture_run','scanner_configure','usb_lease')
 SOURCES=tuple('driver_reimplementation/'+name+'.py' for name in DRIVER_MODULES)+(
     'tools/scan_capture_once.py','tools/print_first_page_issue.py','tools/scan_configure_once.py',
     'tools/scan_capture_package.py','tools/scan_capture_verify.py','tools/scan_configure_verify.py',

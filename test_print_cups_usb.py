@@ -1,11 +1,13 @@
 """CUPS job framing and durable PRINT replay guard with a modeled device."""
+from contextlib import nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from driver_reimplementation import print_cups_usb as cups, print_zjs as zjs
 from driver_reimplementation.scanner_transport import ClaimResult, CloseResult, WriteResult
+from driver_reimplementation.usb_lease import UsbLease
 
 
 JOB = (Path(__file__).resolve().parent / 'analysis/reimplementation/print-cups-usb/job.bin').read_bytes()
@@ -69,6 +71,26 @@ class CupsUsbTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.submit(job=job)
         self.factory.assert_not_called()
+
+    def test_shared_intent_is_present_during_write_and_cleared_after_close(self):
+        path = self.state / 'shared'
+        with path.open('w+b') as shared, patch.object(cups, 'usb_lease', return_value=nullcontext(UsbLease(shared.fileno()))):
+            def write(handle, data, timeout):
+                self.assertEqual(path.read_bytes(), b'print\n')
+                self.assertTrue((self.state / 'device.pending').exists())
+                return WriteResult(len(data))
+
+            self.device.write.side_effect = write
+            self.assertEqual(self.submit(), cups.OK)
+        self.assertEqual(path.read_bytes(), b'')
+
+    def test_shared_intent_is_retained_when_cleanup_fails(self):
+        path = self.state / 'shared'
+        with path.open('w+b') as shared, patch.object(cups, 'usb_lease', return_value=nullcontext(UsbLease(shared.fileno()))):
+            self.device.close.return_value = CloseResult(False)
+            with self.assertRaisesRegex(OSError, 'cleanup uncertain'):
+                self.submit()
+        self.assertEqual(path.read_bytes(), b'print\n')
 
 
 if __name__ == '__main__':

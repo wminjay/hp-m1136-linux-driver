@@ -16,6 +16,7 @@ import struct
 
 from driver_reimplementation.scanner_capture_run import plan,run
 from driver_reimplementation.scanner_settings import ScanRect
+from driver_reimplementation.usb_lease import usb_lease
 
 
 def read_template(path,pin):
@@ -48,6 +49,7 @@ def main(argv=None):
     parser.add_argument('--template',type=Path,required=True);parser.add_argument('--template-sha256',required=True)
     parser.add_argument('--library',type=Path,required=True);parser.add_argument('--library-sha256',required=True)
     parser.add_argument('--address',type=int,required=True);parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--device-lock',type=Path,help='provisioned shared Linux USB lease file')
     parser.add_argument('--roi',type=int,nargs=4,metavar=('TOP','LEFT','BOTTOM','RIGHT'),required=True)
     parser.add_argument('--expected-width',type=int);parser.add_argument('--expected-rows',type=int)
     parser.add_argument('--source-kind',choices=('non-sensitive','empty'))
@@ -60,17 +62,24 @@ def main(argv=None):
         print(json.dumps(dict(result='scan-plan-only',plan=preview,address=args.address,output=str(args.output),
             library_sha256=args.library_sha256,native_library_loaded=False,device_opened=False),sort_keys=True));return 0
     if args.source_kind is None:raise ValueError('Non-sensitive original/empty-glass information required')
-    resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.umask(0o077);require_paused(args.address)
+    resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.umask(0o077)
     stopped=False
     def stop(signum,frame):
         nonlocal stopped
         stopped=True
     previous={number:signal.signal(number,stop) for number in (signal.SIGINT,signal.SIGTERM)}
     try:
-        from driver_reimplementation.scanner_linux import Library,LinuxBackend
-        library=Library(args.library.resolve(strict=True),args.library_sha256)
-        result=run(args.output,data,rect,lambda:LinuxBackend(library,args.address),expected_rows=args.expected_rows,
-                   expected_width=args.expected_width,stop=lambda:stopped)
+        with usb_lease(args.device_lock) as lease:
+            require_paused(args.address)
+            from driver_reimplementation.scanner_linux import Library,LinuxBackend
+            library=Library(args.library.resolve(strict=True),args.library_sha256)
+            lease.begin('scan')
+            result=run(args.output,data,rect,lambda:LinuxBackend(library,args.address),expected_rows=args.expected_rows,
+                       expected_width=args.expected_width,stop=lambda:stopped)
+            if (result['result'] in ('scan-complete-and-closed','scan-cancelled-and-closed','cancelled-before-open') and
+                    result['protocol_ownership']=='none' and result['local_closed'] and result['query_local_closed'] and
+                    not result['native_pending']):
+                lease.settle()
     finally:
         for number,handler in previous.items():signal.signal(number,handler)
     # Image and wire bytes remain in the private directory. The caller receives

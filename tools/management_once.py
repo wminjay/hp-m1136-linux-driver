@@ -8,6 +8,7 @@ import resource
 import signal
 import struct
 from driver_reimplementation.management_run import plan,run
+from driver_reimplementation.usb_lease import usb_lease
 
 
 def require_paused(address):
@@ -28,20 +29,26 @@ def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--library',type=Path,required=True);parser.add_argument('--library-sha256',required=True)
     parser.add_argument('--address',type=int,required=True);parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--device-lock',type=Path,help='provisioned shared Linux USB lease file')
     parser.add_argument('--execute',action='store_true');args=parser.parse_args(argv)
     if type(args.address) is not int or not 1<=args.address<=127:raise ValueError('Fresh device address required')
     if not args.execute:
         print(json.dumps(dict(result='management-plan-only',plan=plan(),native_library_loaded=False,device_opened=False),sort_keys=True));return 0
-    resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.umask(0o077);require_paused(args.address)
+    resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.umask(0o077)
     stopped=False
     def stop(signum,frame):
         nonlocal stopped
         stopped=True
     previous={n:signal.signal(n,stop) for n in (signal.SIGINT,signal.SIGTERM)}
     try:
-        from driver_reimplementation.device_linux import DeviceLibrary,DeviceBackend
-        library=DeviceLibrary(args.library.resolve(strict=True),args.library_sha256)
-        result=run(args.output,lambda channel:DeviceBackend(library,args.address,channel),stop=lambda:stopped)
+        with usb_lease(args.device_lock) as lease:
+            require_paused(args.address)
+            from driver_reimplementation.device_linux import DeviceLibrary,DeviceBackend
+            library=DeviceLibrary(args.library.resolve(strict=True),args.library_sha256)
+            lease.begin('management')
+            result=run(args.output,lambda channel:DeviceBackend(library,args.address,channel),stop=lambda:stopped)
+            if result['result']=='management-complete-and-closed':
+                lease.settle()
     finally:
         for number,handler in previous.items():signal.signal(number,handler)
     print(json.dumps(result,sort_keys=True),flush=True)
