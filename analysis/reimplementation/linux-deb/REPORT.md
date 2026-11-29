@@ -1,5 +1,7 @@
 # Pi 独立驱动 Debian 安装候选
 
+lab15 提供对应源码包。两次在 Mac 上生成的源码归档逐字节一致，含 49 个文件，大小 99824 字节，SHA-256 为 `48ce6ac96cdec73e5d2a8b07ad201667bfedbed6705307b7806910a483e341ce`。归档包含 Python 和 C 源码、头文件、PPD、systemd 单元、构建说明及 JBIG 许可证。Pi 从归档解出的独立目录，使用已记录的编译器和系统依赖，重建出与已验收 lab15 逐字节相同的安装包。Mac 的 36 项扫描与网络回归通过。[构建说明](BUILD.md) · [源码包](../../../toolchain/windows-driver-lab/linux-deb-source.8texB3/m1136-independent_0.1.0~lab15_source.tar.gz) · [Pi 重建记录](../../../toolchain/windows-driver-lab/linux-deb-source.8texB3/pi-rebuild.txt)
+
 基线为 `b325955`。新增 `tools/build_m1136_linux_deb.py`，在 Pi 原生构建 `m1136-independent` 的 armhf 软件包。包内提供 CUPS A4 筛选器、PPD、`m1136usb` 后端、独立 PRINT/EWS 与 SCAN 原生库，以及 `m1136-management`、`m1136-scan-settings` 和 `m1136-scan-capture`。启动器固定已安装库的 SHA-256，并让所有入口使用同一个持久 USB 锁。SCAN 加载器现在也能够以普通服务账户读取 root 所有、0555 的安装库。
 
 安装脚本只通过 tmpfiles 创建状态目录和锁。程序及启动器由 root 所有，打印目录由 `lp` 管理，设备锁由共享群组 `lp` 使用。`f` 规则保留既有内容，重装时不会清空未确认的 USB 操作。包不自动注册队列或启动服务。卸载通过 dpkg 移除程序文件，设备状态留在 `/var/lib/m1136-independent`。[Debian dpkg 手册](https://manpages.debian.org/bookworm/dpkg/dpkg.1.en.html) [tmpfiles 文件语义](https://manpages.debian.org/bookworm/systemd/tmpfiles.d.5.en.html)

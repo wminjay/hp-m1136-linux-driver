@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Build the Linux M1136 CUPS and maintenance command package on its target."""
 import argparse
+import gzip
 import hashlib
+import io
 import os
 from pathlib import Path
 import re
 import shlex
 import shutil
 import subprocess
+import tarfile
 from tempfile import TemporaryDirectory
 
 
@@ -31,6 +34,36 @@ COMMANDS = {
     'm1136-scan-settings': ('scan_configure_once', 'libscan_usb_linux.so'),
     'm1136-management': ('management_once', 'libdevice_usb_linux.so'),
 }
+COMMAND_MODULES = ('print_first_page_issue', *(module for module, _ in COMMANDS.values()))
+
+
+def source_archive(output, version, epoch):
+    paths = [
+        'analysis/reimplementation/linux-deb/BUILD.md',
+        'device_protocol.py',
+        'tools/build_m1136_linux_deb.py',
+        'tools/m1136_cups_prepare.sh',
+        'tools/m1136_network.py',
+        'driver_reimplementation/licenses/JBIG-GPL-2.0.txt',
+        'driver_reimplementation/systemd/m1136-airsaned.service',
+        'driver_reimplementation/systemd/m1136-cupsd.service',
+        *(f'tools/{name}.py' for name in COMMAND_MODULES),
+        *(f'driver_reimplementation/{name}.py' for name in MODULES),
+        *(f'driver_reimplementation/native/{name}' for name in (
+            'device_usb_linux.c', 'device_usb_linux.h', 'm1136-cups.ppd',
+            'print_cups_filter.c', 'print_jbig_internal.h', 'print_job.c',
+            'print_job.h', 'print_job_tables.h', 'sane_m1136.c',
+            'scanner_usb_linux.c', 'scanner_usb_linux.h',
+        )),
+    ]
+    sources = [(name, (ROOT / name).read_bytes()) for name in sorted(paths)]
+    with output.open('xb') as file, gzip.GzipFile(filename='', mode='wb', fileobj=file, mtime=epoch) as zipped:
+        with tarfile.open(fileobj=zipped, mode='w', format=tarfile.PAX_FORMAT) as archive:
+            for name, data in sources:
+                member = tarfile.TarInfo(f'{PACKAGE}-{version}/{name}')
+                member.size = len(data)
+                member.mtime = epoch
+                archive.addfile(member, io.BytesIO(data))
 
 
 def command(*args, env=None):
@@ -71,7 +104,7 @@ def build(stage, output, version, arch, cc, cups_headers, epoch):
     runtime = stage / RUNTIME.lstrip('/')
     for name in MODULES:
         copy(ROOT / 'driver_reimplementation' / f'{name}.py', runtime / 'driver_reimplementation' / f'{name}.py')
-    for name in ('print_first_page_issue', *(value[0] for value in COMMANDS.values())):
+    for name in COMMAND_MODULES:
         copy(ROOT / 'tools' / f'{name}.py', runtime / 'tools' / f'{name}.py')
     copy(ROOT / 'device_protocol.py', runtime / 'device_protocol.py')
     copy(NATIVE / 'm1136-cups.ppd', stage / f'usr/share/ppd/{PACKAGE}/m1136.ppd')
@@ -169,14 +202,24 @@ Description: Independent CUPS and USB tools for the HP M1136 on printpi
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, required=True)
+    destination = parser.add_mutually_exclusive_group(required=True)
+    destination.add_argument('--output', type=Path, help='binary Debian package')
+    destination.add_argument('--source-output', type=Path, help='corresponding source tar.gz')
     parser.add_argument('--epoch', type=int, required=True)
     parser.add_argument('--version', default='0.1.0~lab15')
     parser.add_argument('--cc', default='cc')
     parser.add_argument('--cups-include', type=Path)
     args = parser.parse_args()
-    if args.output.exists() or args.output.is_symlink() or args.epoch < 0 or not re.fullmatch(r'[0-9][A-Za-z0-9.+~:-]*', args.version):
-        parser.error('expected a new Debian package destination, valid version and epoch')
+    output = args.source_output if args.source_output is not None else args.output
+    if output.exists() or output.is_symlink() or args.epoch < 0 or not re.fullmatch(r'[0-9][A-Za-z0-9.+~:-]*', args.version):
+        parser.error('expected a new output path, valid version and epoch')
+    if args.source_output is not None:
+        if args.epoch > 0xffffffff:
+            parser.error('the source archive epoch must fit in the gzip header')
+        if args.cc != 'cc' or args.cups_include is not None:
+            parser.error('compiler and CUPS include options apply to binary package builds')
+        source_archive(output, args.version, args.epoch)
+        return
     arch = subprocess.check_output(['dpkg', '--print-architecture'], text=True).strip()
     if arch != 'armhf':
         parser.error('build this candidate natively on the target armhf Pi')
