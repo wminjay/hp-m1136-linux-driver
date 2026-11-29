@@ -98,6 +98,7 @@ def main():
         shutil.copyfile(Path(__file__).with_name('probe_wia.ps1'), media / 'probe_wia.ps1')
     else:
         shutil.copytree(args.gdi_media, media)
+        shutil.copyfile(Path(__file__).with_name('test_gdi_queue.ps1'), media / 'test_gdi_queue.ps1')
     if tree_hashes(media / 'driver') != driver_hashes:
         raise RuntimeError('staged driver differs from its source manifest')
     shutil.copyfile(manifest_path, media / 'driver-manifest.json')
