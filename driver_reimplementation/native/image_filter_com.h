@@ -7,6 +7,7 @@
 #define IFC_NOTIMPL ((int32_t)0x80004001u)
 #define IFC_NOCLASS ((int32_t)0x80040111u)
 #define IFC_NOAGGREGATION ((int32_t)0x80040110u)
+#define IFC_SKIP_ITEM ((int32_t)0x00210009)
 struct ifc_guid {uint32_t a;uint16_t b,c;unsigned char d[8];};
 struct ifc_unknown {const struct ifc_unknown_vtable *vt;};
 struct ifc_unknown_vtable {

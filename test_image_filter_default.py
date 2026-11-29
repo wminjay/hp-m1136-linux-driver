@@ -4,7 +4,7 @@ from pathlib import Path
 import random,shutil,struct,subprocess,tempfile,unittest
 ROOT=Path(__file__).resolve().parent
 SOURCES=('image_filter.c','image_filter_win32.c','image_filter_com.c','image_filter_raw_header.c','image_filter_raw.c','image_filter_com_win32.c')
-CASES=('bmp','raw','preview-bmp','preview-raw','preview-raw-invalid','preview-raw-next-fail','preview-raw-next-dirty','raw-multichunk','raw-invalid','raw-dimension-overflow','raw-dpi-overflow','bmp-output-offset','raw-output-offset','query-fail','query-dirty','read-dirty','clear-fail','wrong-type',
+CASES=('bmp','raw','preview-bmp','preview-raw','preview-raw-invalid','preview-raw-next-fail','preview-raw-next-dirty','preview-raw-next-cancel','preview-scan-bmp-next-skip','raw-multichunk','raw-invalid','raw-dimension-overflow','raw-dpi-overflow','bmp-output-offset','raw-output-offset','query-fail','query-dirty','read-dirty','clear-fail','wrong-type',
        'scan-raw-rgb','scan-raw-bottom','scan-raw-rotate','preview-scan-raw-rgb-rotate',
        'scan-raw-gray8','scan-raw-gray8-inverted-bottom','scan-raw-mono','preview-scan-raw-mono-inverted-rotate',
        'preview-scan-raw-gray8-invalid-photo','preview-scan-raw-mono-invalid-bits',

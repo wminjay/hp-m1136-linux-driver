@@ -206,8 +206,8 @@ static int32_t IMF_CALL next(void *self,int32_t flags,const uint16_t *name,const
     struct ifc_services *s=&f->r.services;request.max_output_bytes=s->max_bytes;
     if(hr>=0) {
         hr=f->app->vt->next(f->app,flags,name,full,&app);
-        if((hr<0 || hr==1 || hr==0x210009) && app) {f->uncertain_stream=app;quarantine(&f->r);}
-        if(hr==1 || hr==0x210009)return leave(&f->r,hr);
+        if((hr<0 || hr==1 || hr==IFC_SKIP_ITEM) && app) {f->uncertain_stream=app;quarantine(&f->r);}
+        if(hr==1 || hr==IFC_SKIP_ITEM)return leave(&f->r,hr);
         if(hr>=0 && !app)hr=IMF_UNEXPECTED;
         if(hr<0 && app)app=NULL; /* retained in uncertain_stream */
     }
@@ -246,11 +246,13 @@ static int32_t IMF_CALL message(void *self,int32_t flags,struct ifc_params *para
     struct filter *f=from_callback(self);if(!enter(&f->r))return IMF_UNEXPECTED;
     if(!f->app)return leave(&f->r,IMF_UNEXPECTED);
     if(!params)return leave(&f->r,IMF_INVALIDARG);
-    int32_t hr=0;struct cache *c=f->current;int end=params->message==2;
+    enum {END_OF_STREAM=2,END_OF_TRANSFER=3};
+    int32_t hr=0;struct cache *c=f->current;
+    int end_stream=params->message==END_OF_STREAM,end_transfer=params->message==END_OF_TRANSFER;
     if(c) {
         params->transferred=c->job.written;
-        if(end) {
-            if(!f->cancelled) {
+        if(end_stream || end_transfer) {
+            if(end_stream && !f->cancelled) {
                 if(!enter(&c->r))hr=IMF_UNEXPECTED;
                 else {
                     struct ifc_services *s=&c->r.services;
@@ -263,8 +265,9 @@ static int32_t IMF_CALL message(void *self,int32_t flags,struct ifc_params *para
         }
     }
     int32_t callback_hr=f->app->vt->message(f->app,flags,params);if(hr>=0)hr=callback_hr;
-    if(c && end) {f->current=NULL;cache_release(&c->iface);}
-    if(hr)f->cancelled=1;
+    if(c && (end_stream || end_transfer)) {f->current=NULL;cache_release(&c->iface);}
+    if(end_transfer)f->cancelled=0;
+    else if(hr)f->cancelled=1;
     return leave(&f->r,hr);
 }
 static int32_t IMF_CALL preview(void *self,int32_t flags,void *item,struct ifc_rect extent,struct imf_stream *input) {
@@ -297,7 +300,8 @@ static int32_t IMF_CALL preview(void *self,int32_t flags,void *item,struct ifc_r
             }
             hr=f->app->vt->next(f->app,0,f->names[0],f->names[1],&app);
         }
-        if(hr<0 && app) {f->uncertain_stream=app;app=NULL;quarantine(&f->r);}
+        if((hr<0 || hr==1 || hr==IFC_SKIP_ITEM) && app) {f->uncertain_stream=app;app=NULL;quarantine(&f->r);}
+        if(hr==1 || hr==IFC_SKIP_ITEM) {free_names(f);return leave(&f->r,hr);}
         if(hr>=0 && !app)hr=IMF_UNEXPECTED;
     }
     if(hr>=0) {

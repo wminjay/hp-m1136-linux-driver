@@ -168,6 +168,11 @@ int main(int argc,char **argv) {
         else if(!strcmp(name,"preview-invalid")) {extent.right=0;assert(f.filter->vt->preview(f.filter,9,&item,extent,&f.cache.iface)==IMF_INVALIDARG && !f.reads);}
         else if(!strcmp(name,"preview-category")) {f.bypass=3;assert(f.filter->vt->preview(f.filter,9,&item,extent,&f.cache.iface)==IMF_INVALIDARG && f.reads==1);}
         else if(!strcmp(name,"preview-limits")) {extent.right=200;assert(f.filter->vt->preview(f.filter,9,&item,extent,&f.cache.iface)==IMF_INVALIDARG && f.reads==5);}
+        else if(!strcmp(name,"preview-cancel") || !strcmp(name,"preview-skip")) {
+            f.next_hr=!strcmp(name,"preview-cancel")?1:IFC_SKIP_ITEM;
+            assert(f.filter->vt->preview(f.filter,9,&item,extent,&f.cache.iface)==f.next_hr);
+            assert(f.nexts==1 && !f.filters && !f.app.size && f.app.refs==1 && f.strings==f.free_strings);
+        }
         else {
             f.raw=!strcmp(name,"preview-raw");f.reentrant=1;
             assert(f.filter->vt->preview(f.filter,9,&item,extent,&f.cache.iface)==0 && f.filters==1 && f.nexts==1);
@@ -175,6 +180,16 @@ int main(int argc,char **argv) {
             assert(!memcmp(&f.format,f.raw?&ifc_format_raw:&(struct ifc_guid){456,0,0,{0}},16));
         }
         mem_release(&f.cache.iface);
+    } else if(!strcmp(name,"terminal-resume")) {
+        initialize_filter();
+        struct imf_stream *stream=get_stream();uint32_t done=0;
+        assert(stream->vt->write(stream,"incomplete",10,&done)==0 && done==10);
+        f.message_hr=1;assert(notify(1)==1);f.message_hr=0;
+        assert(notify(3)==0 && !f.filters && !f.notified && !f.cache.refs && f.app.refs==1);
+        assert(stream->vt->write(stream,"x",1,&done)==IMF_UNEXPECTED);stream->vt->release(stream);
+        stream=get_stream();assert(stream->vt->write(stream,"abc",3,&done)==0 && done==3);
+        assert(notify(2)==0 && f.filters==1 && f.notified==37);
+        assert(notify(3)==0 && f.filters==1);stream->vt->release(stream);
     } else {
         initialize_filter();
         if(!strncmp(name,"read-fail-",10))f.read_fail=(unsigned)strtoul(name+10,NULL,10);

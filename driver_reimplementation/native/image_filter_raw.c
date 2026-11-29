@@ -188,7 +188,10 @@ int32_t ifc_process_preview(const struct ifc_services *s,struct ifc_job *j,const
     struct ifr_scan_layout layout,*scan=s->scan_formats && (raw_format || equal(format,&ifc_format_bmp))?&layout:NULL;
     if(raw_format || scan) {hr=prepare_image(s,j,limit,raw_format,scan);if(hr<0)return finish(s,j,hr);}
     hr=app->vt->next(app,0,name,full,&j->output);
-    if(hr<0) {if(j->output)j->blocked=1;return finish(s,j,hr);}
+    if(hr<0 || hr==1 || hr==IFC_SKIP_ITEM) {
+        if(j->output)j->blocked=1;
+        return finish(s,j,hr);
+    }
     if(!j->output)return finish(s,j,IMF_UNEXPECTED);
     if(!j->output->vt||!j->output->vt->release) {j->blocked=1;return finish(s,j,IMF_UNEXPECTED);}
     return finish(s,j,render(s,j,r,limit,raw_format,scan));

@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+WIA 0.2.0.2 修复滤镜预览取消、跳过项及下载中断后再次传输。已重建 x86/x64 候选与验收介质，完整 Windows 的服务回调和实体扫描待验收。[滤镜取消记录](analysis/reimplementation/image-filter-win32/REPORT.md#wia-预览取消与下一次传输)
+
 Windows 打印候选的验收已接通 `M1136Imf` 处理器的注册和撤销，并核对安装 DLL 与签名包的摘要。合成回执可从 ISO 导出并在主机核验，真实 Spooler 的安装和回滚待验证。[打印处理器生命周期](analysis/reimplementation/windows-lab-external/REPORT.md#m1136imf-打印处理器的注册与回滚)
 
 Windows GDI 文件端口验收已核对驱动存储签名目录，以及打印前后的 Spooler 队列、驱动和 IMF 路由。合成回执和六页打印流通过主机验证，完整 Windows 安装及实际打印待验收。[打印绑定回执](analysis/reimplementation/windows-lab-external/REPORT.md#gdi-打印队列与驱动存储回执)

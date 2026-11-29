@@ -7,7 +7,7 @@ import unittest
 
 ROOT=Path(__file__).resolve().parent
 CASES=('normal','factory','init-category-1','init-category-2','init-category-3','callback','apply',
-       'preview','preview-raw','preview-invalid','preview-category','preview-limits','proxy','cancel',
+       'preview','preview-raw','preview-invalid','preview-category','preview-limits','preview-cancel','preview-skip','proxy','cancel','terminal-resume',
        'reset-cancel','processing-fail','callback-fail','processing-block','unfinished','allocate-fail',
        'find-fail','find-dirty','cache-fail','cache-dirty','read-block','stop-false','stop-more','next-dirty',
        'bypass-1','bypass-2','bypass-3','deallocate-fail','replace','replace-invalid',

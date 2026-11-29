@@ -1,5 +1,13 @@
 # HPImgFlt默认Windows接线、RAW与原名导出
 
+## WIA 预览取消与下一次传输
+
+预览应用在 `GetNextStream` 返回 `S_FALSE` 或 `WIA_STATUS_SKIP_ITEM` 时，BMP 和 RAW 滤镜保留原状态码并结束本次处理。未完成的下载收到结束通知时释放缓存，不向应用补写图像。结束通知也清除上一次下载的取消状态，让同一个滤镜对象接受下一次传输。[WIA 回调实现](../../../driver_reimplementation/native/image_filter_com.c) · [预览流实现](../../../driver_reimplementation/native/image_filter_raw.c) · [WIA 传输结束通知](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/wia-transfer-constants) · [WIA 取消和跳过状态](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wiamindr_lh/nf-wiamindr_lh-iwiaminidrvtransfercallback-getnextstream)
+
+旧代码复现五个新增失败。修订后主机的优化及 sanitizer 验证通过，相关 Python 测试共 22 项。候选升级至 `0.2.0.2`，重建两架构滤镜，微型驱动仍为原已验明的构建。WIA 签名 ISO 读回 30 个文件，合并验收 ISO 读回 83 个文件，合并 ISO SHA-256 为 `6af5c048f1cb2091f6f65bff489827caa8cc75e862c90bdde5401abba13c18ed`。完整 Windows 的实际预览和下载回调、签名与安装待验收。[旧版失败记录](../../../toolchain/windows-driver-lab/wia-filter-cancel.Ql3YE2/baseline-regression.txt) · [未签名候选包](../../../toolchain/windows-driver-lab/wia-filter-cancel.Ql3YE2/package/m1136-wia-scanner-unsigned.zip) · [新版验收 ISO](../../../toolchain/windows-driver-lab/wia-filter-cancel.Ql3YE2/acceptance/m1136-windows-acceptance.iso)
+
+Pi ARMv6 32 位通过 64 个 COM 场景和 75 个默认适配场景。首轮默认适配测试在 45 秒编译时限到期，使用相同 C 源码、把编译时限增至 240 秒后，两个测试在 114 秒内通过。另有 17 项主机 COM 和回执核验测试通过。[Pi 首轮](../../../toolchain/windows-driver-lab/wia-filter-cancel.Ql3YE2/pi-tests.txt) · [Pi 重跑](../../../toolchain/windows-driver-lab/wia-filter-cancel.Ql3YE2/pi-tests-retry.txt)
+
 ## 独立扫描器的 BMP 滤镜
 
 基线为 `3f8e0cb`。独立 COM 类将采集器输出的 BGR24、Gray8 和一位线稿 BMP 送入同一 GDI+ 处理链，再按输入位深、行序和两轴像素密度写回。灰度支持正序和反序调色板。一位线稿以 128 为阈值转回黑白，行填充和末字节的闲置位归零。普通下载使用采集器已经应用的旋转，预览旋转 90 或 270 度后交换两轴密度。BMP 写入从应用流末尾开始，处理前检查输入长度、像素偏移、调色板及最终输出预算。[格式头](../../../driver_reimplementation/native/image_filter_raw_header.c) · [流处理](../../../driver_reimplementation/native/image_filter_raw.c) · [WIA 回调](../../../driver_reimplementation/native/image_filter_com.c)

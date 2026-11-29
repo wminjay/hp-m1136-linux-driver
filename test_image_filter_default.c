@@ -26,7 +26,8 @@ static struct {
     unsigned scan,rgb,bottom,rotation,gray_depth,photo;
     unsigned reads,read_fail,read_dirty,query_fail,query_dirty,clears,clear_fail,wrong_type,string_fail,read_false,guid_null,empty_dirty;
     unsigned bstr_allocs,bstr_frees,variants_allocated,variants_freed,app_writes,write_fail,short_write,over_write;
-    unsigned messages,decode,apply,property_ids[32],cache_read_fail,payload,tail_fail,nexts,next_fail,next_dirty;
+    unsigned messages,decode,apply,property_ids[32],cache_read_fail,payload,tail_fail,nexts,next_dirty;
+    int32_t next_hr;
     uint64_t notified;void *allocations[16];struct ifc_hold hold;
     struct memory streams[4],app,input;struct item root,child;struct property properties;struct callback app_callback;
     struct ifc_filter *filter;struct ifc_callback *callback;
@@ -199,7 +200,7 @@ static int32_t app_message(void *self,int32_t flags,struct ifc_params *p) {asser
 static int32_t app_next(void *self,int32_t flags,const uint16_t *short_name,const uint16_t *full,struct imf_stream **out) {
     assert(self==&w.app_callback && !flags && short_name[0]==97 && full[0]==97 && !*out);w.nexts++;
     if(w.preview && w.raw)assert(w.stream_calls==1 && w.streams[0].size==54+(w.scan?24:w.payload) && !w.streams[0].pos && w.input.pos==80+w.payload);
-    if(!w.next_fail || w.next_dirty) {*out=&w.app.iface;mem_add(*out);}return w.next_fail?ERR:0;
+    if(!w.next_hr || w.next_dirty) {*out=&w.app.iface;mem_add(*out);}return w.next_hr;
 }
 static const struct ifc_callback_vtable callback_vt={{NULL,callback_add,callback_release},app_message,app_next};
 static void finish_default(int blocked) {
@@ -234,7 +235,9 @@ int main(int argc,char **argv) {
     if(!strcmp(test,"wrong-type"))w.wrong_type=1;
     if(!strcmp(test,"preview-string-fail"))w.string_fail=1;
     if(!strcmp(test,"preview-clear-string-fail"))w.clear_fail=10;
-    if(!strcmp(test,"preview-raw-next-fail") || !strcmp(test,"preview-raw-next-dirty")) {w.next_fail=1;w.next_dirty=!strcmp(test,"preview-raw-next-dirty");}
+    if(!strcmp(test,"preview-raw-next-fail") || !strcmp(test,"preview-raw-next-dirty")) {w.next_hr=ERR;w.next_dirty=!strcmp(test,"preview-raw-next-dirty");}
+    if(!strcmp(test,"preview-raw-next-cancel"))w.next_hr=1;
+    if(!strcmp(test,"preview-scan-bmp-next-skip"))w.next_hr=IFC_SKIP_ITEM;
     if(!strncmp(test,"raw-new-fail-",13))w.stream_fail=(unsigned)strtoul(test+13,NULL,10);
     if(!strncmp(test,"raw-new-dirty-",14)) {w.stream_fail=(unsigned)strtoul(test+14,NULL,10);w.stream_dirty=1;}
     if(!strncmp(test,"raw-heap-fail-",14))w.heap_fail=(unsigned)strtoul(test+14,NULL,10);
@@ -274,7 +277,8 @@ int main(int argc,char **argv) {
             unsigned decodes=w.decode;assert(w.callback->vt->message(w.callback,0,&progress)==0 && w.decode==decodes);
         } else assert(!cache);
     }
-    if(strstr(test,"fail") || strstr(test,"dirty") || strstr(test,"short") || strstr(test,"over") || strstr(test,"invalid") || !strcmp(test,"wrong-type") || w.read_false || w.guid_null)assert(hr<0);
+    if(w.next_hr>0)assert(hr==w.next_hr && w.nexts==1 && !w.decode && !w.app_writes && !w.app.size);
+    else if(strstr(test,"fail") || strstr(test,"dirty") || strstr(test,"short") || strstr(test,"over") || strstr(test,"invalid") || !strcmp(test,"wrong-type") || w.read_false || w.guid_null)assert(hr<0);
     else {
         unsigned pixels=w.gray_depth?(w.preview && w.rotation?12:8):24;
         unsigned colors=w.scan && !w.raw && w.gray_depth?1u<<w.gray_depth:0;
