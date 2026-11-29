@@ -325,6 +325,9 @@ void *GlobalLock(void *h) {
     for(unsigned i=0;i<16;i++)if(h==opaque(70+i)) {assert(f.global[i]);return f.global[i];}
     return h; /* Application-owned input ONEVALUE lives in ordinary memory. */
 }
+size_t GlobalSize(void *h) {
+    assert(h==opaque(69) && f.memory_locked);return 16384;
+}
 int GlobalUnlock(void *h) {
     if(h==opaque(69)) {assert(f.memory_handle && f.memory_locked);f.memory_locked=0;f.memory_unlocks++;return 0;}
     assert(GlobalLock(h));return 0;

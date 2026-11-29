@@ -9,7 +9,7 @@
 static struct {
     struct tw_source s;unsigned char *pixels,*output;uint32_t width,height,stride,seed;
     unsigned pixel,released,release_fail,fail_lock,locks,unlocks,locked,progress,cancel;
-    int32_t cancel_after;uintptr_t token;
+    int32_t cancel_after;uintptr_t token;size_t capacity;
 } f;
 static const struct tw_identity app={.id=42},identity={.id=77};
 static uint16_t call(uint32_t dg,uint16_t dat,uint16_t msg,void *p) {return tw_source_entry(&f.s,&app,dg,dat,msg,p);}
@@ -22,6 +22,7 @@ static int release_page(void *c,const struct tw_page *p) {assert(c==&f && p->lea
 static int event(void *c,const void *p) {return c==p;}
 static void *lock(void *c,void *h) {assert(c==&f && h==&f.token && !f.locked);f.locks++;if(f.fail_lock)return NULL;f.locked=1;return f.output;}
 static void unlock(void *c,void *h) {assert(c==&f && h==&f.token && f.locked);f.locked=0;f.unlocks++;}
+static size_t handle_size(void *h) {assert(h==&f.token && f.locked);return f.capacity;}
 static int cancelled(void *c) {assert(c==&f);return (int)f.cancel;}
 static void progress(void *c,uint32_t rows,uint32_t total) {assert(c==&f && rows && rows<=total && total==f.height);f.progress++;if(f.cancel_after>=0 && rows>=(uint32_t)f.cancel_after)f.cancel=1;}
 static uint32_t logical(void) {return f.pixel==0?(f.width+7)/8:f.width*(f.pixel==2?3u:1u);}
@@ -35,6 +36,7 @@ int tm_begin(uint32_t pixel,uint32_t width,uint32_t height,uint32_t extra,uint32
         if(pixel==0 && (width&7))f.pixels[y*f.stride+logical()-1]&=(unsigned char)(0xffu<<(8-(width&7)));
     }
     const struct tw_backend b={&f,acquire,release_page,event,NULL,lock,unlock,NULL};tw_source_initialize(&f.s,&b,(struct tw_profile){(uint16_t)pixel,150,150});
+    f.s.memory_handle_size=handle_size;f.capacity=SIZE_MAX;
     const struct tw_memory_control control={&f,cancelled,progress};assert(tw_source_enable_memory_control(&f.s,&control));assert(!tw_source_enable_memory_control(&f.s,&control));
     assert(!call(1,3,TWC_OPENDS,(void *)&identity));struct tw_ui ui={0};assert(!call(1,9,TWC_ENABLEDS,&ui));struct tw_event e={&f,0};assert(call(1,2,TWC_PROCESSEVENT,&e)==4 && f.s.state==6);return 0;
 }
@@ -80,6 +82,15 @@ int main(void) {
     tm_begin(3,3,7,5,29,1,1);tm_step(17,16384,0,wire,sizeof(wire));assert(wire[0]==1 && wire[2]==5 && f.released==1 && f.s.uncertain && f.s.held && f.s.palette.count==256 && !tw_source_page_palette(&f.s,&f.s.page));
     tm_step(17,16384,0,wire,sizeof(wire));assert(wire[0]==1 && wire[2]==5 && f.released==1 && f.locks==1);assert(tm_close()==(1u|(5u<<16)) && f.released==1);groups++;
     tm_begin(1,3,7,5,29,-1,0);f.s.backend.lock=NULL;tm_step(17,16384,0,wire,sizeof(wire));assert(wire[0]==1 && wire[2]==2 && !f.locks && !f.s.row);assert(!tm_close());groups++;
-    assert(groups==18);puts("18 MEMORY alignment, handle, progress, cancel and ownership groups passed; synthetic only");return 0;
+    tm_begin(1,3,7,5,29,-1,0);f.capacity=0;
+    tm_step(17,16384,0,wire,sizeof(wire));
+    assert(wire[0]==1 && wire[2]==10 && !f.s.row && f.s.held && !f.s.done && !f.progress && f.locks==1 && f.unlocks==1);
+    for(unsigned i=54;i<sizeof(wire);i++)assert(wire[i]==0xa5);
+    f.capacity=16383;tm_step(17,16384,0,wire,sizeof(wire));
+    assert(wire[0]==1 && wire[2]==10 && !f.s.row && !f.progress && f.locks==2 && f.unlocks==2);
+    for(unsigned i=54;i<sizeof(wire);i++)assert(wire[i]==0xa5);
+    f.capacity=16384;tm_step(17,16384,0,wire,sizeof(wire));
+    assert(wire[0]==6 && f.s.row==7 && f.locks==3 && f.unlocks==3);assert(!tm_close());groups++;
+    assert(groups==19);puts("19 MEMORY alignment, handle, progress, cancel and ownership groups passed; synthetic only");return 0;
 }
 #endif

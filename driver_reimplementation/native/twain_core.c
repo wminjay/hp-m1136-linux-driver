@@ -824,6 +824,10 @@ static uint16_t image_memory(struct tw_source *s,struct tw_image_memory *x) {
         if(!s->backend.lock || !s->backend.unlock)return fail(s,TWC_CC_LOWMEMORY);
         target=s->backend.lock(s->backend.context,x->memory.data);
         if(!target)return fail(s,TWC_CC_LOWMEMORY);
+        if(s->memory_handle_size && x->memory.length>s->memory_handle_size(x->memory.data)) {
+            s->backend.unlock(s->backend.context,x->memory.data);
+            return fail(s,TWC_CC_BADVALUE);
+        }
     }
     uint32_t bytes=rows*stride;
     int alias=overlaps(target,bytes,s->page.data,s->page.bytes) ||

@@ -11,6 +11,7 @@
 #include "twain_events_win32.h"
 __declspec(dllimport) void * __stdcall GlobalAlloc(uint32_t,size_t);
 __declspec(dllimport) void * __stdcall GlobalLock(void *);
+__declspec(dllimport) size_t __stdcall GlobalSize(void *);
 __declspec(dllimport) int __stdcall GlobalUnlock(void *);
 __declspec(dllimport) void * __stdcall GlobalFree(void *);
 __declspec(dllimport) int __stdcall PostMessageW(void *,uint32_t,uintptr_t,intptr_t);
@@ -21,6 +22,7 @@ static struct tw_source source;
 static int initialized;
 static void *allocate(void *c,uint32_t size) {(void)c;return GlobalAlloc(0x42,size);}
 static void *lock(void *c,void *handle) {(void)c;return GlobalLock(handle);}
+static size_t handle_size(void *handle) {return GlobalSize(handle);}
 static void unlock(void *c,void *handle) {(void)c;(void)GlobalUnlock(handle);}
 static void release_memory(void *c,void *handle) {(void)c;(void)GlobalFree(handle);}
 uint16_t __stdcall DS_Entry(const struct tw_identity *origin,uint32_t dg,uint16_t dat,uint16_t msg,void *data) {
@@ -28,6 +30,7 @@ uint16_t __stdcall DS_Entry(const struct tw_identity *origin,uint32_t dg,uint16_
         const struct tw_backend backend={NULL,NULL,NULL,NULL,allocate,lock,unlock,release_memory};
         const struct tw_profile profile={2,150,150};
         tw_source_initialize(&source,&backend,profile);
+        source.memory_handle_size=handle_size;
         if(!tw_source_enable_palette8_system(&source,tw_palette_win32_backend())) {source.condition=TWC_CC_OPERATIONERROR;return TWC_FAILURE;}
         if(!tw_source_enable_events(&source,tw_events_win32_backend())) {source.condition=TWC_CC_OPERATIONERROR;return TWC_FAILURE;}
         if(!tw_source_enable_scan_settings(&source)) {source.condition=TWC_CC_OPERATIONERROR;return TWC_FAILURE;}

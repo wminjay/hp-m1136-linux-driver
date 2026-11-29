@@ -22,3 +22,9 @@
 ## 未完成的契约
 
 原空队列的缓存INFO、原state7缓存有效标志、全部Get+active投影、完整MEMORY/NATIVE/FILE导出与SDK失败/异常ABI、原工作线程的无限等待及所有取消/异常状态仍开放。独立预算、预取页与新作业前退休策略也不等于完整原分配器。完整共享来源/纸张发现、UI/SDK、Windows原生、非敏感实扫、打印其余模式、WIA/内核、安装卸载/回滚及整个GOAL.md未完成。参见[remaining-gates.json](remaining-gates.json)。
+
+## Win32 句柄式 MEMORY 缓冲区容量
+
+基线为 `8e5a22b`。TWAIN 的物理选区端点继续使用原前端已核对的截断行为。Win32 两个数据源现在对成功锁定的 MEMORY 句柄调用 `GlobalSize`。驱动拒绝声明长度超过实际分配容量的缓冲区，解锁并返回 `TWCC_BADVALUE`。本次复制和传输行进度均为零，可用有效句柄重试当前页。指针式传输仍使用应用传入的缓冲区长度。[TWAIN 端点对照](../twain-selection/REPORT.md) · [微软 GlobalSize](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-globalsize)
+
+优化和 ASan/UBSan 回归验证未知容量、短容量、输出字节未变、锁平衡及有效容量重试。另通过绑定前端的合成设备测试以及正常句柄、指针像素解码和待传队列回归。两种架构的绑定候选已重建并核对 `KERNEL32.GlobalSize` 导入。合并 ISO 的 79 个文件读回一致，SHA-256 为 `7918a7ee3e25f87a9fe288d6d01ec02108a85b2a41f76a38ef824708df076efa`。本轮使用主机模型及交叉构建验证，实际 Windows 句柄路径和实体扫描待验收。[通用验收介质清单](../../../toolchain/windows-driver-lab/twain-memory-handle.9Q3Uye/guest/media-result.json)

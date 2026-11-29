@@ -18,7 +18,7 @@ class Memory(unittest.TestCase):
     def check(self,flags):
         with tempfile.TemporaryDirectory(prefix='m1136-memory-') as td:
             binary=self.build(td,flags);r=subprocess.run([str(binary)],capture_output=True,timeout=30)
-            self.assertEqual(r.returncode,0,r.stderr.decode(errors='replace'));self.assertEqual(r.stdout,b'18 MEMORY alignment, handle, progress, cancel and ownership groups passed; synthetic only\n');self.assertFalse(r.stderr)
+            self.assertEqual(r.returncode,0,r.stderr.decode(errors='replace'));self.assertEqual(r.stdout,b'19 MEMORY alignment, handle, progress, cancel and ownership groups passed; synthetic only\n');self.assertFalse(r.stderr)
     def test_optimized(self):self.check(['-O2'])
     def test_sanitizers(self):self.check(['-O1','-fsanitize=address,undefined','-fno-omit-frame-pointer'])
     def test_independent_decoding(self):

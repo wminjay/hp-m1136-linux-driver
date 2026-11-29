@@ -271,6 +271,7 @@ struct tw_source {
     struct tw_palette_system palette8_system;
     uint16_t palette8_error;
     struct tw_memory_control memory_control;
+    size_t (*memory_handle_size)(void *);
     struct tw_event_backend event_backend;
     struct tw_identity application;
     uint32_t session_generation;

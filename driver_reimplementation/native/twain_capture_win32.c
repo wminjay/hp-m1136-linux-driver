@@ -13,6 +13,7 @@
 #include "twain_settings_win32.h"
 SW_IMPORT void *SW_CALL GlobalAlloc(uint32_t,size_t);
 SW_IMPORT void *SW_CALL GlobalLock(void *);
+SW_IMPORT size_t SW_CALL GlobalSize(void *);
 SW_IMPORT int SW_CALL GlobalUnlock(void *);
 SW_IMPORT void *SW_CALL GlobalFree(void *);
 SW_IMPORT int SW_CALL PostMessageW(void *,uint32_t,uintptr_t,intptr_t);
@@ -25,6 +26,7 @@ static struct tw_page_slot pending_pages[7];
 static int initialized;
 static void *allocate(void *c,uint32_t n) {(void)c;return GlobalAlloc(0x42,n);}
 static void *lock(void *c,void *h) {(void)c;return GlobalLock(h);}
+static size_t handle_size(void *h) {return GlobalSize(h);}
 static void unlock(void *c,void *h) {(void)c;(void)GlobalUnlock(h);}
 static void free_memory(void *c,void *h) {(void)c;(void)GlobalFree(h);}
 static uint16_t file_prepare(void *c,const char *name,uint16_t *path) {
@@ -55,6 +57,7 @@ uint16_t SW_CALL DS_Entry(const struct tw_identity *origin,uint32_t dg,uint16_t 
     if(!initialized) {
         const struct tw_backend backend={&source,capture_win32_acquire,tw_bound_release,NULL,allocate,lock,unlock,free_memory};
         const struct tw_profile profile={2,150,150};tw_source_initialize(&source,&backend,profile);
+        source.memory_handle_size=handle_size;
         if(!tw_source_enable_palette8_system(&source,tw_palette_win32_backend())) {source.condition=TWC_CC_OPERATIONERROR;return TWC_FAILURE;}
         struct tw_event_backend events=*tw_events_win32_backend();events.progress_event=tw_progress_win32_event;events.settings_event=tw_settings_win32_event;
         if(!tw_source_enable_events(&source,&events)) {source.condition=TWC_CC_OPERATIONERROR;return TWC_FAILURE;}

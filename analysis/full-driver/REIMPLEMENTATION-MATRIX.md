@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S06/W02 的 Win32 TWAIN MEMORY 传输核对可移动句柄的实际容量。合成回归验证拒绝、解锁和当前页重试，两架构候选已重新打包，Windows 原生句柄路径待验收。[TWAIN 句柄验收](../reimplementation/twain-export-staging/REPORT.md)
+
 S02/S03/S07 的 WIA 采集对齐 75 和 150 dpi 的选区起点，避免设备向下取整跨度时丢失边缘像素。合成设置记录、BMP 和 RAW 像素及不足覆盖失败通过检查，两架构候选已重新打包。设备实际取整仍待实测。[WIA 选区验收](../reimplementation/wia-acquire/REPORT.md)
 
 S07/W02 的 WIA 绑定验收覆盖无选定 INF 且 PnP 问题代码为 28 的扫描接口。PowerShell 模型和主机验收器验证候选安装后可核对原状态，并拒绝恢复状态不匹配的回执。原生 PnP 及图像采集待验收。[WIA 首次绑定](../reimplementation/wia-client-probe/REPORT.md)
