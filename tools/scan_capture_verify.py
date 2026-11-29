@@ -105,8 +105,18 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
             need(parsed[:2]==[(0,b''),(7,b'')] and
                  [(op,payload) for op,payload in parsed if op in (0,7,2,1)]==[(0,b''),(7,b''),(2,b''),(1,b'')] and
                  [op for op,payload in parsed if op not in (0,7,2,1,5)]==[9,10,11,14,13,12],'single-page event order')
-            need(intents[1][32:]==files['requested-settings.bin'] and
-                 hashlib.sha256(files['requested-settings.bin']).hexdigest()==plan['settings_sha256'],'SET payload binding')
+            requested=files['requested-settings.bin']
+            need(intents[1][32:]==requested and hashlib.sha256(requested).hexdigest()==plan['settings_sha256'],
+                 'SET payload binding')
+            reported, = (payload for op,payload in parsed if op==9)
+            need(len(reported)==len(requested)==100 and
+                 hashlib.sha256(reported).hexdigest()==result['reported_settings_sha256'],
+                 'reported settings receipt')
+            for settings in (requested,reported):
+                words=struct.unpack('>25I',settings)
+                need(words[3]==plan['resolution_dpi']==150 and words[15]==layout and
+                     words[24]==int(color) and ((words[14]>>8)&0xff)==0 and
+                     tuple(words[16:20])==tuple(plan['rect']),'observed scan settings differ from plan')
             width=result['width'];height=result['height'];need(type(width) is int and type(height) is int and width>0 and height>0,'pixel geometry')
             source=[];stride=None
             for operation,payload in parsed:

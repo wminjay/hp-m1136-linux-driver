@@ -101,6 +101,20 @@ class Verify(unittest.TestCase):
         self.reseal()
         with self.assertRaisesRegex(ValueError,'native IN'):self.assess()
 
+    def test_reported_geometry_must_match_the_plan_even_with_valid_receipts(self):
+        original = settings().to_wire()
+        changed = settings().with_words({0x4c: 99}).to_wire()
+        frame_path, = [p for p in self.output.glob('frame-*.bin') if p.read_bytes() == frame(9, original).to_wire()]
+        source_path, = [p for p in self.output.glob('capture-native-*.bin') if p.read_bytes() == original]
+        frame_path.write_bytes(frame(9, changed).to_wire())
+        source_path.write_bytes(changed)
+        result = json.loads((self.output/'result.json').read_bytes())
+        result['reported_settings_sha256'] = hashlib.sha256(changed).hexdigest()
+        (self.output/'result.json').write_bytes(encoded(result))
+        self.external.update(result)
+        self.reseal()
+        with self.assertRaisesRegex(ValueError, 'observed scan settings differ'):self.assess()
+
     def test_missing_native_close_does_not_become_normal(self):
         events=[json.loads(line) for line in (self.output/'events.jsonl').read_bytes().splitlines()]
         events=[e for e in events if not(e['event']=='native-return' and e['context']=='capture' and e['operation']=='close')]

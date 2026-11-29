@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S02/S03/U01 在 Pi 以 lab4 对实际扫描的 USB 入站记录进行离线回放，前八帧与存档逐字节相同，已损坏的尾部被拒绝。独立验收现将设备回报的选项与扫描计划绑定。完整实扫和重连恢复仍待验收。[扫描回放报告](../reimplementation/linux-scan-replay/REPORT.md)
+
 U01/S05 增加扫描启动前失败的服务恢复。停止失败和占用检查失败均可恢复原运行集合，原本停止的服务仍保持停止。已进入启动调用的失败保留现场。本轮通过主机和 Pi 模型验证。[扫描启动失败恢复](../reimplementation/linux-scan-prelaunch/REPORT.md)
 
 U01/S05 已加入 Pi 扫描中断后的 USB 重连恢复。原扫描的进程回执、重连事件、设备身份和共享锁共同约束恢复。Pi 实际通过故障旧地址的拒绝验证，设备重连后的恢复仍待实测。[重连恢复报告](../reimplementation/linux-scan-reconnect/REPORT.md)
