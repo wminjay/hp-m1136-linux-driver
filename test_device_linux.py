@@ -69,5 +69,17 @@ class Binding(unittest.TestCase):
         with self.assertRaises(ValueError):DeviceBackend(self.library,4,True)
         with self.assertRaises(ValueError):DeviceLibrary(self.path,'0'*64)
 
+    def test_failed_claim_distinguishes_verified_release_from_cleanup_error(self):
+        self.library.api.du_fake_channel(0)
+        for scenario, released, claimed in ((12, True, 0), (20, True, 1), (41, False, 1)):
+            with self.subTest(scenario=scenario):
+                self.library.api.du_fake_scenario(scenario)
+                backend=DeviceBackend(self.library,4,0)
+                result=backend.claim(5000)
+                self.assertIs(result.acquired,False)
+                self.assertTrue(result.error and backend.closed and not backend.possibly_inflight)
+                self.assertEqual(backend.history[-1].native['claimed'],claimed)
+                self.assertIs(backend.failed_claim_released,released)
+
 
 if __name__=='__main__':unittest.main()

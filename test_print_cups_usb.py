@@ -97,6 +97,54 @@ class CupsUsbTests(unittest.TestCase):
         self.factory.assert_not_called()
         self.assertFalse((self.state / 'Lab.1.attempt').exists())
 
+    def test_canceled_after_reserving_the_device_never_claims_it(self):
+        pending = self.state / 'device.pending'
+        self.assertEqual(self.submit(stop=pending.exists), cups.CANCEL)
+        self.device.claim.assert_not_called()
+        self.assertFalse(pending.exists())
+        self.assertFalse((self.state / 'Lab.1.attempt').exists())
+
+    def test_claim_failure_only_releases_the_reservation_with_cleanup_evidence(self):
+        pending = self.state / 'device.pending'
+        attempt = self.state / 'Lab.1.attempt'
+        path = self.state / 'shared'
+        with path.open('w+b') as shared, patch.object(cups, 'usb_lease', return_value=nullcontext(UsbLease(shared.fileno()))):
+            def fail_claim(_):
+                self.assertEqual(path.read_bytes(), b'print\n')
+                self.assertTrue(pending.exists())
+                self.assertFalse(attempt.exists())
+                return ClaimResult(None, False, error='claim failed')
+
+            self.device.claim.side_effect = fail_claim
+            self.device.failed_claim_released = True
+            with self.assertRaisesRegex(OSError, 'Cannot claim'):
+                self.submit()
+            self.assertEqual(path.read_bytes(), b'')
+            self.assertFalse(pending.exists())
+            self.assertFalse(attempt.exists())
+
+            self.device.failed_claim_released = False
+            with self.assertRaisesRegex(OSError, 'Cannot claim'):
+                self.submit()
+            self.assertEqual(path.read_bytes(), b'print\n')
+            self.assertTrue(pending.exists())
+            self.assertFalse(attempt.exists())
+            with self.assertRaisesRegex(OSError, 'reconciliation'):
+                self.submit(job_id='2')
+        self.device.write.assert_not_called()
+        self.device.close.assert_not_called()
+
+    def test_interrupted_claim_never_allows_a_later_job_or_an_out(self):
+        self.device.claim.side_effect = RuntimeError('lost native response')
+        with self.assertRaisesRegex(RuntimeError, 'lost native response'):
+            self.submit()
+        self.assertTrue((self.state / 'device.pending').exists())
+        self.assertFalse((self.state / 'Lab.1.attempt').exists())
+        with self.assertRaisesRegex(OSError, 'reconciliation'):
+            self.submit(job_id='3')
+        self.factory.assert_called_once()
+        self.device.write.assert_not_called()
+
     def test_incomplete_or_concatenated_document_never_opens_usb(self):
         for job in (b'', JOB[:-1], JOB + JOB):
             with self.assertRaises(ValueError):

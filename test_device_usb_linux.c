@@ -79,14 +79,14 @@ void libusb_close(libusb_device_handle *h) {assert(h==(libusb_device_handle *)&f
 int libusb_set_auto_detach_kernel_driver(libusb_device_handle *h,int enable) {(void)h;assert(!enable);return scenario==18?LIBUSB_ERROR_IO:0;}
 int libusb_kernel_driver_active(libusb_device_handle *h,int i) {(void)h;assert(i==(int)channel);return scenario==11?1:0;}
 int libusb_claim_interface(libusb_device_handle *h,int i) {(void)h;assert(i==(int)channel);return scenario==12?LIBUSB_ERROR_BUSY:0;}
-int libusb_release_interface(libusb_device_handle *h,int i) {(void)h;assert(i==(int)channel);releases++;return scenario==30?LIBUSB_ERROR_IO:0;}
+int libusb_release_interface(libusb_device_handle *h,int i) {(void)h;assert(i==(int)channel);releases++;return scenario==30 || scenario==41?LIBUSB_ERROR_IO:0;}
 int libusb_get_configuration(libusb_device_handle *h,int *c) {(void)h;*c=scenario==13?2:1;return scenario==19?LIBUSB_ERROR_IO:0;}
 int libusb_control_transfer(libusb_device_handle *h,uint8_t type,uint8_t req,uint16_t value,uint16_t index,
                            unsigned char *data,uint16_t length,unsigned timeout) {
     (void)h;assert(timeout==5000);
     if (req==LIBUSB_REQUEST_GET_INTERFACE) {
         assert(type==0x81 && value==0 && index==channel && length==1);
-        if (scenario==20) return LIBUSB_ERROR_IO;
+        if (scenario==20 || scenario==41) return LIBUSB_ERROR_IO;
         *data=scenario==14?1:0;return 1;
     }
     assert(type==0x80 && req==LIBUSB_REQUEST_GET_DESCRIPTOR && length==254);

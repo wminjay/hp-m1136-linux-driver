@@ -94,6 +94,7 @@ class DeviceBackend:
         if len(_LIVE)>=32:raise RuntimeError('Native backend ownership budget')
         self.library=library;self.address=address;self.channel=channel;self._pointer=C.c_void_p();self._handle=object()
         self._thread=threading.current_thread();self._busy=False;self._claimed=False;self._failed=False;self._closed=False
+        self._failed_claim_released=False
         self._pending=None;self._spill=b'';self._history=[];self._reserved=0
         _LIVE[id(self)]=self
 
@@ -105,6 +106,8 @@ class DeviceBackend:
     def possibly_inflight(self):return self._pending is not None
     @property
     def closed(self):return self._closed
+    @property
+    def failed_claim_released(self):return self._failed_claim_released
 
     @contextmanager
     def _guard(self):
@@ -135,6 +138,9 @@ class DeviceBackend:
             self._pending=None;self._record('open',code,r)
             if code:
                 self._failed=True;self._dispose();self._closed=True;_LIVE.pop(id(self),None)
+                self._failed_claim_released = r.result == code and (r.claimed == 0 or (
+                    r.claimed == 1 and r.release_attempted == r.release_returned == r.close_returned == r.exit_returned == 1
+                    and r.release_rc == 0))
                 return ClaimResult(None,False,error=self._error(code,r))
             if not self._pointer.value or r.claimed!=1:raise RuntimeError('Native claim result inconsistent')
             return ClaimResult(self._handle,True)

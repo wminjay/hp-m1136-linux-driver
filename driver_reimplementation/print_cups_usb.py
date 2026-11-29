@@ -108,23 +108,36 @@ def write_once(state, queue, job_id, job, make_device, stopped, *, device_lock=N
             raise OSError(reason)
 
         backend = make_device()
+        intent = os.open('device.pending', os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+                         0o600, dir_fd=directory)
+        with os.fdopen(intent, 'wb') as record:
+            record.write(f'{len(job)} {hashlib.sha256(job).hexdigest()}\n'.encode('ascii'))
+            record.flush()
+            os.fsync(record.fileno())
+        os.fsync(directory)
+        lease.begin('print')
+
+        def settle():
+            os.unlink('device.pending', dir_fd=directory)
+            os.fsync(directory)
+            lease.settle()
+
+        if stopped():
+            settle()
+            return CANCEL
         claim = backend.claim(5000)
         if not claim.acquired or not claim.settled or claim.error or claim.handle is None:
+            if (claim.acquired is False and claim.handle is None and claim.settled and
+                    not backend.possibly_inflight and getattr(backend, 'failed_claim_released', False) is True):
+                settle()
+                if stopped():
+                    return CANCEL
             raise OSError('Cannot claim M1136 USB PRINT interface')
         attempted = False
-        pending = False
         try:
             if not stopped():
-                intent = os.open(marker, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
-                                 0o600, dir_fd=directory)
-                with os.fdopen(intent, 'wb') as record:
-                    record.write(f'{len(job)} {hashlib.sha256(job).hexdigest()}\n'.encode('ascii'))
-                    record.flush()
-                    os.fsync(record.fileno())
-                os.link(marker, 'device.pending', src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
-                pending = True
+                os.link('device.pending', marker, src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
                 os.fsync(directory)
-                lease.begin('print')
                 for pos in range(0, len(job), USB_BLOCK):
                     if stopped():
                         break
@@ -140,10 +153,8 @@ def write_once(state, queue, job_id, job, make_device, stopped, *, device_lock=N
             if not cleanup.released or not cleanup.settled or cleanup.error:
                 raise OSError('USB cleanup uncertain; job held')
         canceled = stopped()
-        if pending and not (canceled and attempted):
-            os.unlink('device.pending', dir_fd=directory)
-            os.fsync(directory)
-            lease.settle()
+        if not (canceled and attempted):
+            settle()
         if canceled:
             return HOLD if attempted else CANCEL
         return OK
