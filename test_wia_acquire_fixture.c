@@ -36,7 +36,7 @@ void qf_free_string(uint16_t *p) {assert(qf.string_count);for(unsigned i=0;i<4;i
 static struct wq_callback qf_callback;static struct wq_stream qf_stream;
 static int32_t qf_query(void *self,const struct wa_guid *id,void **out) {
     assert(self==&qf_callback && !memcmp(id,&wq_callback_iid,16) && !*out);int32_t hr=qf_step();if(hr)return hr;
-    if(qf.query_hr<0 && !qf.dirty_query)return qf.query_hr;
+    if(qf.query_hr && !qf.dirty_query)return qf.query_hr;
     qf.callback_refs++;*out=&qf_callback;return qf.query_hr;
 }
 static uint32_t qf_callback_release(void *self) {assert(self==&qf_callback && qf.callback_refs);return --qf.callback_refs;}

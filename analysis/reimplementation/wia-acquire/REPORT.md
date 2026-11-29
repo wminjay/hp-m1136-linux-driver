@@ -1,5 +1,15 @@
 # WIA2 平板采集、BMP 与应用流接线
 
+## WIA 跳过平板项
+
+`0.2.0.8` 处理取流时的 `WIA_STATUS_SKIP_ITEM`。单页平板请求在采集前收到跳过就结束当前项并返回 `S_OK`。应用取消仍返回 `S_FALSE`，失败 HRESULT 保留。取流、回调接口查询或进度通知返回未定义的成功值时会报 `E_UNEXPECTED`。如果取流或回调接口查询在非 `S_OK` 时同时交出指针，驱动保留未确认的引用并阻断后续使用。[GetNextStream 契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wiamindr_lh/nf-wiamindr_lh-iwiaminidrvtransfercallback-getnextstream) · [Microsoft 扫描示例](https://github.com/Microsoft/Windows-driver-samples/blob/main/wia/ProdScan/ScanJobs.cpp) · [实现](../../../driver_reimplementation/native/wia_acquire.c)
+
+旧版复现跳过状态上冒及两处未定义成功码被当作采集结果。新版在跳过后核对零 USB 请求、零应用写入和已释放的应用资源，随后在同一会话中生成并独立解码完整 BMP。主机通过 29 项相关测试，优化版和 ASan/UBSan 分别覆盖 113 个采集场景和 52 份生成图像。完整 Windows 服务中的跳过和连续下载待验收。[旧版复现](../../../toolchain/windows-driver-lab/wia-stream-skip.ycT37U/baseline.txt) · [主机回归](../../../toolchain/windows-driver-lab/wia-stream-skip.ycT37U/host-tests.txt)
+
+x86 和 x64 未签名候选已重建，签名工具与合并验收 ISO 分别通过 30 和 87 个文件的读回核对。合并 ISO SHA-256 为 `66f9383cd31876e49deec3662dba868a1c5543cbfb6139e9c2e319ce1fccb1d7`。[候选 ZIP](../../../toolchain/windows-driver-lab/wia-stream-skip.ycT37U/package/m1136-wia-scanner-unsigned.zip) · [验收 ISO](../../../toolchain/windows-driver-lab/wia-stream-skip.ycT37U/acceptance/m1136-windows-acceptance.iso)
+
+Pi ARMv6 32 位通过九个优化版合成场景，涵盖跳过及重新下载、取消、异常状态和未确认引用。实体设备仍在原 USB 地址，扫描占用仍为 5 字节。[Pi 回归和连接状态](../../../toolchain/windows-driver-lab/wia-stream-skip.ycT37U/pi-tests.txt)
+
 ## WIA 取消与设备中止的返回值
 
 应用发来的取消请求以采集层的终态为准。已确认的取消返回 `S_FALSE`。如果设备已完成采集，应用仍可在图像写入前取消。设备主动 ABORT 后才到达的应用取消或回调错误不能覆盖设备错误。设备在收到 CANCEL 后失去响应时，驱动只回收应用流和回调，保留待确认的 USB 端口状态并拒绝在同一状态上再次采集。[WIA 返回值实现](../../../driver_reimplementation/native/wia_acquire.c) · [Microsoft WIA 采集接口](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wiamindr_lh/nf-wiamindr_lh-iwiaminidrv-drvacquireitemdata)

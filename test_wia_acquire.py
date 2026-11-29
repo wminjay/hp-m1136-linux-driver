@@ -8,6 +8,7 @@ def spec(fmt='bmp',mode='gray',rotation=0,width=3,height=2,x=0,y=0,extent=None,d
 
 OUTPUTS=dict(gray=spec(),color=spec(mode='color'),mono=spec(mode='mono'),crop=spec(x=1,extent=(2,2)),depth=spec())
 OUTPUTS['cancel-active-rescan']=spec()
+OUTPUTS['skip-item-rescan']=spec()
 for fmt,modes in (('bmp',('gray','color','mono')),('raw',('gray','color','bgr','mono'))):
     for mode in modes:
         for rotation in range(4):OUTPUTS[f'{fmt}-{mode}-r{rotation}']=spec(fmt,mode,rotation)
@@ -26,7 +27,8 @@ OUTPUTS['raw-axis-300x200-rotate']=dict(spec('raw','color',rotation=1,width=6,he
                                        resolutions=(200,300),columns=(2,3,4),lines=(0,2))
 FAULTS=('rotation','negative-rotation','compression','raw-color-type','bmp-raw-type','threshold','resolution','invalid-roi','format','feeder','bad-variant','brightness-variant','contrast-variant','read-false','next-false','next-fail','query-fail','clear-fail','dirty-query','dirty-stream','cancel','callback-fail','cancel-output','output-callback-fail','short-write','write-fail','pending','missing-row','upload','uninitialized','invalid',*[f'alloc-{i}' for i in range(1,7)],*[f'free-{i}' for i in range(1,7)],*[f'service-{i}' for i in range(1,8)])
 CASES=(*OUTPUTS,'crop-short-cover','axis-short-cover','abort-racing-cancel','abort-racing-callback-failure',
-       'cancel-after-scan-end','cancel-reply-pending',*FAULTS)
+       'cancel-after-scan-end','cancel-reply-pending','next-unknown','query-unknown','callback-unknown',
+       'dirty-skip','dirty-query-unknown',*FAULTS)
 STEMS=('wia_properties','wia_acquire','wia_acquire_win32','scanner_acquire','scanner_usb_win32','scanner_capture_port_win32')
 
 class Acquire(unittest.TestCase):

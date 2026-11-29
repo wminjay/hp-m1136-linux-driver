@@ -3,6 +3,7 @@
 #define WQ_NOTIMPL ((int32_t)0x80004001u)
 #define WQ_IO ((int32_t)0x80210001u)
 #define WQ_WRITE ((int32_t)0x8003001du)
+#define WQ_SKIP_ITEM ((int32_t)0x00210009u)
 struct wq_axis {uint32_t position,dpi,captured_origin;};
 struct wq_work {
     void *callback,*stream;uint16_t *name,*full;struct wa_variant variants[9];unsigned cleared,callback_owned,stream_owned;
@@ -44,7 +45,10 @@ int wq_close(struct wq_state *s) {
 }
 static int32_t status(struct wq_state *s,uint32_t percent) {
     struct wq_work *w=s->work;const struct wq_params p={1,(int32_t)percent,w->written,0};
-    int32_t hr=s->services.message(s->services.context,w->callback,&p);if(hr)w->callback_hr=hr;return hr;
+    int32_t hr=s->services.message(s->services.context,w->callback,&p);
+    if(hr>1)hr=WA_UNEXPECTED;
+    if(hr)w->callback_hr=hr;
+    return hr;
 }
 static int progress(void *context,const struct cp_progress *p) {
     struct wq_state *s=context;struct wq_work *w=s->work;
@@ -172,8 +176,8 @@ int32_t wq_acquire(struct wq_state *s,struct wh_state *hardware,void *item,int32
     struct wq_work *w=s->services.allocate(s->services.context,sizeof(*w));if(!w)return WA_OUTOFMEMORY;
     zero(w,sizeof(*w));w->raw=(uint32_t)same(&t->format,&wa_format_raw);s->work=w;s->hardware=hardware;
     hr=s->services.query_callback(s->services.context,t->callback,&w->callback);
-    if(hr<0 && w->callback) {block(s);return WA_UNEXPECTED;}
-    if(hr<0)goto done;
+    if(hr && w->callback) {block(s);return WA_UNEXPECTED;}
+    if(hr) {if(hr>0)hr=WA_UNEXPECTED;goto done;}
     if(!w->callback) {hr=WA_UNEXPECTED;goto done;}
     w->callback_owned=1;
     *error=0;hr=prepare(s,item,t);if(hr)goto done;
@@ -182,7 +186,12 @@ int32_t wq_acquire(struct wq_state *s,struct wh_state *hardware,void *item,int32
     if(!w->name || !w->full) {hr=WA_UNEXPECTED;goto done;}
     hr=s->services.next_stream(s->services.context,w->callback,w->name,w->full,&w->stream);
     if(hr && w->stream) {(void)close_interfaces(s);block(s);return WA_UNEXPECTED;}
-    if(hr)goto done;
+    if(hr) {
+        /* A flatbed request has just one item and no scan has begun. */
+        if(hr==WQ_SKIP_ITEM)hr=0;
+        else if(hr>1)hr=WA_UNEXPECTED;
+        goto done;
+    }
     if(!w->stream) {hr=WA_UNEXPECTED;goto done;}
     w->stream_owned=1;
     hardware->acquiring=1;int result=s->services.capture(&w->capture,&w->request,&w->page,&w->result,progress,s);

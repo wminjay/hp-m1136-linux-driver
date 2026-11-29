@@ -3,6 +3,7 @@
 #include "test_scanner_capture_port.c"
 #undef main
 #include "test_wia_acquire_fixture.c"
+#define QF_SKIP_ITEM ((int32_t)0x00210009u)
 int32_t wiasReadPropGuid(void *item,uint32_t id,struct wa_guid *out,struct wa_property_context *old,int32_t required) {assert(!old && required==1);return qf_guid(item,id,out);}
 int32_t wiasReadMultiple(void *item,uint32_t n,const struct wa_propspec *p,struct wa_variant *v,struct wa_variant *old) {assert(!old);return qf_multiple(item,n,p,v);}
 int32_t PropVariantClear(struct wa_variant *v) {return qf_clear(v);}
@@ -57,6 +58,18 @@ int main(int argc,char **argv) {
     assert(argc==2 || argc==3);const char *name=argv[1];qf_fresh();f.clock=0xfffffff0u;f.selected_dpi=150;f.selected_pixel=1;f.bottom=f.right=2;
     struct wh_state h={0};h.ready=1;h.file=(void *)20;h.events[0]=(void *)30;
     struct wq_state s={0};wq_win32_configure(&s);struct wq_transfer t=qf_transfer();int32_t error=123;int flags=2;
+    if(!strcmp(name,"skip-item-rescan")) {
+        qf.next_hr=QF_SKIP_ITEM;
+        assert(wq_acquire(&s,&h,(void *)10,flags,&t,&error)==0 && !error);
+        assert(!f.calls && !f.starts && !f.live && !qf.messages && !qf.writes);
+        assert(!s.work && !h.acquiring && !h.blocked && !qf.callback_refs && !qf.stream_refs && !qf.string_count);
+        qf_fresh();t=qf_transfer();error=123;
+        assert(wq_acquire(&s,&h,(void *)10,flags,&t,&error)==0 && !error);
+        assert(f.starts==1 && f.releases==1 && !s.work && !f.live && !f.opens && !f.closes);
+        assert(qf.last_percent==100 && qf.bytes==(uint32_t)t.item_size && !h.acquiring && !h.blocked);
+        if(argc==3)save_output(argv[2]);
+        printf("%s WIA stream acquisition passed; synthetic API only\n",name);return 0;
+    }
     if(!strcmp(name,"cancel-active-rescan")) {
         /* Hold elapsed time below the heartbeat interval. The second callback
            must be triggered by START settling, before any full image frame. */
@@ -92,10 +105,14 @@ int main(int argc,char **argv) {
     else if(!strcmp(name,"read-false"))qf.read_hr=1;
     else if(!strcmp(name,"next-false"))qf.next_hr=1;
     else if(!strcmp(name,"next-fail"))qf.next_hr=QF_FAIL;
+    else if(!strcmp(name,"next-unknown"))qf.next_hr=2;
     else if(!strcmp(name,"query-fail"))qf.query_hr=QF_FAIL;
+    else if(!strcmp(name,"query-unknown"))qf.query_hr=2;
     else if(!strcmp(name,"clear-fail"))qf.clear_fail=3;
     else if(!strcmp(name,"dirty-query")) {qf.query_hr=QF_FAIL;qf.dirty_query=1;}
+    else if(!strcmp(name,"dirty-query-unknown")) {qf.query_hr=2;qf.dirty_query=1;}
     else if(!strcmp(name,"dirty-stream")) {qf.next_hr=QF_FAIL;qf.dirty_stream=1;}
+    else if(!strcmp(name,"dirty-skip")) {qf.next_hr=QF_SKIP_ITEM;qf.dirty_stream=1;}
     else if(!strcmp(name,"cancel"))qf.cancel_at=1;
     else if(!strcmp(name,"abort-racing-cancel") || !strcmp(name,"abort-racing-callback-failure")) {
         f.scenario=DEVICE_ABORT;f.freeze_clock=f.advance_clock_on_end=1;qf.cancel_at=3;
@@ -104,6 +121,7 @@ int main(int argc,char **argv) {
     else if(!strcmp(name,"cancel-after-scan-end")) {f.freeze_clock=f.advance_clock_on_end=1;qf.cancel_at=4;}
     else if(!strcmp(name,"cancel-reply-pending")) {f.scenario=CANCEL_REPLY_PENDING;f.freeze_clock=1;qf.cancel_at=2;}
     else if(!strcmp(name,"callback-fail")) {qf.cancel_at=1;qf.message_hr=QF_FAIL;}
+    else if(!strcmp(name,"callback-unknown")) {qf.cancel_at=1;qf.message_hr=2;}
     else if(!strcmp(name,"cancel-output"))qf.cancel_on_write=1;
     else if(!strcmp(name,"output-callback-fail")) {qf.cancel_on_write=1;qf.message_hr=QF_FAIL;}
     else if(!strcmp(name,"short-write"))qf.short_at=2;
@@ -142,6 +160,14 @@ int main(int argc,char **argv) {
             } else assert(hr!=0);
         }
         if(!strcmp(name,"cancel") || !strcmp(name,"callback-fail"))assert(!f.starts && !f.calls && !qf.bytes && hr==(!strcmp(name,"cancel")?1:QF_FAIL));
+        if(!strcmp(name,"next-false") || !strcmp(name,"next-fail"))
+            assert(!retained && !f.calls && !qf.messages && !qf.writes && hr==qf.next_hr);
+        if(!strcmp(name,"next-unknown") || !strcmp(name,"query-unknown") || !strcmp(name,"callback-unknown"))
+            assert(!retained && !f.calls && !qf.writes && hr==WA_UNEXPECTED);
+        if(!strcmp(name,"dirty-skip"))
+            assert(retained && !f.calls && !qf.writes && !qf.callback_refs && qf.stream_refs==1);
+        if(!strcmp(name,"dirty-query-unknown"))
+            assert(retained && !f.calls && !qf.writes && qf.callback_refs==1 && !qf.stream_refs);
         if(f.advance_clock_on_end) {
             assert(qf.messages==qf.cancel_at && f.starts==1 && f.releases==1 && !f.protocol_cancels && !qf.writes && !retained);
             assert(hr==(f.scenario==DEVICE_ABORT?(int32_t)0x80210001u:1));
