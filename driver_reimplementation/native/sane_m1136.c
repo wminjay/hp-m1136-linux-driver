@@ -31,7 +31,7 @@ static const SANE_String_Const modes[] = {
     SANE_VALUE_SCAN_MODE_GRAY, SANE_VALUE_SCAN_MODE_COLOR, SANE_VALUE_SCAN_MODE_LINEART, NULL,
 };
 static const SANE_String_Const sources[] = {"Flatbed", NULL};
-static const SANE_Word resolutions[] = {2, 150, 300};
+static const SANE_Word resolutions[] = {4, 75, 150, 300, 600};
 static const SANE_Range x_range = {0, SANE_FIX(215.9), 0};
 static const SANE_Range y_range = {0, SANE_FIX(296.926), 0};
 #define OPTIONS (SANE_CAP_SOFT_SELECT | SANE_CAP_SOFT_DETECT)
@@ -133,7 +133,9 @@ SANE_Status API(control_option)(SANE_Handle handle, SANE_Int index, SANE_Action 
         else if (!strcmp(value, modes[MODE_LINEART])) s->mode = MODE_LINEART;
         else return SANE_STATUS_INVAL;
     } else if (index == RESOLUTION) {
-        if (*word != resolutions[1] && *word != resolutions[2]) return SANE_STATUS_INVAL;
+        int supported = 0;
+        for (SANE_Word i = 1; i <= resolutions[0]; ++i) supported |= *word == resolutions[i];
+        if (!supported) return SANE_STATUS_INVAL;
         s->dpi = *word;
     } else {
         const SANE_Range *range = option->constraint.range;
@@ -319,7 +321,7 @@ SANE_Status API(start)(SANE_Handle handle) {
     s->cancelled = 0;
     SANE_Parameters plan;
     API(get_parameters)(s, &plan);
-    size_t limit = (s->dpi == 300 ? 9u : 4u) * 1024u * 1024u;
+    size_t limit = (s->dpi >= 300 ? 9u : 4u) * 1024u * 1024u;
     if (!plan.pixels_per_line || !plan.lines || (size_t)plan.pixels_per_line > limit / (unsigned)plan.lines)
         return SANE_STATUS_INVAL;
     return acquire(s, limit);

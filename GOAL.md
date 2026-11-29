@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Linux 扫描候选新增 75 dpi A4 和预算内 600 dpi 选区，原生 SANE 和独立像素核验通过合成验证。新分辨率的实体采集待验收。[SANE 验收](analysis/reimplementation/linux-sane-backend/REPORT.md)
+
 Windows TWAIN 实扫验收已加入 USBScan 绑定前后核对。合成图像和回执经新版 ISO 读回、导出和主机核验。完整 Windows 的实际设备扫描待验收。[验收介质](analysis/reimplementation/windows-lab-external/REPORT.md)
 
 Pi 已复现活动扫描时的 USB 断开。相同打印机重新枚举后，扫描设置 GET 仍收到 I/O 错误。lab35 候选已区分只读 GET 阶段和活动扫描占用，Pi 通过 ARMv6 恢复回归。现有 lab33 故障仍保留占用和证据，打印机整机断电后的恢复和新扫描待验收。[实机断连记录](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md)

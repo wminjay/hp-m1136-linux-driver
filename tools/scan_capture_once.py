@@ -1,4 +1,4 @@
-"""Plan or perform one private 150 or 300 dpi Gray8 or RGB8 capture on the fixed Pi.
+"""Plan or perform one bounded Gray8 or RGB8 capture on the fixed Pi.
 
 Execution requires the four coordinated services already inactive. The caller
 must establish the maintenance window and a non-sensitive source first. A new

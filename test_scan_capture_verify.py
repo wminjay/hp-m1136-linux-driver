@@ -71,12 +71,12 @@ class Verify(unittest.TestCase):
 
     def test_rgb_ppm_uses_all_complete_brg_rows(self):
         source = b'123XabcYABCZ456XdefYDEFZ'
-        for dpi, data in ((150, source), (150, source[:-1]), (300, source)):
+        for dpi, data in ((75, source), (150, source), (150, source[:-1]), (300, source), (600, source)):
             with self.subTest(dpi=dpi, length=len(data)):
                 output = self.output.parent / f'rgb-{dpi}-{len(data)}'
                 clock = ManualClock()
                 template = settings()
-                rect = ScanRect(0,0,100,100)
+                rect = ScanRect(10,20,110,120)
                 requested = flatbed_settings(template,rect,'RGB8',dpi=dpi)
                 events = stream(())
                 events[3] = frame(9,requested.to_wire())
@@ -98,29 +98,33 @@ class Verify(unittest.TestCase):
                 checked = verify(output,encoded(result),b'',0,result['plan'],expected_ids=(os.geteuid(),os.getegid()))
                 self.assertEqual(checked['ppm_sha256'],hashlib.sha256(expected).hexdigest())
 
-    def test_300_dpi_a4_gray_is_verified_above_the_old_pixel_limit(self):
-        output = self.output.parent / 'a4-gray'
-        clock = ManualClock()
+    def test_75_and_300_dpi_full_page_gray_and_600_dpi_offset_crop(self):
         template = settings()
-        rect = ScanRect(0, 0, 1169, 826)
-        requested = flatbed_settings(template, rect, dpi=300)
-        width, height, stride = 2478, 3507, 2480
-        row = (bytes(range(256)) * 10)[:width]
-        events = stream(())
-        events[3] = frame(9, requested.to_wire())
-        header = ImageDataHeader((6,99,77,1,width,stride)).to_wire()
-        events[6:6] = [frame(5, header + (row + b'XY') * min(120, height-y)) for y in range(0,height,120)]
-        backends = iter((RecordedBackend(clock, incoming=frame(6,template.to_wire()).to_wire()),
-                         RecordedBackend(clock, incoming=b''.join(event.to_wire() for event in events))))
-        result = run(output,template.to_wire(),rect,lambda:next(backends),clock=clock,
-                     expected_width=width,expected_rows=height,dpi=300)
-        self.assertEqual(result['plan']['resolution_dpi'], 300)
-        self.assertEqual((output/'requested-settings.bin').read_bytes(), requested.to_wire())
-        self.assertEqual(result['rows']['padding_bytes'], 2*height)
-        checked = verify(output,encoded(result),b'',0,result['plan'],expected_ids=(os.geteuid(),os.getegid()))
-        self.assertEqual((checked['width'],checked['height']), (width,height))
-        expected = f'P5\n{width} {height}\n255\n'.encode() + row * height
-        self.assertEqual(checked['pgm_sha256'], hashlib.sha256(expected).hexdigest())
+        full = ScanRect(0, 0, 1169, 826)
+        crop = ScanRect(100, 100, 300, 300)
+        cases = ((75, full, 620, 877), (300, full, 2478, 3507), (600, crop, 1200, 1200))
+        for dpi, rect, width, height in cases:
+            with self.subTest(dpi=dpi):
+                output = self.output.parent / f'gray-{dpi}'
+                clock = ManualClock()
+                requested = flatbed_settings(template, rect, dpi=dpi)
+                stride = width + 2
+                row = (bytes(range(256)) * 10)[:width]
+                events = stream(())
+                events[3] = frame(9, requested.to_wire())
+                header = ImageDataHeader((6,99,77,1,width,stride)).to_wire()
+                events[6:6] = [frame(5, header + (row + b'XY') * min(120, height-y)) for y in range(0,height,120)]
+                backends = iter((RecordedBackend(clock, incoming=frame(6,template.to_wire()).to_wire()),
+                                 RecordedBackend(clock, incoming=b''.join(event.to_wire() for event in events))))
+                result = run(output,template.to_wire(),rect,lambda:next(backends),clock=clock,
+                             expected_width=width,expected_rows=height,dpi=dpi)
+                self.assertEqual(result['plan']['resolution_dpi'], dpi)
+                self.assertEqual((output/'requested-settings.bin').read_bytes(), requested.to_wire())
+                self.assertEqual(result['rows']['padding_bytes'], 2*height)
+                checked = verify(output,encoded(result),b'',0,result['plan'],expected_ids=(os.geteuid(),os.getegid()))
+                self.assertEqual((checked['width'],checked['height']), (width,height))
+                expected = f'P5\n{width} {height}\n255\n'.encode() + row * height
+                self.assertEqual(checked['pgm_sha256'], hashlib.sha256(expected).hexdigest())
 
     def test_300_dpi_a4_color_preserves_full_source_and_ppm(self):
         output = self.output.parent / 'a4-color'

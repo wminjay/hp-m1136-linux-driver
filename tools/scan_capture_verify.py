@@ -28,10 +28,10 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
     external=json.loads(stdout)
     color = plan['mode'] == 'RGB8'
     dpi = plan['resolution_dpi']
-    need(type(dpi) is int and dpi in (150,300),'capture plan resolution')
-    full_color = dpi == 300 and color
+    need(type(dpi) is int and dpi in (75,150,300,600),'capture plan resolution')
+    full_color = dpi >= 300 and color
     total_limit = (96 if full_color else 64)*1024*1024
-    pixel_limit = (9 if dpi == 300 else 4)*1024*1024
+    pixel_limit = (9 if dpi >= 300 else 4)*1024*1024
     with ExitStack() as stack:
         fd=os.open(output,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC);stack.callback(os.close,fd)
         s=os.fstat(fd);need((s.st_uid,s.st_gid,stat.S_IMODE(s.st_mode))==(*expected_ids,0o700),'private scan output')

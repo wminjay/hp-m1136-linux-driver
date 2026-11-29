@@ -16,7 +16,7 @@ from .scanner_rows import Layout,RowAssembler,RowSpec,RowSummary
 
 PROFILES = {'Gray8': (6, 0, Layout.GRAY8), 'RGB8': (10, 1, Layout.BRG8_LINES)}
 LAYOUTS = {(code, color): layout for code, color, layout in PROFILES.values()}
-RESOLUTIONS = (150, 300)
+RESOLUTIONS = (75, 150, 300, 600)
 
 
 def flatbed_settings(template, rect, mode='Gray8', *, dpi=150):
@@ -36,14 +36,14 @@ def flatbed_settings(template, rect, mode='Gray8', *, dpi=150):
         not 0<=rect.left<rect.right<=min(b.right,850) or rect.top<b.top or rect.left<b.left):
         raise ValueError('Rectangle/source outside the initial flatbed profile')
     if type(dpi) is not int or dpi not in RESOLUTIONS:
-        raise ValueError('Supported flatbed resolutions are 150 and 300 dpi')
+        raise ValueError('Supported flatbed resolutions are 75, 150, 300 and 600 dpi')
     _check_pixel_budget(rect, dpi)
     return template.with_words({0x0c:dpi,0x3c:layout_code,0x40:rect.top,0x44:rect.left,0x48:rect.bottom,
                                 0x4c:rect.right,0x60:color})
 
 
 def _pixel_limit(dpi):
-    return (9 if dpi == 300 else 4) * 1024 * 1024
+    return (9 if dpi >= 300 else 4) * 1024 * 1024
 
 
 def _check_pixel_budget(rect, dpi):
@@ -95,7 +95,7 @@ class CaptureFault(RuntimeError):
 class SinglePageCapture:
     """No I/O until begin; explicit step calls drive the selected transaction.
 
-    Supports bounded Gray8 and RGB8 at 150 or 300 dpi. Real device/Windows coverage remains a
+    Supports bounded Gray8 and RGB8 at 75, 150, 300 and 600 dpi. Real device/Windows coverage remains a
     separate requirement. A completed result requires EndPage, EndSheet,
     EndJob, acknowledged protocol RELEASE and a known local channel close.
     """
@@ -112,7 +112,7 @@ class SinglePageCapture:
         if expected_width is not None and (type(expected_width) is not int or not 1<=expected_width<=65536):
             raise ValueError('Positive explicit expected pixel width or None required')
         self._pixel_limit = _pixel_limit(settings.resolution_dpi)
-        self._wire_limit = (32 if settings.resolution_dpi == 300 and settings.color_flag else 16) * 1024 * 1024
+        self._wire_limit = (32 if settings.resolution_dpi >= 300 and settings.color_flag else 16) * 1024 * 1024
         if expected_width and expected_rows and expected_width * expected_rows > self._pixel_limit:
             raise ValueError('Expected dimensions exceed the pixel budget')
         self.settings=settings;self.clock=clock;self.expected_rows=expected_rows;self.expected_width=expected_width

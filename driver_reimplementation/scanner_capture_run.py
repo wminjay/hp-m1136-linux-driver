@@ -56,7 +56,7 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
     result=dict(result='scan-not-completed',plan=prepared,scan_may_have_started=False,protocol_complete=False,
                 protocol_ownership='none',local_closed=False,physical_roi_verified=False,safe_to_retry=False,
                 settings_comparison='projected-set-v1')
-    with CaptureFiles(output,full_color=(dpi==300 and mode=='RGB8')) as files:
+    with CaptureFiles(output,full_color=(dpi>=300 and mode=='RGB8')) as files:
         files.put('plan.json',encoded(prepared));files.put('reviewed-template.bin',template);files.put('requested-settings.bin',settings.to_wire())
         files.event('attempt-reserved',template_sha256=prepared['template_sha256'],settings_sha256=prepared['settings_sha256'])
         def advance():

@@ -95,8 +95,9 @@ class ScanWindowTests(unittest.TestCase):
         self.assertFalse(any(verb == 'start' for verb, _ in actions))
         self.assertNotIn("'--dpi'", argv[-1])
         self.assertEqual(next(event for event in events if event['event'] == 'child-spawn-intent')['boot_id'], 'b'*32)
-        _,_,_,argv = self.exercise('spawn',dpi=300)
-        self.assertIn("'--dpi', '300'", argv[-1])
+        for dpi in (75, 300, 600):
+            _,_,_,argv = self.exercise('spawn',dpi=dpi)
+            self.assertIn(f"'--dpi', '{dpi}'", argv[-1])
 
     def test_sealed_wrapper_preserves_the_verified_capture_result(self):
         cases = (

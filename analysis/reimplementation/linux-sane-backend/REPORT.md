@@ -1,5 +1,15 @@
 # Pi 独立 SANE 后端
 
+## 75 dpi 整页和 600 dpi 选区
+
+基线为 `2aec930`。Linux 独立采集、SANE 后端和密封命令行入口新增 75 和 600 dpi，适用于 Gray8 和 RGB8。SANE 线稿使用原来的 Gray8 转换。75 dpi 支持 A4 整页。600 dpi 沿用 9 Mi 像素上限，可请求预算以内的选区。超出上限的请求在启动采集进程前返回参数错误。默认仍为 150 dpi。独立核验器继续检查请求与设备报告的 DPI、选区及完整像素。[采集核心](../../../driver_reimplementation/scanner_capture.py) · [SANE 后端](../../../driver_reimplementation/native/sane_m1136.c) · [独立核验器](../../../tools/scan_capture_verify.py)
+
+Mac 的 98 项相关测试通过。合成帧逐字节核对了 75 dpi A4 灰度和 600 dpi 偏移灰度选区，以及四种分辨率的 RGB 行重组。有界输出保留实际源行，无需填补缺失像素。Pi ARMv6 的原生 SANE 测试确认 75 dpi 默认 A4 参数为 620 × 877，600 dpi 整平板请求在启动工作进程前被拒绝，600 dpi 小选区按计划传入合成工作进程并完整取回测试像素。首轮夹具把平板最大宽度代入默认 A4，复核后修正。并行测试时扩大了合成取消夹具的等待窗口，修订后的原生测试独立通过。[Pi 原生测试](../../../toolchain/windows-driver-lab/pi-scan-dpi.GG4LYA/pi-native-verified.txt)
+
+lab36 已在 Pi 原生构建，armhf 软件包 SHA-256 为 `dc6909ccd0555ebd430101fb9d7862907552424aedcdb760c4ce868a31a88498`。候选包仍在暂存目录，Pi 生产包为 lab33。打印机仍使用设置读取失败时的 USB 地址 6，75 dpi 与 600 dpi 实扫待验收。[构建回执](../../../toolchain/windows-driver-lab/pi-scan-dpi.GG4LYA/pi-build.txt) · [对应源码归档](../../../toolchain/windows-driver-lab/pi-scan-dpi.GG4LYA/m1136-independent_0.1.0~lab36_source.tar.gz)
+
+Pi 的 `scanimage` 从解包的 lab36 动态库读取到四种分辨率，默认 150 dpi。600 dpi 彩色偏移选区的密封准备通过 Pi 上 41 项模型和实际命令行预览，未打开 USB。首轮模型通过后，预览暴露了远程准备脚本遗漏 600 dpi 参数，修正后重新封装核对。此份准备回执绑定 USB 地址 6，设备重新枚举后需要按新地址重新准备。[scanimage 选项](../../../toolchain/windows-driver-lab/pi-scan-dpi.GG4LYA/pi-scanimage-options.txt) · [密封准备回执](../scan-usb/capture-entry-prep/20261129-194726-1697f6/ssh.stdout)
+
 ## 1 位线稿
 
 lab23 的 `m1136:flatbed` 新增 `Lineart`，沿用 150/300 dpi、毫米选区和 Gray8 采集。完整灰度帧通过原有校验后，低于 128 的采样值转为黑色。按 SANE 的 1 位格式，以每行最高位起排，行尾未使用位补零。默认模式仍为灰度。[SANE 图像传输规范](https://sane-project.gitlab.io/standard/1.04/environment.html) · [后端实现](../../../driver_reimplementation/native/sane_m1136.c)
