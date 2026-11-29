@@ -211,7 +211,7 @@ def main():
     destination.add_argument('--output', type=Path, help='binary Debian package')
     destination.add_argument('--source-output', type=Path, help='corresponding source tar.gz')
     parser.add_argument('--epoch', type=int, required=True)
-    parser.add_argument('--version', default='0.1.0~lab24')
+    parser.add_argument('--version', default='0.1.0~lab25')
     parser.add_argument('--cc', default='cc')
     parser.add_argument('--cups-include', type=Path)
     args = parser.parse_args()

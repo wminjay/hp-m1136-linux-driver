@@ -432,7 +432,7 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 | M02 | 电源设置/RecentChange及发送时机 | 独立离线命令生成；未发送Linux设置写入 | 单独授权的可逆写入、读回、恢复和掉电保持；不扰动当前15/0 |
 | M03 | 状态/页数 | 独立PRINT传输及INFO匹配查询实机采集到10407、ONLINE=TRUE、5761页；UTF-8 DISPLAY和不匹配/异步回复原样保留 | 完整状态映射、未知值、异步通知/陈旧回复关联、Windows显示/错误语义；PJL无本次请求唯一编号 |
 | M04 | 耗材EWS XML | 独立EWS原生传输与严格HTTP/XML解析已实机通过；HTTP200、3121字节原回复、报告余量60%、正常关闭与恢复 | 更多有效/异常数据、状态语义；未知百分比不能变0，报告百分比不是独立物理测量 |
-| M05 | EWS产品配置及其他管理接口 | 只读选项 `--product-status` 和 `--media-handling` 使用固定的 GET，保留原始回复、设备报告的类别、纸盒和附件值。Pi 安装包通过分段 HTTP 200、404 和默认兼容性合成核验。[验收记录](../reimplementation/management-usb/REPORT.md) | `ProductStatusDyn.xml` 与 `MediaHandlingDyn.xml` 的真实响应、其余产品配置及其他端点待验证 |
+| M05 | EWS产品配置及其他管理接口 | 只读选项 `--product-status`、`--media-handling` 和 `--discovery-tree` 使用固定 GET，保留原始回复以及设备报告的状态、纸盒、附件和资源清单。Pi 安装包通过分段 HTTP 200、404 和兼容性合成核验。[验收记录](../reimplementation/management-usb/REPORT.md) | 三个端点的真实 USB 响应、其余产品配置及其他端点待验证 |
 
 ## 扫描与客户端接口
 

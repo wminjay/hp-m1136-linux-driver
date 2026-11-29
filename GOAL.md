@@ -2,7 +2,7 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
-Pi 系统已安装 lab24 和独立 AirSane 线稿包。实际 systemd 服务已公布 `BlackAndWhite1`，隔离服务此前已逐像素验证线稿 PNG/PDF 和 JPEG。实体 USB 与完整 Windows 验收待完成。[AirSane 线稿验收](analysis/reimplementation/linux-airsane-service/REPORT.md) · [SANE 线稿验收](analysis/reimplementation/linux-sane-backend/REPORT.md) · [EWS 管理验收](analysis/reimplementation/management-usb/REPORT.md)
+Pi 系统已安装 lab25 和独立 AirSane 线稿包。lab25 新增 EWS 资源发现查询，通过合成 HTTP 回放。实际 systemd 服务已公布 `BlackAndWhite1`，隔离服务已逐像素验证线稿 PNG、PDF 和 JPEG。实体 USB 与完整 Windows 验收待完成。[EWS 管理验收](analysis/reimplementation/management-usb/REPORT.md) · [AirSane 线稿验收](analysis/reimplementation/linux-airsane-service/REPORT.md)
 
 lab20 的独立 CUPS 纯文本路径通过 ASCII 和选定简体中文的文件端口及字形核验。安装包推荐提供汉字映射所需的字体。[Pi 纯文本验收](analysis/reimplementation/linux-cups-service/REPORT.md)
 

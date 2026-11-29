@@ -1,5 +1,13 @@
 # 独立 PRINT/EWS 管理读取已在 Pi 跑通
 
+## EWS 资源发现
+
+新增 `m1136-management --discovery-tree`，通过设备的 EWS USB 接口发送一次固定的 `GET /DevMgmt/DiscoveryTree.xml`。解析返回的资源和接口清单，按设备报告顺序记录 URI、类型、修订和原始 HTTP 回复。完整 HTTP 404 保留状态码，损坏的 XML 保留诊断，合法空清单返回空列表。报告中的 URI 只作记录，不用于发起其他请求。原来三个管理计划兼容。[HP Web Jetadmin 文档](https://kaas.hpcloud.hp.com/pdf-public/pdf_2788027_en-US-1.pdf) · [DiscoveryTree 公开响应示例](https://github.com/manuc66/node-hp-scan-to/issues/1107) · [协议实现](../../../driver_reimplementation/management_protocol.py)
+
+Mac 通过 70 项管理、设备协议、网络和恢复回归。Pi 的 lab25 ARMHF 安装包为 110422 字节，SHA-256 为 `480f720d7fb778ef268c8ba1dca63cdd5ba92f8c8c4a0e21ae5934542b9e3c6b`。[候选构建](../../../toolchain/windows-driver-lab/pi-discovery-tree.4NB9Do/pi-build.txt) · [对应源码](../../../toolchain/windows-driver-lab/pi-discovery-tree.4NB9Do/m1136-independent_0.1.0~lab25_source.tar.gz)
+
+从安装包解出后，Pi 核对三个现有计划逐字节一致。新选项合成回放分段 HTTP 200 和 404，每次只有一条 EWS 请求，原始回复和本地关闭均保存。Pi 已升级到 lab25，安装后通过只读计划核验，两种 AirSane、原扫描占用、服务和队列一致。实体端点响应待重连，用纸 0 张。[安装包测试](../../../toolchain/windows-driver-lab/pi-discovery-tree.4NB9Do/pi-check.txt) · [系统安装](../../../toolchain/windows-driver-lab/pi-discovery-tree.4NB9Do/pi-install.txt)
+
 ## EWS 纸盒和附件
 
 新增 `m1136-management --media-handling`，使用现有 EWS 通道向固定路径 `GET /DevMgmt/MediaHandlingDyn.xml` 发送一次请求。读取设备原始 XML 里的纸盒和附件名称，保留顺序及未知值。合法 XML 中没有附件时返回空列表，HTTP 404 时保留状态码和缺失字段。选项与 `--product-status` 互斥，两个现有计划与 lab21 逐字节一致。[HPLIP 参考实现](../../hplip-status.py) · [管理协议](../../../driver_reimplementation/management_protocol.py)

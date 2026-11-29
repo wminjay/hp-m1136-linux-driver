@@ -6,8 +6,9 @@ import tempfile
 import unittest
 from types import SimpleNamespace
 
-from driver_reimplementation.management_run import run,plan,QUERIES,PRODUCT_STATUS_QUERIES,MEDIA_HANDLING_QUERIES
-from driver_reimplementation.management_protocol import product_status_reply,media_handling_reply
+from driver_reimplementation.management_run import (run,plan,QUERIES,PRODUCT_STATUS_QUERIES,
+                                                     MEDIA_HANDLING_QUERIES,DISCOVERY_TREE_QUERIES)
+from driver_reimplementation.management_protocol import product_status_reply,media_handling_reply,discovery_tree_reply
 from driver_reimplementation.scanner_transport import ClaimResult,ReadResult,WriteResult,CloseResult
 from driver_reimplementation.scanner_capture_files import encoded
 from tools.management_verify import verify
@@ -63,6 +64,46 @@ class Runner(unittest.TestCase):
             backend=Fake(channel,mode if channel==0 else 'normal');self.backends.append(backend);return backend
         return run(self.output,factory,clock=lambda:0)
     def checked(self,result,wait):return verify(self.output,encoded(result),b'',wait,plan(),expected_ids=(os.getuid(),os.getgid()))
+    def test_discovery_tree_preserves_resource_order_and_does_not_follow_uris(self):
+        xml = (b'<ledm:DiscoveryTree xmlns:ledm="urn:ledm" xmlns:dd="urn:dictionary">'
+               b'<dd:Version><dd:Revision>1</dd:Revision></dd:Version>'
+               b'<ledm:SupportedTree><dd:ResourceURI>/DevMgmt/Example.xml</dd:ResourceURI>'
+               b'<dd:ResourceType>ledm:Example</dd:ResourceType></ledm:SupportedTree>'
+               b'<ledm:SupportedIfc><ledm:ManifestURI>https://printer.invalid/example</ledm:ManifestURI>'
+               b'<dd:Revision>urn:example-revision</dd:Revision></ledm:SupportedIfc></ledm:DiscoveryTree>')
+        reply = (b'HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: ' + str(len(xml)).encode()
+                 + b'\r\n\r\n' + xml)
+        backend = Fake(1, queries=DISCOVERY_TREE_QUERIES, replies=(reply,))
+        result = run(self.output, lambda channel: backend, clock=lambda: 0, discovery_tree=True)
+        resources = [dict(kind='tree', uri='/DevMgmt/Example.xml', type='ledm:Example', revision=None),
+                     dict(kind='interface', uri='https://printer.invalid/example', type=None,
+                          revision='urn:example-revision')]
+        self.assertEqual(result['values']['DISCOVERY_TREE'], dict(http_status=200, resources=resources))
+        self.assertEqual(backend.writes, [DISCOVERY_TREE_QUERIES[0][2]])
+        self.assertEqual(backend.writes[0].split(b'\r\n', 1)[0], b'GET /DevMgmt/DiscoveryTree.xml HTTP/1.1')
+        self.assertEqual((self.output / 'DISCOVERY_TREE.response').read_bytes(), reply)
+        self.assertEqual(verify(self.output, encoded(result), b'', 0, plan(discovery_tree=True),
+                                expected_ids=(os.getuid(), os.getgid()))['classification'], 'management-normal')
+
+    def test_discovery_tree_distinguishes_http_error_empty_and_invalid_xml(self):
+        not_found = b'HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n'
+        self.assertEqual(discovery_tree_reply(not_found), dict(http_status=404, resources=None))
+        for xml, expected_error in (
+            (b'<DiscoveryTree/>', None),
+            (b'<DiscoveryTree><SupportedIfc/></DiscoveryTree>', 'Discovery resource has no URI'),
+            (b'<DiscoveryTree><SupportedTree><ResourceURI>/a</ResourceURI><ResourceURI>/b</ResourceURI>'
+             b'</SupportedTree></DiscoveryTree>', 'Invalid discovery resource ResourceURI'),
+        ):
+            reply = (b'HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: ' + str(len(xml)).encode()
+                     + b'\r\n\r\n' + xml)
+            with self.subTest(xml=xml):
+                self.assertIsNone(discovery_tree_reply(reply[:-1]))
+                parsed = discovery_tree_reply(reply)
+                self.assertEqual(parsed.get('response_error'), expected_error)
+                self.assertEqual(parsed['resources'], None if expected_error else [])
+        with self.assertRaises(ValueError):
+            plan(product_status=True, discovery_tree=True)
+
     def test_five_queries_split_replies_and_two_locally_closed_contexts(self):
         result=self.perform();self.assertEqual(result['queries_completed'],5)
         self.assertEqual(result['values']['PAGECOUNT'],dict(value=5740))

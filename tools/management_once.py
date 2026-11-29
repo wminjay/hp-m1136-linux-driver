@@ -33,11 +33,14 @@ def main(argv=None):
     query = parser.add_mutually_exclusive_group()
     query.add_argument('--product-status',action='store_true',help='read only the EWS product status endpoint')
     query.add_argument('--media-handling',action='store_true',help='read only the EWS media handling endpoint')
+    query.add_argument('--discovery-tree',action='store_true',help='list resources reported by the EWS discovery endpoint')
     parser.add_argument('--execute',action='store_true');args=parser.parse_args(argv)
+    selection = dict(product_status=args.product_status, media_handling=args.media_handling,
+                     discovery_tree=args.discovery_tree)
     if type(args.address) is not int or not 1<=args.address<=127:raise ValueError('Fresh device address required')
     if not args.execute:
         print(json.dumps(dict(result='management-plan-only',
-                              plan=plan(product_status=args.product_status,media_handling=args.media_handling),
+                              plan=plan(**selection),
                               native_library_loaded=False,device_opened=False),sort_keys=True));return 0
     resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.umask(0o077)
     stopped=False
@@ -52,7 +55,7 @@ def main(argv=None):
             library=DeviceLibrary(args.library.resolve(strict=True),args.library_sha256)
             lease.begin('management')
             result=run(args.output,lambda channel:DeviceBackend(library,args.address,channel),
-                       stop=lambda:stopped,product_status=args.product_status,media_handling=args.media_handling)
+                       stop=lambda:stopped,**selection)
             if result['result']=='management-complete-and-closed':
                 lease.settle()
     finally:

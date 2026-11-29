@@ -2,7 +2,8 @@
 """Fixed read requests and strict bounded reply decoding; no I/O."""
 import json
 import re
-from device_protocol import parse_pjl_messages,parse_consumables_xml,parse_product_status_xml,parse_media_handling_xml
+from device_protocol import (parse_pjl_messages,parse_consumables_xml,parse_product_status_xml,
+                             parse_media_handling_xml,parse_discovery_tree_xml)
 
 UEL=b'\x1b%-12345X'
 PJL_NAMES=('POWERSAVETIME','INACTIVEOFFTIME','STATUS','PAGECOUNT')
@@ -11,6 +12,7 @@ CONSUMABLES_REQUEST=(b'GET /DevMgmt/ConsumableConfigDyn.xml HTTP/1.1\r\nHost: lo
     b'Content-Length: 0\r\nUser-Agent: m1136-readonly-research/1.0\r\nConnection: close\r\n\r\n')
 PRODUCT_STATUS_REQUEST=CONSUMABLES_REQUEST.replace(b'ConsumableConfigDyn.xml',b'ProductStatusDyn.xml')
 MEDIA_HANDLING_REQUEST=CONSUMABLES_REQUEST.replace(b'ConsumableConfigDyn.xml',b'MediaHandlingDyn.xml')
+DISCOVERY_TREE_REQUEST=CONSUMABLES_REQUEST.replace(b'ConsumableConfigDyn.xml',b'DiscoveryTree.xml')
 MAX_RESPONSE=65536
 
 
@@ -132,3 +134,7 @@ def product_status_reply(data):
 
 def media_handling_reply(data):
     return _optional_xml_reply(data, 'Media handling', parse_media_handling_xml, 'input_trays', 'accessories')
+
+
+def discovery_tree_reply(data):
+    return _optional_xml_reply(data, 'Discovery tree', parse_discovery_tree_xml, 'resources')

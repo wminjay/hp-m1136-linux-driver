@@ -170,6 +170,35 @@ def parse_media_handling_xml(data: bytes) -> dict:
                 accessories=_reported_xml_values(root, 'Accessories', 'MediaHandlingDeviceFunctionType', 'accessories'))
 
 
+def parse_discovery_tree_xml(data: bytes) -> dict:
+    """Read LEDM tree and interface entries as data, in the reported order."""
+    root = _parse_xml(data, 'discovery tree')
+    if _local(root.tag) != 'DiscoveryTree':
+        raise ValueError('Not a DiscoveryTree document')
+    resources = []
+    for node in root:
+        group = _local(node.tag)
+        if group not in ('SupportedTree', 'SupportedIfc'):
+            continue
+        if len(resources) >= 256:
+            raise ValueError('Too many discovery resources')
+        uri_name = 'ResourceURI' if group == 'SupportedTree' else 'ManifestURI'
+        entry = dict(kind='tree' if group == 'SupportedTree' else 'interface')
+        for tag, key in ((uri_name, 'uri'), ('ResourceType', 'type'), ('Revision', 'revision')):
+            fields = [field for field in node if _local(field.tag) == tag]
+            value = (fields[0].text or '').strip() if fields else None
+            if len(fields) > 1 or (fields and (len(fields[0]) or not value or len(value) > 512)):
+                raise ValueError(f'Invalid discovery resource {tag}')
+            entry[key] = value
+        if entry['uri'] is None:
+            raise ValueError('Discovery resource has no URI')
+        resources.append(entry)
+    # The parsed values also appear in the bounded management receipt.
+    if len(json.dumps(resources, ensure_ascii=True)) > 24 * 1024:
+        raise ValueError('Discovery resource summary exceeds the receipt budget')
+    return dict(resources=resources)
+
+
 def parse_scan_header(data: bytes) -> dict:
     """Decode exactly a 32-byte header; does not start or control scanning."""
     if len(data) != 32:
