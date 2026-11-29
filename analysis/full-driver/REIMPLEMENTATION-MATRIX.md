@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S04/S05/U01 串行化 Pi 的同一轮异常重连恢复，原子发布恢复收据，核对已完成的收据并只启动仍缺失的服务。Mac 和 Pi 模型通过。实机只读复查仍拒绝旧 USB 地址，生产恢复待重连。[重连重试验收](../reimplementation/linux-scan-reconnect-retry/REPORT.md)
+
 P01/P02/U01/U02 的 Pi `0.1.0~lab5` 安装包已用隔离 CUPS 文件端口处理同一张 A4 实体候选。捕获作业通过独立 USB 后端的格式检查，只有一页一份，JBIG 解码与 Pi 的 CUPS 光栅逐字节相同。生产直连和物理纸面待实测。[单页验收报告](../reimplementation/print-cups-single-sheet/REPORT.md)
 
 S06/W02/G04 在隔离 WinPE x64 使用官方 DSM 2.5.1 枚举并打开绑定 USBSCAN 的数据源，读回 `CAP_XFERCOUNT=-1`，关闭数据源与 DSM，再移除 RAM 中的发现路径。x86 原生运行、完整 Windows 上的安装与真实图像传输仍待验收。[WinPE 验收报告](../reimplementation/twain-production-winpe/REPORT.md)

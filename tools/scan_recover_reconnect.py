@@ -10,6 +10,7 @@ import re
 import stat
 import subprocess
 import sys
+import tempfile
 
 
 PORT = Path('/sys/bus/usb/devices/1-1.3')
@@ -99,12 +100,12 @@ def states():
 
 
 def save(control, name, record):
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
-    with os.fdopen(os.open(control / name, flags, 0o600), 'w') as stream:
+    with tempfile.NamedTemporaryFile(mode='w', dir=control, prefix=f'.{name}-') as stream:
         json.dump(record, stream, sort_keys=True)
         stream.write('\n')
         stream.flush()
         os.fsync(stream.fileno())
+        os.link(stream.name, control / name, follow_symlinks=False)
     fd = os.open(control, os.O_RDONLY | os.O_DIRECTORY)
     try:
         os.fsync(fd)
@@ -114,14 +115,20 @@ def save(control, name, record):
 
 def run(control, digest, restore):
     require(os.uname().nodename == 'printpi' and os.geteuid() == 0, 'Requires root on printpi')
+    fd = os.open(control, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        # The device lease must be released before starting services. Serialize recovery separately.
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return recover(control, digest, restore)
+    finally:
+        os.close(fd)
+
+
+def recover(control, digest, restore):
     old, since, original = inspect_window(control, digest)
     new = address()
     reconnect(old, new, since)
     active = [unit for unit in UNITS if original[unit]['ActiveState'] == 'active']
-    current = states()
-    keys = ('LoadState', 'UnitFileState', 'Triggers', 'TriggeredBy')
-    require(all(all(current[unit][key] == original[unit][key] for key in keys) for unit in UNITS),
-            'Service configuration differs from the paused scan window')
     node = Path(f'/dev/bus/usb/001/{new:03d}')
     require(stat.S_ISCHR(node.stat().st_mode), 'Missing reconnected USB device node')
     mode = 'r+b' if restore else 'rb'
@@ -131,6 +138,10 @@ def run(control, digest, restore):
         require(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_gid == grp.getgrnam('lp').gr_gid and
                 stat.S_IMODE(info.st_mode) == 0o660 and info.st_nlink == 1, 'Unexpected scan lease')
         require(os.path.samestat(info, LEASE.lstat()) and address() == new, 'Lease or device changed')
+        current = states()
+        keys = ('LoadState', 'UnitFileState', 'Triggers', 'TriggeredBy')
+        require(all(all(current[unit][key] == original[unit][key] for key in keys) for unit in UNITS),
+                'Service configuration differs from the paused scan window')
         evidence = dict(old_address=old, new_address=new, child_sha256=digest, previous_lease='scan',
                         lease_inode=info.st_ino, lease_device=info.st_dev, units=active)
         try:
@@ -140,6 +151,16 @@ def run(control, digest, restore):
         if intent is not None:
             require(json.loads(intent) == evidence, 'Existing recovery receipt does not match')
         pending = stream.read(6)
+        try:
+            completed, _ = root_receipt(control, 'reconnect-restored.json')
+        except FileNotFoundError:
+            completed = None
+        if completed is not None:
+            result = dict(evidence, restored=True)
+            require(intent is not None and json.loads(completed) == result and not pending and
+                    all(current[unit]['ActiveState'] == original[unit]['ActiveState'] for unit in UNITS),
+                    'Completed recovery no longer matches the current lease or service state')
+            return result
         if pending:
             require(pending == b'scan\n' and info.st_mtime_ns // 1000 <= since and
                     all(current[unit]['ActiveState'] == 'inactive' for unit in UNITS),
@@ -158,8 +179,9 @@ def run(control, digest, restore):
             stream.truncate(0)
             stream.flush()
             os.fsync(stream.fileno())
-    if active:
-        command('/usr/bin/systemctl', 'start', *active)
+    missing = [unit for unit in active if current[unit]['ActiveState'] != 'active']
+    if missing:
+        command('/usr/bin/systemctl', 'start', *missing)
     final = states()
     require(all(final[unit]['ActiveState'] == original[unit]['ActiveState'] for unit in UNITS),
             'One or more original services failed to restore')
