@@ -45,6 +45,7 @@ def source_archive(output, version, epoch):
         'tools/build_m1136_linux_deb.py',
         'tools/m1136_cups_prepare.sh',
         'tools/m1136_network.py',
+        'tools/scan_recover_reconnect.py',
         'driver_reimplementation/licenses/JBIG-GPL-2.0.txt',
         'driver_reimplementation/systemd/m1136-airsaned.service',
         'driver_reimplementation/systemd/m1136-cupsd.service',
@@ -159,6 +160,7 @@ exec /usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv.pop(1));
                                                                  library, pins[library], backend=True), 0o555)
     copy(ROOT / 'tools/m1136_cups_prepare.sh', runtime / 'cups-prepare', 0o555)
     copy(ROOT / 'tools/m1136_network.py', runtime / 'm1136-network', 0o555)
+    copy(ROOT / 'tools/scan_recover_reconnect.py', stage / 'usr/sbin/m1136-usb-recover', 0o555)
     for path in ('daemon/cups-exec', 'filter/pdftopdf', 'filter/gstoraster', 'filter/imagetopdf', 'filter/texttopdf'):
         generate(stage / CUPS_INSTANCE.lstrip('/') / path,
                  f'#!/bin/sh\nexec /usr/lib/cups/{path} "$@"\n', 0o555)
@@ -236,7 +238,7 @@ def main():
     destination.add_argument('--output', type=Path, help='binary Debian package')
     destination.add_argument('--source-output', type=Path, help='corresponding source tar.gz')
     parser.add_argument('--epoch', type=int, required=True)
-    parser.add_argument('--version', default='0.1.0~lab29')
+    parser.add_argument('--version', default='0.1.0~lab30')
     parser.add_argument('--cc', default='cc')
     parser.add_argument('--cups-include', type=Path)
     args = parser.parse_args()

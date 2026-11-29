@@ -81,13 +81,15 @@ def run(output,factory,*,clock=time.monotonic,stop=lambda:False,begin=lambda:Non
                     close();current_channel=channel;recorded=0
                     context=dict(channel=channel,claimed=False,released=False,pending=False,closed=False);contexts.append(context)
                     backend=factory(channel);files.event('open-intent',channel=channel)
-                    if len(contexts)==1:begin()
+                    begin()
                     try:claimed=backend.claim(5000)
                     finally:flush()
                     handle=claimed.handle;context['claimed']=claimed.acquired
                     if not claimed.acquired or not claimed.settled or claimed.error or handle is None:
                         context['released']=claimed.settled and backend.failed_claim_released
                         raise RuntimeError('Native interface claim failed')
+                else:
+                    begin()
                 files.put(name+'.request',request);files.event('query-write-intent',name=name,channel=channel)
                 outstanding=True
                 data=bytearray();parsed=None

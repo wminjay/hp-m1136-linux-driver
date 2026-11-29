@@ -180,6 +180,14 @@ class Runner(unittest.TestCase):
         self.assertTrue(backend.closed)
         self.assertEqual(len(backend.writes), 1)
 
+    def test_each_management_query_refreshes_the_recovery_marker(self):
+        backends = {channel: Fake(channel) for channel in (0, 1)}
+        writes_before_refresh = []
+        result = run(self.output, backends.__getitem__, clock=lambda: 0,
+                     begin=lambda: writes_before_refresh.append(sum(len(b.writes) for b in backends.values())))
+        self.assertTrue(result['usb_settled'])
+        self.assertEqual(writes_before_refresh, [0, 1, 2, 3, 4])
+
     def test_cli_preserves_lease_only_for_uncertain_usb_operations(self):
         library = Path(self.temp.name) / 'mock.so'
         library.touch()

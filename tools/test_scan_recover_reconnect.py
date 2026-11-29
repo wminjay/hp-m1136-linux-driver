@@ -69,6 +69,93 @@ class KernelConnectionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'No current detach'):
                 recovery.reconnect(6, 6, 99, 'a'*32)
 
+    def test_management_recovery_requires_a_paired_reconnect_after_the_marker(self):
+        initial = 'usb 1-1.3: new high-speed USB device number 4 using dwc_otg'
+        detach = 'usb 1-1.3: USB disconnect, device number 4'
+        current = 'usb 1-1.3: new high-speed USB device number 5 using dwc_otg'
+        identity = (recovery.USB_IDENTIFIERS, recovery.USB_SERIAL_EVENT)
+        with self.journal(initial, *identity):
+            with self.assertRaisesRegex(ValueError, 'No current detach'):
+                recovery.management_connection(4, 98)
+        with self.journal(initial, *identity, detach, current, *identity):
+            self.assertEqual(recovery.management_connection(5, 102),
+                             dict(boot_id='b' * 32, attached_monotonic_usec=204))
+            with self.assertRaisesRegex(ValueError, 'No current detach'):
+                recovery.management_connection(5, 103)
+        with self.journal(initial, *identity, detach, current, identity[0],
+                          'usb 1-1.3: SerialNumber: another-device'):
+            with self.assertRaisesRegex(ValueError, 'No current detach'):
+                recovery.management_connection(5, 102)
+
+
+class ManagementRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        mocks = self.enterContext(ExitStack())
+        root = Path(mocks.enter_context(TemporaryDirectory()))
+        self.lease = root / 'usb.lease'
+        self.lease.write_bytes(b'management\n')
+        self.lease.chmod(0o660)
+        info = self.lease.stat()
+        self.since = max(info.st_mtime_ns, info.st_ctime_ns) // 1000
+        self.connection = dict(boot_id='b' * 32, attached_monotonic_usec=200)
+        self.legacy = {unit: dict(ActiveState='inactive', Job='') for unit in recovery.UNITS}
+        actual_fstat = os.fstat
+
+        def root_lease(fd):
+            detail = actual_fstat(fd)
+            return SimpleNamespace(st_uid=0, st_gid=detail.st_gid, st_ino=detail.st_ino, st_dev=detail.st_dev,
+                                   st_nlink=detail.st_nlink, st_mode=detail.st_mode, st_mtime_ns=detail.st_mtime_ns,
+                                   st_ctime_ns=detail.st_ctime_ns)
+
+        mocks.enter_context(patch.object(recovery, 'LEASE', self.lease))
+        mocks.enter_context(patch.object(recovery, 'address', return_value=5))
+        self.journal = mocks.enter_context(patch.object(recovery, 'management_connection', return_value=self.connection))
+        mocks.enter_context(patch.object(recovery, 'states', return_value=self.legacy))
+        mocks.enter_context(patch.object(recovery, 'Path', return_value=SimpleNamespace(
+            stat=lambda: SimpleNamespace(st_mode=stat.S_IFCHR))))
+        mocks.enter_context(patch.object(recovery.os, 'uname', return_value=SimpleNamespace(nodename='printpi')))
+        mocks.enter_context(patch.object(recovery.os, 'geteuid', return_value=0))
+        mocks.enter_context(patch.object(recovery.os, 'fstat', side_effect=root_lease))
+        mocks.enter_context(patch.object(recovery.grp, 'getgrnam', return_value=SimpleNamespace(gr_gid=info.st_gid)))
+        self.holders = mocks.enter_context(patch.object(recovery.subprocess, 'run',
+                                                         return_value=subprocess.CompletedProcess([], 1, b'', b'')))
+
+    def test_check_is_read_only_and_restore_uses_same_inode(self):
+        checked = recovery.recover_management(False)
+        self.assertEqual(self.lease.read_bytes(), b'management\n')
+        self.journal.assert_called_with(5, self.since)
+        restored = recovery.recover_management(True)
+        self.assertEqual(restored, dict(checked, restored=True))
+        self.assertEqual(self.lease.stat().st_ino, restored['lease_inode'])
+        self.assertEqual(self.lease.read_bytes(), b'')
+
+    def test_refuses_other_leases_and_locked_management(self):
+        for marker in (b'scan\n', b'print\n', b'', b'management\nextra'):
+            self.lease.write_bytes(marker)
+            with self.assertRaisesRegex(ValueError, 'pending management lease'):
+                recovery.recover_management(True)
+            self.assertEqual(self.lease.read_bytes(), marker)
+        self.lease.write_bytes(b'management\n')
+        with self.lease.open('rb') as stream:
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with self.assertRaises(BlockingIOError):
+                recovery.recover_management(True)
+        self.assertEqual(self.lease.read_bytes(), b'management\n')
+
+    def test_refuses_legacy_activity_usb_holder_or_changed_reconnect(self):
+        self.legacy['cups.service']['ActiveState'] = 'active'
+        with self.assertRaisesRegex(ValueError, 'legacy services idle'):
+            recovery.recover_management(True)
+        self.legacy['cups.service']['ActiveState'] = 'inactive'
+        self.holders.return_value = subprocess.CompletedProcess([], 0, b'1234', b'')
+        with self.assertRaisesRegex(ValueError, 'USB hold check failed'):
+            recovery.recover_management(True)
+        self.holders.return_value = subprocess.CompletedProcess([], 1, b'', b'')
+        self.journal.side_effect = [self.connection, dict(self.connection, attached_monotonic_usec=300)]
+        with self.assertRaisesRegex(ValueError, 'connection changed'):
+            recovery.recover_management(True)
+        self.assertEqual(self.lease.read_bytes(), b'management\n')
+
 
 class IndependentSetupTests(unittest.TestCase):
     def test_spool_data_refused_but_cancelled_job_history_allowed(self):

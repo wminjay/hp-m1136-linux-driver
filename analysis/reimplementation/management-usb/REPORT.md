@@ -1,5 +1,13 @@
 # 独立 PRINT/EWS 管理读取已在 Pi 跑通
 
+## lab30 管理占用的重连恢复
+
+`sudo m1136-usb-recover --check-management` 检查待恢复的管理占用，`sudo m1136-usb-recover --restore-management` 在通过检查后清除该占用。管理入口在每次查询前刷新持久占用的时间。恢复工具在同一锁 inode 上检查 `management` 标记和最后修改时间，要求之后的 USB 断开与重新枚举记录均匹配本机打印机，且当前设备节点没有打开者。仅有开机枚举、旧重连、其他操作的标记或仍被持有的锁均被拒绝。恢复过程不控制服务，也不重新提交失败查询。[恢复工具](../../../tools/scan_recover_reconnect.py) · [管理入口](../../../driver_reimplementation/management_run.py)
+
+66 项本地回归通过。Pi 使用当前内核日志里的实物重连记录测试隔离锁。新写入的标记拒绝使用旧重连。将隔离标记的时间模拟为早于重连后，只读检查保留标记，恢复在同一 inode 清空标记。生产共享锁、队列、打印回执和服务调用 ID 的快照一致，全程未打开 USB 接口。[Pi 隔离验证](../../../toolchain/windows-driver-lab/pi-management-reconnect.cOTVb9/pi-probe.txt)
+
+Pi 已安装 lab30。部署通过文件校验、既有管理计划比较和独立服务状态核验。安装后的恢复入口也确认当前生产共享锁没有待恢复标记。[部署回执](../../../toolchain/windows-driver-lab/pi-management-reconnect.cOTVb9/pi-deploy.txt) · [ARM 安装包](../../../toolchain/windows-driver-lab/pi-management-reconnect.cOTVb9/m1136-independent_0.1.0~lab30_armhf.deb) · [对应源码](../../../toolchain/windows-driver-lab/pi-management-reconnect.cOTVb9/m1136-independent_0.1.0~lab30_source.tar.gz)
+
 ## lab29 管理查询的 USB 占用清理
 
 管理入口先保留输出目录与记录，再在第一次申请 USB 接口前持久化 `management` 占用。查询失败后，只有已开始的查询均已接收完整回复、且接口关闭与释放都已确认时才清除占用。申请接口失败且原生返回已确认清理也可解除占用。短写、回复未完成和释放未确认继续保留占用，后续任务不会自动重发。[管理流程](../../../driver_reimplementation/management_run.py)
