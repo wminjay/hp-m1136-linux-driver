@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**CUPS 直接使用独立 USB：** Pi 隔离队列从 PDF 提交到新后端，再经独立 libusb 一次完整写入 503 字节，CUPS 报告完成，生产服务恢复。持久发送记录防止未知结果自动重发。生产部署、跨服务协调及纸面待验收。[实机报告](analysis/reimplementation/print-cups-direct-usb/REPORT.md)
+
 **CUPS PDF 到独立 USB 实机交接：** Pi 隔离队列的原始文件端口作业经独立 libusb 一次完整发送，设备页数从 5773 增至 5779，四项服务恢复。常规队列直接连接和纸面顺序待验收。[实机报告](analysis/reimplementation/print-cups-usb/REPORT.md)
 
 **CUPS PDF 打印链：** 独立 A4 筛选器和 PPD 已通过 Pi 实际调度器。三页 PDF 以两份提交，文件端口可解码为 1、2、3、1、2、3。CUPS 到独立 USB 的常规部署和纸面验收继续开放。[验收报告](analysis/reimplementation/print-cups-filter/REPORT.md)

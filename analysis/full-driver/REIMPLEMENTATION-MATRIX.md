@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P01/P02/P04/U01 CUPS 直接后端：** Pi 隔离调度器用 `m1136usb:/printer` 提交 PDF，后端确认物理 USB 写入 503 字节并关闭接口，CUPS 报告作业完成。失败模型覆盖短写、取消和持久防重发。跨服务生产部署、更多文档实测和纸面验收继续开放。[实机报告](../reimplementation/print-cups-direct-usb/REPORT.md)
+
 **P01/P02/P04/U01 CUPS 文件端口到独立 USB：** 三页 PDF 在隔离 CUPS 队列展开两份，捕获的 2483 字节经独立 libusb 一次完整发送，计数增加 6，接口和原服务均恢复。常规队列直连与物理纸面验收待完成。[实机报告](../reimplementation/print-cups-usb/REPORT.md)
 
 **P01/P02/P04 CUPS 队列：** 原生独立筛选器接收 A4 CUPS Raster，经 libcups 和自有 JBIG 生成 ZJS。Pi 的隔离 CUPS 调度器完成 PDF 三页两份到文件端口，独立解码验证页序。系统队列与自有 USB 后端的部署以及纸面测试仍开放。[验收报告](../reimplementation/print-cups-filter/REPORT.md)

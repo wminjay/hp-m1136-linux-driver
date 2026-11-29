@@ -1,0 +1,172 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""CUPS backend for the fixed Linux M1136 PRINT interface."""
+import argparse
+from contextlib import ExitStack
+import fcntl
+import hashlib
+import os
+from pathlib import Path
+import re
+import signal
+import stat
+import sys
+
+from . import print_zjs as zjs
+from .device_linux import DeviceBackend, DeviceLibrary
+from .print_job import PROLOGUE
+
+
+URI = 'm1136usb:/printer'
+OK, HOLD, CANCEL = 0, 3, 5  # cups/backend.h
+USB_BLOCK = 65536
+SIZE_LIMIT = zjs.MAX_STREAM
+EMPTY_END = (zjs.Chunk(zjs.END_JBIG, (), b''), zjs.Chunk(zjs.END_PAGE, (), b''))
+
+
+def check_job(job):
+    if not job.startswith(PROLOGUE) or len(job) > SIZE_LIMIT:
+        raise ValueError('Expected bounded M1136 CUPS ZJS job')
+    chunks = zjs.decode_stream(job[len(PROLOGUE):])
+    start = zjs.Chunk(zjs.START_DOC, tuple(zjs.UIntItem(a, b) for a, b in ((1, 0), (0, 0), (2, 1))), b'')
+    if len(chunks) < 7 or chunks[0] != start or chunks[-1] != zjs.Chunk(zjs.END_DOC, (), b''):
+        raise ValueError('Incomplete M1136 document')
+    page_fields = {3: 9, 5: 7, 6: 0, 7: 1, 8: 600, 9: 600, 12: 4800, 13: 6827,
+                   16: 1, 17: 4800, 18: 6827, 22: 1, 23: 0}
+    cursor = 1
+    while cursor < len(chunks) - 1:
+        head, bih = chunks[cursor:cursor + 2]
+        fields = {item.identifier: item.value for item in head.items if item.identifier != 4}
+        copies = [item.value for item in head.items if item.identifier == 4]
+        if (head.kind != zjs.START_PAGE or head.data or len(head.items) != 14 or fields != page_fields or
+                len(copies) != 1 or not 1 <= copies[0] <= 999):
+            raise ValueError('Unexpected M1136 CUPS page fields')
+        if (bih.kind != zjs.JBIG_BIH or bih.items or len(bih.data) != zjs.BIH.size or
+                zjs.BIH.unpack(bih.data) != (0, 0, 1, 0, 4800, 6827, 128, 0, 0, 3, 92)):
+            raise ValueError('Unexpected M1136 JBIG header')
+        cursor += 2
+        first = cursor
+        while chunks[cursor].kind == zjs.JBIG_HID:
+            block = chunks[cursor]
+            if block.items or len(block.data) > USB_BLOCK or len(block.data) % 16:
+                raise ValueError('Unexpected M1136 JBIG block')
+            if chunks[cursor + 1].kind == zjs.JBIG_HID and len(block.data) != USB_BLOCK:
+                raise ValueError('Short interior M1136 JBIG block')
+            cursor += 1
+        if cursor == first or chunks[cursor:cursor + 2] != EMPTY_END:
+            raise ValueError('Incomplete M1136 page')
+        tail = b''.join(chunk.data for chunk in chunks[max(first, cursor - 2):cursor])
+        body = tail.rstrip(b'\0')
+        if len(tail) - len(body) >= 16 or not body.endswith(b'\xff\x02'):
+            raise ValueError('Incomplete M1136 JBIG terminator')
+        cursor += 2
+
+
+def write_once(state, queue, job_id, job, make_device, stopped):
+    """Serialize this device and retire the job identity before the first OUT."""
+    if not re.fullmatch(r'[0-9]{1,10}', job_id) or not re.fullmatch(r'[A-Za-z0-9_-]{1,127}', queue):
+        raise ValueError('Unexpected CUPS queue or job identity')
+    check_job(job)
+    with ExitStack() as stack:
+        directory = os.open(state, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        stack.callback(os.close, directory)
+        info = os.fstat(directory)
+        if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700:
+            raise OSError('Backend state directory must be private to its service user')
+        lock = os.open('device.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600, dir_fd=directory)
+        stack.callback(os.close, lock)
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        marker = f'{queue}.{int(job_id)}.attempt'
+        if stopped():
+            return CANCEL
+        for name, reason in (('device.pending', 'Previous USB transfer needs reconciliation'),
+                             (marker, 'USB attempt already recorded for this CUPS job')):
+            try:
+                os.stat(name, dir_fd=directory, follow_symlinks=False)
+            except FileNotFoundError:
+                continue
+            raise OSError(reason)
+
+        backend = make_device()
+        claim = backend.claim(5000)
+        if not claim.acquired or not claim.settled or claim.error or claim.handle is None:
+            raise OSError('Cannot claim M1136 USB PRINT interface')
+        attempted = False
+        pending = False
+        try:
+            if not stopped():
+                intent = os.open(marker, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+                                 0o600, dir_fd=directory)
+                with os.fdopen(intent, 'wb') as record:
+                    record.write(f'{len(job)} {hashlib.sha256(job).hexdigest()}\n'.encode('ascii'))
+                    record.flush()
+                    os.fsync(record.fileno())
+                os.link(marker, 'device.pending', src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
+                pending = True
+                os.fsync(directory)
+                for pos in range(0, len(job), USB_BLOCK):
+                    if stopped():
+                        break
+                    attempted = True
+                    block = job[pos:pos + USB_BLOCK]
+                    result = backend.write(claim.handle, block, 10000)
+                    if not result.settled or result.error or result.count != len(block):
+                        raise OSError('USB write incomplete or unknown; job held')
+        finally:
+            if backend.possibly_inflight:
+                raise OSError('USB call still unresolved; job held')
+            cleanup = backend.close(claim.handle, 5000)
+            if not cleanup.released or not cleanup.settled or cleanup.error:
+                raise OSError('USB cleanup uncertain; job held')
+        canceled = stopped()
+        if pending and not (canceled and attempted):
+            os.unlink('device.pending', dir_fd=directory)
+            os.fsync(directory)
+        if canceled:
+            return HOLD if attempted else CANCEL
+        return OK
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--library', type=Path, required=True)
+    parser.add_argument('--sha256', required=True)
+    parser.add_argument('--state', type=Path, required=True)
+    parser.add_argument('job', nargs='*')
+    args = parser.parse_args()
+    if not args.job:
+        print(f'direct {URI} "HP LaserJet M1136" "M1136 Independent USB"')
+        return OK
+    if len(args.job) not in (5, 6) or os.getenv('DEVICE_URI') != URI:
+        return CANCEL
+    canceled = False
+
+    def stop(signum, frame):
+        nonlocal canceled
+        canceled = True
+
+    def device():
+        address = int(Path('/sys/bus/usb/devices/1-1.3/devnum').read_text(encoding='ascii'))
+        return DeviceBackend(DeviceLibrary(args.library, args.sha256), address, 0)
+
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    try:
+        if len(args.job) == 6:
+            with open(args.job[5], 'rb') as source:
+                job = source.read(SIZE_LIMIT + 1)
+        else:
+            job = sys.stdin.buffer.read(SIZE_LIMIT + 1)
+        result = write_once(args.state, os.getenv('PRINTER', ''), args.job[0], job, device, lambda: canceled)
+        if result == OK:
+            print(f'INFO: Independent USB confirmed {len(job)} bytes', file=sys.stderr)
+        return result
+    except ValueError as exc:
+        print(f'ERROR: {exc}', file=sys.stderr)
+        return CANCEL
+    except (OSError, RuntimeError) as exc:
+        print(f'ERROR: {exc}', file=sys.stderr)
+        return HOLD
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
