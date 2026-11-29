@@ -2,6 +2,14 @@
 
 Mount `m1136-windows-acceptance.iso` in the dedicated Windows 10 LTSC test guest. The examples use `D:\` for the mounted drive. Use an elevated Windows PowerShell prompt for driver staging, signing, and cleanup. Take a guest snapshot before installing drivers. Keep each test's logs on the guest disk.
 
+## Test signing certificate
+
+Create a certificate in the guest before running the print and WIA tests. The certificate expires after 14 days. Its private key stays in the signing account’s personal store. The script trusts the public certificate in the guest’s machine stores and writes a `.cer` file for cleanup. Use the same Windows account for signing and removal.
+
+```powershell
+$thumbprint = & D:\lab_signing_certificate.ps1 -Action New -Directory C:\M1136-Lab-Certificate
+```
+
 ## Printing
 
 Run `D:\print\probe.cmd` and save the output for the OS build, Spooler and WIA service states, and print INF check. With the lab code-signing certificate in the current user's `My` store and its public certificate trusted in the guest, generate and verify the print catalog, then run the GDI queue test against the same signed directory.
@@ -61,6 +69,7 @@ $files = @{
     'print-acceptance.json' = 'C:\M1136-GDI-Lab\acceptance.json'
     'print-signing.json' = 'C:\M1136-SignedPrint\verified-catalog.json'
     'wia-signing.json' = 'C:\M1136-SignedWia\verified-catalog.json'
+    'test-signing.cer' = 'C:\M1136-Lab-Certificate\m1136-lab-signing.cer'
     'wia-acceptance.json' = 'C:\M1136-Wia-Test\wia-acceptance.json'
     'wia-pnp-add.log' = 'C:\M1136-Wia-Test\pnputil-add.log'
     'wia-pnp-delete.log' = 'C:\M1136-Wia-Test\pnputil-delete.log'
@@ -69,4 +78,14 @@ $files = @{
 & D:\export_acceptance.ps1 -Destination $destination -Token $token -RunId 'lt-sc-01' -Files $files
 ```
 
-The export manifest records missing inputs alongside hashes of copied files. Shut down the guest before opening the disk on the Mac. Read the disk there using a read-only mount, then run `python3 -m tools.verify_windows_evidence <mounted-run-directory> --token <assigned-token>` from the repository. Keep the original export and use its verified print capture and trace for offline ZJS and JBIG checks.
+The export manifest records missing inputs alongside hashes of copied files.
+
+After the test drivers have been removed, remove this run’s certificate before shutting down the guest. The public `.cer` stays in the run directory for evidence.
+
+```powershell
+& D:\lab_signing_certificate.ps1 -Action Remove -Directory C:\M1136-Lab-Certificate
+```
+
+Shut down the guest before opening the disk on the Mac. Read the disk there using a read-only mount, then run `python3 -m tools.verify_windows_evidence <mounted-run-directory> --token <assigned-token>` from the repository. Keep the original export and use its verified print capture and trace for offline ZJS and JBIG checks.
+
+See Microsoft’s guidance on the [test certificate stores](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/installing-test-certificates).

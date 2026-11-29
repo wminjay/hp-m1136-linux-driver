@@ -54,6 +54,7 @@
 !/analysis/reimplementation/*/*.py
 !/analysis/reimplementation/*/*.md
 !/analysis/reimplementation/print-signing/sign_catalog.ps1
+!/analysis/reimplementation/print-signing/lab_signing_certificate.ps1
 !/analysis/reimplementation/print-signing/probe_wia.ps1
 !/analysis/reimplementation/print-signing/test_gdi_queue.ps1
 !/analysis/reimplementation/print-collate-pi/fixture.c

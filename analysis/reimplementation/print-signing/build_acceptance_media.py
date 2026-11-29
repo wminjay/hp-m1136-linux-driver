@@ -88,6 +88,7 @@ def main():
     stage_twain(args, media)
     shutil.copyfile(Path(__file__).with_name('test_wia_binding.ps1'), media / 'wia' / 'test_wia_binding.ps1')
     shutil.copyfile(Path(__file__).with_name('export_acceptance.ps1'), media / 'export_acceptance.ps1')
+    shutil.copyfile(Path(__file__).with_name('lab_signing_certificate.ps1'), media / 'lab_signing_certificate.ps1')
     shutil.copyfile(Path(__file__).with_name('WINDOWS-LAB.md'), media / 'WINDOWS-LAB.md')
     iso = output / 'm1136-windows-acceptance.iso'
     volume = 'M1136WINLAB'

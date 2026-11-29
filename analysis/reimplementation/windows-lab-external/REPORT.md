@@ -25,3 +25,7 @@ Mac PowerShell 在磁盘副本上完成合成二进制和日志导出。排除 M
 合并已核验的打印签名与文件端口测试介质、WIA 签名与属性探针介质，以及现行 x86/x64 TWAIN 数据源。两架构的 TWAIN 探针旁均放置同架构的官方 DSM 2.5.1，并保留许可文本及 TWAIN 候选源码 ZIP。构建入口核对两个原始 ISO、TWAIN ZIP、DSM 和所用 DLL 的固定摘要。使用坏 ZIP 时，构建在创建输出目录前拒绝。[构建入口](../print-signing/build_acceptance_media.py) · [来宾操作说明](../print-signing/WINDOWS-LAB.md)
 
 合并后的 ISO 大小为 16660480 字节，SHA-256 为 `c82d01155f031b8d571bd221e6bfc4a9f433844beb4fd1aa952e4bafdac20a46`。7-Zip 读回和 Mac 只读挂载均核对了全部 75 个文件。来宾说明中的三个命令块通过 PowerShell 语法解析。外置来宾未挂载此 ISO，仍等待本机许可确认。原生工具、签名、Spooler 及实际扫描未运行。[合并 ISO](../../../toolchain/windows-driver-lab/windows-acceptance-media.RZBskM/guest/m1136-windows-acceptance.iso) · [文件摘要](../../../toolchain/windows-driver-lab/windows-acceptance-media.RZBskM/guest/media-result.json)
+
+## 来宾测试签名证书
+
+新版介质提供 PowerShell 入口，在专用来宾创建有效期为 14 天的签名证书。私钥保存在签名账号的个人证书库，两个机器信任库接收公开证书。驱动测试完成后按同一公开证书移除信任及私钥。Mac PowerShell 运行了证书创建、重复清理和第二次导入失败后的回滚，使用模拟的 Windows 证书库。七段来宾命令通过 PowerShell 语法解析。新版 ISO 解包核对 78 个文件，大小 16680960 字节，SHA-256 为 `2089e74d5fccf9c879f0fd8db9d906c3ded0741962aa7676882dd70253a14eef`。Windows 原生证书库、目录签名和驱动安装仍待验收。[来宾操作说明](../print-signing/WINDOWS-LAB.md) · [模拟记录](../../../toolchain/windows-driver-lab/windows-lab-signing-provision.UEq2Ed/check.txt) · [现行介质](../../../toolchain/windows-driver-lab/windows-lab-signing-provision.UEq2Ed/guest/m1136-windows-acceptance.iso)
