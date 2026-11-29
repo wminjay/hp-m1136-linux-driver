@@ -41,3 +41,9 @@ Mac PowerShell 在磁盘副本上完成合成二进制和日志导出。排除 M
 修复验收说明与实际导出不一致的问题。新版仅接收名为 `test-signing.cer` 的公开 X.509 证书。主机核验器可将打印、WIA 签名回执与该证书和各自原始驱动清单核对。打印核验读取 Spooler 完成与回滚回执，匹配作业 ID 和捕获摘要，并独立解码六页。WIA 核验比较候选 DLL 摘要、客户端位数、扫描接口绑定及恢复的 INF 和其他接口记录。[来宾和主机操作说明](../print-signing/WINDOWS-LAB.md) · [主机核验器](../../../tools/verify_windows_evidence.py)
 
 使用新 ISO 解出的 PowerShell 脚本完成合成导出。公开证书逐字节保留，非法证书被拒绝。独立 JBIG 解码核对了 4800×6827 的六页像素和 `1,2,3,1,2,3` 页序，WIA 合成回执匹配 64 位和 32 位客户端。错配的作业 ID、证书指纹、Spooler 状态和恢复 INF 各自被拒绝。新 ISO 解包核对 78 个文件，SHA-256 为 `e6b1811722380f05cddc5145ceb7c4c3f963625b4a71ab24d2804200793b3044`。Windows 原生验收待完整来宾安装。[合成导出](../../../toolchain/windows-driver-lab/windows-evidence-proof.JpQsym/export-test.txt) · [核验结果](../../../toolchain/windows-driver-lab/windows-evidence-proof.JpQsym/verified-good.json) · [现行 ISO](../../../toolchain/windows-driver-lab/windows-evidence-proof.JpQsym/guest/m1136-windows-acceptance.iso)
+
+## TWAIN 日志和回滚回执
+
+新版介质可将 TWAIN 验收结果与打印、WIA 一并导出。来宾脚本按系统架构运行适用探针，记录 `CAP_XFERCOUNT`、关闭操作和探针退出码，校验包内探针、应用本地 DSM 和临时安装的数据源，并确认数据源已移除。主机使用原介质的 TWAIN 清单和 DSM 核对回执。x64 来宾须同时具备 x86 和 x64 证据。[来宾脚本](../print-signing/test_twain_dsm.ps1) · [主机核验器](../../../tools/verify_windows_evidence.py)
+
+Mac PowerShell 使用解包读回的脚本在临时目录运行 x86 和 x64 来宾模型。模型使用实际安装与移除脚本和模拟探针，两组回执经介质内导出器写出并由主机核验。失败探针保留日志并移除数据源，已存在的数据源保持原状。主机回归拒绝缺少 x64 记录、错误的二进制摘要及未确认的回滚。旧打印和 WIA 导出也通过回归。新版 ISO 的 79 个文件均通过 7-Zip 读回核对，SHA-256 为 `87ce3601fe7b4e62c4bb4975d531f9f3a4bb9f0bb85fee4b7c3ab5eeecfe5377`。完整 Windows 来宾的原生运行及实际图像传输仍待验收。[模型结果](../../../toolchain/windows-driver-lab/windows-twain-evidence.6RqsSw/test.txt) · [新版 ISO](../../../toolchain/windows-driver-lab/windows-twain-evidence.6RqsSw/guest/m1136-windows-acceptance.iso)

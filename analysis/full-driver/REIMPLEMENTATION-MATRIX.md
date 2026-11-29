@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S06/W02 的 Windows 验收介质可导出 TWAIN x86 和 x64 的枚举、关闭及数据源移除回执。Mac 来宾模型和主机核验已通过，79 个介质文件读回一致。完整 Windows 原生运行和图像传输待验收。[TWAIN 导出验收](../reimplementation/windows-lab-external/REPORT.md)
+
 G04/G05 的 Pi lab27 对应源码在 ARMv6 重建出逐字节相同的安装包，并与系统已安装文件清单核对。隔离 dpkg 验证安装、升级、回滚和卸载，模拟 USB 占用及打印回执保留，生产状态一致。[安装包验收](../reimplementation/linux-deb/REPORT.md)
 
 P04/U01 的 Pi lab27 验证实际 CUPS 账号可申请被 `usblp` 占用的打印接口，并在释放后恢复绑定。候选包已安装，两个独立服务、空闲队列及原作业记录通过升级前后核对。探针无打印载荷。纸面确认和实体扫描待完成。[打印接口实机验证](../reimplementation/linux-print-held-one-sheet/REPORT.md)

@@ -38,25 +38,13 @@ The test exports the previous OEM scan driver if applicable, verifies the signed
 
 ## TWAIN
 
-The x86 and x64 probe directories each have an official TWAIN DSM 2.5.1 DLL beside the native probe. The app-local DLL allows an enumeration test without installing a system-wide DSM. On x64, run both sequences from an elevated PowerShell prompt.
+The x86 and x64 probe directories each have an official TWAIN DSM 2.5.1 DLL beside the native probe. From the guest's elevated native Windows PowerShell console, run the probe with a new evidence directory.
 
 ```powershell
-foreach ($arch in @('x86', 'x64')) {
-    $sourceDir = if ($arch -eq 'x64') { 'twain_64' } else { 'twain_32' }
-    if (Test-Path (Join-Path $env:windir "$sourceDir\m1136-independent")) {
-        throw "The guest already contains the M1136 $arch data source"
-    }
-    & D:\twain\install_twain_source.ps1 -Action Install -Architecture $arch
-    try {
-        & "D:\twain\$arch\m1136-twain-dsm-probe.exe"
-        if ($LASTEXITCODE -ne 0) { throw "TWAIN $arch probe failed: $LASTEXITCODE" }
-    } finally {
-        & D:\twain\install_twain_source.ps1 -Action Remove -Architecture $arch
-    }
-}
+& D:\twain\test_twain_dsm.ps1 -OutputDirectory C:\M1136-Twain-Test
 ```
 
-On an x86 guest, use `@('x86')`. The probe enumerates the data source and checks `CAP_XFERCOUNT`. The `twain` directory contains the candidate source ZIP and the DSM license. Real WIA and TWAIN image transfer requires a connected scanner and a non-sensitive test page.
+The script runs both architectures on an x64 guest and x86 on an x86 guest. It records the probe output, the binaries' hashes, and confirmation that the test data source was removed. The probe enumerates and opens the source, checks `CAP_XFERCOUNT=-1`, and closes both the source and DSM. The `twain` directory contains the candidate source ZIP and the DSM license. Real WIA and TWAIN image transfer requires a connected scanner and a non-sensitive test page.
 
 ## Export test evidence
 
@@ -73,6 +61,9 @@ $files = @{
     'wia-acceptance.json' = 'C:\M1136-Wia-Test\wia-acceptance.json'
     'wia-pnp-add.log' = 'C:\M1136-Wia-Test\pnputil-add.log'
     'wia-pnp-delete.log' = 'C:\M1136-Wia-Test\pnputil-delete.log'
+    'twain-acceptance.json' = 'C:\M1136-Twain-Test\twain-acceptance.json'
+    'twain-x86.log' = 'C:\M1136-Twain-Test\twain-x86.log'
+    'twain-x64.log' = 'C:\M1136-Twain-Test\twain-x64.log'
     'setupapi-dev.log' = "$env:SystemRoot\INF\setupapi.dev.log"
 }
 & D:\export_acceptance.ps1 -Destination $destination -Token $token -RunId 'lt-sc-01' -Files $files
@@ -86,14 +77,14 @@ After the test drivers have been removed, remove this run’s certificate before
 & D:\lab_signing_certificate.ps1 -Action Remove -Directory C:\M1136-Lab-Certificate
 ```
 
-Shut down the guest before opening the disk on the Mac. Mount it read-only and use the source manifests from the exact acceptance medium used in the guest. The print check binds the exported certificate, signing receipt, queue rollback and job ID to the captured ZJS. It then decodes and compares the six pages. The WIA check verifies the binding, application probe results and rollback recorded by the guest.
+Shut down the guest before opening the disk on the Mac. Mount it read-only and use the manifests from the exact acceptance medium used in the guest. The print check binds the exported certificate, signing receipt, queue rollback and job ID to the captured ZJS. It then decodes and compares the six pages. The WIA check verifies the binding, application probe results and rollback recorded by the guest. The TWAIN check uses `PACKAGE.json` and the adjacent DSM binaries to verify the exported probe and data source removal receipts.
 
 ```sh
 python3 -m tools.verify_windows_evidence "$run_directory" --token "$token" \
   --gdi-decoder "$decoder" --print-manifest "$media/print/driver-manifest.json" \
-  --wia-manifest "$media/wia/driver-manifest.json"
+  --wia-manifest "$media/wia/driver-manifest.json" --twain-manifest "$media/twain/PACKAGE.json"
 ```
 
-For an export containing just the print or just the WIA test, use the options for that test. With no test-specific options, the verifier checks the file inventory and hashes. The GDI decoder is the independent JBIG executable described in the [GDI acceptance report](../print-spooler-gdi/REPORT.md).
+For an export containing a subset of the tests, use those tests' options. With no test-specific options, the verifier checks the file inventory and hashes. The GDI decoder is the independent JBIG executable described in the [GDI acceptance report](../print-spooler-gdi/REPORT.md).
 
 See Microsoft’s guidance on the [test certificate stores](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/installing-test-certificates).

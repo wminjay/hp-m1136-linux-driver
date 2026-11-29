@@ -13,6 +13,7 @@ from tools import verify_print_spooler_gdi as gdi
 
 NAME = re.compile(r'[a-z0-9][a-z0-9_-]{0,47}\.(?:json|log|txt|zjs)|test-signing\.cer')
 MAX_BYTES = 96 * 1024 * 1024
+TWAIN_PASS = b'PASS Independent M1136 capture, CAP_XFERCOUNT=-1, source and DSM closed'
 
 
 def verify(directory, token):
@@ -128,6 +129,38 @@ def verify_wia(directory, export, source_manifest):
     return dict(client_bitness=bitness, rollback_complete=True)
 
 
+def verify_twain(directory, export, source_manifest):
+    """Check discovery, closure and source removal receipts against the exact TWAIN media."""
+    names = {entry['name'] for entry in export['files']}
+    if 'twain-acceptance.json' not in names:
+        raise ValueError('Missing TWAIN acceptance receipt')
+    acceptance = json.loads(gdi.read_bounded(directory / 'twain-acceptance.json', 65536))
+    manifest_bytes = gdi.read_bounded(source_manifest, 65536)
+    manifest = json.loads(manifest_bytes)
+    if (acceptance['result'] != 'twain-enumeration-and-close-verified'
+            or manifest['schema'] != 'm1136-bound-twain-dsm-lab-v1'
+            or acceptance['package_manifest_sha256'] != hashlib.sha256(manifest_bytes).hexdigest()):
+        raise ValueError('TWAIN acceptance receipt does not match the source manifest')
+    probes = acceptance['probes']
+    architectures = [probe['architecture'] for probe in probes]
+    guest = acceptance['guest_architecture']
+    if (guest, architectures) not in (('x86', ['x86']), ('x64', ['x86', 'x64'])):
+        raise ValueError('Unexpected TWAIN probe architectures')
+    logs = {name for name in names if name in {'twain-x86.log', 'twain-x64.log'}}
+    if logs != {f'twain-{arch}.log' for arch in architectures}:
+        raise ValueError('TWAIN probe log inventory differs from the receipt')
+    files = manifest['files']
+    for arch, probe in zip(architectures, probes):
+        dsm = gdi.read_bounded(source_manifest.parent / arch / 'TWAINDSM.dll', 2 * 1024 * 1024)
+        if (type(probe['exit_code']) is not int or probe['exit_code'] != 0 or probe['rollback_complete'] is not True
+                or probe['probe_sha256'] != files[f'{arch}/m1136-twain-dsm-probe.exe']['sha256']
+                or probe['source_sha256'] != files[f'{arch}/m1136_twain_capture_partial.ds']['sha256']
+                or probe['dsm_sha256'] != hashlib.sha256(dsm).hexdigest()
+                or gdi.read_bounded(directory / f'twain-{arch}.log', 1024).splitlines() != [TWAIN_PASS]):
+            raise ValueError(f'TWAIN {arch} evidence does not confirm the probe and rollback')
+    return dict(guest_architecture=guest, architectures=architectures, rollback_complete=True, cap_xfercount=-1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
@@ -135,6 +168,7 @@ def main():
     parser.add_argument('--gdi-decoder', type=Path, help='check exported GDI pixels and rollback with this JBIG decoder')
     parser.add_argument('--print-manifest', type=Path, help='original print/driver-manifest.json from the acceptance ISO')
     parser.add_argument('--wia-manifest', type=Path, help='check WIA binding and rollback with the original WIA driver manifest')
+    parser.add_argument('--twain-manifest', type=Path, help='check TWAIN discovery and rollback with the original twain/PACKAGE.json and adjacent DSMs')
     args = parser.parse_args()
     if bool(args.gdi_decoder) != bool(args.print_manifest):
         parser.error('--gdi-decoder and --print-manifest must be used together')
@@ -144,6 +178,8 @@ def main():
             result['print_file_port'] = verify_print(args.directory, result, args.gdi_decoder, args.print_manifest)
         if args.wia_manifest:
             result['wia_binding'] = verify_wia(args.directory, result, args.wia_manifest)
+        if args.twain_manifest:
+            result['twain_enumeration'] = verify_twain(args.directory, result, args.twain_manifest)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired) as error:
         parser.exit(2, f'{error}\n')
     print(json.dumps(result, indent=2))
