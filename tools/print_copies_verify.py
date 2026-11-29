@@ -14,7 +14,8 @@ from tools.scan_capture_package import need,read
 UEL=b'\x1b%-12345X'
 JOB='56fbe2914d36e44000657e32cee349e6f35051fcc24e8c2ef448eaf3bf6d1c67'
 COLLATED='be44bb34e385d3ab0efe07640d2a26d388a993e8f6489c9f29d25420bb6fe69d'
-REVIEWED={JOB:(2807,2,'two-copy'),COLLATED:(2483,6,'collated')}
+CUPS_COLLATED='46b0d2a380fbcdbf350da34a1bb5109d2e401884506d3b5fd3e6f88c69677818'
+REVIEWED={JOB:(2807,2,'two-copy'),COLLATED:(2483,6,'collated'),CUPS_COLLATED:(2483,6,'collated')}
 
 
 def count_reply(data):

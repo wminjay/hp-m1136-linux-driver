@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**CUPS PDF 到独立 USB 实机交接：** Pi 隔离队列的原始文件端口作业经独立 libusb 一次完整发送，设备页数从 5773 增至 5779，四项服务恢复。常规队列直接连接和纸面顺序待验收。[实机报告](analysis/reimplementation/print-cups-usb/REPORT.md)
+
 **CUPS PDF 打印链：** 独立 A4 筛选器和 PPD 已通过 Pi 实际调度器。三页 PDF 以两份提交，文件端口可解码为 1、2、3、1、2、3。CUPS 到独立 USB 的常规部署和纸面验收继续开放。[验收报告](analysis/reimplementation/print-cups-filter/REPORT.md)
 
 **PGM 逐份整理导出：** 独立命令行支持 `--copies` 与 `--collate` 组合。全尺寸 A4 三页两份导出的字节与 Pi 已实机使用的固定作业一致。完整打印队列和纸面页序仍待验收。[导出报告](analysis/reimplementation/print-collate-export/REPORT.md)

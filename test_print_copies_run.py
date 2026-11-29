@@ -14,6 +14,7 @@ from tools.print_copies_verify import verify
 ROOT=Path(__file__).resolve().parent
 JOB=(ROOT/'analysis/reimplementation/print-copies/candidate-v2/job.bin').read_bytes()
 COLLATED=(ROOT/'analysis/reimplementation/print-collate-pi/job.bin').read_bytes()
+CUPS_COLLATED=(ROOT/'analysis/reimplementation/print-cups-usb/job.bin').read_bytes()
 
 
 class Fake:
@@ -94,6 +95,14 @@ class Once(unittest.TestCase):
         self.assertEqual(self.backend.jobs,1);self.assertEqual(len(result['observations']),60)
         self.assertEqual(self.check(result)['classification'],'whole-fixed-job-closed-counter-unconfirmed')
         with self.assertRaises(ValueError):plan(COLLATED[:-1]+bytes([COLLATED[-1]^1]))
+    def test_cups_capture_requires_its_own_pinned_bytes(self):
+        result=self.perform(job=CUPS_COLLATED)
+        self.assertEqual(self.backend.jobs,1)
+        self.assertEqual(result['counter_delta'],6)
+        self.assertNotEqual(plan(CUPS_COLLATED)['job_sha256'],plan(COLLATED)['job_sha256'])
+        self.assertEqual(self.check(result)['classification'],'collated-device-counter-confirmed')
+        with self.assertRaises(ValueError):
+            verify(self.output,encoded(result),b'',0,plan(COLLATED),expected_ids=(os.getuid(),os.getgid()))
 
 
 if __name__=='__main__':unittest.main()

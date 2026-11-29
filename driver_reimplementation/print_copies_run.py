@@ -12,6 +12,7 @@ from .scanner_capture_files import CaptureFiles
 JOB_SHA256='56fbe2914d36e44000657e32cee349e6f35051fcc24e8c2ef448eaf3bf6d1c67'
 JOB_BYTES=2807
 COLLATED_SHA256='be44bb34e385d3ab0efe07640d2a26d388a993e8f6489c9f29d25420bb6fe69d'
+CUPS_COLLATED_SHA256='46b0d2a380fbcdbf350da34a1bb5109d2e401884506d3b5fd3e6f88c69677818'
 COLLATED_BYTES=2483
 READY_CODES=(10001,10407)
 
@@ -20,7 +21,7 @@ def plan(job):
     if type(job) is not bytes or len(job) not in (JOB_BYTES,COLLATED_BYTES):
         raise ValueError('Reviewed synthetic copy job required')
     digest=hashlib.sha256(job).hexdigest()
-    if len(job)==COLLATED_BYTES and digest==COLLATED_SHA256:
+    if len(job)==COLLATED_BYTES and digest in (COLLATED_SHA256,CUPS_COLLATED_SHA256):
         return dict(schema='m1136-fixed-collated-test-v1',job_sha256=digest,job_bytes=len(job),
             logical_pages=3,device_copies_per_page=1,expected_counter_delta=6,job_attempts=1,
             max_polls=60,monitor_seconds=120,ready_codes=list(READY_CODES),paper_verified=False)

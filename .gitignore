@@ -55,6 +55,7 @@
 !/analysis/reimplementation/print-signing/sign_catalog.ps1
 !/analysis/reimplementation/print-collate-pi/fixture.c
 !/analysis/reimplementation/print-collate-pi/job.bin
+!/analysis/reimplementation/print-cups-usb/job.bin
 
 # Reviewed synthetic private-DEVMODE fixture and original instruction observations.
 !/analysis/reimplementation/print-ddi-device/original-01/

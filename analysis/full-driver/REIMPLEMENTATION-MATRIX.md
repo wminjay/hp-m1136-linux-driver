@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P01/P02/P04/U01 CUPS 文件端口到独立 USB：** 三页 PDF 在隔离 CUPS 队列展开两份，捕获的 2483 字节经独立 libusb 一次完整发送，计数增加 6，接口和原服务均恢复。常规队列直连与物理纸面验收待完成。[实机报告](../reimplementation/print-cups-usb/REPORT.md)
+
 **P01/P02/P04 CUPS 队列：** 原生独立筛选器接收 A4 CUPS Raster，经 libcups 和自有 JBIG 生成 ZJS。Pi 的隔离 CUPS 调度器完成 PDF 三页两份到文件端口，独立解码验证页序。系统队列与自有 USB 后端的部署以及纸面测试仍开放。[验收报告](../reimplementation/print-cups-filter/REPORT.md)
 
 **P01/P02/P04 PGM 逐份整理导出：** 独立作业导出选项可展开完整页序，清单记录逻辑页、套数和 ZJS 页数。全尺寸导出与已发送的 Pi 固定作业逐字节一致，通用队列入口及纸面顺序待验收。[导出报告](../reimplementation/print-collate-export/REPORT.md)

@@ -15,19 +15,25 @@ from tools.print_pi_first_page_prepare import ROOT,exchange,save
 ROOT_MODULES=('tools.scan_capture_package','tools.management_package','tools.print_copies_package','tools.print_copies_verify','tools.print_copies_root')
 TWO_COPY_FIXTURE='analysis/reimplementation/print-copies/candidate-v2/job.bin'
 COLLATED_FIXTURE='analysis/reimplementation/print-collate-pi/job.bin'
+CUPS_COLLATED_FIXTURE='analysis/reimplementation/print-cups-usb/job.bin'
 MODELS=('test_print_copies_run.py','tools/scan_capture_package.py','tools/management_package.py',
-        'tools/print_copies_package.py','tools/print_copies_verify.py',TWO_COPY_FIXTURE,COLLATED_FIXTURE)
-MODEL_TESTS=8
+        'tools/print_copies_package.py','tools/print_copies_verify.py',TWO_COPY_FIXTURE,COLLATED_FIXTURE,CUPS_COLLATED_FIXTURE)
+MODEL_TESTS=9
 NATIVE='/home/jamie/m1136-driver-builds/management-package-20261126-103137-cb86f0/libdevice_usb_linux.so'
 NATIVE_PIN='c0d4d3d0b447cbe17b3c65056c4323c57c3ba366631659fdc422f152609c1860'
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--collated',action='store_true',help='Prepare the reviewed three-page, two-set test')
+    jobs=parser.add_mutually_exclusive_group()
+    jobs.add_argument('--collated',dest='fixture',action='store_const',const=COLLATED_FIXTURE,
+                      help='Prepare the reviewed three-page, two-set test')
+    jobs.add_argument('--cups-collated',dest='fixture',action='store_const',const=CUPS_COLLATED_FIXTURE,
+                      help='Prepare the reviewed three-page, two-set capture from the CUPS file port')
+    parser.set_defaults(fixture=TWO_COPY_FIXTURE)
     args=parser.parse_args()
     os.umask(0o077)
-    job=(ROOT/(COLLATED_FIXTURE if args.collated else TWO_COPY_FIXTURE)).read_bytes();preview=plan(job)
+    job=(ROOT/args.fixture).read_bytes();preview=plan(job)
     stamp=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d-%H%M%S')+'-'+secrets.token_hex(3)
     work=ROOT/'analysis/reimplementation/print-copies/preparation'/stamp;work.mkdir(mode=0o700,parents=True,exist_ok=False)
     files={name:(ROOT/name).read_bytes() for name in package.SOURCES};files['job.bin']=job
