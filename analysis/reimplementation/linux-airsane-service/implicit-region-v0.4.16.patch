@@ -1,0 +1,42 @@
+--- a/server/scanjob.cpp
++++ b/server/scanjob.cpp
+@@ -254,11 +254,6 @@
+   mHeight_px = height * px_per_unit;
+   mRes_dpi = res_dpi;
+
+-  if (std::isnan(mWidth_px))
+-    mWidth_px = mpScanner->maxWidthPx300dpi();
+-  if (std::isnan(mHeight_px))
+-    mHeight_px = mpScanner->maxHeightPx300dpi();
+-
+   mBitDepth = 0;
+   mColorScan = false;
+
+@@ -673,6 +668,17 @@
+       default:
+         ok = false;
+     }
++    // A missing dimension extends to the selected source's far edge.
++    // These bounds already use the backend's coordinate unit at this DPI.
++    if (std::isnan(mWidth_px))
++      right = opt[SANE_NAME_SCAN_BR_X].max();
++    if (std::isnan(mHeight_px))
++      bottom = opt[SANE_NAME_SCAN_BR_Y].max();
++    if (!ok || !std::isfinite(left) || !std::isfinite(top) ||
++        !std::isfinite(right) || !std::isfinite(bottom) ||
++        right <= left || bottom <= top)
++      return SANE_STATUS_INVAL;
++
+     const auto set_edge = [&](const char* name, double value) {
+       auto& edge = opt[name];
+       // Fixed-point millimetre options accept the fractional position.
+@@ -684,9 +690,6 @@
+     set_edge(SANE_NAME_SCAN_TL_Y, top);
+     set_edge(SANE_NAME_SCAN_BR_X, right);
+     set_edge(SANE_NAME_SCAN_BR_Y, bottom);
+-
+-    if (!ok)
+-      status = SANE_STATUS_INVAL;
+   }
+   return status;
+ }

@@ -1,5 +1,17 @@
 # Pi 独立 AirSane 服务协调
 
+## 省略宽高时按当前扫描源选区
+
+基线为 `1a23d2d`。用 Pi 上的 AirSane 现装版和从 lab36 源码编译的 SANE 后端进行隔离 eSCL 测试。能力接口公布 75、150、300 和 600 dpi。600 dpi 请求省略宽高时，首轮仍返回 200。合成工作进程收到的区域只有 `[0,0,584,425]` 百分之一英寸。旧版把以 300 dpi 表示的扫描源尺寸当成了请求分辨率下的像素数。明确指定的偏移选区已按原坐标传入。[首轮 eSCL 回执](../../../toolchain/windows-driver-lab/pi-escl-resolution.pyorCm/baseline.txt)
+
+候选在选择 SANE 输入源和分辨率后，从对应选项读取省略维度的底边和右边。显式宽高继续使用请求中的单位和坐标。默认起点为零，指定的偏移保持有效。空区域或无可用边界时返回参数错误。600 dpi 全幅请求由 SANE 的像素预算拦截。[对应补丁](implicit-region-v0.4.16.patch) · [打包入口](../../../tools/build_m1136_airsane_deb.sh)
+
+原生 Pi 复验覆盖 75、150、300 dpi 的默认整幅，600 dpi 的显式选区、只省略宽度和带偏移时省略宽高。六份合成 PNG 均逐字节匹配源像素。600 dpi 请求省略宽高且从原点开始时，现按整幅执行预算检查，作业以 `InvalidScanTicket` 中止，HTTP 503 为空响应体，没有启动采集进程。Mac 的 85 项网络与扫描回归通过。[候选 HTTP 回执](../../../toolchain/windows-driver-lab/pi-escl-resolution.pyorCm/candidate.txt) · [原生测试脚本](../../../toolchain/windows-driver-lab/pi-escl-resolution.pyorCm/fixture.py) · [PNG 核验](../../../toolchain/windows-driver-lab/pi-escl-resolution.pyorCm/verified-pixels.txt)
+
+ARMv6 增量构建仅更换 `scanjob.cpp` 对象，复用其余经对照的对象。包内源码对应的 52 个编译相关文件已核对。[构建记录](../../../toolchain/windows-driver-lab/pi-escl-resolution.pyorCm/pi-build.txt) · [源码比对](../../../toolchain/windows-driver-lab/pi-escl-resolution.pyorCm/pi-source-check.txt)
+
+同一候选通过竞争取图、活动扫描取消和取消后的下一份合成图像测试。ARMHF 包 `0.4.16+lineart6` SHA-256 为 `0b08e25f0bebd0d04f7d87a8a62f040b3905a5aad51b2f16b4c51f37367fd0df`，依赖 lab36，解包后的程序和补丁均逐字节核对。依赖扫描仍报告 ARM 的 `__aeabi_atexit` 警告，`ldd -r` 通过。Pi 仍安装 lab33 和 lineart5，真实扫描占用仍为 5 字节，打印机地址仍为 6。本轮未消耗打印纸。[并发与取消复验](../../../toolchain/windows-driver-lab/pi-escl-resolution.pyorCm/busy-regression.txt) · [软件包核对](../../../toolchain/windows-driver-lab/pi-escl-resolution.pyorCm/pi-package.txt)
+
 ## 连续扫描与并发状态
 
 同一个 AirSane 服务进程连续完成四次实体扫描，依次为 150 dpi 彩色 JPEG、300 dpi 偏移灰度 PNG、150 dpi 一位线稿 PNG、150 dpi 彩色 JPEG。每次都核对了设备报告的区域和分辨率、USB 原始帧及 PNM。两个 PNG 的像素全部匹配，两次 JPEG 解码后的通道平均绝对误差均小于 5。四次成功作业均记录一张完成图像，重复取图返回 404，USB 占用在各次间归零。两次彩色作业的图像尺寸和区域一致。[四次扫描回执](../../../toolchain/windows-driver-lab/pi-escl-mixed-jobs.Qx1oCm/pi-series.txt)

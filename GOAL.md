@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+eSCL 候选已修复 600 dpi 省略宽高时静默变为半幅的问题。Pi 隔离测试验证了各分辨率的选区和合成图像，超预算整幅请求在采集前中止。实体扫描待验收。[eSCL 验收](analysis/reimplementation/linux-airsane-service/REPORT.md)
+
 Linux 扫描候选新增 75 dpi A4 和预算内 600 dpi 选区，原生 SANE 和独立像素核验通过合成验证。新分辨率的实体采集待验收。[SANE 验收](analysis/reimplementation/linux-sane-backend/REPORT.md)
 
 Windows TWAIN 实扫验收已加入 USBScan 绑定前后核对。合成图像和回执经新版 ISO 读回、导出和主机核验。完整 Windows 的实际设备扫描待验收。[验收介质](analysis/reimplementation/windows-lab-external/REPORT.md)
