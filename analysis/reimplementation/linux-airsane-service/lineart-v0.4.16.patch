@@ -1,0 +1,249 @@
+diff --git a/imageformats/imageencoder.cpp b/imageformats/imageencoder.cpp
+index 840b67f..6a3a4b8 100644
+--- a/imageformats/imageencoder.cpp
++++ b/imageformats/imageencoder.cpp
+@@ -202,4 +202,4 @@ ImageEncoder::onParamChange()
+       mComponents = 1;
+   }
+-  mBytesPerLine = (mComponents * mWidth * mBitDepth) / 8;
++  mBytesPerLine = (mComponents * mWidth * mBitDepth + 7) / 8;
+ }
+diff --git a/server/scanjob.cpp b/server/scanjob.cpp
+index 18df282..02327ec 100644
+--- a/server/scanjob.cpp
++++ b/server/scanjob.cpp
+@@ -129,5 +129,5 @@ struct ScanJob::Private
+   std::string mScanSource, mIntent, mDocumentFormat, mColorMode;
+   int mBitDepth, mRes_dpi;
+-  bool mColorScan;
++  bool mColorScan, mLineart;
+   bool mDuplex;
+   double mLeft_px, mTop_px, mWidth_px, mHeight_px;
+@@ -257,8 +257,13 @@ ScanJob::Private::init(const ScanSettingsXml& settings, bool autoselectFormat, c
+
+   mBitDepth = 0;
++  mColorScan = false;
+
+   std::string esclColorMode = settings.getString("ColorMode");
++  mLineart = esclColorMode == "BlackAndWhite1";
+   std::smatch m;
+-  if (std::regex_match(esclColorMode, m, std::regex("([A-Za-z]+)([0-9]+)"))) {
++  if (mLineart) {
++    mColorMode = SANE_VALUE_SCAN_MODE_LINEART;
++    mBitDepth = 1;
++  } else if (std::regex_match(esclColorMode, m, std::regex("([A-Za-z]+)([0-9]+)"))) {
+     assert(m.size() == 3);
+     int esclBpp = atoi(m[2].str().c_str());
+@@ -275,8 +280,6 @@ ScanJob::Private::init(const ScanSettingsXml& settings, bool autoselectFormat, c
+   }
+   if (mColorMode.empty()) {
+-    if (mIntent == "Photo")
+-      mColorMode = mpScanner->colorScanModeName();
+-    else
+-      mColorMode = mpScanner->grayScanModeName();
++    mColorScan = mIntent == "Photo" && !mpScanner->colorScanModeName().empty();
++    mColorMode = mColorScan ? mpScanner->colorScanModeName() : mpScanner->grayScanModeName();
+     mBitDepth = 8;
+   }
+@@ -307,4 +310,8 @@ ScanJob::Private::init(const ScanSettingsXml& settings, bool autoselectFormat, c
+       inputSource = "Feeder";
+   }
++  // A backend can offer a different mode list for its feeder.
++  if (mLineart && (inputSource != "Platen" || !mpScanner->hasPlatenLineart()))
++    err = PWG_INVALID_SCAN_TICKET;
++  mKind = single;
+   if (inputSource == "Platen") {
+     mScanSource = mpScanner->platenSourceName();
+@@ -360,4 +367,6 @@ ScanJob::Private::applyDeviceOptions(const OptionsFile::Options& options)
+   mDeviceOptions = options;
+   mGammaTable.clear();
++  if (mLineart)
++    return;
+   if (!mColorScan) {
+     std::clog << "using grayscale gamma of " << options.gray_gamma << std::endl;
+@@ -594,15 +603,19 @@ ScanJob::Private::beginTransfer()
+   if(!atomicTransition(pending, processing))
+     return false;
+-  bool ok = true;
+   if (!mpSession) {
+-    ok = (openSession() == SANE_STATUS_GOOD);
+-    if (ok)
+-      mpSession->dump_options();
++    const auto status = openSession();
++    if (status != SANE_STATUS_GOOD) {
++      updateStatus(status);
++      closeSession();
++      return false;
++    }
++    mpSession->dump_options();
+   }
+   startSession();
+-  ok = isProcessing();
+-  if (!ok)
++  if (!isProcessing()) {
+     closeSession();
+-  return ok;
++    return false;
++  }
++  return true;
+ }
+
+@@ -623,6 +636,11 @@ ScanJob::Private::openSession()
+     // The order in which options are set matters for some backends.
+     opt[SANE_NAME_SCAN_SOURCE] = mScanSource;
+-    opt[SANE_NAME_SCAN_MODE] = mColorMode;
+-    opt[SANE_NAME_BIT_DEPTH] = mBitDepth;
++    if (mLineart) {
++      if (!opt[SANE_NAME_SCAN_MODE].set_string_value(mColorMode))
++        return SANE_STATUS_INVAL;
++    } else {
++      opt[SANE_NAME_SCAN_MODE] = mColorMode;
++      opt[SANE_NAME_BIT_DEPTH] = mBitDepth;
++    }
+     bool ok = opt[SANE_NAME_SCAN_RESOLUTION].set_numeric_value(mRes_dpi);
+     if (!ok)
+@@ -660,4 +678,11 @@ ScanJob::Private::startSession()
+ {
+   SANE_Status status = mpSession->start().status();
++  if (mLineart && status == SANE_STATUS_GOOD) {
++    const auto p = mpSession->parameters();
++    if (p->format != SANE_FRAME_GRAY || p->depth != 1 || !p->last_frame ||
++        p->pixels_per_line <= 0 || p->lines <= 0 ||
++        p->bytes_per_line != (p->pixels_per_line - 1) / 8 + 1)
++      status = SANE_STATUS_IO_ERROR;
++  }
+   updateStatus(status);
+ }
+@@ -694,4 +719,6 @@ ScanJob::Private::finishTransfer(std::ostream& os)
+   mLastActive = ::time(nullptr);
+   std::shared_ptr<ImageEncoder> pEncoder;
++  const bool expandLineart = mLineart && mDocumentFormat == HttpServer::MIME_TYPE_JPEG;
++  const bool synthesize = !mLineart && !mColorScan && mDeviceOptions.synthesize_gray;
+   if (isProcessing()) {
+     if (mDocumentFormat == HttpServer::MIME_TYPE_JPEG) {
+@@ -727,7 +754,7 @@ ScanJob::Private::finishTransfer(std::ostream& os)
+     pEncoder->setWidth(p->pixels_per_line);
+     pEncoder->setHeight(p->lines);
+-    pEncoder->setBitDepth(p->depth);
++    pEncoder->setBitDepth(expandLineart ? 8 : p->depth);
+     pEncoder->setDestination(&os);
+-    if (!mColorScan && mDeviceOptions.synthesize_gray) {
++    if (synthesize) {
+       if (pEncoder->bytesPerLine() != p->bytes_per_line / 3) {
+             std::cerr << __FILE__ << ", line " << __LINE__
+@@ -738,5 +765,5 @@ ScanJob::Private::finishTransfer(std::ostream& os)
+             mStateReason = PWG_ERRORS_DETECTED;
+       }
+-    } else if (pEncoder->bytesPerLine() != p->bytes_per_line) {
++    } else if (!expandLineart && pEncoder->bytesPerLine() != p->bytes_per_line) {
+       std::cerr << __FILE__ << ", line " << __LINE__
+                 << ": encoder bytesPerLine (" << pEncoder->bytesPerLine()
+@@ -751,4 +778,5 @@ ScanJob::Private::finishTransfer(std::ostream& os)
+     mLastActive = ::time(nullptr);
+     std::vector<char> buffer(mpSession->parameters()->bytes_per_line);
++    std::vector<char> expanded(expandLineart ? pEncoder->width() : 0);
+     SANE_Status status = SANE_STATUS_GOOD;
+     while (status == SANE_STATUS_GOOD && os && isProcessing()) {
+@@ -760,9 +788,19 @@ ScanJob::Private::finishTransfer(std::ostream& os)
+         if (linesWritten >= pEncoder->height())
+           continue;
+-        applyGamma(buffer);
+-        if (!mColorScan && mDeviceOptions.synthesize_gray)
+-          synthesizeGray(buffer);
++        // SANE uses one for black. PNG/PDF use zero and JPEG needs bytes.
++        if (expandLineart) {
++          for (size_t x = 0; x < expanded.size(); ++x)
++            expanded[x] = (static_cast<unsigned char>(buffer[x / 8]) & (0x80 >> (x % 8)))
++              ? char(0) : char(0xff);
++        } else if (mLineart) {
++          for (auto& value : buffer)
++            value = ~static_cast<unsigned char>(value);
++        } else {
++          applyGamma(buffer);
++          if (synthesize)
++            synthesizeGray(buffer);
++        }
+         try {
+-          pEncoder->writeLine(buffer.data());
++          pEncoder->writeLine(expandLineart ? expanded.data() : buffer.data());
+           ++linesWritten;
+           if (!os.flush())
+@@ -783,9 +821,10 @@ ScanJob::Private::finishTransfer(std::ostream& os)
+                 << " missing lines" << std::endl;
+       const char white =
+-        mpSession->parameters()->depth == 1 ? char(0x00) : char(0xFF);
+-      buffer.assign(buffer.size(), white);
++        !mLineart && mpSession->parameters()->depth == 1 ? char(0x00) : char(0xFF);
++      auto& output = expandLineart ? expanded : buffer;
++      output.assign(output.size(), white);
+       try {
+         while (linesWritten < pEncoder->height()) {
+-          pEncoder->writeLine(buffer.data());
++          pEncoder->writeLine(output.data());
+           ++linesWritten;
+         }
+diff --git a/server/scanner.cpp b/server/scanner.cpp
+index df325d7..eac6060 100644
+--- a/server/scanner.cpp
++++ b/server/scanner.cpp
+@@ -200,4 +200,5 @@ struct Scanner::Private
+       mMaxPhysicalHeight;
+     int mMaxBits;
++    bool mHasLineart;
+
+     explicit InputSource(Private* p);
+@@ -225,5 +226,5 @@ struct Scanner::Private
+   void generateStableUniqueName();
+   void writeScannerCapabilitiesXml(std::ostream&) const;
+-  void writeSettingProfile(int bits, std::ostream&) const;
++  void writeSettingProfile(int bits, bool lineart, std::ostream&) const;
+   std::shared_ptr<ScanJob> createJob();
+   bool isOpen() const;
+@@ -297,9 +298,11 @@ Scanner::Private::writeScannerCapabilitiesXml(std::ostream& os) const
+
+ void
+-Scanner::Private::writeSettingProfile(int bits, std::ostream& os) const
++Scanner::Private::writeSettingProfile(int bits, bool lineart, std::ostream& os) const
+ {
+   os << "<scan:SettingProfile name='" << mCurrentProfile++
+      << "'>\r\n"
+         "<scan:ColorModes>\r\n";
++  if (lineart)
++    os << "<scan:ColorMode>BlackAndWhite1</scan:ColorMode>\r\n";
+   for (const auto& cs : mTxtColorSpaces)
+     for (int i = 8; i <= bits; i += 8)
+@@ -428,5 +431,5 @@ Scanner::Private::InputSource::writeCapabilitiesXml(std::ostream& os) const
+         "<scan:MaxScanRegions>1</scan:MaxScanRegions>\r\n"
+         "<scan:SettingProfiles>\r\n";
+-  p->writeSettingProfile(mMaxBits, os);
++  p->writeSettingProfile(mMaxBits, this == p->mpPlaten && mHasLineart, os);
+   os << "</scan:SettingProfiles>\r\n"
+         "<scan:SupportedIntents>\r\n";
+@@ -608,4 +611,6 @@ Scanner::Private::InputSource::init(const sanecpp::option_set& opt)
+ {
+   mSourceName = opt[SANE_NAME_SCAN_SOURCE].string_value();
++  const auto modes = opt[SANE_NAME_SCAN_MODE].allowed_string_values();
++  mHasLineart = std::find(modes.begin(), modes.end(), SANE_VALUE_SCAN_MODE_LINEART) != modes.end();
+
+   mMaxBits = 8;
+@@ -890,4 +895,10 @@ Scanner::adfDuplexSourceName() const
+ }
+
++bool
++Scanner::hasPlatenLineart() const
++{
++  return p->mpPlaten && p->mpPlaten->mHasLineart;
++}
++
+ std::string
+ Scanner::grayScanModeName() const
+diff --git a/server/scanner.h b/server/scanner.h
+index ed58e5a..8c8de91 100644
+--- a/server/scanner.h
++++ b/server/scanner.h
+@@ -81,4 +81,5 @@ public:
+   std::string adfSimplexSourceName() const;
+   std::string adfDuplexSourceName() const;
++  bool hasPlatenLineart() const;
+   std::string grayScanModeName() const;
+   std::string colorScanModeName() const;

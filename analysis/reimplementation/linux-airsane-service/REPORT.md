@@ -1,5 +1,25 @@
 # Pi 独立 AirSane 服务协调
 
+## eSCL 黑白线稿
+
+Pi 上的 AirSane v0.4.16 仅公布 `Grayscale8` 和 `RGB24`。隔离的原版本经私有 Unix socket 接收 `BlackAndWhite1` 请求，返回 11×2 的 8 位灰度 PNG。[Pi 基线](../../../toolchain/windows-driver-lab/pi-airsane-lineart.GpsCcw/pi-baseline.txt)
+
+补丁以 GPLv3 的 AirSane v0.4.16 为基线，完整提交为 `e96627ae7a85e700fbb353b23deacfba868869ad`。它从平板的 SANE 模式列表确认 `Lineart`，向 eSCL 公布 `BlackAndWhite1`。PNG 和 PDF 保留 1 位数据，JPEG 使用兼容的 8 位灰度编码。读取图像前核对 SANE 的格式、位深和行字节数。转换时按输出格式调整黑白极性及每行位填充。[上游源码与许可证](https://github.com/SimulPiscator/AirSane/tree/e96627ae7a85e700fbb353b23deacfba868869ad) · [补丁](lineart-v0.4.16.patch)
+
+在 Pi 上从上述提交的源码树构建，传入本项目补丁的绝对路径。
+
+```sh
+git apply /path/to/lineart-v0.4.16.patch
+cmake -S . -B build -DCMAKE_BUILD_TYPE=MinSizeRel
+cmake --build build --parallel 1
+```
+
+Pi ARMv6 原生构建的候选 SHA-256 为 `8456369b29c4ca9e1641c4e50bd476cef868be046010372de48320512605d882`。隔离服务经私有 Unix socket 宣告平板线稿能力。对合成采集返回的 11×2 图逐像素核对，PNG 和 PDF 均为 1 位且全部 22 个像素匹配，JPEG 中 22 个采样的黑白分类匹配。灰度和彩色 PNG 的像素逐字节一致。不支持的进纸器请求没有返回文档，单页作业结束后重复取图返回 HTTP 404。Mac 通过 22 项网络、扫描和恢复回归。[Pi 构建](../../../toolchain/windows-driver-lab/pi-airsane-lineart.GpsCcw/pi-build.txt) · [Pi 原生验收](../../../toolchain/windows-driver-lab/pi-airsane-lineart.GpsCcw/pi-candidate.txt)
+
+同一候选改用没有 `Lineart` 的 lab22 SANE 后端后，能力接口仅公布灰度和彩色。黑白请求的取图返回 HTTP 404 和空响应体。[lab22 兼容性](../../../toolchain/windows-driver-lab/pi-airsane-lineart.GpsCcw/pi-pre-lab23.txt) · [合成输出及摘要](../../../toolchain/windows-driver-lab/pi-airsane-lineart.GpsCcw/response.sha256)
+
+候选保留在独立构建目录，Pi 已安装的 AirSane 二进制摘要、独立服务的停用状态和实际 `scan` 占用均通过核对。设备仍在旧 USB 地址 6，实体扫描和生产切换待验证。用纸 0 张。
+
 ## 系统安装件与实际未确认占用
 
 Pi 系统安装的 lab18 独立 CUPS 和 AirSane 同时运行在本地 Unix socket。保留首次实扫失败留下的实际 `scan` 占用，并在试验期间持有原扫描窗口恢复锁。对隔离打印队列的单页 A4 PDF 暂挂后恢复一次，独立后端报告上次 USB 操作尚待核对并返回 HOLD，CUPS 将同一作业无限期暂挂。在该作业保持暂挂时，本地 eSCL 提交灰度扫描请求返回 201，取图返回 HTTP 503、响应体为零字节。没有创建扫描采集目录或新的打印传输记录。[系统服务验收](../../../toolchain/windows-driver-lab/pi-lab18-live-lease.C4PobU/pi-smoke-v2.txt)
