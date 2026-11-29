@@ -21,12 +21,15 @@
 
 #define API(name) sane_m1136_##name
 enum { COUNT, MODE, RESOLUTION, LEFT, TOP, RIGHT, BOTTOM, SOURCE, OPTION_COUNT };
+enum scan_mode { MODE_GRAY, MODE_COLOR, MODE_LINEART };
 _Static_assert(ATOMIC_INT_LOCK_FREE == 2, "SANE cancellation requires a signal-safe flag");
 
 static const SANE_Device device = {"flatbed", "HP", "LaserJet M1136 MFP (independent)", "flatbed scanner"};
 static const SANE_Device *const devices[] = {&device, NULL};
 static const SANE_Device *const no_devices[] = {NULL};
-static const SANE_String_Const modes[] = {"Gray", "Color", NULL};
+static const SANE_String_Const modes[] = {
+    SANE_VALUE_SCAN_MODE_GRAY, SANE_VALUE_SCAN_MODE_COLOR, SANE_VALUE_SCAN_MODE_LINEART, NULL,
+};
 static const SANE_String_Const sources[] = {"Flatbed", NULL};
 static const SANE_Word resolutions[] = {2, 150, 300};
 static const SANE_Range x_range = {0, SANE_FIX(215.9), 0};
@@ -36,7 +39,7 @@ static const SANE_Range y_range = {0, SANE_FIX(296.926), 0};
     {name, label, description, SANE_TYPE_FIXED, SANE_UNIT_MM, sizeof(SANE_Word), OPTIONS, SANE_CONSTRAINT_RANGE, {.range = limit}}
 static const SANE_Option_Descriptor options[] = {
     {"", "Number of options", "Number of options", SANE_TYPE_INT, SANE_UNIT_NONE, sizeof(SANE_Word), SANE_CAP_SOFT_DETECT, SANE_CONSTRAINT_NONE, {0}},
-    {SANE_NAME_SCAN_MODE, SANE_TITLE_SCAN_MODE, SANE_DESC_SCAN_MODE, SANE_TYPE_STRING, SANE_UNIT_NONE, 6, OPTIONS, SANE_CONSTRAINT_STRING_LIST, {.string_list = modes}},
+    {SANE_NAME_SCAN_MODE, SANE_TITLE_SCAN_MODE, SANE_DESC_SCAN_MODE, SANE_TYPE_STRING, SANE_UNIT_NONE, sizeof(SANE_VALUE_SCAN_MODE_LINEART), OPTIONS, SANE_CONSTRAINT_STRING_LIST, {.string_list = modes}},
     {SANE_NAME_SCAN_RESOLUTION, SANE_TITLE_SCAN_RESOLUTION, SANE_DESC_SCAN_RESOLUTION, SANE_TYPE_INT, SANE_UNIT_DPI, sizeof(SANE_Word), OPTIONS, SANE_CONSTRAINT_WORD_LIST, {.word_list = resolutions}},
     COORD(SANE_NAME_SCAN_TL_X, SANE_TITLE_SCAN_TL_X, SANE_DESC_SCAN_TL_X, &x_range),
     COORD(SANE_NAME_SCAN_TL_Y, SANE_TITLE_SCAN_TL_Y, SANE_DESC_SCAN_TL_Y, &y_range),
@@ -46,7 +49,8 @@ static const SANE_Option_Descriptor options[] = {
 };
 
 struct scanner {
-    int color, dpi, edges[4];
+    enum scan_mode mode;
+    int dpi, edges[4];
     atomic_int cancelled;
     SANE_Parameters parameters;
     unsigned char *pixels;
@@ -112,7 +116,7 @@ SANE_Status API(control_option)(SANE_Handle handle, SANE_Int index, SANE_Action 
     if (action == SANE_ACTION_GET_VALUE) {
         switch (index) {
         case COUNT: *word = OPTION_COUNT; break;
-        case MODE: strcpy(value, modes[s->color]); break;
+        case MODE: strcpy(value, modes[s->mode]); break;
         case SOURCE: strcpy(value, sources[0]); break;
         case RESOLUTION: *word = s->dpi; break;
         default: *word = fixed_mm(s->edges[index - LEFT]); break;
@@ -124,8 +128,9 @@ SANE_Status API(control_option)(SANE_Handle handle, SANE_Int index, SANE_Action 
     if (index == SOURCE || index == MODE) {
         if (!memchr(value, 0, option->size)) return SANE_STATUS_INVAL;
         if (index == SOURCE) return strcmp(value, sources[0]) ? SANE_STATUS_INVAL : SANE_STATUS_GOOD;
-        if (!strcmp(value, modes[0])) s->color = 0;
-        else if (!strcmp(value, modes[1])) s->color = 1;
+        if (!strcmp(value, modes[MODE_GRAY])) s->mode = MODE_GRAY;
+        else if (!strcmp(value, modes[MODE_COLOR])) s->mode = MODE_COLOR;
+        else if (!strcmp(value, modes[MODE_LINEART])) s->mode = MODE_LINEART;
         else return SANE_STATUS_INVAL;
     } else if (index == RESOLUTION) {
         if (*word != resolutions[1] && *word != resolutions[2]) return SANE_STATUS_INVAL;
@@ -146,10 +151,34 @@ SANE_Status API(control_option)(SANE_Handle handle, SANE_Int index, SANE_Action 
 }
 
 static void parameters(struct scanner *s, int width, int height, SANE_Parameters *out) {
+    int color = s->mode == MODE_COLOR;
+    int lineart = s->mode == MODE_LINEART;
     *out = (SANE_Parameters){
-        .format = s->color ? SANE_FRAME_RGB : SANE_FRAME_GRAY, .last_frame = SANE_TRUE,
-        .bytes_per_line = width * (s->color ? 3 : 1), .pixels_per_line = width, .lines = height, .depth = 8,
+        .format = color ? SANE_FRAME_RGB : SANE_FRAME_GRAY, .last_frame = SANE_TRUE,
+        .bytes_per_line = lineart ? (width + 7) / 8 : width * (color ? 3 : 1),
+        .pixels_per_line = width, .lines = height, .depth = lineart ? 1 : 8,
     };
+}
+
+static void pack_lineart(struct scanner *s) {
+    size_t width = s->parameters.pixels_per_line;
+    size_t stride = s->parameters.bytes_per_line;
+    size_t height = s->parameters.lines;
+    /* Compress in place after validating the complete Gray8 stream. Each output
+       byte overwrites only samples that have already been read. SANE depth 1
+       puts black at 1, the leftmost pixel at bit 7, and pads each row separately. */
+    for (size_t y = 0; y < height; ++y) {
+        const unsigned char *source = s->pixels + y * width;
+        unsigned char *destination = s->pixels + y * stride;
+        for (size_t x = 0; x < width; x += 8) {
+            unsigned char packed = 0;
+            for (unsigned bit = 0; bit < 8 && x + bit < width; ++bit) {
+                if (source[x + bit] < 128) packed |= (unsigned char)(0x80u >> bit);
+            }
+            destination[x / 8] = packed;
+        }
+    }
+    s->bytes = stride * height;
 }
 
 SANE_Status API(get_parameters)(SANE_Handle handle, SANE_Parameters *out) {
@@ -215,7 +244,8 @@ static SANE_Status acquire(struct scanner *s, size_t limit) {
     snprintf(dpi, sizeof(dpi), "%d", s->dpi);
     for (size_t i = 0; i < 4; ++i)
         snprintf(edges[i], sizeof(edges[i]), "%d", s->edges[i]);
-    char *args[] = {M1136_SANE_WORKER, s->color ? "RGB8" : "Gray8", dpi, edges[1], edges[0], edges[3], edges[2], NULL};
+    unsigned components = s->mode == MODE_COLOR ? 3 : 1;
+    char *args[] = {M1136_SANE_WORKER, components == 3 ? "RGB8" : "Gray8", dpi, edges[1], edges[0], edges[3], edges[2], NULL};
     char *env[] = {"PATH=/usr/bin:/bin", "LANG=C", "LC_ALL=C", NULL};
     int output[2];
     if (pipe2(output, O_CLOEXEC) != 0) return SANE_STATUS_IO_ERROR;
@@ -239,10 +269,10 @@ static SANE_Status acquire(struct scanner *s, size_t limit) {
     unsigned char header[16], extra;
     int sent = 0, status = 0;
     if (read_pipe(s, child, &sent, output[0], header, sizeof(header)) == sizeof(header) &&
-        !memcmp(header, "M113", 4) && big_word(header + 12) == (s->color ? 3u : 1u)) {
+        !memcmp(header, "M113", 4) && big_word(header + 12) == components) {
         uint32_t width = big_word(header + 4), height = big_word(header + 8);
         if (width && width <= 65536 && height && height <= 10000 && width <= limit / height) {
-            s->bytes = (size_t)width * height * (s->color ? 3u : 1u);
+            s->bytes = (size_t)width * height * components;
             s->pixels = malloc(s->bytes);
             if (!s->pixels) result = SANE_STATUS_NO_MEM;
             else if (read_pipe(s, child, &sent, output[0], s->pixels, s->bytes) == (ssize_t)s->bytes &&
@@ -271,6 +301,10 @@ static SANE_Status acquire(struct scanner *s, size_t limit) {
         case 130: result = SANE_STATUS_CANCELLED; break;
         default: result = SANE_STATUS_IO_ERROR; break;
         }
+    }
+    if (result == SANE_STATUS_GOOD && s->mode == MODE_LINEART) {
+        pack_lineart(s);
+        if (s->cancelled) result = SANE_STATUS_CANCELLED;
     }
     if (result != SANE_STATUS_GOOD) discard(s);
     return result;

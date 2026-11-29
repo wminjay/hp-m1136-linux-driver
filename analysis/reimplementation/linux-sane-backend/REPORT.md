@@ -1,5 +1,15 @@
 # Pi 独立 SANE 后端
 
+## 1 位线稿
+
+lab23 的 `m1136:flatbed` 新增 `Lineart`，沿用 150/300 dpi、毫米选区和 Gray8 采集。完整灰度帧通过原有校验后，低于 128 的采样值转为黑色。按 SANE 的 1 位格式，以每行最高位起排，行尾未使用位补零。默认模式仍为灰度。[SANE 图像传输规范](https://sane-project.gitlab.io/standard/1.04/environment.html) · [后端实现](../../../driver_reimplementation/native/sane_m1136.c)
+
+Pi ARMv6 的真实 `scanimage` 用合成采集进程获得 11×2 的 PBM，逐字节核对阈值、黑白极性和逐行填充。同一后端的灰度和 RGB 输出也逐字节匹配，截断及尾随数据均无图像输出。原采集取消测试通过，Mac 通过 18 项采集和恢复回归。实体采集及 AirSane 线稿传输仍待验证。[Pi 原生测试](../../../toolchain/windows-driver-lab/pi-sane-lineart.EZyuCc/final/pi-scanimage.txt)
+
+Pi 从对应源码归档构建 lab23，epoch 为 `1795955200`。安装包为 109734 字节，SHA-256 为 `6787886845abe9ad6c2ca703a7566708cbcc88abea36e0eb297558d3f35df1ec`。[安装包](../../../toolchain/windows-driver-lab/pi-sane-lineart.EZyuCc/final/m1136-independent_0.1.0~lab23_armhf.deb) · [对应源码](../../../toolchain/windows-driver-lab/pi-sane-lineart.EZyuCc/final/m1136-independent_0.1.0~lab23_source.tar.gz)
+
+Pi 已安装 lab23。和 lab22 相比只有 SANE 动态库的内容变化，系统 `scanimage` 已列出三种模式。部署前后 USB 仍为故障时的地址 6，原扫描占用、CUPS spool 与服务状态一致。用纸 0 张。[系统安装记录](../../../toolchain/windows-driver-lab/pi-sane-lineart.EZyuCc/final/pi-production-install.txt)
+
 ## 采集进程的取消信号
 
 Pi ARMv6 的原生测试将前端线程的 SIGTERM 屏蔽，同时将该信号设为忽略。lab15 启动的合成采集进程没有处理 SANE 发出的 SIGTERM。修正版用独立的进程信号设置启动采集进程，取消后 SANE 不返回像素，前端的信号设置保持一致。同一个句柄随后取得另一张 2×2 合成彩色图，12 个 RGB 字节和流结束状态均匹配。Mac 另通过 37 项采集、USB 和重连回归。[Pi 原生回归](../../../toolchain/windows-driver-lab/sane-cancel-signals.Eb8f7K/pi-native-cancel.txt) · [C 测试](../../../test_sane_m1136_cancel.c) · [合成采集进程](../../../tools/sane_cancel_worker_fixture.py)

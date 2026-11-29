@@ -59,7 +59,7 @@ int main(int argc, char **argv) {
     SANE_Int count;
     check(sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_CANCELLED && !count,
           "cancelled job yields no pixels");
-    char mode[] = "Color";
+    char mode[8] = "Color";
     check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, mode, NULL) == SANE_STATUS_GOOD,
           "set RGB mode for next job");
     check(sane_m1136_start(handle) == SANE_STATUS_GOOD, "restart scan on same device handle");
