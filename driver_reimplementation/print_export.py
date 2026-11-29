@@ -17,7 +17,7 @@ import platform
 import stat
 import sys
 
-from .print_input import MAX_FILE, MAX_INPUT_TOTAL, PreparedJob, prepare_job
+from .print_input import MAX_COLLATED_INPUT_TOTAL, MAX_FILE, MAX_INPUT_TOTAL, PreparedJob, prepare_job
 from .print_job import CODECS, MAX_PAGES
 from .print_render import RenderPlan
 from .print_zjs import MAX_STREAM, MonoPage, WireFault, integer
@@ -121,13 +121,16 @@ def export_bundle(prepared, directory):
         'sample_mapping': 'P5/255 samples unchanged as Gray8; no gamma conversion',
         'physical_paper_margins_and_polarity_verified': False,
         'max_job_bytes': prepared.max_job_bytes,
-        'device_copies_per_page': prepared.copies,
-        'requested_copy_order': 'uncollated-per-page',
+        'device_copies_per_page': 1 if prepared.collate else prepared.copies,
+        'requested_copy_order': 'collated-document' if prepared.collate else 'uncollated-per-page',
         'runtime_sha256': runtime,
         'environment': {'python': platform.python_version(), 'system': platform.system(),
                         'machine': platform.machine()},
         'files': {}, 'pages': [],
     }
+    if prepared.collate:
+        manifest['collated_sets'] = prepared.copies
+        manifest['zjs_page_count'] = len(prepared.rendered) * prepared.copies
     os.mkdir(directory, 0o700)  # Existing files, directories and symlinks all fail.
     fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
     try:
@@ -167,7 +170,8 @@ def parser():
         p.add_argument('--' + name, type=int, required=True,
                        help='explicit canvas pixels' if name in ('width', 'height') else 'explicit reference-profile numeric field; not device-validated')
     p.add_argument('--toner-save', type=int, choices=(0, 1), required=True)
-    p.add_argument('--copies',type=int,default=1,help='per-page device copies, positive int32; firmware support/limit unverified')
+    p.add_argument('--copies',type=int,default=1,help='copy count, a positive integer')
+    p.add_argument('--collate',action='store_true',help='repeat the whole document in page order; default applies copies to each page')
     p.add_argument('--codec', choices=CODECS, required=True)
     p.add_argument('--stripe-height', type=int, required=True)
     p.add_argument('--method', choices=('threshold', 'bayer4'), required=True)
@@ -195,18 +199,22 @@ def main(argv=None):
             raise WireFault('Output path already exists; never overwrite an existing bundle')
         inputs = []
         total = 0
+        input_limit=MAX_COLLATED_INPUT_TOTAL if args.collate else MAX_INPUT_TOTAL
         for path in args.inputs:
-            data = read_regular(path, maximum=min(MAX_FILE, MAX_INPUT_TOTAL - total))
+            data = read_regular(path, maximum=min(MAX_FILE, input_limit - total))
             inputs.append(data)
             total += len(data)
         prepared = prepare_job(tuple(inputs), settings, plan, stripe_height=args.stripe_height,
-                               codec=args.codec, max_job_bytes=args.max_job_bytes,copies=args.copies)
+                               codec=args.codec, max_job_bytes=args.max_job_bytes,copies=args.copies,collate=args.collate)
         result = export_bundle(prepared, args.output_dir)
     except (OSError, WireFault) as exc:
         print(f'Offline export failed: {exc}. Any partial output is retained; no printing attempted.', file=sys.stderr)
         return 1
-    print(json.dumps({'output_directory': args.output_dir, 'pages': len(result['pages']),
-                      'device_copies_per_page':args.copies,'job': result['files']['offline-only.job'], 'transport_attempted': False}))
+    summary = {'output_directory': args.output_dir, 'pages': len(result['pages']),
+               'device_copies_per_page':result['device_copies_per_page'],'job': result['files']['offline-only.job'], 'transport_attempted': False}
+    if args.collate:
+        summary.update(collated_sets=result['collated_sets'],zjs_page_count=result['zjs_page_count'])
+    print(json.dumps(summary))
     return 0
 
 

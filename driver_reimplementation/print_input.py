@@ -9,7 +9,7 @@ limited profile is not a general Netpbm/PDF/CUPS input implementation.
 """
 from dataclasses import dataclass
 
-from .print_job import CODECS, MAX_PAGES
+from .print_job import CODECS, MAX_COLLATED_PIXELS, MAX_PAGES
 from .print_copies import build_copies_job,MAX_COPIES
 from .print_render import GrayRaster, MAX_SOURCE, RenderPlan, render
 from .print_zjs import MAX_STREAM, MonoPage, WireFault, immutable, integer
@@ -17,6 +17,7 @@ from .print_zjs import MAX_STREAM, MonoPage, WireFault, immutable, integer
 MAX_HEADER = 64 * 1024
 MAX_FILE = MAX_SOURCE + MAX_HEADER
 MAX_INPUT_TOTAL = MAX_SOURCE + MAX_PAGES * MAX_HEADER
+MAX_COLLATED_INPUT_TOTAL = MAX_COLLATED_PIXELS + MAX_PAGES * MAX_HEADER
 WHITESPACE = b' \t\r\n\v\f'
 
 
@@ -74,9 +75,10 @@ class PreparedJob:
     job: bytes
     max_job_bytes: int
     copies: int=1
+    collate: bool=False
 
 
-def prepare_job(inputs, settings, plan, *, stripe_height, codec, max_job_bytes,copies=1):
+def prepare_job(inputs, settings, plan, *, stripe_height, codec, max_job_bytes,copies=1,collate=False):
     """All pages share explicit settings/plan; page order is the tuple order.
 
     Validate every container and aggregate canvas budget before rendering.
@@ -85,9 +87,11 @@ def prepare_job(inputs, settings, plan, *, stripe_height, codec, max_job_bytes,c
     """
     if type(inputs) is not tuple or not 1 <= len(inputs) <= MAX_PAGES:
         raise WireFault('One to 32 complete PGM inputs required')
+    if type(collate) is not bool:
+        raise WireFault('Boolean collate setting required')
     for data in inputs:
         immutable(data, MAX_FILE)
-    if sum(map(len, inputs)) > MAX_INPUT_TOTAL:
+    if sum(map(len, inputs)) > (MAX_COLLATED_INPUT_TOTAL if collate else MAX_INPUT_TOTAL):
         raise WireFault('Aggregate PGM input budget')
     if type(settings) is not MonoPage or type(plan) is not RenderPlan:
         raise WireFault('Explicit MonoPage and RenderPlan required')
@@ -97,10 +101,10 @@ def prepare_job(inputs, settings, plan, *, stripe_height, codec, max_job_bytes,c
     integer(copies,1,MAX_COPIES)
     if type(codec) is not str or codec not in CODECS:
         raise WireFault('Explicit supported codec required')
-    if settings.raster_width * settings.height * len(inputs) > 64 * 1024 * 1024:
+    if settings.raster_width * settings.height * len(inputs) > (MAX_COLLATED_PIXELS if collate else 64 * 1024 * 1024):
         raise WireFault('Aggregate job canvas budget')
     parsed = tuple(parse_pgm(data) for data in inputs)
-    if sum(len(image.raster.data) for image in parsed) > MAX_SOURCE:
+    if sum(len(image.raster.data) for image in parsed) > (MAX_COLLATED_PIXELS if collate else MAX_SOURCE):
         raise WireFault('Aggregate Gray8 source budget')
     for image in parsed:
         w, h = image.raster.width, image.raster.height
@@ -109,5 +113,5 @@ def prepare_job(inputs, settings, plan, *, stripe_height, codec, max_job_bytes,c
             raise WireFault('Complete PGM must fit the explicit canvas; no clipping or fit')
     rendered = tuple(render(image.raster, settings, plan,
                             stripe_height=stripe_height, codec=codec) for image in parsed)
-    job = build_copies_job(tuple(page.raster for page in rendered),copies=copies,max_job_bytes=max_job_bytes)
-    return PreparedJob(parsed, rendered, job, max_job_bytes,copies)
+    job = build_copies_job(tuple(page.raster for page in rendered),copies=copies,max_job_bytes=max_job_bytes,collate=collate)
+    return PreparedJob(parsed, rendered, job, max_job_bytes,copies,collate)

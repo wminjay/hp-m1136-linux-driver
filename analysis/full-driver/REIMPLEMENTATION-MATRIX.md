@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+**P01/P02/P04 PGM 逐份整理导出：** 独立作业导出选项可展开完整页序，清单记录逻辑页、套数和 ZJS 页数。全尺寸导出与已发送的 Pi 固定作业逐字节一致，通用队列入口及纸面顺序待验收。[导出报告](../reimplementation/print-collate-export/REPORT.md)
+
 **P04/U01 Pi 启动前恢复：** 设备持有检查中的进程清单变化可触发原服务恢复，保留窗口失败状态。Pi 实际服务恢复、活动状态和队列空闲已验证，未开始 USB 传输。[验收报告](../reimplementation/print-copies-recovery/REPORT.md)
 
 **P01/P02/P04/U01 Pi 多页逐份整理：** 独立合成作业字节验证页序 1、2、3、1、2、3，设备一次接收全部 2483 字节，计数从 5767 增至 5773。原始查询、USB 正常释放和四项服务恢复已核对。纸面内容和实际页序、Windows 及扫描仍待验收。[实机报告](../reimplementation/print-collate-pi/REPORT.md)

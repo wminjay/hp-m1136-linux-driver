@@ -274,7 +274,7 @@ python3 -m unittest -v test_driver_loader.py test_driver_wdf.py test_scanner_set
 
 CLI只读可信本地普通文件；新建0700输出目录、0600文件，保存原PGM、渲染PBM、完整PJL/ZJS与manifest。拒绝已有目录/符号链接/FIFO；本地短写、零进展、回读哈希、同步失败和中断均有测试。失败保留现场且不提交打印；目录同步失败时即便manifest存在也不返回成功。不是恶意同UID路径变化防护、原子源快照或断电耐久保证。
 
-输入预算64MiB像素/文件头64KiB，累计源64MiB，最多32页；作业仍受已有64Mi像素/8MiB二值图/16MiB输出预算。源、渲染与作业多份保留，不宣称RSS硬上限。真实文件验证采用公开样图的**显式Gray8派生测试副本**与既有整页合成PGM；公开原图maxval=63会被运行时拒绝，测试转换公式/原文件/首轮失败均保留。详见[输入阶段报告及CLI示例](../analysis/reimplementation/print-input/REPORT.md)。
+输入预算64MiB像素/文件头64KiB，常规作业累计源64MiB，最多32页。`--copies 2` 默认设置每页设备份数为2。与 `--collate` 合用时，按完整的输入页序生成两套记录，每页设备份数为1。清单分别记录输入页数、整套份数和展开后的 ZJS 页数。常规作业累计上限为64Mi像素/8MiB二值图，逐份整理作业累计上限为128Mi像素/16MiB二值图及128MiB源像素。输出上限均为16MiB。源、渲染与作业多份保留，不宣称RSS硬上限。详见[输入阶段报告及CLI示例](../analysis/reimplementation/print-input/REPORT.md)和[逐份整理验证](../analysis/reimplementation/print-collate-export/REPORT.md)。
 
 ### `print_jbig_at.py`
 

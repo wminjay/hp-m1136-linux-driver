@@ -1,5 +1,7 @@
 # 项目最终目标与完成门槛
 
+**PGM 逐份整理导出：** 独立命令行支持 `--copies` 与 `--collate` 组合。全尺寸 A4 三页两份导出的字节与 Pi 已实机使用的固定作业一致。完整打印队列和纸面页序仍待验收。[导出报告](analysis/reimplementation/print-collate-export/REPORT.md)
+
 **Pi 打印维护恢复：** USB 子进程启动前遇到进程清单变化，现会恢复原有服务并报告窗口失败。Pi 实际暂停与恢复四项服务通过，测试未启动 USB 子进程。[验收报告](analysis/reimplementation/print-copies-recovery/REPORT.md)
 
 **Pi 独立多页逐份整理：** 三页两份的 A4 合成作业一次通过独立 USB 发送全部 2483 字节，设备页计数增加 6，四项服务恢复。作业字节的标记和页序已独立解码，实物页序、Windows 原生链路与独立实扫仍待验收。[实机报告](analysis/reimplementation/print-collate-pi/REPORT.md)
