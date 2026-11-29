@@ -18,6 +18,27 @@ static int32_t write_pair(void *c,void *item,const uint32_t *ids,const int32_t *
     for(unsigned i=0;i<2;i++) {specs[i].kind=1;specs[i].value.id=ids[i];variants[i].type=3;variants[i].value.integer=values[i];}
     return wiasWriteMultiple(item,2,specs,variants);
 }
+static int32_t write_layout(void *c,void *item,const struct wa_pixel_layout *layout,int raw) {
+    (void)c;
+    uint16_t *extension=SysAllocString(raw?u"":u"BMP");
+    if(!extension)return WA_OUTOFMEMORY;
+    const struct wa_propspec specs[]={
+        {1,{.id=0x1007}}, {1,{.id=0x1008}}, {1,{.id=0x100d}}, {1,{.id=0x100e}},
+        {1,{.id=0x1011}}, {1,{.id=0x1014}}, {1,{.id=0x1020}}, {1,{.id=0x101b}},
+    };
+    unsigned char channel_bits[3];
+    for(int32_t i=0;i<layout->channels;i++)channel_bits[i]=(unsigned char)layout->channel_bits;
+    const struct wa_variant values[]={
+        {.type=3,.value.integer=layout->datatype}, {.type=3,.value.integer=layout->depth},
+        {.type=3,.value.integer=layout->channels}, {.type=3,.value.integer=layout->channel_bits},
+        {.type=3,.value.integer=layout->row_bytes}, {.type=3,.value.integer=0},
+        {.type=0x1011,.value.array={(uint32_t)layout->channels,channel_bits}},
+        {.type=8,.value.string=extension},
+    };
+    int32_t hr=wiasWriteMultiple(item,sizeof(specs)/sizeof(*specs),specs,values);
+    SysFreeString(extension);
+    return hr;
+}
 static int32_t mark(void *c,uint32_t id,struct wa_property_context *pc,int32_t value) {(void)c;return wiasSetPropChanged(id,pc,value);}
 static int32_t valid_list(void *c,void *item,uint32_t id,uint32_t count,int32_t nominal,const int32_t *values) {(void)c;return wiasSetValidListLong(item,id,count,nominal,values);}
 static int32_t update_format(void *c,void *item,struct wa_property_context *pc,void *driver) {(void)c;return wiasUpdateValidFormat(item,pc,driver);}
@@ -29,6 +50,6 @@ static void release_string(void *c,uint16_t *v) {(void)c;SysFreeString(v);}
 static int32_t validate(void *c,void *item,uint32_t n,const struct wa_propspec *spec) {(void)c;return wiasValidateItemProperties(item,n,spec);}
 int32_t WA_CALL M1136WiaValidate(struct wa_state *s,void *driver,void *item,int32_t flags,uint32_t count,const struct wa_propspec *spec,int32_t *error) {
     static const struct wa_services services={NULL,item_type,read_guid,read_long,create,release,get_changed,write_long,write_pair,
-        mark,valid_list,update_format,update_rect,read_string,write_string,allocate_string,release_string,validate};
+        mark,valid_list,update_format,update_rect,read_string,write_string,allocate_string,release_string,validate,write_layout};
     return wa_validate(s,&services,driver,item,flags,count,spec,error);
 }

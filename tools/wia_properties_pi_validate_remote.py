@@ -29,6 +29,6 @@ for label,argv in [('compile',args),('fixture',[str(work/'wia-fixture')])]:
     records.append(dict(label=label,wait=r.returncode,stdout_sha256=hashlib.sha256(r.stdout).hexdigest()))
     (work/'commands.json').write_text(json.dumps(records,indent=2)+'\n')
     assert r.returncode==0 and not r.stderr
-    if label=='fixture':assert r.stdout==b'12 WIA property groups passed; 180 requests; synthetic services only\n'
+    if label=='fixture':assert r.stdout==b'13 WIA property groups passed; 198 requests; synthetic services only\n'
 binary=(work/'wia-fixture').read_bytes();assert binary[:5]==b'\x7fELF\x01' and int.from_bytes(binary[18:20],'little')==40
-print(json.dumps(dict(result='armv6-wia-property-fixture-passed',directory=str(work),groups=12,requests=180,commands=records,pointer_bytes=4,source_pins=PINS,binary_bytes=len(binary),binary_sha256=hashlib.sha256(binary).hexdigest(),synthetic_wia_service=True,pe_executions=0,root_invocations=0,usb_opened=False,services_modified=False,physical_scan_executed=False,driver_complete=False),sort_keys=True),flush=True)
+print(json.dumps(dict(result='armv6-wia-property-fixture-passed',directory=str(work),groups=13,requests=198,commands=records,pointer_bytes=4,source_pins=PINS,binary_bytes=len(binary),binary_sha256=hashlib.sha256(binary).hexdigest(),synthetic_wia_service=True,pe_executions=0,root_invocations=0,usb_opened=False,services_modified=False,physical_scan_executed=False,driver_complete=False),sort_keys=True),flush=True)

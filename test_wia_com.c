@@ -119,8 +119,9 @@ int32_t wiasUpdateValidFormat(void *item,struct wa_property_context *pc,void *dr
         if(nested_formats==2)fail_nested_format_allocation();
         int32_t hr=expected_wia->vt->formats(expected_wia,item,0,&count,&formats,&error);
         if(nested_formats==2) {assert(hr==WA_OUTOFMEMORY && !count && !formats && !error);return hr;}
-        assert(hr==0 && count==1 && formats && !error);
+        assert(hr==0 && count==2 && formats && !error);
         struct wf_info *info=formats;assert(!memcmp(&info->format,f.item_type&1?&wa_format_bmp:&wf_format_undefined,16) && info->tymed==2);
+        assert(wa_guid_equal(&info[1].format,&wa_format_raw) && info[1].tymed==2);
         f.format=info->format;
     }
     return fixture_update_format(item,pc,(void *)20);
@@ -323,6 +324,18 @@ int main(void) {
         assert(wia->vt->acquire(wia,(void *)10,2,&transfer,&device_error)==0 && !device_error && qf.bytes==sizeof(original_pixels));
         assert(!memcmp(original_pixels,qf.output,sizeof(original_pixels)) && !qf.string_count && !qf.callback_refs && !qf.stream_refs && !acquisition_held);
     }
+    acquisition_mode=0;
+    initialize(&wa_category_flatbed);f.item_type=0x82007;f.x_extent=3;f.y_extent=2;expected_wia=wia;
+    f.format=wa_format_bmp;
+    assert(wia->vt->validate(wia,(void *)10,0,1,&specification,&device_error)==0 && f.written_extension[0]=='B');
+    f.format=wa_format_raw;
+    assert(wia->vt->validate(wia,(void *)10,0,1,&specification,&device_error)==0 && !f.written_extension[0]);
+    expected_wia=NULL;
+    acquisition_mode=1;qf_fresh();qf.values[4]=f.x_extent;qf.values[5]=f.y_extent;qf.values[6]=f.type;
+    transfer=qf_transfer();transfer.format=f.format;transfer.depth=f.depth;
+    assert(wia->vt->acquire(wia,(void *)10,2,&transfer,&device_error)==0 && !device_error && !acquisition_held);
+    assert(qf.bytes==88 && !memcmp(qf.output,"WRAW",4) && !memcmp(qf.output+80,"abc\0def\0",8));
+    assert(transfer.row_bytes==f.row_bytes && transfer.depth==f.depth && !qf.callback_refs && !qf.stream_refs && !qf.string_count);
     acquisition_mode=0;
     assert(wia->vt->unlock(wia,(void *)10,0,&device_error)==0 && tx.counts[TX_LOCK]==1 && tx.counts[TX_UNLOCK]==1);
     item_actions_mode=1;

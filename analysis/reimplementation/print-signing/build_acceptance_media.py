@@ -12,7 +12,7 @@ from build_media import sha256, tree_hashes
 
 SIGNING_ISOS = {
     'print': '06f60ab5176741208ada16dfdcb057b57014034a50032fd4d6e60d908f527916',
-    'wia': '5f384892911874fb51b0d293eb55195aedd0dcedc74fe6ba7bc07b0ecf9a95db',
+    'wia': '5dde0825972dcb010fd3fe4e867db4d7c24534cee7e03c3311d13255ad481a78',
 }
 TWAIN_SHA256 = 'eb94d495b13d7c77c2cf4697db9125cf2b9d247dab7ee8ea413b767e2e738240'
 DSM_SHA256 = '6d5b520e0d4d524a195aa6ed749edb09d7118eed96c7defb4952bfcdb1590cee'

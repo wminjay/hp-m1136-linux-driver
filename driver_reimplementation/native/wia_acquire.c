@@ -122,7 +122,7 @@ static int32_t image(struct wq_state *s,struct wq_transfer *t) {
     uint32_t width=w->rotation&1?w->height:w->width,height=w->rotation&1?w->width:w->height;
     uint32_t xdpi=w->rotation&1?w->vertical.dpi:w->horizontal.dpi;
     uint32_t ydpi=w->rotation&1?w->horizontal.dpi:w->vertical.dpi;
-    uint32_t row=((width*bits+31)/32)*4,header=w->raw?80:54+palette;
+    uint32_t row=wa_pixel_stride(width,bits),header=w->raw?80:54+palette;
     if(row>sizeof(w->row) || height>(UINT32_MAX-header)/row)return WA_OUTOFMEMORY;
     w->total=header+row*height;if(w->total>INT32_MAX)return WA_OUTOFMEMORY;
     unsigned char *h=w->header;

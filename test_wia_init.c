@@ -52,7 +52,11 @@ static int32_t ii_attributes(void *c,void *item,uint32_t n,const struct wa_props
             assert(info[i].valid.list.count>0 && info[i].valid.list.count<=7);
             memcpy(ii.lists[i],info[i].valid.list.values,(size_t)info[i].valid.list.count*4);
         }
-        if(info[i].type==72 && (info[i].flags&0x20))assert(info[i].valid.guids.count==1 && !memcmp(&info[i].valid.guids.nominal,&ii.guids[i],16) && !memcmp(info[i].valid.guids.values,&ii.guids[i],16));
+        if(info[i].type==72 && (info[i].flags&0x20)) {
+            int flatbed=wa_guid_equal(&ii.private.category,&wa_category_flatbed);
+            assert(info[i].valid.guids.count==(flatbed?2:1) && !memcmp(&info[i].valid.guids.nominal,&ii.guids[i],16) && !memcmp(info[i].valid.guids.values,&ii.guids[i],16));
+            if(flatbed)assert(wa_guid_equal(&info[i].valid.guids.values[1],&wa_format_raw));
+        }
     }
     return ii_step();
 }
@@ -64,7 +68,8 @@ static int32_t ii_run(struct wi_state *s,int32_t *error,int ready) {return wi_in
 static unsigned ii_at(uint32_t id) {for(unsigned i=0;i<ii.count;i++)if(ii.ids[i]==id)return i;assert(0);return 0;}
 static int ii_text(const uint16_t *a,const uint16_t *b) {while(*a && *a==*b) {a++;b++;}return *a==*b;}
 static void ii_basic_scan(void) {
-    assert(ii.count==38 && ii.phase==3 && ii.variants[ii_at(0x1803)].value.integer==75 && ii.info[ii_at(0x1803)].valid.list.count==7);
+    assert(ii.count==39 && ii.phase==3 && ii.variants[ii_at(0x1803)].value.integer==75 && ii.info[ii_at(0x1803)].valid.list.count==7);
+    assert(ii.variants[ii_at(0x1011)].value.integer==1912 && ii.info[ii_at(0x1011)].flags==9);
     const int32_t dpi[]={75,100,150,200,300,600,1200};assert(!memcmp(ii.lists[ii_at(0x1803)],dpi,sizeof(dpi)));
     assert(ii.variants[ii_at(0x1807)].value.integer==637 && ii.variants[ii_at(0x1808)].value.integer==876 && ii.variants[ii_at(0x1007)].value.integer==3 && ii.variants[ii_at(0x1008)].value.integer==24);
     assert(ii.variants[ii_at(0x1815)].value.integer==8500 && ii.variants[ii_at(0x1816)].value.integer==11690 && ii.variants[ii_at(0x100d)].value.integer==3 && ii.variants[ii_at(0x100e)].value.integer==8);

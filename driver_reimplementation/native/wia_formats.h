@@ -9,6 +9,7 @@ struct wf_services {
     /* Nonzero means allocation is still retained; no retry is permitted. */
     int (*release)(void *,void *);
     int32_t (*item_type)(void *,void *,int32_t *);
+    int32_t (*category)(void *,void *,struct wa_guid *);
 };
 /* Fresh zero-initialized storage. Serialized calls. Callbacks cannot reenter
  * this state. Returned arrays are borrowed until the next valid get or close;

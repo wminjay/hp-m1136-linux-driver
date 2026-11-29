@@ -20,9 +20,9 @@ class Properties(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr.decode(errors='replace'))
             result = subprocess.run([str(binary)], capture_output=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr.decode(errors='replace'))
-            match = re.fullmatch(rb'12 WIA property groups passed; (\d+) requests; synthetic services only\n', result.stdout)
+            match = re.fullmatch(rb'13 WIA property groups passed; (\d+) requests; synthetic services only\n', result.stdout)
             self.assertIsNotNone(match, result.stdout)
-            self.assertEqual(int(match.group(1)), 180)
+            self.assertEqual(int(match.group(1)), 198)
             self.assertFalse(result.stderr)
 
     def test_optimized(self):

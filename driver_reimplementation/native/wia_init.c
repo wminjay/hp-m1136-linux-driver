@@ -4,7 +4,7 @@
 #define WI_MAX 64
 const struct wa_guid wi_category_root={0xf193526f,0x59b8,0x4a26,{0x98,0x88,0xe1,0x6e,0x4f,0x97,0xce,0x10}};
 const struct wa_guid wi_category_film={0xfcf65be7,0x3ce3,0x4473,{0xaf,0x85,0xf5,0xd3,0x7d,0x21,0xb6,0x8a}};
-struct wi_entry {struct wa_guid guid;int32_t list[7];unsigned char bytes[3];};
+struct wi_entry {struct wa_guid guids[2];int32_t list[7];unsigned char bytes[3];};
 struct wi_work {
     uint32_t count,ids[WI_MAX];const uint16_t *names[WI_MAX];struct wa_propspec specs[WI_MAX];
     struct wa_variant values[WI_MAX];struct wi_info info[WI_MAX];struct wi_entry entries[WI_MAX];
@@ -33,8 +33,19 @@ static void list(struct wi_work *w,uint32_t id,const uint16_t *name,uint32_t acc
     w->info[n].valid.list.count=(int32_t)count;w->info[n].valid.list.nominal=value;w->info[n].valid.list.values=w->entries[n].list;
 }
 static void guid(struct wi_work *w,uint32_t id,const uint16_t *name,const struct wa_guid *value,int is_list) {
-    unsigned n=entry(w,id,name,72,is_list?0x23:9);w->entries[n].guid=*value;w->values[n].value.guid=&w->entries[n].guid;
-    if(is_list) {w->info[n].valid.guids.count=1;w->info[n].valid.guids.nominal=*value;w->info[n].valid.guids.values=&w->entries[n].guid;}
+    unsigned n=entry(w,id,name,72,is_list?0x23:9);
+    w->entries[n].guids[0]=*value;w->values[n].value.guid=w->entries[n].guids;
+    if(is_list) {
+        w->info[n].valid.guids.count=1;w->info[n].valid.guids.nominal=*value;w->info[n].valid.guids.values=w->entries[n].guids;
+    }
+}
+static void image_format(struct wi_work *w,int flatbed) {
+    unsigned n=w->count;
+    guid(w,0x100a,u"Format",&wa_format_bmp,1);
+    if(flatbed) {
+        w->entries[n].guids[1]=wa_format_raw;
+        w->info[n].valid.guids.count=2;
+    }
 }
 static int32_t string(struct wi_state *s,uint32_t id,const uint16_t *name,const uint16_t *value) {
     unsigned n=entry(s->pending,id,name,8,9);s->pending->values[n].value.string=s->services.duplicate(s->services.context,value);return s->pending->values[n].value.string?0:WA_OUTOFMEMORY;
@@ -86,8 +97,9 @@ static int32_t image(struct wi_state *s,void *item,int mode,int module_ready) {
     list(w,0x180d,u"Rotation",0x10023,0,rotations,4);(void)range(w,0x180a,u"Brightness",0x10013,0,-1000,1000,1);(void)range(w,0x180b,u"Contrast",0x10013,0,-1000,1000,1);
     list(w,0x11803,u"My test filter property",0x10023,0,binary,2);scalar(w,0x1014,u"Item Size",0);
     const int32_t types[]={0,2,3},depths[]={1,8,24},zero_list[]={0},media[]={2},channels[]={1,1,3},bits[]={1,8,8};
-    list(w,0x1007,u"Data Type",0x23,3,types,3);list(w,0x1008,u"Bits Per Pixel",0x10023,24,depths,3);guid(w,0x1009,u"Preferred Format",&wa_format_bmp,0);guid(w,0x100a,u"Format",&wa_format_bmp,1);
+    list(w,0x1007,u"Data Type",0x23,3,types,3);list(w,0x1008,u"Bits Per Pixel",0x10023,24,depths,3);guid(w,0x1009,u"Preferred Format",&wa_format_bmp,0);image_format(w,mode==100);
     list(w,0x100b,u"Compression",0x23,0,zero_list,1);list(w,0x100c,u"Media Type",0x23,2,media,1);list(w,0x100d,u"Channels Per Pixel",9,3,channels,3);list(w,0x100e,u"Bits Per Channel",9,8,bits,3);
+    if(mode==100)scalar(w,0x1011,u"Bytes Per Line",(int32_t)wa_pixel_stride((uint32_t)width,24));
     unsigned n=entry(w,0x1020,u"Raw Bits Per Channel",0x1011,9);for(unsigned i=0;i<3;i++)w->entries[n].bytes[i]=8;w->values[n].value.array.count=3;w->values[n].value.array.data=w->entries[n].bytes;
     list(w,0x1809,u"Photometric Interpretation",0x23,0,zero_list,1);(void)range(w,0x180f,u"Threshold",0x10013,128,0,255,1);scalar(w,0x1016,u"Buffer Size",0x100000);return string(s,0x101b,u"Filename extension",u"BMP");
 }

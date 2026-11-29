@@ -19,7 +19,7 @@ class Com(unittest.TestCase):
             self.assertEqual(result.returncode,0,result.stderr.decode(errors='replace'))
             result=subprocess.run([str(binary)],capture_output=True,timeout=45)
             self.assertEqual(result.returncode,0,result.stderr.decode(errors='replace'))
-            self.assertEqual(result.stdout,b'12 WIA hardware groups passed; registry, device port and event lifecycle; synthetic services only\n12 WIA initialization groups passed; root, flatbed, feeder, film, file and folder; synthetic services only\n12 WIA tree groups passed; 9 string faults; synthetic services only\n12 WIA capability groups passed; 25 allocation and 25 release faults; synthetic services only\n12 WIA format groups passed; synthetic services only\n12 WIA property groups passed; 180 requests; synthetic services only\n12 WIA COM groups passed; 33 method routes; 4000 concurrent reference cycles; synthetic services only\n')
+            self.assertEqual(result.stdout,b'12 WIA hardware groups passed; registry, device port and event lifecycle; synthetic services only\n12 WIA initialization groups passed; root, flatbed, feeder, film, file and folder; synthetic services only\n12 WIA tree groups passed; 9 string faults; synthetic services only\n12 WIA capability groups passed; 25 allocation and 25 release faults; synthetic services only\n13 WIA format groups passed; synthetic services only\n13 WIA property groups passed; 198 requests; synthetic services only\n12 WIA COM groups passed; 33 method routes; 4000 concurrent reference cycles; synthetic services only\n')
             self.assertFalse(result.stderr)
 
     def test_optimized(self):self.check(['-O2'])

@@ -1,5 +1,15 @@
 # WIA2 平板采集、BMP 与应用流接线
 
+## 平板 RAW 格式枚举与属性联动
+
+基线为 `29c65a6`。平板项初始化与 COM 格式枚举公布 BMP 和 RAW，默认 BMP。选择 RAW 时，属性验证接受 RAW RGB、RAW BGR 和灰度。灰度可用 1 位或 8 位。格式切换保留灰度和线稿意图，并把彩色映射到所选格式的数据类型。显式不相容的类型和位深返回参数错误。驱动更新每像素通道数、通道位深向量、DWORD 对齐的行字节数和文件扩展名。RAW 的扩展名为空字符串，项大小为零。90 和 270 度旋转按输出宽度计算行字节数，采集器使用同一行跨度公式。[属性实现](../../../driver_reimplementation/native/wia_properties.c) · [Win32 属性写入](../../../driver_reimplementation/native/wia_services_win32.c) · [微软 RAW 属性规则](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/property-validation-for-raw-format-transfers) · [RAW 数据传输](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/raw-format-data-transfer)
+
+Mac 的 24 项回归通过。合成 WIA 服务覆盖 198 次属性验证调用，包含色序、两种灰度、格式回切、边界和分阶段失败。合成 COM 路径先选 BMP 再选 RAW，使用协商所得的深度和数据类型执行采集，逐字节核对 `WRAW` 流的两行像素与填充。Pi ARMv6 也通过 13 组格式及 13 组属性测试和同一 COM 采集。[COM 回归](../../../test_wia_com.c) · [Pi COM 原始输出](../../../toolchain/windows-driver-lab/wia-raw-negotiation.vP5M46/pi-com-fixture.stdout) · [Pi 属性核验](../wia-properties/pi-validation/20261129-202517-4db8c4/ssh.stdout)
+
+Pi 同时通过 102 个采集场景、50 幅独立图像解码和 25 个项操作场景。综合运行的汇总曾沿用旧的组数和调用次数。已修正工具的汇总字段，本次以核对摘要后的 COM 原始输出和独立属性回执确认实际计数。[Pi 合并核验](../../../toolchain/windows-driver-lab/wia-raw-negotiation.vP5M46/pi-verification.json)
+
+x86 和 x64 候选均已交叉构建及打包。与上一版的 5 个导出和 57 个导入一致，x64 展开表存在。通用验收 ISO 的 79 个文件读回一致，SHA-256 为 `405f93b448b578cc11e53fd175b90ca73f68a04055dc11adb0224e77badfd9a1`。完整 Windows WIA 服务下的应用枚举、属性写入、安装和实扫待验证。[PE 核验](../../../toolchain/windows-driver-lab/wia-raw-negotiation.vP5M46/PE-abi.txt) · [未签名候选](../../../toolchain/windows-driver-lab/wia-raw-negotiation.vP5M46/package/m1136-wia-scanner-unsigned.zip) · [验收 ISO](../../../toolchain/windows-driver-lab/wia-raw-negotiation.vP5M46/guest/m1136-windows-acceptance.iso)
+
 ## 横向和纵向分辨率不同的平板采集
 
 基线为 `1701231`。WIA 分别校验 XRES 和 YRES，并按各自的像素密度把应用选区转换成物理边界。USB 扫描使用两者中的较高分辨率。输出时在完整的源图中选择覆盖输出像素中心的采样点，保留应用请求的宽高。源图覆盖不足时，完成已知 USB 清理并拒绝写入应用流。BMP、RAW 和传输上下文分别记录横向与纵向分辨率，旋转 90 或 270 度时交换两个轴。现有对称分辨率仍直接取原像素。[采集实现](../../../driver_reimplementation/native/wia_acquire.c) · [微软 WIA 横向分辨率](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/wia-ips-xres) · [RAW 数据头](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/wia-raw-data-header) · [旋转与图像头](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/wia-ips-rotation)

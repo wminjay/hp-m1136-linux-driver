@@ -9,14 +9,10 @@ const struct wa_guid wa_format_bmp={0xb96b3cab,0x0728,0x11d3,{0x9d,0x7b,0x00,0x0
 const struct wa_guid wa_format_raw={0x6f120719,0xf1a8,0x4e07,{0x9a,0xde,0x9b,0x64,0xc6,0x3a,0x3d,0xcc}};
 _Static_assert(sizeof(struct wa_guid)==16 && sizeof(struct wa_changed)==40,"WIA fixed public layouts");
 static void zero(void *p,size_t n) {unsigned char *d=p;for(size_t i=0;i<n;i++)d[i]=0;}
-static int same(const struct wa_guid *a,const struct wa_guid *b) {
-    const unsigned char *x=(const void *)a,*y=(const void *)b;for(unsigned i=0;i<16;i++)if(x[i]!=y[i])return 0;
-    return 1;
-}
 static int services_valid(const struct wa_services *b) {
     return b && b->item_type && b->read_guid && b->read_long && b->create && b->release && b->get_changed &&
         b->write_long && b->write_pair && b->mark && b->valid_list && b->update_format && b->update_rect &&
-        b->read_string && b->write_string && b->allocate_string && b->release_string && b->validate;
+        b->read_string && b->write_string && b->allocate_string && b->release_string && b->validate && b->write_layout;
 }
 static int32_t create(struct wa_state *s,const struct wa_services *b,uint32_t count,const struct wa_propspec *spec,struct wa_property_context *p) {
     zero(p,sizeof(*p));int32_t hr=b->create(b->context,count,spec,p);
@@ -28,16 +24,24 @@ static int32_t release(struct wa_state *s,const struct wa_services *b,struct wa_
     if(hr<0) {s->retained=*p;s->blocked=1;s->cleanup_error=hr;return primary<0?primary:hr;}
     return primary;
 }
-static int32_t intent(const struct wa_services *b,void *item,struct wa_property_context *pc) {
+static int32_t intent_mode(const struct wa_services *b,void *item,struct wa_property_context *pc,int32_t *type,int32_t *bits) {
     struct wa_changed value;zero(&value,sizeof(value));
     int32_t hr=b->get_changed(b->context,item,pc,0,0x1802,&value);
+    *type=-1;
     if(hr==0 && value.changed) {
-        int32_t type,bits;uint32_t image_type=(uint32_t)value.current.integer&15;
+        uint32_t image_type=(uint32_t)value.current.integer&15;
         if(!image_type)return hr;
-        if(image_type==1) {type=3;bits=24;}
-        else if(image_type==2) {type=2;bits=8;}
-        else if(image_type==4) {type=0;bits=1;}
+        if(image_type==1) {*type=3;*bits=24;}
+        else if(image_type==2) {*type=2;*bits=8;}
+        else if(image_type==4) {*type=0;*bits=1;}
         else return WA_INVALIDARG;
+    }
+    return hr;
+}
+static int32_t intent(const struct wa_services *b,void *item,struct wa_property_context *pc) {
+    int32_t type,bits=0;
+    int32_t hr=intent_mode(b,item,pc,&type,&bits);
+    if(hr==0 && type>=0) {
         hr=b->write_long(b->context,item,0x1007,type);
         if(hr==0)hr=b->write_long(b->context,item,0x1008,bits);
     }
@@ -60,13 +64,54 @@ static int32_t color(const struct wa_services *b,void *item,struct wa_property_c
     const int32_t values[2]={type.current.integer==3?3:1,type.current.integer==0?1:8};
     return b->write_pair(b->context,item,ids,values);
 }
+static int32_t flatbed_pixels(const struct wa_services *b,void *item,struct wa_property_context *pc,int raw) {
+    static const int32_t bmp_types[]={0,2,3},raw_types[]={2,6,7};
+    static const int32_t bmp_depths[]={1,8,24},raw_gray_depths[]={1,8},raw_color_depths[]={24};
+    int32_t mode,mode_bits=0;
+    int32_t hr=intent_mode(b,item,pc,&mode,&mode_bits);if(hr<0)return hr;
+    struct wa_changed type={0},depth={0};
+    /* The previous format's lists do not describe the proposed combination. */
+    hr=b->get_changed(b->context,item,pc,1,0x1007,&type);if(hr<0)return hr;
+    hr=b->get_changed(b->context,item,pc,1,0x1008,&depth);if(hr<0)return hr;
+    int32_t datatype=type.current.integer,bits=depth.current.integer;
+    if(mode>=0) {datatype=mode;bits=mode_bits;}
+    int explicit_type=type.changed && mode<0,explicit_depth=depth.changed && mode<0;
+    if(raw) {
+        if(!explicit_type && datatype==3)datatype=6;
+        if(!explicit_type && datatype==0) {datatype=2;if(!explicit_depth)bits=1;}
+        if(datatype!=2 && datatype!=6 && datatype!=7)return WA_INVALIDARG;
+    } else {
+        if(!explicit_type && (datatype==6 || datatype==7))datatype=3;
+        if(!explicit_type && datatype==2 && bits==1)datatype=0;
+        if(datatype!=0 && datatype!=2 && datatype!=3)return WA_INVALIDARG;
+    }
+    int color_image=datatype==3 || datatype==6 || datatype==7;
+    int32_t nominal_depth=color_image?24:datatype==0?1:8;
+    if(explicit_type && !explicit_depth && mode<0 && datatype!=type.old.integer)bits=nominal_depth;
+    if(bits!=nominal_depth && !(raw && datatype==2 && bits==1)) {
+        if(explicit_depth)return WA_INVALIDARG;
+        bits=nominal_depth;
+    }
+    int32_t rotation=0,extent=0;
+    hr=b->read_long(b->context,item,0x180d,&rotation,1);if(hr<0)return hr;
+    if(rotation<0 || rotation>3)return WA_INVALIDARG;
+    hr=b->read_long(b->context,item,rotation&1?0x1808:0x1807,&extent,1);if(hr<0)return hr;
+    if(extent<=0 || extent>20000)return WA_INVALIDARG;
+    struct wa_pixel_layout layout={datatype,bits,color_image?3:1,color_image?8:bits,
+        (int32_t)wa_pixel_stride((uint32_t)extent,(uint32_t)bits)};
+    hr=b->valid_list(b->context,item,0x1007,3,raw?6:3,raw?raw_types:bmp_types);
+    if(hr<0)return hr;
+    hr=b->valid_list(b->context,item,0x1008,raw?(color_image?1:2):3,raw?nominal_depth:24,
+        raw?(color_image?raw_color_depths:raw_gray_depths):bmp_depths);
+    return hr<0?hr:b->write_layout(b->context,item,&layout,raw);
+}
 static int32_t extension(const struct wa_services *b,void *item) {
     struct wa_guid format;zero(&format,sizeof(format));
     int32_t hr=b->read_guid(b->context,item,0x100a,&format);if(hr<0)return hr;
     uint16_t *value=NULL;hr=b->read_string(b->context,item,0x101b,&value);if(hr<0)return hr;
     const uint16_t raw[]={'R','A','W',0},bmp[]={'B','M','P',0};const uint16_t *expected=NULL;
-    if(same(&format,&wa_format_raw))expected=raw;
-    else if(same(&format,&wa_format_bmp))expected=bmp;
+    if(wa_guid_equal(&format,&wa_format_raw))expected=raw;
+    else if(wa_guid_equal(&format,&wa_format_bmp))expected=bmp;
     if(expected && !value)return WA_INVALIDARG;
     int equal=1;if(expected)for(unsigned i=0;i<4;i++)if(value[i]!=expected[i]) {equal=0;break;}
     b->release_string(b->context,value);
@@ -85,9 +130,10 @@ int32_t wa_validate(struct wa_state *s,const struct wa_services *b,void *driver,
     if((uint32_t)item_type&8)return b->validate(b->context,item,count,spec);
     struct wa_guid category;zero(&category,sizeof(category));
     hr=b->read_guid(b->context,item,0x101d,&category);if(hr<0)return hr;
-    int file=same(&category,&wa_category_file) || same(&category,&wa_category_folder);
-    int flatbed=same(&category,&wa_category_flatbed) || same(&category,&wa_category_auto);
-    int feeder=same(&category,&wa_category_feeder);int32_t width=0,height=0;
+    int file=wa_guid_equal(&category,&wa_category_file) || wa_guid_equal(&category,&wa_category_folder);
+    int scanner=wa_guid_equal(&category,&wa_category_flatbed);
+    int flatbed=scanner || wa_guid_equal(&category,&wa_category_auto);
+    int feeder=wa_guid_equal(&category,&wa_category_feeder);int32_t width=0,height=0;
     static const int32_t dpi[]={75,100,150,200,300,600,1200};
     if(flatbed) {
         s->feeder=0;hr=b->read_long(b->context,item,0x1815,&width,1);
@@ -115,13 +161,21 @@ int32_t wa_validate(struct wa_state *s,const struct wa_services *b,void *driver,
     }
     if(flatbed || feeder || file) {
         struct wa_property_context pc;hr=create(s,b,count,spec,&pc);if(hr<0)return hr;
-        hr=intent(b,item,&pc);if(hr>=0)hr=color(b,item,&pc);
+        if(!scanner && hr>=0) {hr=intent(b,item,&pc);if(hr>=0)hr=color(b,item,&pc);}
         if(!file && hr>=0) {
             hr=b->update_format(b->context,item,&pc,driver);
             if(hr>=0)hr=b->update_rect(b->context,item,&pc,width,height);
         }
+        if(scanner && hr>=0) {
+            struct wa_guid format={0};
+            hr=b->read_guid(b->context,item,0x100a,&format);
+            if(hr>=0) {
+                int raw=wa_guid_equal(&format,&wa_format_raw);
+                hr=raw || wa_guid_equal(&format,&wa_format_bmp)?flatbed_pixels(b,item,&pc,raw):WA_INVALIDARG;
+            }
+        }
         hr=release(s,b,&pc,hr);if(hr<0)return hr;
     }
-    if(!file) {hr=extension(b,item);if(hr<0)return hr;}
+    if(!file && !scanner) {hr=extension(b,item);if(hr<0)return hr;}
     return b->validate(b->context,item,count,spec);
 }

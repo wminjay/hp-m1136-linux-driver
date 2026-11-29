@@ -19,13 +19,14 @@ static void *allocate(void *c,uint32_t n) {(void)c;void *h=GetProcessHeap();retu
 static int deallocate(void *c,void *p) {(void)c;return HeapFree(GetProcessHeap(),0,p)?0:1;}
 static void zero(void *p,size_t n) {unsigned char *d=p;for(size_t i=0;i<n;i++)d[i]=0;}
 static int32_t item_type(void *c,void *p,int32_t *type) {(void)c;return wiasGetItemType(p,type);}
+static int32_t item_category(void *c,void *p,struct wa_guid *type) {(void)c;return wiasReadPropGuid(p,0x101d,type,NULL,1);}
 static int32_t load_string(void *c,uint32_t id,uint16_t *text,int32_t capacity) {
     (void)c;void *module=module_handle?module_handle:GetModuleHandleW(NULL);
     return LoadStringW(module,id,text,capacity);
 }
 static int32_t initialize(void *c,void **p) {
     struct provider *s=allocate(c,sizeof(*s));if(!s)return WA_OUTOFMEMORY;
-    zero(s,sizeof(*s));s->formats.services=(struct wf_services){c,allocate,deallocate,item_type};
+    zero(s,sizeof(*s));s->formats.services=(struct wf_services){c,allocate,deallocate,item_type,item_category};
     s->capabilities.services=(struct wcap_services){c,allocate,deallocate,load_string};wt_win32_configure(&s->tree);wi_win32_configure(&s->item_properties);wh_win32_configure(&s->hardware);wq_win32_configure(&s->acquisition);wm_win32_configure(&s->item_actions);*p=s;return 0;
 }
 static int dispose(void *c,void *p) {

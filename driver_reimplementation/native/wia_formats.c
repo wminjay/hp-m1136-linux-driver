@@ -22,11 +22,18 @@ int32_t wf_get(struct wf_state *s,void *item,int32_t flags,int32_t *count,void *
          * to append is ignored, followed by a real zero-byte result allocation.
          */
         s->temporary=s->services.allocate(s->services.context,10u*sizeof(struct wa_guid));
-        if(s->temporary) {s->temporary[0]=!item || (type&1)?wa_format_bmp:wf_format_undefined;n=1;}
+        if(s->temporary) {
+            s->temporary[0]=!item || (type&1)?wa_format_bmp:wf_format_undefined;n=1;
+            if(item && (type&1) && !(type&8) && s->services.category) {
+                struct wa_guid category={0};
+                if(s->services.category(s->services.context,item,&category)>=0 &&
+                   wa_guid_equal(&category,&wa_category_flatbed))s->temporary[n++]=wa_format_raw;
+            }
+        }
     }
     s->formats=s->services.allocate(s->services.context,n*sizeof(struct wf_info));
     s->count=s->formats?n:0;
-    if(s->formats && n) {s->formats[0].format=s->temporary[0];s->formats[0].tymed=2;}
+    if(s->formats)for(uint32_t i=0;i<n;i++) {s->formats[i].format=s->temporary[i];s->formats[i].tymed=2;}
     if(s->temporary) {
         if(s->services.release(s->services.context,s->temporary)) {s->blocked=1;*count=0;*out=NULL;*error=0;return WA_UNEXPECTED;}
         s->temporary=NULL;

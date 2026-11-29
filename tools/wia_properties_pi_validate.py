@@ -20,7 +20,7 @@ def main():
     save(work,'source-pins.json',pins)
     program=('FILES='+repr({name:base64.b64encode(data).decode() for name,data in files.items()})+'\nPINS='+repr(pins)+'\nRUN_NAME='+repr('wia-properties-'+stamp)+'\n').encode()
     program+=(ROOT/'tools/wia_properties_pi_validate_remote.py').read_bytes();ast.parse(program.decode('ascii'),feature_version=(3,11))
-    return 0 if exchange(work,program,scope='uid1000 ARMv6 C compile and 12 WIA property groups/180 synthetic requests only; no Windows/vendor DLL, root, USB, service changes, registration or image capture')==0 else 1
+    return 0 if exchange(work,program,scope='uid1000 ARMv6 C compile and 13 WIA property groups/198 synthetic requests only; no Windows/vendor DLL, root, USB, service changes, registration or image capture')==0 else 1
 
 
 if __name__=='__main__':raise SystemExit(main())
