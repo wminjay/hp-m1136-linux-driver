@@ -45,8 +45,22 @@ if ($null -ne $manifest.PSObject.Properties['driver'] -and
     }
     $manifestEntries = $members + @('COPYING', 'README.md')
     $architectures = @('x86', 'x64')
+} elseif ($null -ne $manifest.PSObject.Properties['result'] -and
+    $manifest.result -eq 'unsigned-ews-kernel-candidate' -and
+    $manifest.catalog_present -eq $false -and $manifest.signed -eq $false) {
+    $catalog = 'm1136ews.cat'
+    $members = @('m1136ews.inf', 'm1136_ews_candidate.sys')
+    $manifestEntries = $members
+    $architectures = @()
+    $ewsTargets = @{ '7/x86' = '7_X86'; '7/x64' = '7_X64'; '10/x86' = '10_VB_X86'; '10/x64' = '10_VB_X64' }
+    $targets = $ewsTargets["$($manifest.minimum_windows)/$($manifest.architecture)"]
+    $buildReceipt = Join-Path $PSScriptRoot 'ews-build-receipt.json'
+    if ($null -eq $targets -or $targets -cne $manifest.inf2cat_target -or
+        (Get-FileHash -LiteralPath $buildReceipt -Algorithm SHA256).Hash -ne $manifest.build_receipt_sha256) {
+        throw 'EWS catalog target or build receipt does not match the media manifest.'
+    }
 } else {
-    throw 'Expected an unsigned M1136 print or WIA driver manifest.'
+    throw 'Expected an unsigned M1136 print, WIA or EWS driver manifest.'
 }
 $manifestNames = @($manifest.files.PSObject.Properties.Name)
 if (Compare-Object -ReferenceObject $manifestEntries -DifferenceObject $manifestNames -CaseSensitive) {

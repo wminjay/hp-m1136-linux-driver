@@ -156,3 +156,21 @@ For image acceptance, include `--wia-image` with `--wia-manifest`. The host veri
 Include `--twain-image` with `--twain-manifest` to require the native TWAIN bitmap and verify its pixels, digest and cleanup receipt.
 
 See Microsoft’s guidance on the [test certificate stores](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/installing-test-certificates).
+
+## EWS kernel catalog
+
+Build one signing ISO per EWS target. Pass its cross-build directory as `--ews-build` to `build_media.py`, together with `--wdk`, `--sdk`, `--seven-zip`, and a fresh `--output` directory. Use the Windows 10 x64 ISO for the full x64 lab. Keep each Windows 7 or x86 package separate so Inf2Cat sees the matching INF, SYS and target setting. [EWS target builds](../ews-kernel-legacy/BUILD.md) · [Microsoft Inf2Cat](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/inf2cat)
+
+From a Windows guest with the required .NET Framework runtime, run catalog generation from the mounted signing ISO. Adjust the drive letter to match the test guest.
+
+```powershell
+& D:\sign_catalog.ps1 -OutputDirectory C:\M1136-EwsCatalog -CatalogOnly
+```
+
+With the lab signing certificate already provisioned, use a second fresh output directory for the signed catalog.
+
+```powershell
+& D:\sign_catalog.ps1 -OutputDirectory C:\M1136-SignedEws -CertificateThumbprint $thumbprint
+```
+
+Preserve the build receipt, catalog, tool logs and `verified-catalog.json` for device-installation testing. The package checks use SignTool's Authenticode policy. Windows kernel trust and successful driver loading require separate evidence from the target OS. [Microsoft SignTool verification policies](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool) · [Microsoft test signing](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/test-signing-driver-packages)

@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 from zipfile import ZipFile
 
@@ -28,6 +29,9 @@ WIA_MEMBERS = (
     'm1136wia.inf', 'x86/m1136_wia2_com_partial.dll', 'x64/m1136_wia2_com_partial.dll',
 )
 WIA_FILTER_MEMBERS = ('x86/m1136_image_filter_partial.dll', 'x64/m1136_image_filter_partial.dll')
+EWS_MEMBERS = ('m1136ews.inf', 'm1136_ews_candidate.sys')
+EWS_TARGETS = {('7', 'x86'): '7_X86', ('7', 'x64'): '7_X64',
+               ('10', 'x86'): '10_VB_X86', ('10', 'x64'): '10_VB_X64'}
 
 
 def sha256(path):
@@ -47,11 +51,56 @@ def extract_tools(archive, prefix, names, destination):
             (destination / name).write_bytes(source.read(prefix + name))
 
 
+def ews_manifest(build, receipt_path):
+    receipt_bytes = receipt_path.read_bytes()
+    receipt = json.loads(receipt_bytes)
+    root = Path(__file__).resolve().parents[3]
+    source = root / 'driver_reimplementation/kernel/ews.c'
+    target = (receipt['minimum_windows'], receipt['architecture'])
+    if (target not in EWS_TARGETS or receipt['status'] != 'cross-built-unvalidated-kernel-candidate'
+            or receipt['signed'] is not False or receipt['source_sha256'] != sha256(source)
+            or receipt['inf']['catalog_created'] is not False or receipt['inf']['installed'] is not False
+            or not receipt['commands'] or any(row['wait'] != 0 for row in receipt['commands'])):
+        raise ValueError('expected a current unsigned EWS kernel build')
+    minimum, arch = target
+    decoration = ('NTx86' if arch == 'x86' else 'NTamd64') + ('.6.1' if minimum == '7' else '.10.0')
+    kmdf = '1.9' if minimum == '7' else '1.15'
+    template = source.with_name(EWS_MEMBERS[0]).read_text()
+    expected_inf = template.replace('NTamd64.10.0', decoration).replace('KmdfLibraryVersion=1.15',
+                                                                       f'KmdfLibraryVersion={kmdf}')
+    inf = build / EWS_MEMBERS[0]
+    if (receipt['inf']['decoration'] != decoration or receipt['kmdf'] != kmdf
+            or inf.read_text() != expected_inf or sha256(inf) != receipt['inf']['sha256']
+            or inf.stat().st_size != receipt['inf']['bytes']):
+        raise ValueError('EWS INF does not match the audited target')
+    binary = (build / EWS_MEMBERS[1]).read_bytes()
+    pe = int.from_bytes(binary[60:64], 'little')
+    machine = 0x14c if arch == 'x86' else 0x8664
+    if (binary[:2] != b'MZ' or pe < 64 or pe + 94 > len(binary) or
+            binary[pe:pe+6] != b'PE\0\0' + struct.pack('<H', machine)
+            or receipt['binary'] != {'bytes': len(binary), 'sha256': hashlib.sha256(binary).hexdigest()}):
+        raise ValueError('EWS SYS does not match the build receipt and target architecture')
+    optional_header = pe + 24
+    minimum_version = (6, 1) if minimum == '7' else (10, 0)
+    if (struct.unpack_from('<H', binary, optional_header)[0] != (0x10b if arch == 'x86' else 0x20b)
+            or struct.unpack_from('<HH', binary, optional_header + 40) != minimum_version
+            or struct.unpack_from('<HH', binary, optional_header + 48) != minimum_version
+            or struct.unpack_from('<H', binary, optional_header + 68)[0] != 1):
+        raise ValueError('EWS SYS does not match the native subsystem and minimum Windows version')
+    entries = {name: {'bytes': (build / name).stat().st_size, 'sha256': receipt[key]['sha256']}
+               for name, key in zip(EWS_MEMBERS, ('inf', 'binary'))}
+    return {'result': 'unsigned-ews-kernel-candidate', 'signed': False, 'catalog_present': False,
+            'build_receipt_sha256': hashlib.sha256(receipt_bytes).hexdigest(),
+            'architecture': arch, 'minimum_windows': minimum,
+            'kmdf': kmdf, 'inf2cat_target': EWS_TARGETS[target], 'files': entries}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--gdi-media', type=Path)
     source.add_argument('--wia-candidate', type=Path)
+    source.add_argument('--ews-build', type=Path)
     parser.add_argument('--driver-manifest', type=Path, help='print build manifest used with --gdi-media')
     for name in ('wdk', 'sdk', 'seven-zip', 'output'):
         parser.add_argument('--' + name, type=Path, required=True)
@@ -59,7 +108,17 @@ def main():
 
     if sha256(args.wdk) != WDK_SHA256 or sha256(args.sdk) != SDK_SHA256:
         parser.error('the WDK and SDK archives must match the recorded Microsoft releases')
-    if args.wia_candidate:
+    if args.ews_build:
+        if args.driver_manifest:
+            parser.error('--ews-build already contains build-result.json')
+        manifest_path = args.ews_build / 'build-result.json'
+        try:
+            manifest = ews_manifest(args.ews_build, manifest_path)
+        except ValueError as error:
+            parser.error(str(error))
+        driver_hashes = {name: entry['sha256'] for name, entry in manifest['files'].items()}
+        label, volume = 'ews', 'M1136EWSSIGN'
+    elif args.wia_candidate:
         if args.driver_manifest:
             parser.error('--wia-candidate already contains PACKAGE.json')
         manifest_path = args.wia_candidate / 'PACKAGE.json'
@@ -88,7 +147,16 @@ def main():
     output = args.output.resolve()
     output.mkdir()
     media = output / 'media'
-    if args.wia_candidate:
+    if args.ews_build:
+        (media / 'tools').mkdir(parents=True)
+        (media / 'driver').mkdir()
+        for name in EWS_MEMBERS:
+            shutil.copyfile(args.ews_build / name, media / 'driver' / name)
+        staged_receipt = media / 'ews-build-receipt.json'
+        shutil.copyfile(manifest_path, staged_receipt)
+        if sha256(staged_receipt) != manifest['build_receipt_sha256']:
+            raise RuntimeError('staged EWS build receipt differs from the input read by the packager')
+    elif args.wia_candidate:
         (media / 'tools').mkdir(parents=True)
         for name in wia_members:
             target = media / 'driver' / name
@@ -104,7 +172,10 @@ def main():
         shutil.copyfile(Path(__file__).with_name('PrintProcessorProbe.cs'), media / 'PrintProcessorProbe.cs')
     if tree_hashes(media / 'driver') != driver_hashes:
         raise RuntimeError('staged driver differs from its source manifest')
-    shutil.copyfile(manifest_path, media / 'driver-manifest.json')
+    if args.ews_build:
+        (media / 'driver-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='ascii')
+    else:
+        shutil.copyfile(manifest_path, media / 'driver-manifest.json')
     shutil.copyfile(Path(__file__).with_name('sign_catalog.ps1'), media / 'sign_catalog.ps1')
     extract_tools(args.wdk, 'c/bin/10.0.26100.0/x86/', INF2CAT, media / 'tools' / 'inf2cat')
     extract_tools(args.sdk, 'bin/10.0.26100.0/x64/', SIGNTOOL, media / 'tools' / 'signtool')

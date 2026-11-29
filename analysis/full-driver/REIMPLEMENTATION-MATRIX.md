@@ -510,7 +510,7 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 | L03 | LEADTOOLS图像、文件格式及其他SDK函数 | 1603项绑定只是接口索引，**函数算法未复刻** | 逐组还原契约并采用独立实现或许可合适的开源替代，验证输出和错误 |
 | L04 | 包外SDK依赖 | 38个被引用DLL中16个在当前提取包内，22个未找到 | 单列缺失材料/可选能力；不把引用名称当成已有实现 |
 | W01 | WDF版本号、驱动名、目录/文件路径构造 | 独立 Python 与 C 实现，x86/x64 WinPE 调用实际 Win32 目录 API 并检查容量边界，两架构探针均返回 0。[原生验收](../reimplementation/wdf-native/REPORT.md) | 原厂运行差分、无效指针、SEH 及 cookie 边界待单独验证 |
-| W02 | INF、SetupAPI、框架安装/升级/卸载 | x86/x64 WinPE 从 SetupAPI 选中的原版及独立 EWS INF 读取 KMDF 1.9 和 1.15，均通过安装前版本门槛、服务和运行版本检查。磁盘同版本可自动复用，旧系统卸载登记分支通过主机模拟。[安装前验收](../reimplementation/wdf-native/REPORT.md#检查-setupapi-选中的驱动) | 旧系统原生验证、实体设备绑定、实际 SetupAPI 安装、服务调整、回滚、卸载与重启 |
+| W02 | INF、SetupAPI、框架安装/升级/卸载 | x86/x64 WinPE 从 SetupAPI 选中的原版及独立 EWS INF 读取 KMDF 1.9 和 1.15，均通过安装前版本门槛、服务和运行版本检查。磁盘同版本可自动复用，旧系统卸载登记分支通过主机模拟。五套独立 EWS 签名介质已读回核对。[安装前验收](../reimplementation/wdf-native/REPORT.md#检查-setupapi-选中的驱动) · [EWS 签名介质](../reimplementation/ews-kernel-legacy/REPORT.md#ews-签名验收介质) | 原生目录生成与签名、旧系统原生验证、实体设备绑定、实际 SetupAPI 安装、服务调整、回滚、卸载与重启 |
 
 ## UI、共享代码及整体交付
 

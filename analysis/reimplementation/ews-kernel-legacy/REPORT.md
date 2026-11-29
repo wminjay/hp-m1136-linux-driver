@@ -1,5 +1,13 @@
 # EWS 内核：x86 与 Windows 7 构建增量
 
+## EWS 签名验收介质
+
+现有 Windows 签名流程可为一个 EWS 构建目标准备独立介质。打包时核对当前源码、构建收据、INF 的架构和 KMDF 版本，以及 SYS 的 PE 架构、原生子系统和最低系统版本。每张 ISO 只为对应架构和系统运行 Inf2Cat，随后可用已有证书给 `m1136ews.cat` 签名，并验证 INF 和 SYS 都是该目录的成员。[重建与来宾命令](../print-signing/WINDOWS-LAB.md#ews-kernel-catalog) · [微软 Inf2Cat](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/inf2cat) · [微软 PnP 驱动包测试签名](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/test-signing-driver-packages)
+
+Windows 7 和 Windows 10 的 x86/x64 构建，以及新版工具包的 Windows 10 x64 构建，共五张 ISO，每张 24 个文件均已读回核对。PowerShell 模拟覆盖五套目录生成、签名和成员检查，拒绝改动过的收据、目标和 SYS，也覆盖工具未生成 CAT 的情形。打印和 WIA 的共用签名脚本路径通过回归。原生 Inf2Cat、签名验证、设备绑定和回滚仍待完整 Windows 验收，现有 WinPE 缺少 Inf2Cat 所需的 CLR。[五套介质摘要](../../../toolchain/windows-driver-lab/ews-signing.v0UB2O/verified-media.json) · [PowerShell 模拟](../../../toolchain/windows-driver-lab/ews-signing.v0UB2O/final/powershell-result.txt) · [打包失败用例](../../../toolchain/windows-driver-lab/ews-signing.v0UB2O/host-rejections.txt) · [WinPE 对 Inf2Cat 的运行记录](../print-signing/REPORT.md)
+
+## 初始构建记录
+
 **Windows 7/10 的 x86/x64 候选已完成编译、静态分析及结构核对；没有签名、安装、加载或真实 USB 验证。整个驱动仍未完成。** 本轮没有操作 Pi、扫描原稿或恢复/强制停止 Windows 测试机。
 
 ## 实际实现
