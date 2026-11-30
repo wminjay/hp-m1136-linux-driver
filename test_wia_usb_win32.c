@@ -1,0 +1,201 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+#include "wia_acquire_win32.h"
+#include "image_filter_win32.h"
+
+WA_IMPORT int32_t WA_CALL CreateStreamOnHGlobal(void *,int32_t,struct imf_stream **);
+WA_IMPORT void *WA_CALL CreateFileW(const uint16_t *,uint32_t,uint32_t,void *,uint32_t,uint32_t,void *);
+WA_IMPORT void *WA_CALL CreateEventW(void *,int32_t,int32_t,const uint16_t *);
+WA_IMPORT int32_t WA_CALL CloseHandle(void *);
+WA_IMPORT uint32_t WA_CALL GetLastError(void);
+
+static struct {
+    struct imf_stream *stream;
+    uint32_t refs,calls,percent,bytes,depth,datatype;
+} probe;
+static unsigned item;
+
+static int32_t WA_CALL category(void *context,uint32_t id,struct wa_guid *out,
+                                struct wa_property_context *previous,int32_t required)
+{
+    if(context!=&item || id!=0x101d || previous || required!=1)return WA_INVALIDARG;
+    *out=wa_category_flatbed;
+    return 0;
+}
+
+static int32_t WA_CALL properties(void *context,uint32_t count,const struct wa_propspec *specs,
+                                  struct wa_variant *values,struct wa_variant *previous)
+{
+    static const uint32_t ids[]={0x1803,0x1804,0x1805,0x1806,0x1807,0x1808,0x1007,0x180a,0x180b};
+    const int32_t expected[]={150,150,0,0,3,2,(int32_t)probe.datatype,0,0};
+    if(context!=&item || count!=sizeof(ids)/sizeof(*ids) || previous)return WA_INVALIDARG;
+    for(unsigned i=0;i<count;i++) {
+        if(specs[i].kind!=1 || specs[i].value.id!=ids[i] || values[i].type!=3)return WA_INVALIDARG;
+        values[i].value.integer=expected[i];
+    }
+    return 0;
+}
+
+static int32_t WA_CALL rotation(void *context,uint32_t id,int32_t *out,
+                                struct wa_property_context *previous,int32_t required)
+{
+    if(context!=&item || id!=0x180d || previous || required!=1)return WA_INVALIDARG;
+    *out=0;
+    return 0;
+}
+
+static int32_t WA_CALL depth(void *context,uint32_t id,int32_t value)
+{
+    if(context!=&item || id!=0x1008 || value!=24)return WA_INVALIDARG;
+    probe.depth=(uint32_t)value;
+    return 0;
+}
+
+static int32_t WA_CALL name(void *context,uint32_t id,uint16_t **out,
+                            struct wa_property_context *previous,int32_t required)
+{
+    if(context!=&item || (id!=0x1002 && id!=0x1003) || *out || previous || required!=1)
+        return WA_INVALIDARG;
+    *out=SysAllocString(id==0x1002?u"Flatbed":u"Fixture\\Flatbed");
+    return *out?0:WA_OUTOFMEMORY;
+}
+
+/* This executable substitutes only the unavailable WIA service property API. */
+#ifdef _M_IX86
+#define WIA_IMPORT(name, bytes) __asm__("__imp__" #name "@" #bytes)
+#else
+#define WIA_IMPORT(name, bytes) __asm__("__imp_" #name)
+#endif
+int32_t (WA_CALL *const category_import)(void *,uint32_t,struct wa_guid *,struct wa_property_context *,int32_t)
+    WIA_IMPORT(wiasReadPropGuid,20)=category;
+int32_t (WA_CALL *const properties_import)(void *,uint32_t,const struct wa_propspec *,struct wa_variant *,struct wa_variant *)
+    WIA_IMPORT(wiasReadMultiple,20)=properties;
+int32_t (WA_CALL *const rotation_import)(void *,uint32_t,int32_t *,struct wa_property_context *,int32_t)
+    WIA_IMPORT(wiasReadPropLong,20)=rotation;
+int32_t (WA_CALL *const depth_import)(void *,uint32_t,int32_t) WIA_IMPORT(wiasWritePropLong,12)=depth;
+int32_t (WA_CALL *const name_import)(void *,uint32_t,uint16_t **,struct wa_property_context *,int32_t)
+    WIA_IMPORT(wiasReadPropStr,20)=name;
+
+static int text_equal(const uint16_t *a,const uint16_t *b)
+{
+    if(!a)return 0;
+    while(*a && *a==*b) {a++;b++;}
+    return *a==*b;
+}
+
+static uint32_t WA_CALL callback_add(void *self)
+{
+    (void)self;
+    return ++probe.refs;
+}
+
+static uint32_t WA_CALL callback_release(void *self)
+{
+    (void)self;
+    return --probe.refs;
+}
+
+static int32_t WA_CALL callback_query(void *self,const struct wa_guid *id,void **out)
+{
+    if(!wa_guid_equal(id,&wq_callback_iid) || *out)return WA_INVALIDARG;
+    callback_add(self);
+    *out=self;
+    return 0;
+}
+
+static int32_t WA_CALL next(void *self,int32_t flags,const uint16_t *leaf,const uint16_t *full,void **out)
+{
+    (void)self;
+    if(flags || !text_equal(leaf,u"Flatbed") || !text_equal(full,u"Fixture\\Flatbed") || *out)
+        return WA_INVALIDARG;
+    probe.stream->vt->add_ref(probe.stream);
+    *out=probe.stream;
+    return 0;
+}
+
+static int32_t WA_CALL progress(void *self,int32_t flags,const struct wq_params *status)
+{
+    (void)self;
+    if(flags || status->message!=1 || status->percent<(int32_t)probe.percent ||
+       status->percent>100 || status->error || status->transferred<probe.bytes ||
+       status->transferred>104)return WA_INVALIDARG;
+    probe.calls++;
+    probe.percent=(uint32_t)status->percent;
+    probe.bytes=(uint32_t)status->transferred;
+    return 0;
+}
+
+static const struct wq_callback_vtable callback_vt={{callback_query,callback_add,callback_release},next,progress};
+static struct wq_callback callback={&callback_vt};
+
+static uint32_t le32(const unsigned char *p)
+{
+    return p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24;
+}
+
+static int stream_matches(int raw)
+{
+    static const unsigned char bmp_pixels[]={71,41,11,81,51,21,91,61,31,0,0,0,70,40,10,80,50,20,90,60,30,0,0,0};
+    static const unsigned char raw_pixels[]={10,40,70,20,50,80,30,60,90,0,0,0,11,41,71,21,51,81,31,61,91,0,0,0};
+    unsigned char pixels[105];
+    struct imf_stream *stream=probe.stream;
+    uint32_t bytes=0;
+    if(stream->vt->seek(stream,0,0,NULL) || stream->vt->read(stream,pixels,sizeof(pixels),&bytes)<0 ||
+       bytes!=(raw?104u:78u))return 0;
+    if(raw) {
+        if(le32(pixels)!=0x57415257 || le32(pixels+4)!=0x10000 || le32(pixels+8)!=80 ||
+           le32(pixels+12)!=150 || le32(pixels+16)!=150 || le32(pixels+20)!=3 ||
+           le32(pixels+24)!=2 || le32(pixels+28)!=12 || le32(pixels+32)!=24 ||
+           le32(pixels+36)!=3 || le32(pixels+40)!=6 || le32(pixels+68)!=24)return 0;
+    } else if(pixels[0]!='B' || pixels[1]!='M' || le32(pixels+2)!=78 ||
+              le32(pixels+10)!=54 || le32(pixels+14)!=40 || le32(pixels+18)!=3 ||
+              le32(pixels+22)!=2 || le32(pixels+26)!=0x180001 || le32(pixels+34)!=24 ||
+              le32(pixels+38)!=5906 || le32(pixels+42)!=5906)return 0;
+    const unsigned char *expected=raw?raw_pixels:bmp_pixels;
+    for(unsigned i=0;i<sizeof(bmp_pixels);i++)
+        if(pixels[(raw?80:54)+i]!=expected[i])return 0;
+    return 1;
+}
+
+uint32_t exercise_wia_usb(const uint16_t *path,void (*report)(const char *,uint32_t))
+{
+    static struct wh_state hardware;
+    static struct wq_state state;
+    hardware.file=CreateFileW(path,0xc0000000u,1,NULL,3,0x40000000u,NULL);
+    if((intptr_t)hardware.file==-1)return GetLastError();
+    hardware.events[0]=CreateEventW(NULL,1,0,NULL);
+    if(!hardware.events[0]) {
+        uint32_t error=GetLastError();
+        CloseHandle(hardware.file);
+        return error;
+    }
+    hardware.ready=1;
+    wq_win32_configure(&state);
+    uint32_t status=0;
+    for(int raw=0;raw<=1 && !status;raw++) {
+        probe.refs=1;
+        probe.calls=probe.percent=probe.bytes=probe.depth=0;
+        probe.datatype=raw?6:3;
+        int32_t hr=CreateStreamOnHGlobal(NULL,1,&probe.stream);
+        if(hr) {status=(uint32_t)hr;break;}
+        struct wq_transfer transfer={.size=sizeof(transfer),.depth=8,
+            .format=raw?wa_format_raw:wa_format_bmp,.tymed=2,.callback=&callback};
+        int32_t error=1;
+        hr=wq_acquire(&state,&hardware,&item,2,&transfer,&error);
+        report(raw?"WIA RAW acquisition result ":"WIA BMP acquisition result ",(uint32_t)hr);
+        report("WIA callback progress percent ",probe.percent);
+        report("WIA stream bytes ",probe.bytes);
+        if(state.blocked || hardware.blocked || hardware.acquiring || state.work)
+            return (uint32_t)WA_UNEXPECTED;
+        if(hr || error || probe.refs!=1 || !probe.calls || probe.percent!=100 || probe.depth!=24 ||
+           probe.bytes!=(raw?104u:78u) || transfer.width!=3 || transfer.lines!=2 || transfer.depth!=24 ||
+           transfer.xres!=150 || transfer.yres!=150 || transfer.row_bytes!=12 ||
+           transfer.item_size!=(int32_t)probe.bytes || !stream_matches(raw))
+            status=hr?(uint32_t)hr:13;
+        if(probe.stream->vt->release(probe.stream) && !status)status=13;
+        probe.stream=NULL;
+    }
+    if(wq_close(&state) && !status)status=13;
+    if(!CloseHandle(hardware.events[0]) && !status)status=GetLastError();
+    if(!CloseHandle(hardware.file) && !status)status=GetLastError();
+    return status;
+}

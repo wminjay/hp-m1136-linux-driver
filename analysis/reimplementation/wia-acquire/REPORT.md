@@ -1,5 +1,13 @@
 # WIA2 平板采集、BMP 与应用流接线
 
+## WinPE 经 USBSCAN 的 WIA BMP 与 RAW 流
+
+x86 和 x64 WinPE 均加载同架构 Microsoft USBSCAN，x64 沿用隔离快照中已验证的测试签名包。探针核对唯一在场的扫描接口属于虚拟 USB 夹具，然后将实际重叠文件和事件句柄交给复刻的 WIA 采集层。WinPE 缺少 WIA 服务，探针提供五个属性 API 和应用侧回调。真实 Windows BSTR、PROPVARIANT 清理及 `CreateStreamOnHGlobal` 创建的 IStream 通过复刻 Win32 适配器使用。[原生探针](../../../test_wia_usb_win32.c) · [USBSCAN 装载](../scan-win32/REPORT.md)
+
+同一句柄依次执行两次 150 dpi、3×2 平板采集，生成 78 字节 BMP 和 104 字节 WIA RAW。探针核对头字段、底向上 BGR 与顶向下 RGB、行填充和返回的 WIA 元数据。两个调用的进度达 100%，应用回调和 IStream 引用释放，无未结算的采集状态。两架构的总线各包含两次完整 GET、LOCK、SET、START、图像和 RELEASE。完整 Windows 的 COM 微型驱动注册、WIA 服务、应用入口及实体扫描仍待验收。[x86 回执](../../../toolchain/windows-driver-lab/wia-usb-fixture/probe-x86.png) · [x64 回执](../../../toolchain/windows-driver-lab/wia-usb-fixture/probe-x64.png) · [x86 USB 记录](../../../toolchain/windows-driver-lab/wia-usb-fixture/usb-x86.log) · [x64 USB 记录](../../../toolchain/windows-driver-lab/wia-usb-fixture/usb-x64.log)
+
+复现时用 `tools/build_wdf_path_win32.py` 构建双架构探针，以 `--scan-page` 启动夹具。在隔离 WinPE 加载对应架构的 USBSCAN 后执行 `ews-usb-<架构>.exe --wia-scan`。
+
 ## WIA 跳过平板项
 
 `0.2.0.8` 处理取流时的 `WIA_STATUS_SKIP_ITEM`。单页平板请求在采集前收到跳过就结束当前项并返回 `S_OK`。应用取消仍返回 `S_FALSE`，失败 HRESULT 保留。取流、回调接口查询或进度通知返回未定义的成功值时会报 `E_UNEXPECTED`。如果取流或回调接口查询在非 `S_OK` 时同时交出指针，驱动保留未确认的引用并阻断后续使用。[GetNextStream 契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wiamindr_lh/nf-wiamindr_lh-iwiaminidrvtransfercallback-getnextstream) · [Microsoft 扫描示例](https://github.com/Microsoft/Windows-driver-samples/blob/main/wia/ProdScan/ScanJobs.cpp) · [实现](../../../driver_reimplementation/native/wia_acquire.c)

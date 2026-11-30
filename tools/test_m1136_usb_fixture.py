@@ -6,7 +6,7 @@ import unittest
 from m1136_usb_fixture import (
     CAPABILITIES, CONTROL, EWS_GET, EWS_RESPONSE, Fixture, LONG_HEADER, SHORT_HEADER,
     SCAN_GET_SETTINGS, SCAN_PAGE_PREFIX, SCAN_PAGE_SETTINGS, SCAN_PAGE_SUFFIX,
-    SCAN_ROW_REMAINDER, SCAN_SETTINGS_REPLY, scan_frame,
+    SCAN_ROW_REMAINDER, SCAN_SETTINGS_REPLY, SCAN_WIA_SETTINGS, scan_frame,
 )
 
 
@@ -150,14 +150,15 @@ class FixtureWireTest(unittest.TestCase):
                             bulk(0x85, 512, actual=len(fragment), incoming=fragment)
 
                     bulk(0x05, 32, scan_frame(2), status=4)
-                    for cancel_at in ("start", "image", None, None):
+                    for cancel_at, settings in (("start", SCAN_PAGE_SETTINGS), ("image", SCAN_PAGE_SETTINGS),
+                                                (None, SCAN_PAGE_SETTINGS), (None, SCAN_WIA_SETTINGS)):
                         bulk(0x05, 32, SCAN_GET_SETTINGS, actual=32)
                         scan_read(SCAN_SETTINGS_REPLY)
                         bulk(0x05, 32, scan_frame(0), actual=32)
                         scan_read(scan_frame(0))
                         bulk(0x05, 32, scan_frame(7, outgoing_length=100), actual=32)
                         bulk(0x05, 100, bytes(100), status=4)
-                        bulk(0x05, 100, SCAN_PAGE_SETTINGS, actual=100)
+                        bulk(0x05, 100, settings, actual=100)
                         scan_read(scan_frame(7))
                         bulk(0x05, 32, scan_frame(2), actual=32)
                         bulk(0x05, 32, scan_frame(3), status=4)
@@ -167,7 +168,8 @@ class FixtureWireTest(unittest.TestCase):
                             bulk(0x05, 32, scan_frame(3), actual=32)
                             scan_read(scan_frame(4))
                         else:
-                            scan_read(SCAN_PAGE_PREFIX)
+                            prefix = scan_frame(9, settings)
+                            scan_read(prefix + SCAN_PAGE_PREFIX[len(prefix):])
                             if cancel_at == "image":
                                 bulk(0x05, 32, scan_frame(3), actual=32)
                                 scan_read(SCAN_ROW_REMAINDER + scan_frame(4))

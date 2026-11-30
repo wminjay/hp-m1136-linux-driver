@@ -44,6 +44,8 @@ scan_page_words = list(struct.unpack(">25I", SCAN_SETTINGS))
 scan_page_words[3], scan_page_words[15] = 150, 10
 scan_page_words[18], scan_page_words[19] = 14, 20
 SCAN_PAGE_SETTINGS = struct.pack(">25I", *scan_page_words)
+scan_page_words[18], scan_page_words[19] = 2, 2
+SCAN_WIA_SETTINGS = struct.pack(">25I", *scan_page_words)
 SCAN_IMAGE_HEADER = struct.pack(">6I", 10, 0, 0, 1, 3, 4)
 # Two padded BRG rows with different channel values.
 SCAN_PLANES = bytes((70, 80, 90, 255, 10, 20, 30, 255, 40, 50, 60, 255,
@@ -141,6 +143,7 @@ class Fixture:
         self.ews_pending = b""
         self.scan_pending = b""
         self.scan_phase = "idle"
+        self.scan_selection = SCAN_PAGE_SETTINGS
         self.held_read = None
         self.interrupt_receiving = False
         self.interrupt_id = 0
@@ -270,7 +273,9 @@ class Fixture:
             self.scan_phase, self.scan_pending = "locked", scan_frame(0)
         elif self.scan_phase == "locked" and outgoing == scan_frame(7, outgoing_length=100):
             self.scan_phase = "waiting for settings"
-        elif self.scan_phase == "waiting for settings" and outgoing == SCAN_PAGE_SETTINGS:
+        elif self.scan_phase == "waiting for settings" and outgoing in (
+                SCAN_PAGE_SETTINGS, SCAN_WIA_SETTINGS):
+            self.scan_selection = outgoing
             self.scan_phase, self.scan_pending = "ready", scan_frame(7)
         elif self.scan_phase == "ready" and outgoing == scan_frame(2):
             self.scan_phase, self.scan_pending = "started", scan_frame(2)
@@ -287,7 +292,9 @@ class Fixture:
 
     def scan_read(self, length):
         if self.scan_phase == "started" and not self.scan_pending:
-            self.scan_phase, self.scan_pending = "image prefix", SCAN_PAGE_PREFIX
+            settings = scan_frame(9, self.scan_selection)
+            self.scan_phase = "image prefix"
+            self.scan_pending = settings + SCAN_PAGE_PREFIX[len(settings):]
         elif self.scan_phase == "image prefix" and not self.scan_pending:
             self.scan_phase, self.scan_pending = "finished", SCAN_PAGE_SUFFIX
         limit = min(length, 127) if self.scan_page else length

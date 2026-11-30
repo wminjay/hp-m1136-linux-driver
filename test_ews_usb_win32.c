@@ -37,11 +37,12 @@ enum probe_mode {
     BULK, INTERRUPT, INTERRUPT_IDLE, DISCONNECT, WRITE_TIMEOUT_ZERO, READ_TIMEOUT,
     DESCRIPTORS, DESCRIPTORS_REFERENCE, PIPE_MAINTENANCE, PORT_RESET, PRINTER_CLASS,
     QUEUE_TOPOLOGY, TWO_QUEUE_TOPOLOGY, SCAN_SETTINGS_QUERY, SCAN_PAGE, SCAN_CANCEL,
-    SCAN_CANCEL_IMAGE
+    SCAN_CANCEL_IMAGE, WIA_SCAN
 };
 
 uint32_t exercise_queue_topology(const uint16_t *, const uint16_t *,
                                  void (*)(const char *, uint32_t));
+uint32_t exercise_wia_usb(const uint16_t *,void (*)(const char *,uint32_t));
 
 struct async_probe {
     HANDLE device;
@@ -855,6 +856,11 @@ static DWORD run(enum probe_mode mode)
     static WCHAR path[1024];
     if (mode == SCAN_SETTINGS_QUERY)
         return exercise_scan_settings(path);
+    if (mode == WIA_SCAN) {
+        static struct sw_path selected;
+        status = find_scan_fixture(path, &selected);
+        return status ? status : exercise_wia_usb(selected.text, report);
+    }
     if (mode == SCAN_PAGE || mode == SCAN_CANCEL || mode == SCAN_CANCEL_IMAGE)
         return exercise_scan_page(path, mode);
     if (mode == TWO_QUEUE_TOPOLOGY) {
@@ -964,6 +970,8 @@ void ewsUsbMain(void)
             status = run(SCAN_CANCEL);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--scan-cancel-image", -1, FALSE) == CSTR_EQUAL)
             status = run(SCAN_CANCEL_IMAGE);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--wia-scan", -1, FALSE) == CSTR_EQUAL)
+            status = run(WIA_SCAN);
         LocalFree(argv);
     }
     report("EWS USB probe status ", status);
