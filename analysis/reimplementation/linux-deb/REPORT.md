@@ -1,5 +1,9 @@
 # Pi 独立驱动 Debian 安装候选
 
+## lab44 开机模式候选
+
+Pi ARMv6 使用提交 `8e2c933` 的对应源码原生构建 `0.1.0~lab44`。安装包 SHA-256 为 `3cf720e486a2c16f270d421fd9d361469407861a44b73d028bb2c6bf1bf87c7a`，源码归档为 `f045ae919d1321e8d7d2686e5d627eff3a3d6e22779358ef99fad3e43659483c`。包含显式开机接管与回退、自动保护 USB 占用、SANE 可调阈值及校验后的分块交付。[安装包](../../../toolchain/windows-driver-lab/pi-linux-boot44.9ghPAq/m1136-independent_0.1.0~lab44_armhf.deb) · [对应源码](../../../toolchain/windows-driver-lab/pi-linux-boot44.9ghPAq/m1136-independent_0.1.0~lab44_source.tar.gz) · [构建](../../../toolchain/windows-driver-lab/pi-linux-boot44.9ghPAq/pi-build.log) · [跨重启实机](../linux-cutover/REPORT.md#实体-pi-跨重启验收)
+
 ## lab40 安装包与对应源码
 
 用提交 `0ccfa28` 的源文件生成归档，Pi ARMv6 原生构建 `0.1.0~lab40`。安装包显式依赖维护命令使用的 `curl` 和 `psmisc`，解包内容与 lab39 逐字节一致。lab39 相对 lab38 的唯一安装文件变化为切换工具的启动目录处理。安装包 SHA-256 为 `5216a9fd5e297a617471b4a07e6765e1737061acebaa857b6e7ca0fe4120bd5e`，源码归档为 `c4a492a9c8a5bf23216a22b4a3586d1e2a81ee172e4d99f391b8b5e589f75a19`。[驱动安装包](../../../toolchain/windows-driver-lab/pi-linux-lab40.P5LAZy/m1136-independent_0.1.0~lab40_armhf.deb) · [对应源码](../../../toolchain/windows-driver-lab/pi-linux-lab40.P5LAZy/m1136-independent_0.1.0~lab40_source.tar.gz) · [AirSane 配套包](../../../toolchain/windows-driver-lab/pi-escl-resolution.pyorCm/m1136-independent-airsane-lineart_0.4.16+lineart6_armhf.deb) · [构建记录](../../../toolchain/windows-driver-lab/pi-linux-lab40.P5LAZy/pi-build.log)

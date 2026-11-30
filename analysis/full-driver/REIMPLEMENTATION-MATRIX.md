@@ -627,7 +627,7 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 | G01 | EcoSMART、属性页、状态中心及本地化资源 | 新增消息/管道、参数/租约队列/接收线程，以及[控制器、耗材历史、设置写回、独立英文文本窗口和应用入口](../reimplementation/status-controller/REPORT.md)；新增[EWS显式绑定与初始查询历史写回](../reimplementation/status-ews/REPORT.md)，Windows仅交叉编译；[监视器身份帧/晚连接](../reimplementation/language-monitor-context/REPORT.md)及[自动启动器](../reimplementation/language-monitor-launch/REPORT.md)已有模型接线 | 原图文/本地化及全部按钮动作、原EWS内核/用户库ABI和网络/SCSI分支（本地USB默认用户态通道已接线）、原C++ ABI/控制总线、启动器真实会话/桌面联调、可访问性/视觉与Windows真实集成；完整条目仍开放 |
 | G02 | 家族共享传真/网络等模块 | 纳入全包分析，但M1136没有相应硬件能力 | 软件契约/离线模拟另验；不能据共享代码宣传M1136支持传真/Wi-Fi/ADF |
 | G03 | x86/x64等变体 | 71代码组已静态导出；已实现部分参考Windows x86及Linux x86-64静态材料，在Mac arm64验证Python逻辑；新增[EWS内核Win7/10两架构构建与结构核对](../reimplementation/ews-kernel-legacy/REPORT.md)，仍未加载 | 逐变体语义/布局对照，不能默认x86模型即验证x64 ABI |
-| G04 | 独立发行物、许可证及签名 | 新代码与原厂材料分离，JBIG移植保留GPL全文；新增仅装载生命周期的x86合成测试ZIP，含对应源码/构建记录/GPL，独立源码重建40个PE一致；新增[EWS九项纯源码包及五目标SYS/INF复建一致](../reimplementation/ews-kernel-legacy/REPORT.md)，没有Microsoft/原厂材料或凭据；Linux lab38 的对应源码在 Pi ARMv6 原生两次重建一致，安装和临时服务切换回滚通过。[Linux 安装候选](../reimplementation/linux-deb/REPORT.md#lab38-原生重建与维护窗口) | 核对 Linux 完整发行、依赖许可、重启后的服务接管与卸载；测试包不是整个驱动，不将原厂材料重新授权 |
+| G04 | 独立发行物、许可证及签名 | 新代码与原厂材料分离，JBIG移植保留GPL全文；新增仅装载生命周期的x86合成测试ZIP，含对应源码/构建记录/GPL，独立源码重建40个PE一致；新增[EWS九项纯源码包及五目标SYS/INF复建一致](../reimplementation/ews-kernel-legacy/REPORT.md)，没有Microsoft/原厂材料或凭据；Linux lab38 原生两次重建一致。lab44 已在真实 Pi 跨重启启动独立 CUPS 和 AirSane，Mac IPP 和重启后实扫通过，原队列及 AirSane 单元文件已恢复。[Linux 安装候选](../reimplementation/linux-deb/REPORT.md#lab38-原生重建与维护窗口) | 核对 Linux 完整发行和依赖许可。lab40 成对卸载已在 Pi 隔离根验证；测试包不是整个驱动，不将原厂材料重新授权 |
 | G05 | Pi长期稳定性/重启恢复/备份 | 既有服务可用；部分长期测试未执行 | 另作部署运维验收，不冒充Windows驱动复刻进度 |
 
 ## 当前可运行成果

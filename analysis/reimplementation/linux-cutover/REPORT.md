@@ -1,5 +1,13 @@
 # Pi 切换独立打印和扫描服务
 
+## 实体 Pi 跨重启验收
+
+ARMv6 lab44／lineart6 在实机启用独立开机模式，保留本站管理员安装的 `airsaned.service`。lab43 首次尝试在旧服务文件冲突时停止并回退，lab44 保存该文件再设置 mask。重启前后的引导标识不同。重启后四项旧单元仍 masked 且 inactive，启动检查成功，独立 CUPS 和 AirSane 自动启动。Mac 经 `1631/M1136Independent` 核对队列空闲、接收作业及 PDF 支持，经 `18090` 查询到扫描仪 Idle。[首次拒绝及回退](../../../toolchain/windows-driver-lab/pi-lab40-lifecycle.Q03PMF/boot-before.log) · [开启持久模式](../../../toolchain/windows-driver-lab/pi-lab40-lifecycle.Q03PMF/boot-reserved-before.log) · [启动状态](../../../toolchain/windows-driver-lab/pi-lab40-lifecycle.Q03PMF/boot-runtime.log) · [Mac IPP](../../../toolchain/windows-driver-lab/pi-lab40-lifecycle.Q03PMF/boot-mac-ipp.log)
+
+重启后经独立 AirSane 采集 150 dpi、1 英寸选区，设备返回 144 × 150 的 Gray8 图。eSCL PNG 的全部像素与本次原始 PGM 一致，并确认 USB RELEASE、关闭及占用清理。本轮未提交打印作业。[实扫回执](../../../toolchain/windows-driver-lab/pi-lab40-lifecycle.Q03PMF/boot-physical-escl.log)
+
+`disable-on-boot` 跨引导恢复原 CUPS 三项单元。本站 `airsaned.service` 的设备号、inode、权限、所有者及 SHA-256 均与测试前相同。lab33／lineart5、原队列配置及 PPD 已恢复，旧队列通过 `631` 接收作业，USB 占用为 0 字节。[回退回执](../../../toolchain/windows-driver-lab/pi-lab40-lifecycle.Q03PMF/boot-reserved-rollback.log)
+
 ## 开机使用独立服务
 
 安装包保留原有开机设置。先在维护窗口运行 `m1136-cutover activate`，验证独立队列和扫描器，再运行 `m1136-cutover enable-on-boot`。切换只适用于专用 printpi，四项旧服务包括系统 CUPS。已有其他队列时，应先确认这些队列没有依赖旧调度器。
