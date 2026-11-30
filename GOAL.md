@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+独立 IMF 打印处理器会核对文档开始、跨页重置和页尾的 DEVMODE。原厂记录中的 46 页均与当时生效的设置逐字节一致。页尾介质与重置设置冲突时，处理器在打开输出端口前拒绝作业。完整 Windows 的应用切换与队列仍待验收。[跨页设置验收](analysis/reimplementation/print-zimf-job/REPORT.md#核对跨页-devmode)
+
 文档 DDI 在跨页切换 PDEV 时，只有文档迁移成功才提交继承的端口地址。页面进行中或内存分配失败时，旧文档仍可继续或重试。配置记录部分写入后失败则禁止续写。完整 Windows 应用的 ResetDC 和队列仍待验收。[PDEV 迁移失败与恢复](analysis/reimplementation/print-ddi-document/REPORT.md#失败后的-pdev-迁移与重试)
 
 独立 IMF 打印处理器现在核对 ZIMF 索引里的页数、记录位置和每页边界。索引与实际记录不符时，在打开输出端口前拒绝作业。原厂记录的 9 份索引和 46 组页边界均符合该规则，x86/x64 Windows 候选已重建。[ZIMF 作业索引](analysis/reimplementation/print-zimf-job/REPORT.md#核对-zimf-文档索引)

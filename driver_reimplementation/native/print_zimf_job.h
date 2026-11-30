@@ -25,8 +25,9 @@ uint32_t pz_build_job(const struct pz_allocator *allocator,
     const struct pz_job_page *settings, uint32_t page_count, uint32_t copies,
     unsigned char *output, uint32_t capacity, uint32_t *used);
 
-/* Same input/output ownership. Read SD's per-page W DEVMODE and confirm the
- * page count against the document index record. Supports M1136 portrait and landscape,
+/* Same input/output ownership. Match SD's per-page W DEVMODE to the current
+ * document configuration and check the index against the received records.
+ * Supports M1136 portrait and landscape,
  * simplex, the supported M1136 media types, and one copy and collate setting across the job.
  * Collated copies repeat the whole encoded page sequence with one device copy per page.
  * Full-range BGR24 is reduced to monochrome with BT.601 luma and Bayer 4×4

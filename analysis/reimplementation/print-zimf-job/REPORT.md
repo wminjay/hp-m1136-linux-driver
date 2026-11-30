@@ -1,5 +1,13 @@
 # ZIMF 纯黑白位图转换为 PJL/ZJS
 
+## 核对跨页 DEVMODE
+
+基线为 `02758bb`。对既有原厂记录逐条解析后，10 份初始 DEVMODE 和 2 份写入流中的重置 DEVMODE 均对应正确的页尾设置，共 46 页。生产 IMF 路径现在校验并保存生效的 W DEVMODE，每页结束时核对页尾设置，再编码该页。显式传入页面参数的转换入口继续使用调用方设置。[原厂记录核对](../../../toolchain/windows-driver-lab/zimf-config.R2evDp/recorded-config.log) · [实现](../../../driver_reimplementation/native/print_zimf_job.c)
+
+旧版接受损坏的起始设置和单独修改页尾介质的作业。修订后，损坏的起始或重置设置，以及页尾与当前设置冲突，均返回格式错误。流式处理器的介质冲突场景返回 Win32 错误 13，未打开输出端口。18 种纸型、11 种介质、600×400 dpi 覆盖、RET 与两种横向旋转仍通过 ZJS 字节对照。主机优化和 ASan/UBSan 通过，包括 21 处分配失败的回收检查。SDD 路线通过 624 项原几何对照。x86/x64 独立打印候选已重建并核对摘要，完整 Windows 队列和实体输出仍待验收。[旧版冲突复现](../../../toolchain/windows-driver-lab/zimf-config.R2evDp/before-media.log) · [主机优化结果](../../../toolchain/windows-driver-lab/zimf-config.R2evDp/optimized.log) · [ASan/UBSan](../../../toolchain/windows-driver-lab/zimf-config.R2evDp/sanitized.log) · [候选清单](../../../toolchain/windows-driver-lab/zimf-config.R2evDp/package/manifest.json)
+
+Pi ARMv6 的优化构建也通过同一批作业与处理器回归，结果和主机一致。[Pi 验收](../../../toolchain/windows-driver-lab/zimf-config.R2evDp/pi.log)
+
 ## 核对 ZIMF 文档索引
 
 基线为 `05b7dfe`。PJL/ZJS 转换现在核对文档索引的页数、各类记录的最后位置和每页的起止位置。索引缺少或重复必需字段、数组长度不对或位置与接收的记录不一致时，返回格式错误。内存与流式入口共用检查。流式打印处理器在打开输出端口前完成校验。[接收实现](../../../driver_reimplementation/native/print_zimf_job.c)

@@ -11,13 +11,14 @@ struct job_reader {
     const struct pz_allocator *allocator;
     const struct pz_job_page *settings;
     struct pj_page page;
-    unsigned char *bits, *scratch;
+    unsigned char *bits, *scratch, *active_mode;
     struct pz_raster raster;
     enum job_phase phase;
     uint32_t expected_pages, page_count, bit_bytes, error, copies, collate;
     uint32_t capacity, workspace, position, pages_start;
     uint32_t row, column, channel, luma, raster_active, landscape, ret_enabled;
     uint32_t wire_offset, record_offsets[16], page_offsets[PJ_MAX_PAGES][2];
+    uint32_t active_mode_bytes;
 };
 
 static int range(const void *p, uint32_t n) {
@@ -47,6 +48,17 @@ static uint32_t le32(const unsigned char *p) {
     return le16(p) | le16(p + 2) << 16;
 }
 
+enum { W_DEVMODE_BYTES = 220 };
+
+static int valid_mode(const struct pz_tag *mode) {
+    const unsigned char *dm = mode->data;
+    return mode->bytes >= W_DEVMODE_BYTES + 0x200 &&
+        le16(dm + 68) == W_DEVMODE_BYTES &&
+        le16(dm + 70) == mode->bytes - W_DEVMODE_BYTES &&
+        le32(dm + W_DEVMODE_BYTES) == 0x4d444453 &&
+        le32(dm + W_DEVMODE_BYTES + 0x174) == mode->bytes - W_DEVMODE_BYTES;
+}
+
 static uint32_t packet_kind(const struct pz_record *record, uint32_t expected,
     struct pz_tag *mode) {
     const unsigned char *tags;
@@ -65,6 +77,29 @@ static uint32_t packet_kind(const struct pz_record *record, uint32_t expected,
         }
     }
     return !mode || mode->data;
+}
+
+static uint32_t accept_config(struct job_reader *job, const struct pz_record *record,
+    uint32_t expected) {
+    struct pz_tag mode = {0};
+    if (!packet_kind(record, expected, job->settings ? NULL : &mode))
+        return reject(job, PZ_FORMAT);
+    if (job->settings) return 1;
+    if (!valid_mode(&mode)) return reject(job, PZ_FORMAT);
+    unsigned char *copy = job->allocator->allocate(job->allocator->context, mode.bytes);
+    if (!copy) return reject(job, PZ_MEMORY);
+    for (uint32_t i = 0; i < mode.bytes; i++) copy[i] = mode.data[i];
+    if (job->active_mode) job->allocator->release(job->allocator->context, job->active_mode);
+    job->active_mode = copy;
+    job->active_mode_bytes = mode.bytes;
+    return 1;
+}
+
+static int matches_config(const struct job_reader *job, const struct pz_tag *mode) {
+    if (!job->active_mode || mode->bytes != job->active_mode_bytes) return 0;
+    for (uint32_t i = 0; i < mode->bytes; i++)
+        if (mode->data[i] != job->active_mode[i]) return 0;
+    return 1;
 }
 
 static uint32_t document_index(const struct job_reader *job, const struct pz_record *record) {
@@ -118,14 +153,8 @@ static uint32_t m1136_page(struct job_reader *job, const struct pz_tag *mode) {
         DM_MEDIATYPE = 0x02000000
     };
     const unsigned char *dm = mode->data;
-    const uint32_t public_bytes = 220;
-    if (mode->bytes < public_bytes + 0x200 || le16(dm + 68) != public_bytes ||
-        le16(dm + 70) != mode->bytes - public_bytes)
-        return reject(job, PZ_FORMAT);
-    const unsigned char *private_mode = dm + public_bytes;
-    if (le32(private_mode) != 0x4d444453 ||
-        le32(private_mode + 0x174) != mode->bytes - public_bytes)
-        return reject(job, PZ_FORMAT);
+    if (!valid_mode(mode)) return reject(job, PZ_FORMAT);
+    const unsigned char *private_mode = dm + W_DEVMODE_BYTES;
 
     uint32_t fields = le32(dm + 72);
     uint32_t orientation = fields & DM_ORIENTATION ? le16(dm + 76) : 1;
@@ -302,15 +331,19 @@ static uint32_t admit_record(struct job_reader *job, const struct pz_record *rec
         return 1;
     }
 
-    if (kind == 1 && !flags && job->phase == JOB_MODE && packet_kind(record, 1, NULL))
+    if (kind == 1 && !flags && job->phase == JOB_MODE) {
+        if (!accept_config(job, record, 1)) return 0;
         job->phase = JOB_BETWEEN_PAGES;
-    else if (kind == 5 && !flags && job->phase == JOB_BETWEEN_PAGES && packet_kind(record, 4, NULL))
-        return 1;
+    } else if (kind == 5 && !flags && job->phase == JOB_BETWEEN_PAGES)
+        return accept_config(job, record, 4);
     else if (kind == 13 && !flags && job->phase == JOB_PAGE_MODE) {
         struct pz_tag mode = {0};
         if (!packet_kind(record, 3, job->settings ? NULL : &mode))
             return reject(job, PZ_FORMAT);
-        if (!job->settings && !m1136_page(job, &mode)) return 0;
+        if (!job->settings) {
+            if (!m1136_page(job, &mode)) return 0;
+            if (!matches_config(job, &mode)) return reject(job, PZ_FORMAT);
+        }
         if (!stage_page(job)) return 0;
         job->page_count++;
         job->phase = JOB_BETWEEN_PAGES;
@@ -461,6 +494,7 @@ static uint32_t build_job(const struct pz_allocator *allocator,
     }
     if (job.bits) allocator->release(allocator->context, job.bits);
     if (job.scratch) allocator->release(allocator->context, job.scratch);
+    if (job.active_mode) allocator->release(allocator->context, job.active_mode);
     return rc;
 }
 

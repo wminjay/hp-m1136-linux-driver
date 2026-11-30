@@ -9,7 +9,7 @@
 
 #ifdef TEST_PRINT_PROCESSOR
 void check_print_processor(const unsigned char *, uint32_t, const unsigned char *, uint32_t);
-void check_print_processor_bad_index(const unsigned char *, uint32_t);
+void check_print_processor_bad_document(const unsigned char *, uint32_t);
 #endif
 static unsigned char wire[512 * 1024], output[65536], expected[65536], scratch[131072];
 static uint32_t wire_bytes, allocations, outstanding, fail_at;
@@ -89,10 +89,10 @@ static void check_field_rejection(unsigned char *field, uint32_t value, uint32_t
     put32(field, saved);
 }
 
-static unsigned char *page_mode(uint32_t page) {
-    unsigned char *packet = record(13, page);
+static unsigned char *record_mode(uint32_t kind, uint32_t ordinal) {
+    unsigned char *packet = record(kind, ordinal);
     struct pz_record rec = {
-        packet, word(packet + 4), word(packet + 4), 0, word(packet + 12), 13, 0, 1
+        packet, word(packet + 4), word(packet + 4), 0, word(packet + 12), kind, 0, 1
     };
     const unsigned char *tags;
     uint32_t count;
@@ -100,6 +100,10 @@ static unsigned char *page_mode(uint32_t page) {
     assert(pz_vector(&rec, 0, &tags, &count) == PZ_OK);
     assert(pz_tag_find(tags, count, 3, &mode) == PZ_OK);
     return (unsigned char *)mode.data;
+}
+
+static unsigned char *page_mode(uint32_t page) {
+    return record_mode(13, page);
 }
 
 static void check_index_rejections(void) {
@@ -117,7 +121,7 @@ static void check_index_rejections(void) {
 #ifdef TEST_PRINT_PROCESSOR
     uint32_t saved = word(pairs + 8);
     put32(pairs + 8, 0);
-    check_print_processor_bad_index(wire, wire_bytes);
+    check_print_processor_bad_document(wire, wire_bytes);
     put32(pairs + 8, saved);
 #endif
 }
@@ -211,6 +215,7 @@ static void check_collated_job(unsigned char *mode, uint32_t mode_bytes) {
 
     for (uint32_t page = 0; page < 3; page++)
         put16(page_mode(page) + 86, 999);
+    put16(record_mode(1, 0) + 86, 999);
     memset(output, 0x5a, sizeof(output));
     assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, sizeof(output), &used) == PZ_LIMIT);
     assert(!used && !outstanding);
@@ -335,6 +340,15 @@ int main(void) {
     assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, sizeof(output), &used) == PZ_OK);
     assert(used == expected_bytes && !memcmp(output, expected, used) && !outstanding);
     unsigned char *mode1 = page_mode(0), *mode2 = page_mode(1);
+    unsigned char *start_mode = record_mode(1, 0), *reset_mode = record_mode(5, 0);
+    check_field_rejection(start_mode + 68, word(start_mode + 68) ^ 1, PZ_FORMAT);
+    check_field_rejection(reset_mode + PUBLIC + 0x174, 0x200, PZ_FORMAT);
+    check_field_rejection(mode2 + 196, 265, PZ_FORMAT);
+#ifdef TEST_PRINT_PROCESSOR
+    put32(mode2 + 196, 265);
+    check_print_processor_bad_document(wire, wire_bytes);
+    put32(mode2 + 196, 1);
+#endif
     check_field_rejection(mode2 + 86, 0x00040003, PZ_UNSUPPORTED);
     check_field_rejection(mode1 + 94, 0x02580002, PZ_UNSUPPORTED);
     check_field_rejection(mode1 + 196, 0x10001, PZ_UNSUPPORTED);
@@ -346,6 +360,7 @@ int main(void) {
     check_field_rejection(mode2 + PUBLIC + 0x140, 2, PZ_UNSUPPORTED);
     printf("2 mode-derived pages, %u output bytes, 9 mode rejection checks\n", expected_bytes);
     put32(mode2 + PUBLIC + 0x40, 1);
+    memcpy(reset_mode, mode2, sizeof(mode));
     pages[1].resolution_y = 400;
     assert(pj_build_job(pages, 2, 2, expected, sizeof(expected), &expected_bytes, scratch, sizeof(scratch)) == PJ_OK);
     assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, sizeof(output), &used) == PZ_OK);
@@ -358,6 +373,7 @@ int main(void) {
     };
     for (size_t i = 0; i < sizeof(formats) / sizeof(formats[0]); i++) {
         put16(mode1 + 78, formats[i][0]);
+        memcpy(start_mode, mode1, sizeof(mode));
         pages[0].paper = formats[i][1];
         assert(pj_build_job(pages, 2, 2, expected, sizeof(expected),
             &expected_bytes, scratch, sizeof(scratch)) == PJ_OK);
@@ -369,6 +385,7 @@ int main(void) {
     static const uint16_t media_types[] = {258, 282, 262, 283, 2, 265, 513, 267, 514, 515, 512};
     for (size_t i = 0; i < sizeof(media_types) / sizeof(*media_types); i++) {
         put32(mode2 + 196, media_types[i]);
+        memcpy(reset_mode, mode2, sizeof(mode));
         pages[1].media = media_types[i];
         assert(pj_build_job(pages, 2, 2, expected, sizeof(expected),
             &expected_bytes, scratch, sizeof(scratch)) == PJ_OK);
@@ -376,6 +393,7 @@ int main(void) {
         assert(used == expected_bytes && !memcmp(output, expected, used) && !outstanding);
     }
     put32(mode2 + 72, word(mode2 + 72) & ~0x02000000u);
+    memcpy(reset_mode, mode2, sizeof(mode));
     pages[1].media = 0;
     assert(pj_build_job(pages, 2, 2, expected, sizeof(expected),
         &expected_bytes, scratch, sizeof(scratch)) == PJ_OK);
@@ -387,12 +405,14 @@ int main(void) {
     puts("11 media IDs matched per-page ZJS, field-absent fallback kept plain");
 
     mode2[PUBLIC + 0x180] &= (unsigned char)~4u;
+    memcpy(reset_mode, mode2, sizeof(mode));
     assert(pj_build_job(pages, 2, 2, expected, sizeof(expected),
         &expected_bytes, scratch, sizeof(scratch)) == PJ_OK);
     expected_bytes = drop_reference_ret(expected_bytes, 1);
     assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, expected_bytes, &used) == PZ_OK);
     assert(used == expected_bytes && !memcmp(output, expected, used) && !outstanding);
     mode2[PUBLIC + 0x180] |= 4;
+    memcpy(reset_mode, mode2, sizeof(mode));
     puts("RET item preserved on page 1 and omitted on page 2 at exact output capacity");
 
     mixed_patch(first + 228, packed[0], height, strides[0], pages[0].bitmap.width / 8, 0);
@@ -415,6 +435,7 @@ int main(void) {
     pages[1].bitmap.bytes = ROTATED_STRIDE * width;
     for (uint32_t reverse = 0; reverse < 2; reverse++) {
         mode2[PUBLIC + 0x180] = (unsigned char)(12u | reverse * 2);
+        memcpy(reset_mode, mode2, sizeof(mode));
         memset(rotated, 0, sizeof(rotated));
         for (uint32_t y = 0; y < width; y++) {
             for (uint32_t x = 0; x < height; x++) {
