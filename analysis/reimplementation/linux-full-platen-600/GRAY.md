@@ -18,8 +18,12 @@ Debian Bookworm ARM64 在无网络和设备节点挂载的容器中通过。普�
 
 灰度和线稿均按模拟设备实报的 5100 × 7014 输出，并在 EOF 结束。逐字节核对 35,771,400 个灰度像素字节和 4,474,932 个含行末填充的线稿字节。两份原始 PGM 的 SHA-256 均为 `e051b31886a728d31c41fcf1500a168fce080501828e7fa232849747331546f6`。独立核验确认两次采集均正常结束并释放，逐次核验 2,453 个归档文件、2,324 次采集原生调用和 108,418,181 字节证据，含独立复核在内，每次工作进程峰值 RSS 均低于 30 MiB。普通和仅 RGB 构建拒绝新的整平板模式。新候选在裁切／舍入坐标或磁盘预检失败时停在采集前。54 项采集、工作进程和独立核验回归通过。
 
-实际设备灰度行宽、行数、跨度、耗时和同一张原稿的两模式输出仍需现场核对。实体扫描尚待执行。
+实际设备灰度行宽、行数、跨度、耗时和同一张原稿的两模式输出仍需现场核对。实体 Gray8 结果见下方，线稿继续验收。
 
 ## Pi ARMv6 安装候选
 
 Pi 从该修订对应源码构建 `0.1.0~lab58+fullplaten`，同时启用 RGB 与 Gray 候选开关。安装包 SHA-256 为 `64c4073d7425f8e063448cacd9bb5872fa6f0ea3160a0b3fc6d2b46846c9bfd1`，包内共享库为 `b802344f84853983d14e3587ddf2478a18e257d8f1747779cb97c3ea4991f2e9`，核对了 ARMv6 硬浮点、两个工作进程配置档和完整的包内校验表。构建前后的 USB 计数均为 23164，原打印队列继续接单。[原生构建回执](../../../toolchain/windows-driver-lab/pi-lab58-gray.SFhli2/pi-native-build.txt) · [ARM 安装包](../../../toolchain/windows-driver-lab/pi-lab58-gray.SFhli2/m1136-independent_0.1.0~lab58+fullplaten_armhf.deb)
+
+## 实体 600 dpi 整幅灰度
+
+Pi 临时启用 `lab58+fullplaten` 和 lineart10。一次 Grayscale8 取图经 15 个 HTTP 102，227 秒后以 HTTP 200 交付 14,470,692 字节的 8 位灰度 PNG。设备实报 5072 × 7013，作业为 Completed／1 张。独立核验重组 USB 原始图像与同次 PGM，并逐行复核 PNG 的 35,569,936 个灰度样本完全匹配。3,779 项原始文件和回执均通过，确认协议 RELEASE、原生关闭及空共享租约。窗口退出码为 0，原 lab33／lineart5 与打印队列自动恢复。PNG SHA-256 为 `8907d48423ba688ecbaee81001aee1e10cd52d7103f858749b0cf096c7722c8b`。[一次取图与回退回执](../../../toolchain/windows-driver-lab/pi-lab58-gray.SFhli2/pi-physical-gray-window.txt)

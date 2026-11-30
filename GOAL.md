@@ -4,7 +4,7 @@
 
 已为现用 Pi 组装 lab56 与 lineart9 验收包，包含驱动对应源码和可选整平板构建，两种组合通过隔离升级、回退和卸载。整平板包的 SANE 模块及 lineart9 程序交付 5100 × 7014 合成彩色 PNG，解码后的 107,314,200 字节与源数据一致。独立 USB 整平板配置又完成实体 600 dpi RGB8，设备实报 5072 × 7013，PPM 与全部原始帧核对通过，原服务自动恢复。整幅 eSCL 实机已交付 5072 × 7013 RGB PNG，全部像素与 USB 原始数据一致。lineart9 提前丢弃活跃作业，缺少 Completed 状态，已回退原服务。lineart10 已在隔离 Bookworm 复现并修复长作业状态丢失，覆盖 HTTP/1.0、HTTP/1.1、晚到取消和慢速取图。lineart10 的 ARMv6 安装包已实体复验。相同作业在 133 秒时仍为 Processing，取图完整后为 Completed／1 张，全部图像字节与原始帧一致，原打印队列已恢复。物理尺寸和发行许可继续验收。[作业状态修复](analysis/reimplementation/linux-airsane-service/JOB-RETENTION.md) · [安装候选](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [600 dpi 整平板验证](analysis/reimplementation/linux-full-platen-600/REPORT.md) · [源码与许可清单](analysis/reimplementation/linux-deb/LICENSES.md)
 
-600 dpi 整幅新增可选 Gray8 和线稿实现。Bookworm 上实际 C SANE 入口经模拟 USB 帧交付 5100 × 7014 图像，逐字节核对 35,771,400 个灰度字节及 4,474,932 个线稿字节。Pi 已从对应源码构建 ARMv6 lab58 整平板包，包含 RGB 和 Gray 两个开关。实体灰度和线稿继续验收。[灰度及线稿候选](analysis/reimplementation/linux-full-platen-600/GRAY.md)
+600 dpi 整幅新增可选 Gray8 和线稿实现。Bookworm 上实际 C SANE 入口经模拟 USB 帧交付 5100 × 7014 图像，逐字节核对 35,771,400 个灰度字节及 4,474,932 个线稿字节。Pi 已从对应源码构建 ARMv6 lab58 整平板包，包含 RGB 和 Gray 两个开关。Gray8 实机返回 5072 × 7013，全部 35,569,936 个样本经 eSCL 逐行匹配，原队列已恢复。实体线稿继续验收。[灰度及线稿候选](analysis/reimplementation/linux-full-platen-600/GRAY.md)
 
 lab55 的独立 CUPS 修复了 PDF 页码范围与多页合一组合时的源页选择。在 ARMv6 上，文件和管道输入的完整打印数据与独立预选源页一致。新版和 lineart8 的隔离成对升级、回退及卸载通过。Bookworm 的默认 PDF 自动旋转及相关实体布局仍待验收。[PDF 布局](analysis/reimplementation/linux-print-layout/REPORT.md) · [安装候选](analysis/reimplementation/linux-deb/REPORT.md#lab55-的-pdf-源页选择)
 
