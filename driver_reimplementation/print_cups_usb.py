@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """CUPS backend for the fixed Linux M1136 PRINT interface."""
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, suppress
 import fcntl
 import hashlib
 import os
 from pathlib import Path
 import re
+import secrets
 import signal
 import stat
 import sys
@@ -113,19 +114,28 @@ def write_once(state, queue, job_id, job, make_device, stopped, *, device_lock=N
             raise OSError(reason)
 
         backend = make_device()
-        intent = os.open('device.pending', os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+        preparing = f'.device-pending-{secrets.token_hex(8)}'
+        intent = os.open(preparing, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
                          0o600, dir_fd=directory)
-        with os.fdopen(intent, 'wb') as record:
-            record.write(f'{len(job)} {hashlib.sha256(job).hexdigest()}\n'.encode('ascii'))
-            record.flush()
-            os.fsync(record.fileno())
+        try:
+            with os.fdopen(intent, 'wb') as record:
+                record.write(f'{len(job)} {hashlib.sha256(job).hexdigest()}\n'.encode('ascii'))
+                record.flush()
+                os.fsync(record.fileno())
+            os.rename(preparing, 'device.pending', src_dir_fd=directory, dst_dir_fd=directory)
+        except BaseException:
+            with suppress(FileNotFoundError):
+                os.unlink(preparing, dir_fd=directory)
+            raise
         os.fsync(directory)
         lease.begin('print')
 
         def settle():
+            # The device is settled. Keep the per-job metadata available
+            # if the process stops before removing the local latch.
+            lease.settle()
             os.unlink('device.pending', dir_fd=directory)
             os.fsync(directory)
-            lease.settle()
 
         if stopped():
             settle()

@@ -104,6 +104,15 @@ class CupsUsbTests(unittest.TestCase):
         self.assertFalse(pending.exists())
         self.assertFalse((self.state / 'Lab.1.attempt').exists())
 
+    def test_failed_pending_record_sync_does_not_latch_or_claim_usb(self):
+        with patch.object(cups.os, 'fsync', side_effect=OSError('pending sync failed')):
+            with self.assertRaisesRegex(OSError, 'pending sync failed'):
+                self.submit()
+        self.assertEqual(sorted(path.name for path in self.state.iterdir()), ['device.lock'])
+        self.device.claim.assert_not_called()
+        self.device.write.assert_not_called()
+        self.assertEqual(self.submit(), cups.OK)
+
     def test_claim_failure_only_releases_the_reservation_with_cleanup_evidence(self):
         pending = self.state / 'device.pending'
         attempt = self.state / 'Lab.1.attempt'

@@ -35,6 +35,7 @@ COMMANDS = {
     'm1136-management': ('management_once', 'libdevice_usb_linux.so'),
 }
 COMMAND_MODULES = ('print_first_page_issue', 'm1136_legacy_guard', 'scan_reconnect_probe',
+                   'scan_recover_reconnect', 'print_recover_reconnect',
                    *(module for module, _ in COMMANDS.values()))
 LEGACY_UNITS = ('airsaned.service', 'cups.service', 'cups.socket', 'cups.path')
 
@@ -46,7 +47,6 @@ def source_archive(output, version, epoch):
         'tools/build_m1136_linux_deb.py',
         'tools/m1136_cups_prepare.sh',
         'tools/m1136_network.py',
-        'tools/scan_recover_reconnect.py',
         'driver_reimplementation/licenses/JBIG-GPL-2.0.txt',
         'driver_reimplementation/systemd/m1136-airsaned.service',
         'driver_reimplementation/systemd/m1136-cupsd.service',
@@ -164,6 +164,14 @@ exec /usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv.pop(1));
     copy(ROOT / 'tools/m1136_cups_prepare.sh', runtime / 'cups-prepare', 0o555)
     copy(ROOT / 'tools/m1136_network.py', runtime / 'm1136-network', 0o555)
     copy(ROOT / 'tools/scan_recover_reconnect.py', stage / 'usr/sbin/m1136-usb-recover', 0o555)
+    entry = '/usr/sbin/m1136-print-recover'
+    generate(stage / entry.lstrip('/'), f'''#!/bin/sh
+set -eu
+entry=$(readlink -f -- "$0")
+prefix=${{entry%{entry}}}
+test "$prefix" != "$entry"
+exec /usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from tools.print_recover_reconnect import main; raise SystemExit(main())' "$prefix{RUNTIME}" "$@"
+''', 0o555)
     for path in ('daemon/cups-exec', 'filter/pdftopdf', 'filter/gstoraster', 'filter/imagetopdf', 'filter/texttopdf'):
         generate(stage / CUPS_INSTANCE.lstrip('/') / path,
                  f'#!/bin/sh\nexec /usr/lib/cups/{path} "$@"\n', 0o555)
