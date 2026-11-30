@@ -85,17 +85,19 @@ def endpoint_info(include_sizes):
 
 
 class Fixture:
-    def __init__(self, connection, ews_http=False):
+    def __init__(self, connection, ews_http=False, ews_interrupt=False):
         self.connection = connection
         self.header = SHORT_HEADER
         self.capabilities = 0
-        self.config = 0
-        self.ews_http = ews_http
-        self.ews_pending = b""
+        self.ews_http = ews_http or ews_interrupt
+        self.ews_interrupt = ews_interrupt
+        self.configure(0)
 
     def configure(self, value):
         self.config = value
         self.ews_pending = b""
+        self.interrupt_receiving = False
+        self.interrupt_id = 0
 
     def send(self, kind, packet_id, data=b""):
         self.connection.sendall(self.header.pack(kind, len(data), packet_id) + data)
@@ -188,12 +190,16 @@ class Fixture:
         elif (kind, len(data)) in ((9, 2), (10, 1)):
             valid = self.config and data[0] < len(INTERFACES) and data[1:] in (b"", b"\0")
             self.send(11, packet_id, bytes((0 if valid else STALL, data[0], 0)))
-        elif kind == 15 and len(data) == 1:
-            status = 0 if self.config and data[0] == 0x83 else STALL
-            print(f"start interrupt {data[0]:02x} status={status}", flush=True)
+        elif kind in (15, 16) and len(data) == 1:
+            valid = self.config and data[0] == 0x83
+            status = 0 if valid else STALL
+            action = "start" if kind == 15 else "stop"
+            if valid:
+                self.interrupt_receiving = kind == 15
+            print(f"{action} interrupt {data[0]:02x} status={status}", flush=True)
             self.send(17, packet_id, bytes((status, data[0])))
-        elif (kind, len(data)) in ((16, 1), (21, 0)):
-            pass  # Stop receiving and cancel have no outstanding fixture data.
+        elif kind == 21 and not data:
+            pass  # No fixture data transfer remains outstanding.
         else:
             raise ValueError(f"unexpected usbredir type {kind} with {len(data)} bytes")
 
@@ -224,12 +230,19 @@ class Fixture:
                 print(f"EWS bulk {endpoint:02x} requested={length} "
                       f"completed={completed} status={status}", flush=True)
         self.send(kind, packet_id, struct.pack(layout, endpoint, status, completed, *extra) + incoming)
+        if incoming and not self.ews_pending and self.ews_interrupt and self.interrupt_receiving:
+            payload = struct.pack("<6sH", b"EWSLAB", self.interrupt_id & 0xffff)
+            self.send(103, self.interrupt_id, struct.pack("<BBH", 0x83, 0, len(payload)) + payload)
+            print(f"EWS interrupt 83 id={self.interrupt_id} bytes={len(payload)}", flush=True)
+            self.interrupt_id += 1
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--socket", type=Path, required=True, help="new local Unix socket")
     parser.add_argument("--ews-http", action="store_true", help="serve the fixed synthetic EWS GET")
+    parser.add_argument("--ews-interrupt", action="store_true",
+                        help="serve the synthetic GET and issue an interrupt after each reply")
     args = parser.parse_args()
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
         listener.bind(str(args.socket))
@@ -239,7 +252,7 @@ def main():
             print(f"listening on {args.socket}", flush=True)
             connection, _ = listener.accept()
             with connection:
-                Fixture(connection, args.ews_http).run()
+                Fixture(connection, args.ews_http, args.ews_interrupt).run()
         finally:
             args.socket.unlink(missing_ok=True)
 

@@ -1,6 +1,6 @@
 # M1136 虚拟 USB 与 Windows EWS 启动验收
 
-夹具从本地 Unix 套接字接入 QEMU 的 USB 重定向设备。USB 设备和高速配置描述符与 Pi 上实际读取的 M1136 一致，制造商、产品、序列号及接口名称使用合成字符串。配置包含 PRINT、EWS 和 SCAN 三个接口。EWS 使用 `02/82` 两个 512 字节批量端点和 `83` 中断端点。夹具支持标准枚举及中断接收登记。默认批量传输返回 STALL。启用 `--ews-http` 后，EWS 批量端点只处理固定耗材 GET，返回一份含合成序列号的 HTTP/XML。中断端点保持空闲。[夹具源码](../../../tools/m1136_usb_fixture.py) · [usbredir 协议](https://github.com/SPICEorg/usbredir/blob/master/usb-redirection-protocol.txt) · [QEMU USB 设备文档](https://www.qemu.org/docs/master/system/devices/usb.html)
+夹具从本地 Unix 套接字接入 QEMU 的 USB 重定向设备。USB 设备和高速配置描述符与 Pi 上实际读取的 M1136 一致，制造商、产品、序列号及接口名称使用合成字符串。配置包含 PRINT、EWS 和 SCAN 三个接口。EWS 使用 `02/82` 两个 512 字节批量端点和 `83` 中断端点。夹具支持标准枚举及中断接收登记。默认批量传输返回 STALL。启用 `--ews-http` 后，EWS 批量端点只处理固定耗材 GET，返回一份含合成序列号的 HTTP/XML。`--ews-interrupt` 在每次完整耗材回复后经 `83` 发送一份包含序号的 8 字节合成中断。默认中断端点保持空闲。[夹具源码](../../../tools/m1136_usb_fixture.py) · [usbredir 协议](https://github.com/SPICEorg/usbredir/blob/master/usb-redirection-protocol.txt) · [QEMU USB 设备文档](https://www.qemu.org/docs/master/system/devices/usb.html)
 
 ## x86 WinPE 实测
 
@@ -14,9 +14,13 @@ PnPUtil 确认已卸载并删除候选包。重新查询同一个 USB 实例显�
 
 `ews-usb-x86.exe` 用 SetupAPI 查找唯一在场的 EWS 接口，并核对 USB 父实例使用夹具的合成序列号。打开接口后，驱动返回 18 字节的设备描述符。探针读取三个传输超时选择器，设为 3000 ms 并逐项核对，结束时恢复并核对原值。[Win32 探针](../../../test_ews_usb_win32.c) · [接口详情 API](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdigetdeviceinterfacedetailw)
 
-同一 Windows 句柄连续执行两次现有 `nse_run` 耗材查询。两次均在端点 `02` 写入 114 字节，从端点 `82` 读回 280 字节，解析到 HTTP 200 和合成耗材序列号 `11360001`。来宾和夹具日志的字节数一致，探针返回 0。x64 探针已构建。实体设备传输、完整 Windows 上按打印队列发现 EWS 接口，以及中断数据交付仍待验收。[现有 HTTP/XML 实现](../../../driver_reimplementation/native/status_ews.c) · [WinPE 探针截图](../../../toolchain/windows-driver-lab/ews-usb-http/http-pass.png) · [USB 传输记录](../../../toolchain/windows-driver-lab/ews-usb-http/fixture-http.log) · [双架构构建回执](../../../toolchain/windows-driver-lab/ews-usb-http/native-final/build-result.json)
+同一 Windows 句柄连续执行两次现有 `nse_run` 耗材查询。两次均在端点 `02` 写入 114 字节，从端点 `82` 读回 280 字节，解析到 HTTP 200 和合成耗材序列号 `11360001`。来宾和夹具日志的字节数一致，探针返回 0。x64 探针已构建。实体设备传输、完整 Windows 上按打印队列发现 EWS 接口，以及实体中断数据交付仍待验收。[现有 HTTP/XML 实现](../../../driver_reimplementation/native/status_ews.c) · [WinPE 探针截图](../../../toolchain/windows-driver-lab/ews-usb-http/http-pass.png) · [USB 传输记录](../../../toolchain/windows-driver-lab/ews-usb-http/fixture-http.log) · [双架构构建回执](../../../toolchain/windows-driver-lab/ews-usb-http/native-final/build-result.json)
 
 卸载并删除本次发布的 INF 后，重新运行探针在枚举处返回 259（无在场 EWS 接口），夹具没有收到额外批量传输。本次使用无可写磁盘的临时来宾，验证后已关闭。[卸载后探针](../../../toolchain/windows-driver-lab/ews-usb-http/http-after.png)
+
+## x86 WinPE 中断和取消
+
+在 x86 WinPE 上，探针先挂起一个中断等待，再用 `CancelIoEx` 取消并等到 `ERROR_OPERATION_ABORTED`（995）。同一个异步句柄随后两次重新等待，各读回 8 字节并核对相邻的中断序号。同步句柄只在第一次查询前向驱动登记事件。首个中断使事件置位。复位该事件后，第二个中断依然完成 USB 等待，同一个事件在 500 ms 内保持未置位。两个耗材 GET 和超时恢复也通过。驱动沿用此前启动及批量传输所用的 INF 和 SYS。最终复跑收到序号 2 和 3。PnPUtil 卸载后，夹具确认端点 83 停止接收，随后关闭来宾。[Win32 探针](../../../test_ews_usb_win32.c) · [取消 API](https://learn.microsoft.com/en-us/windows/win32/api/ioapiset/nf-ioapiset-cancelioex) · [WinPE 回执](../../../toolchain/windows-driver-lab/ews-usb-irq/irq-final.png) · [USB 中断记录](../../../toolchain/windows-driver-lab/ews-usb-irq/fixture-irq.log) · [卸载回执](../../../toolchain/windows-driver-lab/ews-usb-irq/irq-uninstall.png)
 
 ## 复现
 
@@ -35,4 +39,4 @@ qemu-system-i386 -machine pc -cpu max -accel tcg -m 2048 -smp 2 -nic none \
 
 在 WinPE 安装界面用 Shift+F10 打开命令行，从实际数据盘路径运行安装命令，按安装输出的 `MI_01` 实例 ID 查启动状态。可用 `pnputil /delete-driver <发布的 INF> /uninstall` 移除本次候选。
 
-如需复现数据传输，用 `tools/build_wdf_path_win32.py` 构建并将 `ews-usb-x86.exe` 加入数据盘，启动夹具时加上 `--ews-http`，安装驱动后执行探针。三项套接字回归覆盖两种包头、配置及中断、批量分段、拒绝重复请求和复位后的响应清理。[回归源码](../../../tools/test_m1136_usb_fixture.py)
+如需复现数据传输，用 `tools/build_wdf_path_win32.py` 构建并将 `ews-usb-x86.exe` 加入数据盘，启动夹具时加上 `--ews-http`，安装驱动后执行探针。启动夹具时改用 `--ews-interrupt`，并给探针加上 `--interrupt`，即可复现中断和取消。四项套接字回归覆盖两种包头、配置、批量分段、拒绝重复请求、复位清理及中断启停与序号。[回归源码](../../../tools/test_m1136_usb_fixture.py)

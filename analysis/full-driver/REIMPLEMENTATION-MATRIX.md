@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+U02/W02 的 x86 WinPE 已经在虚拟 USB 上确认 EWS 中断等待取消、取消后重新等待、8 字节中断交付及一次性事件通知。实体中断和完整 Windows 上的并发与设备移除仍待验收。[中断验收](../reimplementation/ews-usb-fixture/REPORT.md#x86-winpe-中断和取消)
+
 U01/U02/W02 的 x86 WinPE 通过虚拟 USB EWS 驱动连续完成两次耗材 GET。现有 Windows HTTP/XML 解析器均收到 HTTP 200 并读出合成耗材序列号，三个传输超时也通过设置和恢复回读。实体传输与完整 Windows 的队列发现仍待验收。[批量传输验收](../reimplementation/ews-usb-fixture/REPORT.md#x86-winpe-批量数据传输)
 
 U01/U02/W02 的 x86 WinPE 在 QEMU xHCI 上枚举 M1136 的三个虚拟 USB 子接口。独立 EWS 候选在 `MI_01` 上显示 `Started`，夹具确认系统登记了中断端点 `83`。实体 USB 仍待验收。[虚拟 USB 验收](../reimplementation/ews-usb-fixture/REPORT.md)
