@@ -2,7 +2,9 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
-x86/x64 WinPE 的复刻 EWS 候选均通过批量 IN 中止与复位。中止结束被暂扣的读取，复位在端点 82 触发清除停滞，两次操作之后各通过一次耗材查询。实体管道和整端口复位仍待验收。[管道中止和复位](analysis/reimplementation/ews-usb-fixture/REPORT.md#winpe-批量管道中止与复位)
+x86/x64 WinPE 的虚拟 USB 整端口复位均通过。复位结束挂起读取，Windows 重新选择配置并恢复中断接收，原查询句柄随后成功完成两次耗材查询。实体复位及复合设备的其他功能联动待验收。[整端口复位](analysis/reimplementation/ews-usb-fixture/REPORT.md#winpe-整-usb-端口复位)
+
+x86/x64 WinPE 的复刻 EWS 候选均通过批量 IN 中止与复位。中止结束被暂扣的读取，复位在端点 82 触发清除停滞，两次操作之后各通过一次耗材查询。实体管道仍待验收。[管道中止和复位](analysis/reimplementation/ews-usb-fixture/REPORT.md#winpe-批量管道中止与复位)
 
 测试签名的 Windows 10 x64 EWS 候选已在隔离 WinPE 启动，并通过两次虚拟 USB 耗材查询和描述符读取。共用签名脚本已拦截退出为 0 但目录未变的调用。实体 USB 和完整 Windows 仍待验收。[x64 测试签名和加载](analysis/reimplementation/ews-kernel-legacy/REPORT.md#x64-测试签名pnp-启动和传输)
 

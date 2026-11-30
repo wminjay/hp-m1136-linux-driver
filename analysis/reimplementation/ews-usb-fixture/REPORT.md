@@ -56,7 +56,11 @@ PnPUtil 确认已卸载并删除候选包。重新查询同一个 USB 实例显�
 
 探针用同步句柄发送耗材 GET，再用另一个异步句柄等待夹具暂扣的批量 IN 回复。对选择器 0 执行 `0x22A028` 后，挂起的读取以 995（`ERROR_OPERATION_ABORTED`）完成，传输 0 字节。夹具收到相同 USB 请求 ID 的取消。同步句柄在中止后取得一次 HTTP 200。随后对已空闲的同一管道执行 `0x22A01C`，夹具收到发往端点 `82` 的 `CLEAR_FEATURE(ENDPOINT_HALT)`，同步句柄再次取得 HTTP 200。[KMDF 中止](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdfusb/nf-wdfusb-wdfusbtargetpipeabortsynchronously) · [KMDF 管道复位](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdfusb/nf-wdfusb-wdfusbtargetpiperesetsynchronously)
 
-x86 WinPE 19041.1288 和 x64 WinPE 19041.1 的探针均通过。x64 使用此前已核对的测试签名包。两次测试的原读超时值均恢复成功。此处验证使用丢弃旧响应的虚拟夹具。实体管道和整端口复位仍待验收。[x86 探针](../../../toolchain/windows-driver-lab/ews-pipe-maintenance/x86.png) · [x64 探针](../../../toolchain/windows-driver-lab/ews-pipe-maintenance/x64.png) · [x86 USB 轨迹](../../../toolchain/windows-driver-lab/ews-pipe-maintenance/usb.log) · [x64 USB 轨迹](../../../toolchain/windows-driver-lab/ews-pipe-maintenance/usb-x64.log) · [传输顺序核对](../../../toolchain/windows-driver-lab/ews-pipe-maintenance/usb-verified.json)
+x86 WinPE 19041.1288 和 x64 WinPE 19041.1 的探针均通过。x64 使用此前已核对的测试签名包。两次测试的原读超时值均恢复成功。此处验证使用丢弃旧响应的虚拟夹具。实体管道仍待验收。[x86 探针](../../../toolchain/windows-driver-lab/ews-pipe-maintenance/x86.png) · [x64 探针](../../../toolchain/windows-driver-lab/ews-pipe-maintenance/x64.png) · [x86 USB 轨迹](../../../toolchain/windows-driver-lab/ews-pipe-maintenance/usb.log) · [x64 USB 轨迹](../../../toolchain/windows-driver-lab/ews-pipe-maintenance/usb-x64.log) · [传输顺序核对](../../../toolchain/windows-driver-lab/ews-pipe-maintenance/usb-verified.json)
+
+## WinPE 整 USB 端口复位
+
+探针在批量 IN 读取挂起时调用无输入的端口复位 IOCTL `0x22A014`。x86 WinPE 19041.1288 和带测试签名的 x64 WinPE 19041.1 中，复位均返回 0，原读取返回 995（`ERROR_OPERATION_ABORTED`）且传输 0 字节。USB 轨迹确认同一个请求被取消，中断接收暂停，xHCI 执行端口复位，Windows 重新读取设备描述符、选择配置 1，并恢复端点 `83` 的中断接收。随后同一查询句柄完成两次新的耗材 GET，均返回 HTTP 200，原读超时恢复成功。实体设备和其他 USB 功能在端口复位时的联动仍待验收。[x86 探针](../../../toolchain/windows-driver-lab/ews-port-reset/probe-x86.png) · [x64 探针](../../../toolchain/windows-driver-lab/ews-port-reset/probe-x64.png) · [USB 传输顺序核对](../../../toolchain/windows-driver-lab/ews-port-reset/usb-verified.json) · [KMDF 端口复位契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdfusb/nf-wdfusb-wdfusbtargetdeviceresetportsynchronously)
 
 ## 复现
 
@@ -88,3 +92,5 @@ qemu-system-i386 -machine pc -cpu max -accel tcg -m 2048 -smp 2 -nic none \
 描述符对照使用默认夹具。对复刻版运行 `ews-usb-x86.exe --descriptors`，对原厂运行 `ews-usb-x86.exe --descriptors-reference`。
 
 中止和复位对照以 `--hold-first-read` 启动新的夹具，然后在相应架构的 WinPE 运行 `ews-usb-x86.exe --pipe-maintenance` 或 x64 探针。每个探针先消耗夹具唯一的一次暂扣，再执行两次成功查询。
+
+复现整端口复位时，使用新的 `--hold-first-read` 夹具，再运行 `ews-usb-x86.exe --port-reset` 或对应的 x64 探针。

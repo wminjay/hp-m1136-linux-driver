@@ -7,6 +7,7 @@
 
 #define EWS_GET_TIMEOUT 0x22600cUL
 #define EWS_SET_TIMEOUT 0x22a008UL
+#define EWS_RESET_PORT 0x22a014UL
 #define EWS_CONFIGURATION 0x226018UL
 #define EWS_RESET_PIPE 0x22a01cUL
 #define EWS_DEVICE_DESCRIPTOR 0x226020UL
@@ -24,7 +25,7 @@ static struct nse_exchange exchanges[2];
 
 enum probe_mode {
     BULK, INTERRUPT, INTERRUPT_IDLE, DISCONNECT, WRITE_TIMEOUT_ZERO, READ_TIMEOUT,
-    DESCRIPTORS, DESCRIPTORS_REFERENCE, PIPE_MAINTENANCE
+    DESCRIPTORS, DESCRIPTORS_REFERENCE, PIPE_MAINTENANCE, PORT_RESET
 };
 
 struct async_probe {
@@ -531,15 +532,17 @@ static DWORD exercise_descriptors(HANDLE handle, BOOL check_capacity)
     return status ? status : result;
 }
 
-static DWORD maintain_in_pipe(HANDLE handle, DWORD code)
+static DWORD maintain_usb(HANDLE handle, DWORD code)
 {
     DWORD selector = 0, bytes = 0;
-    if (!DeviceIoControl(handle, code, &selector, sizeof(selector), NULL, 0, &bytes, NULL))
+    BOOL port = code == EWS_RESET_PORT;
+    if (!DeviceIoControl(handle, code, port ? NULL : &selector, port ? 0 : sizeof(selector),
+                         NULL, 0, &bytes, NULL))
         return GetLastError();
     return bytes == 0 ? ERROR_SUCCESS : ERROR_INVALID_DATA;
 }
 
-static DWORD abort_pending_read(HANDLE handle, struct async_probe *probe)
+static DWORD maintain_pending_read(HANDLE handle, struct async_probe *probe, DWORD code)
 {
     static BYTE data[512];
     if (ReadFile(probe->device, data, sizeof(data), NULL, &probe->operation))
@@ -552,8 +555,8 @@ static DWORD abort_pending_read(HANDLE handle, struct async_probe *probe)
     if (status)
         return status;
 
-    status = maintain_in_pipe(handle, EWS_ABORT_PIPE);
-    report("Bulk IN abort status ", status);
+    status = maintain_usb(handle, code);
+    report(code == EWS_RESET_PORT ? "USB port reset status " : "Bulk IN abort status ", status);
     if (status)
         return status;
     DWORD received = 0;
@@ -565,7 +568,7 @@ static DWORD abort_pending_read(HANDLE handle, struct async_probe *probe)
     return ERROR_SUCCESS;
 }
 
-static DWORD exercise_pipe_maintenance(HANDLE handle, struct async_probe *probe)
+static DWORD exercise_usb_maintenance(HANDLE handle, struct async_probe *probe, enum probe_mode mode)
 {
     DWORD original;
     DWORD status = read_timeout(handle, 0, &original);
@@ -575,13 +578,14 @@ static DWORD exercise_pipe_maintenance(HANDLE handle, struct async_probe *probe)
     if (!status)
         status = write_test_query(handle);
     if (!status)
-        status = abort_pending_read(handle, probe);
+        status = maintain_pending_read(handle, probe,
+                                      mode == PORT_RESET ? EWS_RESET_PORT : EWS_ABORT_PIPE);
     if (!status)
         status = set_timeout(handle, 0, 3000);
     if (!status)
         status = exercise_exchange(handle, &exchanges[0]);
-    if (!status) {
-        status = maintain_in_pipe(handle, EWS_RESET_PIPE);
+    if (!status && mode == PIPE_MAINTENANCE) {
+        status = maintain_usb(handle, EWS_RESET_PIPE);
         report("Bulk IN reset status ", status);
     }
     if (!status)
@@ -609,7 +613,8 @@ static DWORD run(enum probe_mode mode)
                                 NULL, OPEN_EXISTING, 0, NULL);
     if (handle == INVALID_HANDLE_VALUE)
         return GetLastError();
-    if (mode == INTERRUPT || mode == INTERRUPT_IDLE || mode == DISCONNECT || mode == PIPE_MAINTENANCE) {
+    if (mode == INTERRUPT || mode == INTERRUPT_IDLE || mode == DISCONNECT ||
+        mode == PIPE_MAINTENANCE || mode == PORT_RESET) {
         // The request storage remains live through process exit if cleanup
         // cannot confirm completion in the isolated WinPE guest.
         static struct async_probe probe;
@@ -626,8 +631,8 @@ static DWORD run(enum probe_mode mode)
                 status = exercise(handle, &probe, mode);
             else if (mode == INTERRUPT_IDLE)
                 status = exercise_interrupt_idle(handle, &probe);
-            else if (mode == PIPE_MAINTENANCE)
-                status = exercise_pipe_maintenance(handle, &probe);
+            else if (mode == PIPE_MAINTENANCE || mode == PORT_RESET)
+                status = exercise_usb_maintenance(handle, &probe, mode);
             else
                 status = exercise_disconnect(handle, &probe, path);
             if (probe.pending) {
@@ -677,6 +682,8 @@ void ewsUsbMain(void)
             status = run(DESCRIPTORS_REFERENCE);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--pipe-maintenance", -1, FALSE) == CSTR_EQUAL)
             status = run(PIPE_MAINTENANCE);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--port-reset", -1, FALSE) == CSTR_EQUAL)
+            status = run(PORT_RESET);
         LocalFree(argv);
     }
     report("EWS USB probe status ", status);
