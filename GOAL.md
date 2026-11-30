@@ -14,6 +14,8 @@ lab45 将 USB 归档、像素暂存、SANE 交付和独立核验改为分块。P
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+1200 dpi 固定灰度选区的配置入口已接到一次性执行和独立回执核验。配置模型确认 GET、LOCK、SET 和 RELEASE，命令入口禁止 START。独立 CUPS 同时新增省墨和边缘增强选项，四种组合通过 macOS 原生 CUPS 离线验收，默认 ZJS 与旧版逐字节一致。两项增量均待实机验证。[1200 dpi 配置探测](analysis/reimplementation/scan-config/REPORT.md) · [打印质量选项](analysis/reimplementation/linux-print-quality/REPORT.md)
+
 WIA RAW 线稿和灰度现在以扫描项的位深属性为准。x86 和 x64 WinPE 经 USBSCAN 从虚拟设备核对了 1 位和 8 位 RAW 的头、像素与释放。0.2.0.9 测试签名候选已通过五项原生信任校验、驱动存储回滚及 x86 和 x64 WinPE 的虚拟设备绑定、COM 激活和卸载。完整 Windows WIA 服务和实体扫描仍待验收。[RAW 位深修复](analysis/reimplementation/wia-acquire/REPORT.md#raw-线稿与灰度的位深选择) · [测试签名](analysis/reimplementation/wia-installation/REPORT.md#0209-测试签名与驱动存储回滚)
 
 完整 Windows 的 WIA 应用验收已接入 1 位线稿和 8 位灰度 RAW，支持按请求位深核对 USBSCAN 绑定、回滚和导出图像。两种合成回执及位深错配对照已通过主机验证，实际 WIA 服务仍待验证。[单通道 RAW 验收](analysis/reimplementation/wia-acquire/REPORT.md#从-windows-应用验收单通道-raw)
