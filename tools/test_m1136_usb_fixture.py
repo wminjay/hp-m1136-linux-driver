@@ -29,6 +29,9 @@ class FixtureWireTest(unittest.TestCase):
     def test_printer_class_identity_and_status(self):
         self.exercise_peer(CAPABILITIES, LONG_HEADER, "<BBHIH", (0, 0), usb_print=True)
 
+    def test_printer_accepts_exact_chunks_only(self):
+        self.exercise_peer(CAPABILITIES, LONG_HEADER, "<BBHIH", (0, 0), print_job=b"abcdef")
+
     def test_second_unit_serials(self):
         self.exercise_peer(CAPABILITIES, LONG_HEADER, "<BBHIH", (0, 0),
                            ews_http=True, second_unit=True)
@@ -42,7 +45,7 @@ class FixtureWireTest(unittest.TestCase):
 
     def exercise_peer(self, capabilities, header, bulk_format, bulk_extra,
                       ews_http=False, ews_interrupt=False, hold_first_read=False, usb_print=False,
-                      second_unit=False, scan_settings=False, scan_page=False):
+                      second_unit=False, scan_settings=False, scan_page=False, print_job=b""):
         server, client = socket.socketpair()
         with server, client:
             errors = []
@@ -52,7 +55,8 @@ class FixtureWireTest(unittest.TestCase):
                     with server:
                         Fixture(server, ews_http, ews_interrupt, hold_first_read,
                                 usb_print=usb_print, second_unit=second_unit,
-                                scan_settings=scan_settings, scan_page=scan_page).run()
+                                scan_settings=scan_settings, scan_page=scan_page,
+                                print_job=print_job).run()
                 except Exception as error:
                     errors.append(error)
 
@@ -107,7 +111,7 @@ class FixtureWireTest(unittest.TestCase):
                 self.assertEqual(control(0xa1, 0, 0, 0, 2, status=4), b"")
                 send(6, packet_id, b"\x01")
                 self.assertEqual(receive(), (8, packet_id, b"\0\x01"))
-                if usb_print:
+                if usb_print or print_job:
                     prefix = control(0xa1, 0, 0, 0, 2)
                     identity = control(0xa1, 0, 0, 0, 1024)
                     self.assertEqual(len(prefix), 2)
@@ -133,6 +137,16 @@ class FixtureWireTest(unittest.TestCase):
                     self.assertEqual(receive(), (101, packet_id, struct.pack(
                         bulk_format, endpoint, status, actual, *bulk_extra) + incoming))
 
+                if print_job:
+                    bulk(0x81, 6, status=4)
+                    bulk(0x01, 3, b"def", status=4)
+                    bulk(0x01, 3, b"abc", actual=3)
+                    bulk(0x01, 3, b"abc", status=4)
+                    bulk(0x01, 4, b"defg", status=4)
+                    bulk(0x01, 3, b"def", actual=3)
+                    bulk(0x01, 6, print_job, status=4)
+                else:
+                    bulk(0x01, 3, b"abc", status=4)
                 if scan_settings:
                     bulk(0x85, 512, status=4)
                     bulk(0x05, 32, SCAN_GET_SETTINGS[:7] + b"\x07" + bytes(24), status=4)

@@ -6,6 +6,7 @@
 #include <winioctl.h>
 #include <initguid.h>
 #include <usbprint.h>
+#include "print_job.h"
 #include "scanner_capture_port_win32.h"
 #include "scanner_usb_win32.h"
 #include "status_ews.h"
@@ -37,7 +38,7 @@ enum probe_mode {
     BULK, INTERRUPT, INTERRUPT_IDLE, DISCONNECT, WRITE_TIMEOUT_ZERO, READ_TIMEOUT,
     DESCRIPTORS, DESCRIPTORS_REFERENCE, PIPE_MAINTENANCE, PORT_RESET, PRINTER_CLASS,
     QUEUE_TOPOLOGY, TWO_QUEUE_TOPOLOGY, SCAN_SETTINGS_QUERY, SCAN_PAGE, SCAN_CANCEL,
-    SCAN_CANCEL_IMAGE, WIA_SCAN
+    SCAN_CANCEL_IMAGE, WIA_SCAN, PRINT_JOB
 };
 
 uint32_t exercise_queue_topology(const uint16_t *, const uint16_t *,
@@ -346,6 +347,37 @@ static DWORD exercise_printer_class(HANDLE handle)
         return ERROR_INVALID_DATA;
     report("USBPRINT port status ", status);
     return status == 0x18 ? ERROR_SUCCESS : ERROR_INVALID_DATA;
+}
+
+static DWORD exercise_print_job(HANDLE handle)
+{
+    enum { WIDTH = 128, HEIGHT = 128, CAPACITY = 8192, FIRST_WRITE = 257 };
+    static BYTE raster[WIDTH / 8 * HEIGHT], job[CAPACITY], scratch[2 * CAPACITY];
+    uint32_t pattern = 0x1136;
+    for (unsigned i = 0; i < sizeof(raster); ++i) {
+        pattern ^= pattern << 13;
+        pattern ^= pattern >> 17;
+        pattern ^= pattern << 5;
+        raster[i] = (BYTE)pattern;
+    }
+    const struct pj_page page = {{raster, sizeof(raster), WIDTH, HEIGHT, 32, PJ_THREE_LINE},
+                                 WIDTH, 600, 600, 9, 7, 0, 0};
+    uint32_t used = 0;
+    uint32_t result = pj_build_job(&page, 1, 1, job, sizeof(job), &used, scratch, sizeof(scratch));
+    report("PRINT encoder status ", result);
+    report("PRINT job bytes ", used);
+    if (result != PJ_OK || used <= FIRST_WRITE)
+        return ERROR_INVALID_DATA;
+    DWORD written = 0;
+    if (!WriteFile(handle, job, FIRST_WRITE, &written, NULL))
+        return GetLastError();
+    report("PRINT first write bytes ", written);
+    if (written != FIRST_WRITE)
+        return ERROR_WRITE_FAULT;
+    if (!WriteFile(handle, job + FIRST_WRITE, used - FIRST_WRITE, &written, NULL))
+        return GetLastError();
+    report("PRINT final write bytes ", written);
+    return written == used - FIRST_WRITE ? ERROR_SUCCESS : ERROR_WRITE_FAULT;
 }
 
 static int send_bulk(void *handle, const void *bytes, uint32_t size, uint32_t *written)
@@ -871,7 +903,7 @@ static DWORD run(enum probe_mode mode)
         return status ? status : exercise_queue_topology(path, second_path, report);
     }
     WCHAR *printer_path = path;
-    status = mode == PRINTER_CLASS
+    status = (mode == PRINTER_CLASS || mode == PRINT_JOB)
         ? find_fixture_interfaces(&printer_path, 1, &GUID_DEVINTERFACE_USBPRINT, 2)
         : fixture_interface(path);
     report("Unique fixture interface ", status);
@@ -920,6 +952,10 @@ static DWORD run(enum probe_mode mode)
         }
     } else if (mode == PRINTER_CLASS) {
         status = exercise_printer_class(handle);
+    } else if (mode == PRINT_JOB) {
+        status = exercise_printer_class(handle);
+        if (!status)
+            status = exercise_print_job(handle);
     } else if (mode == DESCRIPTORS || mode == DESCRIPTORS_REFERENCE) {
         status = exercise_descriptors(handle, mode == DESCRIPTORS);
     } else {
@@ -958,6 +994,8 @@ void ewsUsbMain(void)
             status = run(PORT_RESET);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--printer-class", -1, FALSE) == CSTR_EQUAL)
             status = run(PRINTER_CLASS);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--print-job", -1, FALSE) == CSTR_EQUAL)
+            status = run(PRINT_JOB);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--queue-topology", -1, FALSE) == CSTR_EQUAL)
             status = run(QUEUE_TOPOLOGY);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--two-queue-topology", -1, FALSE) == CSTR_EQUAL)

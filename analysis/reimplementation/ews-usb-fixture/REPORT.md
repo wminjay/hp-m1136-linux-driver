@@ -2,6 +2,33 @@
 
 夹具从本地 Unix 套接字接入 QEMU 的 USB 重定向设备。USB 设备和高速配置描述符与 Pi 上实际读取的 M1136 一致，制造商、产品、序列号及接口名称使用合成字符串。配置包含 PRINT、EWS 和 SCAN 三个接口。EWS 使用 `02/82` 两个 512 字节批量端点和 `83` 中断端点。夹具支持标准枚举及中断接收登记。默认批量传输返回 STALL。启用 `--ews-http` 后，EWS 批量端点只处理固定耗材 GET，返回一份含合成序列号的 HTTP/XML。`--ews-interrupt` 在每次完整耗材回复后经 `83` 发送一份包含序号的 8 字节合成中断。默认中断端点保持空闲。[夹具源码](../../../tools/m1136_usb_fixture.py) · [usbredir 协议](https://github.com/SPICEorg/usbredir/blob/master/usb-redirection-protocol.txt) · [QEMU USB 设备文档](https://www.qemu.org/docs/master/system/devices/usb.html)
 
+## WinPE USBPRINT 作业传输
+
+基线为 `d9ef964`。x86 Windows 10 WinPE 10.0.19041.1288 和 x64 Windows 10 WinPE 19041 都运行 `ews-usb` 的 `--print-job` 入口。x86 使用已有实验介质上的 Microsoft USBPRINT 驱动，x64 在一次性快照中使用此前签名的测试包。探针核对 WinPE、唯一在场的 USBPRINT 接口及合成设备父节点，然后核对 IEEE 1284 ID 和 `0x18` 就绪状态。[Win32 探针](../../../test_ews_usb_win32.c) · [x86 输出](../../../toolchain/windows-driver-lab/usbprint-job.ayUaLJ/check86.png) · [x64 输出](../../../toolchain/windows-driver-lab/usbprint-job.ayUaLJ/check64.png)
+
+复刻 C 编码器在来宾内从 128 × 128 单色点阵生成 600 dpi 单页 PJL/ZJS 作业。两个来宾分别通过 `WriteFile` 写入 257 和 2,454 字节。夹具在批量 OUT `01` 逐段对照独立 Python 实现生成的作业，两个来宾的两段长度和内容均匹配，探针退出 0。完整作业的 SHA-256 为 `487cae077d1f8a9ddeb8bf3fa40a89536fd3db954adf58bd365aff74c5337d68`。[x86 USB 日志](../../../toolchain/windows-driver-lab/usbprint-job.ayUaLJ/fixture-x86.log) · [x64 USB 日志](../../../toolchain/windows-driver-lab/usbprint-job.ayUaLJ/fixture-x64.log)
+
+主机核对参考作业的文档和页边界、JBIG 头及尾部填充。JBIG-KIT 独立编码与去除填充后的负载一致，解码逐字节恢复 2,048 个源点阵字节。10 项夹具测试涵盖错误端点、乱序、超长和重复传输。编码器普通构建与 ASan/UBSan 构建各通过 362 项。实验使用虚拟设备，用纸 0 张。完整 Windows 的应用、Spooler、语言监视器与 USB 端口组合以及实体出纸仍待验收。[编码器测试结果](../../../toolchain/windows-driver-lab/usbprint-job.ayUaLJ/encoder-tests/validation.json)
+
+复现时在项目根目录生成 `expected.job`，用夹具的 `--print-job expected.job` 选项接入 `qemu-xhci` 的 USB 重定向设备，再在对应架构的 WinPE 加载 USBPRINT 并执行 `ews-usb-x86.exe --print-job` 或 `ews-usb-x64.exe --print-job`。夹具只确认与当前偏移匹配的数据，完整收齐时记录一次摘要。
+
+```python
+from pathlib import Path
+
+from driver_reimplementation.print_job import BASELINE, RasterPage, build_job
+from driver_reimplementation.print_zjs import MonoPage
+
+pattern = 0x1136
+raster = bytearray()
+for _ in range(128 * 128 // 8):
+    pattern ^= (pattern << 13) & 0xffffffff
+    pattern ^= pattern >> 17
+    pattern ^= (pattern << 5) & 0xffffffff
+    raster.append(pattern & 255)
+page = RasterPage(MonoPage(128, 128, 600, 600, 9, 7, 0, 0), bytes(raster), 32, BASELINE)
+Path("expected.job").write_bytes(build_job((page,), max_job_bytes=8192))
+```
+
 ## x86 WinPE 实测
 
 UTM 所带的 QEMU 10.0.2 使用 `pc`、`-cpu max`、TCG 和 `qemu-xhci` 启动 Windows 10 LTSC 安装介质中的 x86 WinPE 10.0.19041.1288。QEMU 报告设备以 480 Mb/s 接入。Windows 读到完整的 85 字节配置并选择配置 1，注册表列出复合父设备和 `MI_00`、`MI_01`、`MI_02` 三个子接口。[QEMU USB 状态](../../../toolchain/windows-driver-lab/ews-usb-fixture/qemu-usb.txt) · [WinPE 枚举截图](../../../toolchain/windows-driver-lab/ews-usb-fixture/pnp3.png)

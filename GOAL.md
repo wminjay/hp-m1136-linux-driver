@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+x86 和 x64 WinPE 中的复刻编码器已生成一页 2,711 字节 ZJS 作业，经系统 USBPRINT 写到虚拟 M1136 的批量端点 `01`。两次写入均完整返回，接收字节与主机生成的参考作业完全一致，JBIG-KIT 解码恢复全部源像素。完整 Windows 的打印队列、语言监视器到端口的接线及实体出纸仍待验收。[USBPRINT 作业验收](analysis/reimplementation/ews-usb-fixture/REPORT.md#winpe-usbprint-作业传输)
+
 x86 和 x64 WinPE 的 WIA 采集层已验收应用跳过与取消。跳过时没有发送 ASP 扫描命令，启动后取消则收到 ABORT 并完成 RELEASE。两个输出流均为空，原 USBSCAN 句柄随后完成 BMP 和 RAW 采集。完整 Windows WIA 服务与实体扫描仍待验收。[WIA 跳过、取消和重试](analysis/reimplementation/wia-acquire/REPORT.md#winpe-wia-跳过取消和重试)
 
 x86 和 x64 WinPE 的 WIA 采集层已通过系统 USBSCAN，将虚拟设备的 BMP 和 RAW 写入 Windows IStream。两种格式逐字节核对像素与行填充，回调达到 100%，同一句柄的两个作业均完成 RELEASE。探针提供测试属性和应用回调，完整 Windows 的 WIA 服务、COM 注册与实体扫描仍待验收。[WIA USB 采集](analysis/reimplementation/wia-acquire/REPORT.md#winpe-经-usbscan-的-wia-bmp-与-raw-流)
