@@ -5,8 +5,13 @@ In a privileged run all project modules must be supplied as pinned in-memory
 sources, never imported from a user-writable tree. No print/scan submission,
 service control, credentials, spool access, USB or caller-selected URL exists.
 Only aggregates leave; transient IPP/XML entities are not serialized.
+The legacy listener is selected from the verified daemon's IPv4 sockets.
+Sites with multiple LAN listeners can set a single IPv4 address in the
+administrator-owned /etc/m1136-independent/legacy-scanner-address file.
 """
+from contextlib import ExitStack
 import json
+from ipaddress import IPv4Address
 import os
 import re
 import socket
@@ -20,7 +25,8 @@ from driver_reimplementation import print_maintenance_ipp as ipp
 from driver_reimplementation.print_maintenance_scanner import reduce_scanner_status
 
 SCHEDULER='0c2b45ff860b04ded285eb60b78a02635cffe737811055653a505e0740393168'
-HOST='192.168.100.30'
+SCANNER_PORT=8090
+SCANNER_ADDRESS_FILE='/etc/m1136-independent/legacy-scanner-address'
 ENV={'PATH':'/usr/bin:/bin','LC_ALL':'C','SYSTEMD_COLORS':'0'}
 
 
@@ -111,43 +117,121 @@ def cups_exchange(query,anchor,counts):
     return ipp.Exchange(query,200,'application/ipp',response)
 
 
+def scanner_tcp_rows():
+    with open('/proc/self/net/tcp','rb') as table:
+        raw=table.read(524289)
+    need(len(raw)<=524288,'TCP table bound')
+    rows=[line.split() for line in raw.splitlines()[1:]]
+    need(all(len(row)>=10 for row in rows),'TCP table row')
+    return rows
+
+
+def owned_scanner_sockets(pid,inodes):
+    owned=set()
+    links={f'socket:[{inode}]':inode for inode in inodes}
+    if not links:return owned
+    with os.scandir('/proc/%d/fd'%pid) as fds:
+        for index,entry in enumerate(fds):
+            need(index<4096,'scanner fd bound')
+            try:
+                inode=links.get(os.readlink(entry.path))
+                if inode is not None:
+                    info=entry.stat()
+                    if stat.S_ISSOCK(info.st_mode) and info.st_ino==inode:
+                        owned.add(inode)
+                        if len(owned)==len(links):break
+            except FileNotFoundError:
+                # Other scanner connections can close during the descriptor walk.
+                continue
+    return owned
+
+
+def configured_scanner_address():
+    directory,name=os.path.split(SCANNER_ADDRESS_FILE)
+    with ExitStack() as stack:
+        try:
+            parent=os.open(directory,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
+            stack.callback(os.close,parent)
+            info=os.fstat(parent)
+            need(info.st_uid==0 and not info.st_mode&0o022,'administrator-owned scanner address directory')
+            fd=os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC,dir_fd=parent)
+            stack.callback(os.close,fd)
+        except FileNotFoundError:
+            return None
+        except OSError as exc:
+            raise StatusFault('cannot open legacy scanner address') from exc
+        before=os.fstat(fd)
+        need(stat.S_ISREG(before.st_mode) and before.st_uid==0 and not before.st_mode&0o022 and
+             before.st_nlink==1 and 7<=before.st_size<=16,'administrator-owned scanner address file')
+        data=os.pread(fd,17,0);after=os.fstat(fd)
+        need(len(data)==before.st_size and before.st_size==after.st_size and
+             before.st_mtime_ns==after.st_mtime_ns and before.st_ctime_ns==after.st_ctime_ns,
+             'scanner address changed while reading')
+        need(re.fullmatch(rb'[0-9.]{7,15}\n?',data),'expected a single IPv4 scanner address')
+        return data.removesuffix(b'\n').decode('ascii')
+
+
+def scanner_listener(pid,*,configured_address=None):
+    listeners={}
+    port=b':%04X'%SCANNER_PORT
+    for row in scanner_tcp_rows():
+        if row[3]==b'0A' and row[1].endswith(port):
+            address=row[1][:-len(port)]
+            need(re.fullmatch(b'[0-9A-F]{8}',address) and row[9].isdigit() and int(row[9])>0,
+                 'scanner listener identity')
+            listeners[int(row[9])]=IPv4Address(struct.pack('<I',int(address,16)))
+    candidates={listeners[inode] for inode in owned_scanner_sockets(pid,listeners)}
+    if configured_address is not None:
+        need(type(configured_address) is str,'expected a concrete IPv4 scanner address')
+        try:
+            address=IPv4Address(configured_address)
+        except ValueError as exc:
+            raise StatusFault('expected a concrete IPv4 scanner address') from exc
+        need(not address.is_unspecified and not address.is_multicast and
+             (address in candidates or any(item.is_unspecified for item in candidates)),
+             'scanner does not own a listener for the configured address')
+        return str(address)
+    # With an interface-bound AirSane service this is its configured LAN address.
+    concrete={item for item in candidates if not item.is_loopback and not item.is_unspecified}
+    if not concrete:
+        concrete={item for item in candidates if item.is_loopback}
+        if not concrete and any(item.is_unspecified for item in candidates):
+            concrete={IPv4Address('127.0.0.1')}
+    need(len(concrete)==1,'missing or ambiguous IPv4 scanner listener')
+    return str(concrete.pop())
+
+
 def scanner_status(anchor,counts):
     need(service('airsaned.service')==anchor,'scanner changed before query')
+    host=scanner_listener(anchor[0],configured_address=configured_scanner_address())
     with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as stream:
-        stream.settimeout(5);stream.bind((HOST,0));source=stream.getsockname()
+        stream.settimeout(5);stream.bind((host,0));source=stream.getsockname()
         need(stream.getsockopt(socket.SOL_SOCKET,socket.SO_MARK)==0 and
              not stream.getsockopt(socket.SOL_SOCKET,socket.SO_BINDTODEVICE,16),'default local scanner socket')
         def route():
-            raw=command(('/usr/sbin/ip','-j','-4','route','get',HOST,'from',HOST,'ipproto','tcp','sport',str(source[1]),
-                         'dport','8090','uid','0'),4096)
+            raw=command(('/usr/sbin/ip','-j','-4','route','get',host,'from',host,'ipproto','tcp','sport',str(source[1]),
+                         'dport',str(SCANNER_PORT),'uid','0'),4096)
             rows=json.loads(raw)
             need(type(rows) is list and len(rows)==1 and all(rows[0].get(k)==v for k,v in
-                 {'type':'local','dev':'lo','dst':HOST,'from':HOST}.items()) and
+                 {'type':'local','dev':'lo','dst':host,'from':host}.items()) and
                  not set(rows[0])&{'gateway','via','encap','nhid','nexthops'},'scanner route is not explicit same-host local')
-        route();stream.connect((HOST,8090));need(stream.getpeername()==(HOST,8090) and stream.getsockname()==source,'scanner tuple')
-        address='%08X'%struct.unpack('<I',socket.inet_aton(HOST))[0]
-        local=('%s:%04X'%(address,8090)).encode();remote=('%s:%04X'%(address,source[1])).encode()
+        route();stream.connect((host,SCANNER_PORT));need(stream.getpeername()==(host,SCANNER_PORT) and stream.getsockname()==source,'scanner tuple')
+        address='%08X'%struct.unpack('<I',socket.inet_aton(host))[0]
+        local=('%s:%04X'%(address,SCANNER_PORT)).encode();remote=('%s:%04X'%(address,source[1])).encode()
         accepted=False
         for _ in range(32):
-            with open('/proc/self/net/tcp','rb') as table:raw=table.read(524289)
-            need(len(raw)<=524288,'TCP table bound')
             matches=[]
-            for line in raw.splitlines()[1:]:
-                fields=line.split();need(len(fields)>=10,'TCP table row')
+            for fields in scanner_tcp_rows():
                 if (fields[1],fields[2],fields[3])==(local,remote,b'01'):
                     need(fields[9].isdigit() and int(fields[9])>0,'scanner accepted socket inode');matches.append(int(fields[9]))
             need(len(matches)<=1,'ambiguous scanner tuple')
             if not matches:continue
-            with os.scandir('/proc/%d/fd'%anchor[0]) as fds:
-                for index,entry in enumerate(fds):
-                    need(index<4096,'scanner fd bound')
-                    s=entry.stat()
-                    if stat.S_ISSOCK(s.st_mode) and s.st_ino==matches[0] and os.readlink(entry.path)=='socket:[%d]'%matches[0]:
-                        accepted=True;break
+            accepted=bool(owned_scanner_sockets(anchor[0],matches))
             if accepted:break
         need(accepted and service('airsaned.service')==anchor,'scanner did not accept the verified peer')
         route()
-        stream.sendall(b'GET /eSCL/ScannerStatus HTTP/1.1\r\nHost: 192.168.100.30:8090\r\nAccept: text/xml\r\nConnection: close\r\n\r\n')
+        stream.sendall(f'GET /eSCL/ScannerStatus HTTP/1.1\r\nHost: {host}:{SCANNER_PORT}\r\n'
+                       'Accept: text/xml\r\nConnection: close\r\n\r\n'.encode('ascii'))
         body=http._receive(stream.recv,b'text/xml');result=reduce_scanner_status(body);del body
         counts['scanner_queries']+=1;route()
     need(service('airsaned.service')==anchor,'scanner changed after query')

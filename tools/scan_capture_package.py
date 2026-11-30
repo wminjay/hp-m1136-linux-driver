@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import pwd
 import re
 import stat
 
@@ -14,6 +15,7 @@ SOURCES=tuple('driver_reimplementation/'+name+'.py' for name in DRIVER_MODULES)+
     'tools/scan_capture_once.py','tools/print_first_page_issue.py','tools/scan_capture_package.py')
 FILES=SOURCES+('root-payload.json','root-sources.json','template.bin','libscan_usb_linux.so')
 QUALIFICATION_FILE='scan-1200-qualified.json'
+CAPTURE_UID=1000
 
 
 def need(value,reason):
@@ -100,7 +102,11 @@ def read(root,name,maximum,mode,owner=1000,group=None):
 
 def verify(directory,pin,*,allow_control=False):
     path=Path(directory)
-    need(path.parent==Path('/home/jamie/m1136-driver-builds') and
+    try:
+        home=Path(pwd.getpwuid(CAPTURE_UID).pw_dir)
+    except KeyError as exc:
+        raise ValueError('configured capture account is missing') from exc
+    need(home.is_absolute() and path.parent==home/'m1136-driver-builds' and
          re.fullmatch('scan-capture-package-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}',path.name) and path.resolve(strict=True)==path,'fixed capture package path')
     with ExitStack() as stack:
         fd=os.open(path,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC);stack.callback(os.close,fd)
