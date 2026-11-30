@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S07/U01/W02 的签名 WIA 0.2.0.8 在补齐依赖的 x64 WinPE 已绑定虚拟 `MI_02`、启动 USBSCAN、激活已注册的两个 COM 类。采集探针验收 BMP、RAW、跳过及取消。驱动包及注册已回滚。完整 Windows WIA 服务、客户端和实体扫描仍待验收。[WIA 绑定与回滚](../reimplementation/wia-installation/REPORT.md#签名-wia-候选在-x64-winpe-的实际绑定)
+
 S07/W02 的 WIA 0.2.0.8 候选通过 x64 WinPE 原生目录生成及签名验证，覆盖 INF、两架构微型驱动与滤镜。x64 SetupAPI 暂存和回滚成功。完整 Windows 的 WIA 绑定、服务加载与应用采集仍待验收。[WIA 签名与暂存](../reimplementation/print-signing/REPORT.md#wia-0208-原生目录签名与驱动存储)
 
 W02 的打印候选已在 x64 WinPE 逐项通过原生目录签名校验，覆盖 INF、SDD 和双架构六个 DLL。未信任证书和篡改 DLL 各自被 WinVerifyTrust 拒绝。SetupAPI 暂存和回滚已单独核验，完整 Windows 的打印机注册和实际作业仍待验收。[Windows 签名信任与驱动存储](../reimplementation/print-signing/REPORT.md#windows-签名信任与驱动存储)

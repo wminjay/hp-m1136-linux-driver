@@ -1,5 +1,13 @@
 # 独立 WIA 扫描器安装候选
 
+## 签名 WIA 候选在 x64 WinPE 的实际绑定
+
+基线为 `d704000`。在 x64 WinPE 19041 的隔离磁盘副本中，将已测试签名的 WIA 0.2.0.8 交给 PnPUtil，并接入带合成序列号的虚拟 M1136。第一轮缺少 `sti.inf` 和 `usbscan.sys`，包可暂存但无法绑定。补入 Windows 10 安装映像的原版文件后，`MI_02` 选中 `oem0.inf`，USBSCAN 因 `0xC0000428` 未启动。随后在副本启用测试签名并重启，用同一 USBSCAN 二进制的已测试签名版本重新验收。主机对照两份 USBSCAN 的 Authenticode 摘要相同，生产 WIA INF 和 DLL 保持原签名包字节。[首轮输出](../../../toolchain/windows-driver-lab/wia-signed-pnp.iiNvXM/bind-result.png) · [补齐依赖结果](../../../toolchain/windows-driver-lab/wia-signed-pnp.iiNvXM/inbox-result.png) · [USBSCAN 摘要](../../../toolchain/windows-driver-lab/wia-signed-pnp.iiNvXM/usbscan-authenticode.txt)
+
+PnPUtil 显示虚拟 `MI_02` 已启动，注册表服务为 `usbscan`。实际 COM 注册的两个扩展字符串均指向候选 DLL。WinPE 初次激活微型驱动返回 `0x8007007E`。补齐安装映像中的 `wiaservc.dll` 后，`CoCreateInstance` 为微型驱动和滤镜各取得一个 IUnknown 引用并释放。探针随后通过已绑定 USBSCAN 验收跳过、取消和重试，从夹具取得 78 字节 BMP 与 104 字节 RAW，像素和进度均通过。来宾缺少 WIA 的 `stisvc` 注册，采集探针提供 WIA 回调及属性，完整 Windows 的 WIA 服务与客户端仍待验收。[COM 激活](../../../toolchain/windows-driver-lab/wia-signed-pnp.iiNvXM/activation-final.png) · [采集结果](../../../toolchain/windows-driver-lab/wia-signed-pnp.iiNvXM/export/scan-probe.log) · [USB 记录](../../../toolchain/windows-driver-lab/wia-signed-pnp.iiNvXM/fixture.log)
+
+PnPUtil 卸载 `oem0.inf` 并删除驱动包，前后第三方驱动清单一致。两个 COM 注册和 DLL 均已移除，临时证书从两个信任存储清理，测试签名启动项已关闭。本轮仅使用虚拟夹具，用纸 0 张。[原生回执](../../../toolchain/windows-driver-lab/wia-signed-pnp.iiNvXM/export/result.txt) · [核验摘要](../../../toolchain/windows-driver-lab/wia-signed-pnp.iiNvXM/verification.json)
+
 ## 0.2.0.1 接入独立图像滤镜
 
 Windows 10 x86 和 amd64 候选将微型驱动和滤镜一起放入本机 System32。INF 用独立 UI 类连接滤镜 CLSID，并声明 Apartment 线程模型。两架构滤镜 DLL 与此前通过 WinPE 像素验收的版本逐字节一致。签名介质收录两份滤镜 DLL，签名脚本检查目录对两个文件的覆盖，安装探针核查滤镜注册、文件摘要和卸载后残留。[INF](../../../driver_reimplementation/native/m1136wia.inf) · [微软滤镜注册](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/installing-an-image-processing-filter) · [微软 WIA 跨架构说明](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/32-bit-and-64-bit-wia-interoperability)

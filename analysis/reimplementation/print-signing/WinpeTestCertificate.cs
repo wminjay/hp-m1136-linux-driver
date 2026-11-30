@@ -37,7 +37,8 @@ internal static class WinpeTestCertificate
         if (args.Length == 2)
             return Regex.IsMatch(certificate.Subject, @"\ACN=M1136 EWS WinPE Lab [0-9a-f]{32}\z");
         if ((certificate.Subject != "CN=M1136 Print Catalog Lab" &&
-             certificate.Subject != "CN=M1136 WIA Catalog Lab") ||
+             certificate.Subject != "CN=M1136 WIA Catalog Lab" &&
+             certificate.Subject != "CN=M1136 USBSCAN Disposable Test") ||
             !Regex.IsMatch(args[2], @"\A[0-9a-fA-F]{64}\z"))
             return false;
         using (var hash = SHA256.Create())
