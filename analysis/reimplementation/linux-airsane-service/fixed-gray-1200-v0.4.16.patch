@@ -1,0 +1,333 @@
+--- a/sanecpp/sanecpp.h
++++ b/sanecpp/sanecpp.h
+@@ -97,6 +97,7 @@
+   bool set_value(double d) { return set_value(0, d); }
+   std::string value(int = 0) const;
+ 
++  bool press_button();
+   bool set_string_value(int index, const std::string& value);
+   bool set_string_value(const std::string& value)
+   {
+--- a/sanecpp/sanecpp.cpp
++++ b/sanecpp/sanecpp.cpp
+@@ -307,6 +307,20 @@
+     }
+   }
+   return "n/a";
++}
++
++bool
++option::press_button()
++{
++  if (!m_set || !m_set->m_device || !m_desc || m_desc->type != SANE_TYPE_BUTTON ||
++      !is_settable() || !is_active())
++    return false;
++  SANE_Int info = 0;
++  const auto status = ::sane_control_option(m_set->m_device.get(), m_index,
++                                           SANE_ACTION_SET_VALUE, nullptr, &info);
++  if (info & SANE_INFO_RELOAD_OPTIONS)
++    m_set->reload();
++  return status == SANE_STATUS_GOOD;
+ }
+ 
+ bool
+--- a/server/scanjob.cpp
++++ b/server/scanjob.cpp
+@@ -30,6 +30,8 @@
+ #include <cassert>
+ #include <cmath>
+ #include <cstdint>
++#include <cstdlib>
++#include <cstring>
+ #include <regex>
+ #include <sstream>
+ #include <locale>
+@@ -58,6 +60,120 @@
+ 
+ namespace {
+ 
++using XmlDocument = std::unique_ptr<xmlDoc, decltype(&xmlFreeDoc)>;
++constexpr char pwgNamespace[] = "http://www.pwg.org/schemas/2010/12/sm";
++
++bool elementNamed(const xmlNode* node, const char* name)
++{
++  return node && node->type == XML_ELEMENT_NODE && xmlStrEqual(node->name, BAD_CAST name);
++}
++
++bool inNamespace(const xmlNode* node, const char* ns)
++{
++  return node && node->ns && xmlStrEqual(node->ns->href, BAD_CAST ns);
++}
++
++std::string scalarText(const xmlNode* node)
++{
++  if (!node || !node->children || node->children->type != XML_TEXT_NODE ||
++      !node->children->content || node->children->next)
++    return "";
++  const std::string value(reinterpret_cast<const char*>(node->children->content));
++  const auto first = value.find_first_not_of(" \t\r\n");
++  return first == std::string::npos ? "" :
++      value.substr(first, value.find_last_not_of(" \t\r\n") - first + 1);
++}
++
++enum class TicketResolution { ordinary, high, invalid };
++
++TicketResolution ticketResolution(const xmlNode* nodes)
++{
++  auto result = TicketResolution::ordinary;
++  for (const auto* node = nodes; node; node = node->next) {
++    if (node->type != XML_ELEMENT_NODE)
++      continue;
++    // Check even misplaced, misspelled-case, or duplicate axes before the
++    // legacy parser can mistake a high-resolution ticket for a default job.
++    if (xmlStrcasecmp(node->name, BAD_CAST "XResolution") == 0 ||
++        xmlStrcasecmp(node->name, BAD_CAST "YResolution") == 0) {
++      const std::unique_ptr<xmlChar, decltype(xmlFree)> content(xmlNodeGetContent(node), xmlFree);
++      if (!content)
++        return TicketResolution::invalid;
++      std::istringstream stream(reinterpret_cast<const char*>(content.get()));
++      stream.imbue(std::locale::classic());
++      double dpi;
++      if (!(stream >> dpi) || !std::isfinite(dpi) || dpi <= 0)
++        return TicketResolution::invalid;
++      stream >> std::ws;
++      if (!stream.eof())
++        return TicketResolution::invalid;
++      if (dpi >= 600.5)
++        result = TicketResolution::high;
++    }
++    const auto nested = ticketResolution(node->children);
++    if (nested == TicketResolution::invalid)
++      return nested;
++    if (nested == TicketResolution::high)
++      result = nested;
++  }
++  return result;
++}
++
++bool findUnique(const xmlNode* nodes, const char* name, const xmlNode*& found)
++{
++  for (const auto* node = nodes; node; node = node->next) {
++    if (node->type != XML_ELEMENT_NODE)
++      continue;
++    if (elementNamed(node, name)) {
++      if (found)
++        return false;
++      found = node;
++    }
++    if (!findUnique(node->children, name, found))
++      return false;
++  }
++  return true;
++}
++
++bool fixed1200Ticket(const xmlNode* root)
++{
++  if (!elementNamed(root, "ScanSettings") || !inNamespace(root, M1136Tone::xmlNamespace))
++    return false;
++  const auto field = [root](const xmlNode* parent, const char* name, const char* ns) {
++    const xmlNode* found = nullptr;
++    return findUnique(root->children, name, found) && found && found->parent == parent &&
++        inNamespace(found, ns) ? found : nullptr;
++  };
++  const auto scan = M1136Tone::xmlNamespace;
++  const auto* regions = field(root, "ScanRegions", pwgNamespace);
++  const auto* region = field(regions, "ScanRegion", pwgNamespace);
++  const xmlNode* unexpectedFormat = nullptr;
++  const xmlNode* intent = nullptr;
++  return regions && region && findUnique(root->children, "DocumentFormatExt", unexpectedFormat) &&
++      !unexpectedFormat && findUnique(root->children, "Intent", intent) &&
++      (!intent || (intent->parent == root && inNamespace(intent, scan) &&
++                   !scalarText(intent).empty() && scalarText(intent) != "Preview")) &&
++      scalarText(field(root, "XResolution", scan)) == "1200" &&
++      scalarText(field(root, "YResolution", scan)) == "1200" &&
++      scalarText(field(root, "ColorMode", scan)) == "Grayscale8" &&
++      scalarText(field(root, "InputSource", pwgNamespace)) == "Platen" &&
++      scalarText(field(root, "DocumentFormat", pwgNamespace)) == "image/png" &&
++      scalarText(field(region, "ContentRegionUnits", pwgNamespace)) == "escl:ThreeHundredthsOfInches" &&
++      scalarText(field(region, "XOffset", pwgNamespace)) == "300" &&
++      scalarText(field(region, "YOffset", pwgNamespace)) == "300" &&
++      scalarText(field(region, "Width", pwgNamespace)) == "300" &&
++      scalarText(field(region, "Height", pwgNamespace)) == "300";
++}
++
++bool fixed1200Enabled()
++{
++  const auto enabled = [](const char* name) {
++    const char* value = std::getenv(name);
++    return value && std::strcmp(value, "1") == 0;
++  };
++  return enabled("M1136_AIRSANE_FIXED_GRAY_1200") && enabled("M1136_AIRSANE_STRICT_DOCUMENT");
++}
++
+ struct ScanSettingsXml
+ {
+   ScanSettingsXml(const std::string& s, bool escl)
+@@ -100,17 +216,20 @@
+     return true;
+   }
+ 
+-  bool getTone(std::array<int, M1136Tone::count>& values) const
++  XmlDocument parse() const
+   {
+     // Do not expand entities or load external resources from scan tickets.
+-    if (xml.size() > static_cast<size_t>(std::numeric_limits<int>::max()))
+-      return false;
+-    const std::unique_ptr<xmlDoc, decltype(&xmlFreeDoc)> document(
+-      xmlReadMemory(xml.data(), xml.size(), nullptr, nullptr,
+-                    XML_PARSE_NONET | XML_PARSE_NOERROR | XML_PARSE_NOWARNING), xmlFreeDoc);
+-    if (!document || document->intSubset || document->extSubset)
+-      return false;
+-    const auto root = xmlDocGetRootElement(document.get());
++    XmlDocument document(nullptr, xmlFreeDoc);
++    if (xml.size() <= static_cast<size_t>(std::numeric_limits<int>::max()))
++      document.reset(xmlReadMemory(xml.data(), xml.size(), nullptr, nullptr,
++                                  XML_PARSE_NONET | XML_PARSE_NOERROR | XML_PARSE_NOWARNING));
++    if (document && (document->intSubset || document->extSubset))
++      document.reset();
++    return document;
++  }
++
++  static bool getTone(const xmlNode* root, std::array<int, M1136Tone::count>& values)
++  {
+     const auto inScanNamespace = [](const xmlNode* node) {
+       return node && node->type == XML_ELEMENT_NODE && node->ns &&
+              xmlStrEqual(node->ns->href, BAD_CAST M1136Tone::xmlNamespace);
+@@ -205,6 +324,7 @@
+   bool mColorScan, mLineart;
+   bool mDuplex;
+   bool mCheckRegion;
++  bool mFixed1200 = false;
+   std::array<int, M1136Tone::count> mTone = {M1136Tone::unspecified, M1136Tone::unspecified};
+   double mLeft_px, mTop_px, mWidth_px, mHeight_px;
+ 
+@@ -317,18 +437,38 @@
+ ScanJob::Private::init(const ScanSettingsXml& settings, bool autoselectFormat, const OptionsFile::Options& options)
+ {
+   const char* err = nullptr;
++  mCheckRegion = mpScanner->saneName() == "m1136:flatbed";
++  if (mCheckRegion && settings.esclRequest) {
++    const auto document = settings.parse();
++    const auto root = document ? xmlDocGetRootElement(document.get()) : nullptr;
++    const auto resolution = ticketResolution(root);
++    mFixed1200 = resolution == TicketResolution::high;
++    if (!root || resolution == TicketResolution::invalid || !ScanSettingsXml::getTone(root, mTone) ||
++        (mFixed1200 && (!fixed1200Enabled() || !fixed1200Ticket(root) || options.synthesize_gray))) {
++      mImagesCompleted = 0;
++      mKind = single;
++      mStateReason = PWG_INVALID_SCAN_TICKET;
++      mState = aborted;
++      return;
++    }
++  }
+ 
+   mIntent = settings.getString("Intent");
+   if (mIntent.empty())
+     mIntent = "Photo";
+ 
+-  double res_dpi = settings.getNumber("XResolution");
+-  if (!std::isnan(res_dpi) && res_dpi != settings.getNumber("YResolution"))
++  double res_dpi = mFixed1200 ? 1200 : settings.getNumber("XResolution");
++  if (!mFixed1200 && !std::isnan(res_dpi) && res_dpi != settings.getNumber("YResolution"))
+     err = PWG_INVALID_SCAN_TICKET;
+   res_dpi = ::floor(res_dpi + 0.5);
++  if (mCheckRegion && settings.esclRequest && !mFixed1200 && (res_dpi <= 0 || res_dpi > 600)) {
++    err = PWG_INVALID_SCAN_TICKET;
++    res_dpi = 300;
++  }
+ 
+-  mCheckRegion = mpScanner->saneName() == "m1136:flatbed";
+   const auto region_value = [&](const char* name) {
++    if (mFixed1200)
++      return 300.0;
+     if (!mCheckRegion)
+       return settings.getNumber(name);
+     double value = std::numeric_limits<double>::quiet_NaN();
+@@ -349,7 +489,7 @@
+     res_dpi = 300;
+ 
+   double px_per_unit = 1.0;
+-  std::string units = settings.getString("ContentRegionUnits");
++  std::string units = mFixed1200 ? "escl:ThreeHundredthsOfInches" : settings.getString("ContentRegionUnits");
+   if (units == "escl:ThreeHundredthsOfInches")
+     px_per_unit = res_dpi / 300.0;
+ 
+@@ -362,7 +502,7 @@
+   mBitDepth = 0;
+   mColorScan = false;
+ 
+-  std::string esclColorMode = settings.getString("ColorMode");
++  std::string esclColorMode = mFixed1200 ? "Grayscale8" : settings.getString("ColorMode");
+   mLineart = esclColorMode == "BlackAndWhite1";
+   std::smatch m;
+   if (mLineart) {
+@@ -388,7 +528,7 @@
+     mBitDepth = 8;
+   }
+ 
+-  mDocumentFormat = settings.getString("DocumentFormat");
++  mDocumentFormat = mFixed1200 ? HttpServer::MIME_TYPE_PNG : settings.getString("DocumentFormat");
+   if (mDocumentFormat.empty())
+       mDocumentFormat = settings.getString("DocumentFormatExt");
+   if (!mDocumentFormat.empty())
+@@ -406,7 +546,7 @@
+ 
+   mImagesCompleted = 0;
+ 
+-  std::string inputSource = settings.getString("InputSource");
++  std::string inputSource = mFixed1200 ? "Platen" : settings.getString("InputSource");
+   if (inputSource.empty()) {
+     if (mpScanner->hasPlaten())
+       inputSource = "Platen";
+@@ -439,8 +579,6 @@
+     std::cerr << "unknown input source: " << inputSource << std::endl;
+   }
+   if (mCheckRegion && settings.esclRequest) {
+-    if (!settings.getTone(mTone))
+-      err = PWG_INVALID_SCAN_TICKET;
+     for (int index = 0; index < M1136Tone::count; ++index) {
+       if (mTone[index] == M1136Tone::unspecified)
+         continue;
+@@ -758,11 +896,19 @@
+       opt[option.first] = option.second;
+ 
+     // The order in which options are set matters for some backends.
+-    opt[SANE_NAME_SCAN_SOURCE] = mScanSource;
+-    if (mLineart) {
+-      if (!opt[SANE_NAME_SCAN_MODE].set_string_value(mColorMode))
++    if (mFixed1200) {
++      if (mScanSource.empty() || mColorMode.empty() || mColorScan ||
++          !opt[SANE_NAME_SCAN_SOURCE].set_string_value(mScanSource) ||
++          !opt[SANE_NAME_SCAN_MODE].set_string_value(mColorMode) ||
++          !opt["gray-1200-roi"].press_button())
+         return SANE_STATUS_INVAL;
+     } else {
++      opt[SANE_NAME_SCAN_SOURCE] = mScanSource;
++    }
++    if (!mFixed1200 && mLineart) {
++      if (!opt[SANE_NAME_SCAN_MODE].set_string_value(mColorMode))
++        return SANE_STATUS_INVAL;
++    } else if (!mFixed1200) {
+       opt[SANE_NAME_SCAN_MODE] = mColorMode;
+       opt[SANE_NAME_BIT_DEPTH] = mBitDepth;
+     }
+@@ -774,6 +920,19 @@
+       if (!M1136Tone::usable(option) || !option.set_numeric_value(percent))
+         return SANE_STATUS_INVAL;
+     }
++    if (mFixed1200) {
++      const auto exact_edge = [&](const char* name, double value) {
++        const auto& edge = opt[name];
++        return edge.is_fixed() && edge.unit() == SANE_UNIT_MM &&
++            edge.numeric_value() == SANE_UNFIX(SANE_FIX(value));
++      };
++      if (!exact_edge(SANE_NAME_SCAN_TL_X, 25.4) || !exact_edge(SANE_NAME_SCAN_TL_Y, 25.4) ||
++          !exact_edge(SANE_NAME_SCAN_BR_X, 50.8) || !exact_edge(SANE_NAME_SCAN_BR_Y, 50.8) ||
++          !opt[SANE_NAME_SCAN_RESOLUTION].set_numeric_value(mRes_dpi) ||
++          opt[SANE_NAME_SCAN_RESOLUTION].numeric_value() != mRes_dpi)
++        return SANE_STATUS_INVAL;
++      return SANE_STATUS_GOOD;
++    }
+     bool ok = opt[SANE_NAME_SCAN_RESOLUTION].set_numeric_value(mRes_dpi);
+     if (!ok)
+       ok = opt[SANE_NAME_SCAN_X_RESOLUTION].set_numeric_value(mRes_dpi) ||

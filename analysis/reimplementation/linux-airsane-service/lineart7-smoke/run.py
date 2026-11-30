@@ -24,12 +24,13 @@ def check(condition, detail):
 
 
 @contextmanager
-def daemon(binary, root, *, expected_library=None, extra_args=()):
+def daemon(binary, root, *, expected_library=None, extra_args=(), extra_env=()):
     address = root / 'escl.sock'
     check(len(os.fsencode(address)) < 108, 'Use a shorter Linux Unix socket directory')
     env = dict(PATH='/usr/bin:/bin', LANG='C', LC_ALL='C',
                SANE_CONFIG_DIR=str(root), LD_LIBRARY_PATH=str(root),
                M1136_SMOKE_CASE_FILE=str(root / 'case'), M1136_AIRSANE_STRICT_DOCUMENT='1')
+    env.update(extra_env)
     with (root / 'daemon.log').open('xb') as log:
         child = subprocess.Popen((str(binary), f'--unix-socket={address}',
             '--mdns-announce=false', '--local-scanners-only=true', '--web-interface=false',
@@ -122,10 +123,10 @@ def job_state(address, location):
     raise RuntimeError(('Job missing from ScannerStatus', location))
 
 
-def png_rows(document):
+def png_rows(document, *, profiles=((3, 2, 8, 2), (3, 2, 1, 0))):
     check(document.startswith(b'\x89PNG\r\n\x1a\n'), 'Invalid PNG signature')
     width, height, depth, color = struct.unpack_from('>IIBB', document, 16)
-    check((width, height, depth, color) in ((3, 2, 8, 2), (3, 2, 1, 0)), 'Unexpected PNG profile')
+    check((width, height, depth, color) in profiles, 'Unexpected PNG profile')
     bpp = 3 if color == 2 else 1
     stride = (width * depth * bpp + 7) // 8
     previous = bytes(stride)

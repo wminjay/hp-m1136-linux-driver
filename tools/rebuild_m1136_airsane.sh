@@ -4,12 +4,17 @@
 set -eu
 
 lineart10=false
-if [ "${1:-}" = --lineart10 ]; then
+lineart11=false
+if [ "${1:-}" = --lineart11 ]; then
+    lineart10=true
+    lineart11=true
+    shift
+elif [ "${1:-}" = --lineart10 ]; then
     lineart10=true
     shift
 fi
 if [ "$#" -lt 3 ]; then
-    printf 'Usage: %s [--lineart10] --binary|--deb UPSTREAM_ARCHIVE OUTPUT [CMAKE_OPTION ...]\n' "$0" >&2
+    printf 'Usage: %s [--lineart10|--lineart11] --binary|--deb UPSTREAM_ARCHIVE OUTPUT [CMAKE_OPTION ...]\n' "$0" >&2
     exit 2
 fi
 mode=$1
@@ -74,6 +79,11 @@ if [ "$lineart10" = true ]; then
         8bb816eb2685f39ecc10ed4703246fba9f8ba51c2f4234b65388f7a43eeaea33 job-retention-v0.4.16.patch | sha256sum -c -)
     patch --batch --forward --fuzz=0 -d "$source_dir" -p1 < "$patch_dir/job-retention-v0.4.16.patch"
 fi
+if [ "$lineart11" = true ]; then
+    (cd "$patch_dir" && printf '%s  %s\n' \
+        4e72d141611a81fdaa446e77a4643fde139db188e0f1d0a996810b2582053953 fixed-gray-1200-v0.4.16.patch | sha256sum -c -)
+    patch --batch --forward --fuzz=0 -d "$source_dir" -p1 < "$patch_dir/fixed-gray-1200-v0.4.16.patch"
+fi
 
 # Upstream's version.cmake probes Git. The pinned archive is a release
 # snapshot, even when the scratch directory sits inside another checkout.
@@ -99,7 +109,10 @@ digest=$(sha256sum "$binary" | cut -d ' ' -f 1)
 printf 'AirSane ELF SHA-256 %s\n' "$digest"
 
 publish=$(mktemp -d -- "$output_dir/.m1136-airsane-output.XXXXXX")
-if [ "$mode" = --deb ] && [ "$lineart10" = true ]; then
+if [ "$mode" = --deb ] && [ "$lineart11" = true ]; then
+    artifact="$publish/airsane.deb"
+    sh "$tool_dir/build_m1136_airsane_lineart11_deb.sh" "$binary" "$digest" "$archive" "$patch_dir" "$artifact"
+elif [ "$mode" = --deb ] && [ "$lineart10" = true ]; then
     artifact="$publish/airsane.deb"
     sh "$tool_dir/build_m1136_airsane_lineart10_deb.sh" "$binary" "$digest" "$archive" "$patch_dir" "$artifact"
 elif [ "$mode" = --deb ]; then

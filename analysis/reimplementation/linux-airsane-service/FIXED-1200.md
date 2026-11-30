@@ -1,0 +1,46 @@
+# AirSane 固定区域 1200 dpi 灰度票据
+
+lineart11 在 lineart10 的作业保留补丁之后加入固定区域票据。它仅用于 `m1136:flatbed`。AirSane 进程需要同时设置 `M1136_AIRSANE_FIXED_GRAY_1200=1` 和 `M1136_AIRSANE_STRICT_DOCUMENT=1`。驱动也须以 `--gray-1200-roi-candidate` 构建，提供同一作业句柄上的 `gray-1200-roi` SANE 按钮。默认服务配置无需更新。标准 ScannerCapabilities 字节保持一致，仍只公开 75、150、300、600 dpi。普通客户端可继续使用标准发现。[源码补丁](fixed-gray-1200-v0.4.16.patch) · [SANE 固定区域设计](../linux-sane-backend/1200-ROI.md)
+
+向该设备的 `/eSCL/ScanJobs` 提交以下 XML，然后请求返回的 `Location` 路径下的 `NextDocument`。坐标单位为 1/300 英寸，区域从左侧及上缘各 1 英寸起，宽和高各 1 英寸。
+
+```xml
+<scan:ScanSettings xmlns:scan="http://schemas.hp.com/imaging/escl/2011/05/03"
+                   xmlns:pwg="http://www.pwg.org/schemas/2010/12/sm">
+  <scan:ColorMode>Grayscale8</scan:ColorMode>
+  <scan:XResolution>1200</scan:XResolution>
+  <scan:YResolution>1200</scan:YResolution>
+  <pwg:InputSource>Platen</pwg:InputSource>
+  <pwg:DocumentFormat>image/png</pwg:DocumentFormat>
+  <pwg:ScanRegions>
+    <pwg:ScanRegion>
+      <pwg:ContentRegionUnits>escl:ThreeHundredthsOfInches</pwg:ContentRegionUnits>
+      <pwg:XOffset>300</pwg:XOffset>
+      <pwg:YOffset>300</pwg:YOffset>
+      <pwg:Width>300</pwg:Width>
+      <pwg:Height>300</pwg:Height>
+    </pwg:ScanRegion>
+  </pwg:ScanRegions>
+</scan:ScanSettings>
+```
+
+AirSane 在启动扫描前验证票据的命名空间、各轴、页源、模式、格式和唯一取图区域。它先选择平板和 Gray，再在取图句柄上按下有效的 SANE 按钮并刷新选项。随后逐一读取四条精确的定点区域边界，设置并读回 1200 dpi。缺少驱动按钮时，作业中止且不会启动采集。带舍入的小数、等效像素单位、重复字段及预览票据会报告 `InvalidScanTicket`。
+
+## 构建与离线验证
+
+上游归档为固定的 AirSane v0.4.16，SHA-256 为 `0cc662c39978daefa8cfcaa6627054afcb17de166614a0119be4230ad10f1f86`。第 11 个补丁的 SHA-256 为 `4e72d141611a81fdaa446e77a4643fde139db188e0f1d0a996810b2582053953`。输出文件需使用当前不存在的路径。
+
+```sh
+tools/rebuild_m1136_airsane.sh --lineart11 --binary "$upstream" "$candidate"
+digest=$(sha256sum "$candidate" | cut -d ' ' -f 1)
+python3 analysis/reimplementation/linux-airsane-service/verify_escl_1200.py \
+    "$candidate" "$digest"
+```
+
+在原生 ARMv6 armhf 上使用 `--lineart11 --deb` 可生成 `0.4.16+lineart11`。新打包层沿用已验收的布局、动态链接依赖和 `m1136-independent (>= 0.1.0~lab54)` 依赖。该最低版本也支持日常 eSCL；要接收固定区域票据，须另使用带上述 SANE 按钮的实验驱动。现有默认构建和 `--lineart10` 继续重放历史版本。[可复现构建](REPRODUCIBLE.md) · [lineart11 打包脚本](../../../tools/build_m1136_airsane_lineart11_deb.sh)
+
+Debian Bookworm ARM64 的无网络、无 USB 容器中，两次独立编译的 ELF 逐字节一致，SHA-256 为 `94f0f7d3234445c29ff939bc1a9918560bf2572cff1090974757b6d3bbbdd232`。历史 lineart10 仍重现 `9388ca8300407b507faf0440ecc3a5b37ae0c70985e7fa92a0e767564d24a712`。夹具可通过 `--historical BINARY SHA256` 比较历史、关闭、启用三种配置的发现响应。
+
+真实 AirSane、C SANE 后端与 Python 采集工作进程通过私有 Unix socket 和合成协议传输完成取图。PNG 的全部 1,440,000 个灰度样本与预期一致，状态为 `Completed / 1`，再次取图返回 404。工作进程确认两次服务准入、第一次匹配设置后释放、第二次新设置后采集并释放，以及两份回执的摘要关联。28 种无效票据，以及功能关闭、严格交付关闭和缺少 SANE 按钮三种组合，均观察到零次工作进程启动。75、150、300、600 dpi 普通灰度请求、真实 `scanimage` 的 eSCL 色调回归及 12 项固定区域工作进程测试通过。既有区域夹具也通过了 13 个无效区域、普通取图与 5100×7014 的 600 dpi RGB 整幅取图。[票据夹具](verify_escl_1200.py) · [既有区域夹具](../linux-full-platen-600/verify_escl_regions.py)
+
+ARMhf 打包层离线复用了已验收的 lineart10 包作为输入夹具，两个临时目录重封的输出逐字节一致，SHA-256 为 `9822682f5ed23bc40321e65c2e76d13577ee507d388d7fcf3c2ab73b0524240b`。包架构、依赖、11 个补丁、内置复建说明和 `md5sums` 已核对。此回执验证的是打包层。lineart11 的 ARMv6 原生构建与固定票据实体取图仍待验证。
