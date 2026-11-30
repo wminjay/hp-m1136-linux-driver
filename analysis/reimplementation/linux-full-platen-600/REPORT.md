@@ -8,14 +8,14 @@
 
 ## 对应源码构建与合成测试
 
-以下为 ARMv6 的 lab46 原始构建调用。使用含期限调整的源码时，给软件包和对应源码归档指定同一个新版本及时间戳。缺少系统 CUPS 开发头文件时，使用 `--cups-include` 指定已缓存的开发头文件目录。
+当前候选使用 lab48，可在 ARMv6 构建目录按下方命令重建。缺少系统 CUPS 开发头文件时，使用 `--cups-include` 指定已缓存的开发头文件目录。
 
 ```sh
-python3 tools/build_m1136_linux_deb.py --version '0.1.0~lab46' \
+python3 tools/build_m1136_linux_deb.py --version '0.1.0~lab48' \
   --epoch 1796047628 --full-platen-600-rgb-candidate \
-  --output m1136-independent_0.1.0~lab46_armhf.deb
-python3 tools/build_m1136_linux_deb.py --version '0.1.0~lab46' \
-  --epoch 1796047628 --source-output m1136-independent_0.1.0~lab46_source.tar.gz
+  --output m1136-independent_0.1.0~lab48_armhf.deb
+python3 tools/build_m1136_linux_deb.py --version '0.1.0~lab48' \
+  --epoch 1796047628 --source-output m1136-independent_0.1.0~lab48_source.tar.gz
 ```
 
 从该提交的工作树在 Linux 上运行以下离线烟测。所需的 `sane/sane.h` 位于 `--sane-include` 指定的目录下。脚本启动实际 C 前端和 Python worker，以替身提供设备输入、权限和 USB 占用。
@@ -47,3 +47,10 @@ PYTHONPATH=. python3 analysis/reimplementation/linux-full-platen-600/verify.py \
 通过 eSCL 进行实体整幅验收时，显式请求 Platen、RGB24、双轴 600 dpi。以每英寸 300 为单位，偏移均为 0，宽为 2550，高为 3507。该矩形经 AirSane 与 SANE 换算为本候选四条边。常规 A4 预设使用更窄的宽度。已验证的 600 dpi、边长 2 英寸的选区从计划落盘到结果落盘约 47 秒，eSCL 曾收到三次 HTTP 102。[几何转换](../linux-airsane-service/implicit-region-v0.4.16.patch) · [600 dpi 选区实扫](../linux-scan-reconnect-retry/REPORT.md#整机断电后的恢复与-75600-dpi-实扫)
 
 lab46 的 Pi 全链路合成验证与降优先级的 AirSane 构建并行。采集阶段达到 180 秒会话期限时，已暂存 69,064,200 个 RGB 字节。进程确认本地关闭，模拟 RELEASE 未确认，SANE 返回 I/O 错误且无图像交付。该次验证未通过，lab46 的整幅实体执行保持待验收。设备缓存传输计数仍为 86。[ARMv6 合成测试日志](../../../toolchain/windows-driver-lab/pi-linux-fullplaten46.4Z5ynI/pi-fullplaten-smoke-armv6.txt)
+
+### lab48 原生包
+
+Pi 已从 `4357f04` 对应源码原生构建带更新期限的 lab48。SANE ELF 为 ARMv6、VFPv2 和 armhf 硬浮点。候选未安装。
+
+- ARM 安装包 SHA-256 为 `1d2b56fc68aa53b71f09d86f1a4d33798ba4ad2f205c93eef3e6dc318e34aaab`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-linux-fullplaten48.wmNlDX/m1136-independent_0.1.0~lab48_armhf.deb)
+- 对应源码 SHA-256 为 `3c6ea5d9f6532d4da1a64a2f544e2257e48d7d6b3cf29f1e06fd4825f653d219`。[对应源码](../../../toolchain/windows-driver-lab/pi-linux-fullplaten48.wmNlDX/m1136-independent_0.1.0~lab48_source.tar.gz) · [Pi 构建回执](../../../toolchain/windows-driver-lab/pi-linux-fullplaten48.wmNlDX/pi-build.txt)
