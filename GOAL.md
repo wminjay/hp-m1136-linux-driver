@@ -20,13 +20,13 @@ Mac 经独立 CUPS／USB 提交单面 A4 样张，用户确认一张成品和标
 
 Pi ARMv6 的 lab43 用实体 SANE 验证 25% 和 75% 线稿阈值，位图与各次 Gray8 原图逐位一致。SANE 回传已分块校验和输出。600 dpi 整幅与 1200 dpi 的采集内存及实机范围仍需验证。[SANE 实扫与预算](analysis/reimplementation/linux-sane-backend/REPORT.md)
 
-lab44 已在 Pi 实体重启后自动接管独立 CUPS 和 AirSane，Mac 连通新 IPP 队列，重启后实体 eSCL 与原始像素一致。回退恢复原服务及 AirSane 单元文件。自然空闲 5 小时 1 分 2 秒后，首个实际 USB 事务完成 144 × 150 的 150 dpi 灰度实扫，独立核验了图像、释放与关闭。USB 节点时间变化触发恢复保护，经核对原有设备身份与空租约后恢复旧队列。纸面尺寸和高分辨率实机采集仍待验证。[跨重启](analysis/reimplementation/linux-cutover/REPORT.md#实体-pi-跨重启验收) · [空闲与实扫](analysis/reimplementation/linux-cutover/IDLE.md)
+lab44 已在 Pi 实体重启后自动接管独立 CUPS 和 AirSane，Mac 连通新 IPP 队列，重启后实体 eSCL 与原始像素一致。回退恢复原服务及 AirSane 单元文件。自然空闲 5 小时 1 分 2 秒后，首个实际 USB 事务完成 144 × 150 的 150 dpi 灰度实扫，独立核验了图像、释放与关闭。USB 节点时间变化触发恢复保护，经核对原有设备身份与空租约后恢复旧队列。纸面尺寸及高分辨率尚未覆盖的模式继续验收。[跨重启](analysis/reimplementation/linux-cutover/REPORT.md#实体-pi-跨重启验收) · [空闲与实扫](analysis/reimplementation/linux-cutover/IDLE.md)
 
-lab45 将 USB 归档、像素暂存、SANE 交付和独立核验改为分块。Pi ARMv6 用同一份 3600 × 2592 彩色合成输入复验，采集峰值 RSS 从约 121 MiB 降到约 15 MiB，输出图像与原始帧摘要一致。单独启用的 600 dpi RGB 整幅候选在 lab46 的 ARMv6 合成采集达到 180 秒期限后停止。lab48 使用较长的独立会话期限，在 Pi 的完整合成链路核对了 107,314,200 字节和 EOF，采集峰值约 26 MiB。默认像素预算继续生效，整幅实扫仍开放。原厂证据和现有模板已确定首个 1200 dpi 灰度小选区的设置探测参数。[分块链路基准](analysis/reimplementation/linux-sane-backend/REPORT.md#分块采集在-armv6-的验证) · [lab48 构建与合成验收](analysis/reimplementation/linux-full-platen-600/REPORT.md) · [1200 dpi 探测范围](analysis/reimplementation/linux-sane-backend/REPORT.md#1200-dpi-原厂证据与实体探测范围)
+lab45 将 USB 归档、像素暂存、SANE 交付和独立核验改为分块。Pi ARMv6 用同一份 3600 × 2592 彩色合成输入复验，采集峰值 RSS 从约 121 MiB 降到约 15 MiB，输出图像与原始帧摘要一致。单独启用的 600 dpi RGB 整幅候选在 lab46 的 ARMv6 合成采集达到 180 秒期限后停止。lab48 使用较长的独立会话期限，在 Pi 的完整合成链路核对了 107,314,200 字节和 EOF，采集峰值约 26 MiB。常规版本继续使用默认像素预算，整平板变体已通过实体 RGB8 源像素核验。原厂证据和现有模板已确定首个 1200 dpi 灰度小选区的设置探测参数。[分块链路基准](analysis/reimplementation/linux-sane-backend/REPORT.md#分块采集在-armv6-的验证) · [lab48 构建与合成验收](analysis/reimplementation/linux-full-platen-600/REPORT.md) · [1200 dpi 探测范围](analysis/reimplementation/linux-sane-backend/REPORT.md#1200-dpi-原厂证据与实体探测范围)
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
-1200 dpi 固定灰度选区的配置入口已接到一次性执行和独立回执核验。配置模型确认 GET、LOCK、SET 和 RELEASE，配置入口禁止 START。独立采集入口须取得同引导、同设备和同设置的一次性配置回执。在合成验证中，1200 dpi Gray8 已核对原始像素、行跨度和释放。独立 CUPS 同时新增省墨和边缘增强选项，四种组合通过 macOS 和 Pi ARMv6 原生 CUPS 离线验收，默认 ZJS 与旧版逐字节一致。配置探测与打印质量的实体效果仍待验证。[1200 dpi 配置探测](analysis/reimplementation/scan-config/REPORT.md) · [打印质量选项](analysis/reimplementation/linux-print-quality/REPORT.md)
+1200 dpi 固定灰度选区的配置入口已接到一次性执行和独立回执核验。配置模型确认 GET、LOCK、SET 和 RELEASE，配置入口禁止 START。独立采集入口须取得同引导、同设备和同设置的一次性配置回执。在合成验证中，1200 dpi Gray8 已核对原始像素、行跨度和释放。独立 CUPS 同时新增省墨和边缘增强选项，四种组合通过 macOS 和 Pi ARMv6 原生 CUPS 离线验收，默认 ZJS 与旧版逐字节一致。1200 dpi 配置和固定选区采集已在实体设备通过，取得 1200 × 1200 PGM。完整 SANE／eSCL 集成及打印质量的纸面效果仍待验证。[1200 dpi 实机资格与采集](analysis/reimplementation/scan-config/REPORT.md#1200-dpi-实机资格与采集) · [打印质量选项](analysis/reimplementation/linux-print-quality/REPORT.md)
 
 AirSane lineart7 已在 Pi ARMv6 原生构建并通过隔离 eSCL 验收。完整 RGB 和一位线稿 PNG 与源像素一致，五种短、长或无进展输入返回空的 HTTP 503，延迟输入先返回 102 再交付完整图像。另用真实候选 SANE 与 AirSane 校验 600 dpi 整幅合成 PNG，分行解码的 107,314,200 个像素字节与源摘要一致。候选留在暂存目录，实体链路仍待验收。[严格 eSCL 验收](analysis/reimplementation/linux-airsane-service/REPORT.md#平板图像核对后再发送-nextdocument)
 
