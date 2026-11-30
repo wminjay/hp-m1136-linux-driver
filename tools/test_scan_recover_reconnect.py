@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from driver_reimplementation.scanner_transport import CloseResult, TransportFault
+from driver_reimplementation.scanner_transport import ClaimResult, CloseResult, WriteResult
 from driver_reimplementation.scanner_transport_simulation import ManualClock, ScriptedBackend
 from driver_reimplementation.scanner_wire import WireHeader, MAGIC
 from driver_reimplementation.usb_lease import UsbLease
@@ -40,12 +40,35 @@ class ScanProbeTests(unittest.TestCase):
                 recovery.require_scan_settings(6, 13)
         self.assertEqual(child.call_args.args[0][1:], ('--address', '6', '--lease-fd', '13'))
         self.assertEqual(child.call_args.kwargs['pass_fds'], (13,))
+        self.assertEqual(child.call_args.kwargs['timeout'], 45)
         self.assertEqual((child.call_args.kwargs['user'], child.call_args.kwargs['group']), (106, 114))
         self.assertEqual(child.call_args.kwargs['extra_groups'], (7, 112))
 
-    def verify(self, reply, *, trailing=b'', closes=()):
+    def test_parent_reports_known_stage_and_timeout(self):
+        with patch.object(recovery.pwd, 'getpwnam', return_value=SimpleNamespace(pw_uid=106, pw_gid=114)), \
+                patch.object(recovery.grp, 'getgrnam', return_value=SimpleNamespace(gr_gid=7)), \
+                patch.object(recovery.subprocess, 'run') as child:
+            cases = (
+                (2, b'read\n', b'', 'settings reply read failed'),
+                (2, b'close\n', b'', 'USB interface release unconfirmed'),
+                (2, b'read\n', b'other output', 'after USB reconnect; scan lease retained'),
+                (2, b'unexpected child output\n', b'', 'after USB reconnect; scan lease retained'),
+                (0, b'read\n', b'', 'after USB reconnect; scan lease retained'),
+            )
+            for code, stdout, stderr, expected in cases:
+                with self.subTest(code=code, stdout=stdout, stderr=stderr):
+                    child.return_value = subprocess.CompletedProcess([], code, stdout, stderr)
+                    with self.assertRaisesRegex(ValueError, expected):
+                        recovery.require_scan_settings(6, 13)
+            child.return_value = subprocess.CompletedProcess([], 0, b'', b'')
+            recovery.require_scan_settings(6, 13)
+            child.side_effect = subprocess.TimeoutExpired('probe', 45, output=b'partial child output')
+            with self.assertRaisesRegex(ValueError, 'timed out after USB reconnect; scan lease retained'):
+                recovery.require_scan_settings(6, 13)
+
+    def verify(self, reply, *, trailing=b'', **script):
         clock = ManualClock()
-        backend = ScriptedBackend(clock, incoming=reply, closes=closes)
+        backend = ScriptedBackend(clock, incoming=reply, **script)
         backend.retained_spill = trailing
         backend.possibly_inflight = False
         self.backend = backend
@@ -60,12 +83,26 @@ class ScanProbeTests(unittest.TestCase):
 
     def test_unusable_settings_or_uncertain_close_rejects_the_probe(self):
         reply = WireHeader((MAGIC, 6, 0, 0, 0, 100, 0, 0)).to_wire() + bytes(100)
-        with self.assertRaises(TransportFault):
+        with self.assertRaisesRegex(scan_reconnect_probe.ProbeError, '^read$'):
             self.verify(b'')
-        with self.assertRaises(ValueError):
+        self.assertEqual(self.backend.events[-1][0], 'close')
+        with self.assertRaisesRegex(scan_reconnect_probe.ProbeError, '^reply$'):
             self.verify(reply, trailing=b'x')
-        with self.assertRaises(TransportFault):
+        with self.assertRaisesRegex(scan_reconnect_probe.ProbeError, '^close$'):
             self.verify(reply, closes=(CloseResult(False),))
+        with self.assertRaisesRegex(scan_reconnect_probe.ProbeError, '^close$'):
+            self.verify(b'', closes=(CloseResult(False),))
+
+    def test_claim_and_write_faults_report_stage_without_further_io(self):
+        with self.assertRaisesRegex(scan_reconnect_probe.ProbeError, '^claim$'):
+            self.verify(b'', claims=(ClaimResult(None, False),))
+        self.assertEqual([event[0] for event in self.backend.events], ['claim'])
+        with self.assertRaisesRegex(scan_reconnect_probe.ProbeError, '^write$'):
+            self.verify(b'', writes=(WriteResult(12),))
+        self.assertEqual([event[0] for event in self.backend.events], ['claim', 'write', 'close'])
+        with self.assertRaisesRegex(scan_reconnect_probe.ProbeError, '^write$'):
+            self.verify(b'', writes=(WriteResult(None, settled=False),))
+        self.assertEqual([event[0] for event in self.backend.events], ['claim', 'write'])
 
 
 class KernelConnectionTests(unittest.TestCase):

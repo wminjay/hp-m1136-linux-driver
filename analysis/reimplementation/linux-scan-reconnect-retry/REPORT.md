@@ -1,5 +1,13 @@
 # Pi 扫描异常重连的恢复重试
 
+## 设置探测的错误阶段与超时
+
+重连后的设置探测现在区分初始化、USB 接口占用、GET 写入、回读、回复校验、接口释放及结束时的设备身份复核。父进程只采用约定的错误阶段，扫描设置和 USB 回复字节保留在探测进程内。探测超过 45 秒由父进程终止。失败、超时和接口释放未确认都保留原扫描占用。[探测入口](../../../tools/scan_reconnect_probe.py) · [恢复入口](../../../tools/scan_recover_reconnect.py)
+
+Mac 通过 192 项相关回归，Pi ARMv6 上用 lab37 对应源码通过 33 项恢复测试。模型覆盖读失败后正常关闭、关闭失败优先报告、短写后停止、未确认写入时跳过关闭、父进程超时和意外子进程输出。[回归测试](../../../tools/test_scan_recover_reconnect.py)
+
+lab37 已在 Pi 原生构建并解包，armhf 软件包 SHA-256 为 `11c2e0b054192f10ea526ed248d54702caa77a56192c7206a5e9b2918823aa84`。用关闭的文件描述符调用新探测入口，返回退出码 2 和 `setup` 阶段，未触碰 USB。Pi 仍安装 lab33，打印机仍使用故障后的 USB 地址 6，占用文件仍为 inode 263793、5 字节。真实 USB 重连、设置回读及后续扫描待验收。[构建和解包回执](../../../toolchain/windows-driver-lab/pi-scan-probe-diagnostics.H4JJau/pi-build.txt) · [对应源码](../../../toolchain/windows-driver-lab/pi-scan-probe-diagnostics.H4JJau/m1136-independent_0.1.0~lab37_source.tar.gz)
+
 ## 设置 GET 与扫描占用分开记录
 
 基线为 `ddd0316`。采集入口先持久化 `scan-query`，执行读取设置。完成设置响应和本地接口关闭后，入口在访问扫描通道前持久化 `scan`。刻意在设置阶段取消仍按原逻辑清除占用。进程若在任何转换点退出，无法核对的占用会继续拦截服务。[采集入口](../../../tools/scan_capture_once.py) · [共享占用](../../../driver_reimplementation/usb_lease.py)

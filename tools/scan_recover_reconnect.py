@@ -330,13 +330,27 @@ def run(control, digest, restore, *, independent=False):
 def require_scan_settings(address, lease_fd):
     scanner = pwd.getpwnam('saned')
     probe = '/usr/lib/m1136-independent/scan-reconnect-probe'
-    reply = subprocess.run((probe, '--address', str(address), '--lease-fd', str(lease_fd)),
-                           stdin=subprocess.DEVNULL, capture_output=True, cwd='/',
-                           user=scanner.pw_uid, group=scanner.pw_gid,
-                           extra_groups=(grp.getgrnam('lp').gr_gid, grp.getgrnam('scanner').gr_gid),
-                           pass_fds=(lease_fd,), env={'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'})
-    require(reply.returncode == 0 and not reply.stdout and not reply.stderr,
-            'SCAN settings exchange failed after USB reconnect; scan lease retained')
+    try:
+        reply = subprocess.run((probe, '--address', str(address), '--lease-fd', str(lease_fd)),
+                               stdin=subprocess.DEVNULL, capture_output=True, cwd='/', timeout=45,
+                               user=scanner.pw_uid, group=scanner.pw_gid,
+                               extra_groups=(grp.getgrnam('lp').gr_gid, grp.getgrnam('scanner').gr_gid),
+                               pass_fds=(lease_fd,), env={'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'})
+    except subprocess.TimeoutExpired:
+        raise ValueError('SCAN settings probe timed out after USB reconnect; scan lease retained') from None
+    if reply.returncode == 0 and not reply.stdout and not reply.stderr:
+        return
+    detail = {
+        b'setup\n': 'probe setup or initial USB identity check failed',
+        b'claim\n': 'USB interface claim failed',
+        b'write\n': 'settings request write failed',
+        b'read\n': 'settings reply read failed',
+        b'reply\n': 'unexpected settings reply',
+        b'close\n': 'USB interface release unconfirmed',
+        b'identity\n': 'final USB identity check failed',
+    }.get(reply.stdout) if reply.returncode == 2 and not reply.stderr else None
+    message = f' ({detail})' if detail else ''
+    raise ValueError(f'SCAN settings exchange failed after USB reconnect{message}; scan lease retained')
 
 
 def recover(control, digest, restore, *, independent=False):
