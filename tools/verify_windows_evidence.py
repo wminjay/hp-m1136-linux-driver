@@ -92,6 +92,18 @@ def verify_print_processor(acceptance, manifest):
         raise ValueError('Print processor evidence does not confirm the signed DLL and restored registration')
     return dict(architecture=architecture, sha256=acceptance['processor_sha256'], rollback_complete=True)
 
+def verify_print_processor_caps(acceptance):
+    expected = {name: {'short_needed': 36,
+                       'level1_hex': struct.pack('<4I', 1, 1, 0, copies).hex(),
+                       'level2_hex': struct.pack('<9I', 2, 1, 0, copies, 0, 0, 0, 0, 0).hex()}
+                for name, copies in (('raw', 1), ('imf', 32767))}
+    for phase in ('processor_caps_before', 'processor_caps_after'):
+        reported = acceptance.get(phase)
+        if reported != expected or any(type(entry['short_needed']) is not int for entry in reported.values()):
+            raise ValueError('Print queue capability evidence does not confirm RAW and IMF at both levels')
+    return expected
+
+
 def verify_print_monitor(acceptance, manifest, processor):
     monitor = manifest['language_monitor']
     package_arch = {'x86': 'x86', 'x64': 'amd64'}[processor['architecture']]
@@ -108,7 +120,7 @@ def verify_print_monitor(acceptance, manifest, processor):
 
 
 def verify_print(directory, export, decoder, source_manifest, *, require_binding=False,
-                 require_processor=False, require_bidi=False):
+                 require_processor=False, require_bidi=False, require_processor_caps=False):
     """Bind the exported file-port result to its signing receipt and known media."""
     required = {'print-capture.zjs', 'print-trace.log', 'print-acceptance.json',
                 'print-signing.json', 'test-signing.cer'}
@@ -148,7 +160,10 @@ def verify_print(directory, export, decoder, source_manifest, *, require_binding
     processor = None
     monitor = None
     processor_fields = {'processor_architecture', 'processor_sha256', 'processor_before_install', 'processor_after_rollback'}
-    if require_processor or 'language_monitor' in manifest or processor_fields.intersection(acceptance):
+    capabilities = None
+    if require_processor_caps or {'processor_caps_before', 'processor_caps_after'}.intersection(acceptance):
+        capabilities = verify_print_processor_caps(acceptance)
+    if require_processor or capabilities is not None or 'language_monitor' in manifest or processor_fields.intersection(acceptance):
         processor = verify_print_processor(acceptance, manifest)
     if 'language_monitor' in manifest:
         monitor = verify_print_monitor(acceptance, manifest, processor)
@@ -161,6 +176,8 @@ def verify_print(directory, export, decoder, source_manifest, *, require_binding
         result['queue_binding'] = binding
     if processor is not None:
         result['print_processor'] = processor
+    if capabilities is not None:
+        result['print_processor_capabilities'] = capabilities
     if monitor is not None:
         result['language_monitor'] = monitor
     return result
@@ -485,6 +502,7 @@ def main():
     parser.add_argument('--print-manifest', type=Path, help='original print/driver-manifest.json from the acceptance ISO')
     parser.add_argument('--print-binding', action='store_true', help='require verified Spooler queue and signed driver store binding')
     parser.add_argument('--print-processor', action='store_true', help='require proof of the installed processor DLL and registration cleanup')
+    parser.add_argument('--print-processor-caps', action='store_true', help='require both RAW and IMF capability levels from the bound queue')
     parser.add_argument('--print-bidi', action='store_true', help='require enabled bidirectional printing and captured monitor framing')
     parser.add_argument('--wia-manifest', type=Path, help='check WIA binding and rollback with the original WIA driver manifest')
     parser.add_argument('--wia-com-manifest', type=Path, help='check the standalone WIA COM ABI run with the original probe manifest')
@@ -498,7 +516,7 @@ def main():
     args = parser.parse_args()
     if bool(args.gdi_decoder) != bool(args.print_manifest):
         parser.error('--gdi-decoder and --print-manifest must be used together')
-    if (args.print_binding or args.print_processor or args.print_bidi) and not args.print_manifest:
+    if (args.print_binding or args.print_processor or args.print_bidi or args.print_processor_caps) and not args.print_manifest:
         parser.error('Print verification options require --gdi-decoder and --print-manifest')
     if (args.wia_image or args.wia_filter_tone or args.wia_usbscan or args.wia_cancel_recovery or args.wia_skip_recovery) and not args.wia_manifest:
         parser.error('WIA verification options require --wia-manifest')
@@ -510,7 +528,8 @@ def main():
             result['print_file_port'] = verify_print(args.directory, result, args.gdi_decoder, args.print_manifest,
                                                      require_binding=args.print_binding,
                                                      require_processor=args.print_processor,
-                                                     require_bidi=args.print_bidi)
+                                                     require_bidi=args.print_bidi,
+                                                     require_processor_caps=args.print_processor_caps)
         if args.wia_manifest:
             result['wia_binding'] = verify_wia(args.directory, result, args.wia_manifest, require_image=args.wia_image,
                                                require_filter_tone=args.wia_filter_tone, require_usbscan=args.wia_usbscan,

@@ -51,6 +51,10 @@ public static class M1136PrintProcessorProbe
     [DllImport("winspool.drv", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
     private static extern bool GetPrinterW(IntPtr handle, int level, IntPtr buffer, int size, out int needed);
 
+    [DllImport("winspool.drv", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern uint GetPrinterDataW(IntPtr handle, string name, IntPtr type,
+        IntPtr data, uint size, out uint needed);
+
     [DllImport("winspool.drv", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
     private static extern bool SetPrinterW(IntPtr handle, int level, IntPtr printer, int command);
 
@@ -120,6 +124,70 @@ public static class M1136PrintProcessorProbe
             finally { Marshal.FreeHGlobal(buffer); }
         }
         finally { ClosePrinter(handle); }
+    }
+
+    public sealed class ProcessorCapabilities
+    {
+        public uint short_needed;
+        public string level1_hex, level2_hex;
+    }
+
+    public sealed class QueueProcessorCapabilities
+    {
+        public ProcessorCapabilities raw, imf;
+    }
+
+    public static QueueProcessorCapabilities GetQueueProcessorCapabilities(string queue)
+    {
+        IntPtr handle;
+        PrinterDefaults defaults = new PrinterDefaults { Access = 8 };
+        if (!OpenPrinterW(queue, out handle, ref defaults))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+        try
+        {
+            return new QueueProcessorCapabilities {
+                raw = ReadProcessorCapabilities(handle, "PrintProcCaps_RAW", 1),
+                imf = ReadProcessorCapabilities(handle, "PrintProcCaps_IMF", 32767),
+            };
+        }
+        finally { ClosePrinter(handle); }
+    }
+
+    private static ProcessorCapabilities ReadProcessorCapabilities(IntPtr handle, string value, uint copies)
+    {
+        uint needed;
+        uint status = GetPrinterDataW(handle, value, IntPtr.Zero, IntPtr.Zero, 0, out needed);
+        if (status != 234 || needed != 36)
+            throw new InvalidOperationException(value + " size query returned " + status + " / " + needed + ".");
+        return new ProcessorCapabilities {
+            short_needed = needed,
+            level1_hex = ReadCapabilityBytes(handle, value, 16, 1, copies),
+            level2_hex = ReadCapabilityBytes(handle, value, 36, 2, copies),
+        };
+    }
+
+    private static string ReadCapabilityBytes(IntPtr handle, string value, int size, uint level, uint copies)
+    {
+        IntPtr buffer = Marshal.AllocHGlobal(size);
+        try
+        {
+            for (int offset = 0; offset < size; ++offset)
+                Marshal.WriteByte(buffer, offset, 0xa5);
+            uint needed;
+            uint status = GetPrinterDataW(handle, value, IntPtr.Zero, buffer, (uint)size, out needed);
+            if (status != 0 || needed != size)
+                throw new InvalidOperationException(value + " level " + level + " returned " + status + " / " + needed + ".");
+            byte[] bytes = new byte[size];
+            Marshal.Copy(buffer, bytes, 0, size);
+            if (BitConverter.ToUInt32(bytes, 0) != level || BitConverter.ToUInt32(bytes, 4) != 1 ||
+                BitConverter.ToUInt32(bytes, 8) != 0 || BitConverter.ToUInt32(bytes, 12) != copies)
+                throw new InvalidOperationException(value + " returned the wrong processor capabilities.");
+            for (int offset = 16; offset < size; ++offset)
+                if (bytes[offset] != 0)
+                    throw new InvalidOperationException(value + " returned unexpected extended capability flags.");
+            return BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant();
+        }
+        finally { Marshal.FreeHGlobal(buffer); }
     }
 
     public static void SetQueueBidi(string queue, bool enabled)

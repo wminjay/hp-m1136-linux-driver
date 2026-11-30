@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Windows 文件端口验收已接入 RAW 和 IMF 的实际队列能力查询，主机核验打印前后的两版结构及同一签名处理器。替身和回滚模型通过，0.1.1.1 验收介质已重建。完整 Windows 的实际调用仍待执行。[队列能力查询](analysis/reimplementation/print-installation/REPORT.md#从实际队列查询打印处理器能力)
+
 打印候选 0.1.1.1 在 x64 WinPE 通过目录生成、12 项签名成员核验和 SetupAPI 暂存回滚。修改后的处理器 DLL 被拒绝，来宾证书和发布记录已撤销。完整 Windows 的注册、实际队列和实体打印仍待验收。[新版签名与回滚](analysis/reimplementation/print-installation/REPORT.md#0111-测试签名与驱动存储回滚)
 
 Windows 打印处理器现按缓冲区长度返回 RAW 和 IMF 的两版能力结构。x86 和 x64 WinPE 各通过 130 项原生缓冲区检查，Pi ARMv6 通过同版合成回归。完整 Windows 的队列能力查询仍待验收。[能力查询](analysis/reimplementation/print-processor-win32/REPORT.md#raw-和-imf-能力查询)

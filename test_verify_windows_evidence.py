@@ -1,3 +1,4 @@
+from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
@@ -7,12 +8,31 @@ import unittest
 
 from tools.verify_print_spooler_gdi import unwrap_monitor
 from tools.verify_windows_evidence import (TWAIN_IMAGE_PASS, TWAIN_PASS, verify_print_binding, verify_print_monitor,
-                                           verify_print_processor,
+                                           verify_print_processor, verify_print_processor_caps,
                                            verify_twain, verify_wia_com_abi, verify_wia_image, verify_wia_raw_image, verify_wia_usbscan,
                                            wia_baseline_restored)
 
 
 class PrintBindingTests(unittest.TestCase):
+    def test_queue_capabilities_require_both_datatypes_and_observations(self):
+        expected = {
+            name: {'short_needed': 36, 'level1_hex': '010000000100000000000000' + count,
+                   'level2_hex': '020000000100000000000000' + count + '00' * 20}
+            for name, count in (('raw', '01000000'), ('imf', 'ff7f0000'))
+        }
+        receipt = {'processor_caps_before': deepcopy(expected), 'processor_caps_after': deepcopy(expected)}
+        self.assertEqual(verify_print_processor_caps(receipt), expected)
+        for phase in receipt:
+            with self.subTest(missing=phase), self.assertRaises(ValueError):
+                verify_print_processor_caps({key: value for key, value in receipt.items() if key != phase})
+        for field, value in (('short_needed', 16), ('short_needed', 36.0),
+                             ('level1_hex', expected['raw']['level1_hex']),
+                             ('level2_hex', expected['imf']['level2_hex'][:-2] + '01')):
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                changed = deepcopy(receipt)
+                changed['processor_caps_after']['imf'][field] = value
+                verify_print_processor_caps(changed)
+
     def test_processor_digest_and_registration_match_the_native_package(self):
         manifest = {'files': {'x86/m1136_print_processor.dll': {'sha256': '11' * 32},
                               'amd64/m1136_print_processor.dll': {'sha256': '22' * 32}}}

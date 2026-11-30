@@ -1,5 +1,13 @@
 # Windows M1136 独立打印安装候选
 
+## 从实际队列查询打印处理器能力
+
+基线为 `c87f0fe`。文件端口验收新增 `-RequireProcessorCaps`，用 `GetPrinterDataW` 从已核对的本地 IMF 队列读取 `PrintProcCaps_RAW` 和 `PrintProcCaps_IMF`。提交前和完成后分别核对短缓冲区返回的 36 字节需求，以及 16 和 36 字节的两版结构。回执保存返回字节。主机的 `--print-processor-caps` 要求两次观察均完整，且与同一回执中的签名处理器及队列绑定相符。验收脚本即使在查询失败时也会进入原有回滚流程。[来宾命令](../print-signing/WINDOWS-LAB.md) · [探针源码](../print-signing/PrintProcessorProbe.cs) · [Microsoft 能力查询契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/winsplp/nf-winsplp-getprintprocessorcapabilities)
+
+本机通过 26 项相关 Python 回归和 16 项 PowerShell 队列模型。C# 的 P/Invoke 接到本机 Winspool 替身，通过一个成功和五个故障场景，并确认队列句柄关闭。模拟的六页打印证据仍通过像素核对，缺少完成后观察或份数字段错误的证据被拒绝。原版回执也通过默认模式。完整 Windows 上的实际队列调用仍待验收。[原生调用模型](../../../toolchain/windows-driver-lab/print-queue-caps.emlvoD/native-call-model.ps1) · [队列模型](../../../toolchain/windows-driver-lab/print-queue-caps.emlvoD/lifecycle/lifecycle-model.ps1) · [主机核验回执](../../../toolchain/windows-driver-lab/print-queue-caps.emlvoD/model-queue-caps.log)
+
+0.1.1.1 的签名目录、证书和成员均沿用已完成的 WinPE 验收，并据原生回执生成队列脚本可读的签名清单。x86 和 x64 的 PowerShell 预检均通过。重建的签名及队列验收 ISO 读回 39 项，SHA-256 为 `97a4ec9877aa2c445906d902324209b2ffbc634747e60b79fad09a49508abdc0`。[签名回执](../../../toolchain/windows-driver-lab/print-queue-caps.emlvoD/signed/verified-catalog.json) · [新版验收介质](../../../toolchain/windows-driver-lab/print-queue-caps.emlvoD/signing-media/media-result.json)
+
 ## 0.1.1.1 测试签名与驱动存储回滚
 
 基线为 `9ca1f51`。在两次独立启动的 x64 WinPE 19041 快照中生成并验证新版目录。原生 InfVerif 和 Inf2Cat 均退出 0，后者为 Windows 10 21H2 x86 和 x64 生成 5,852 字节目录，错误和警告均为零。使用独立的一次性代码签名证书签名，目录内成员表在签名前后逐字节一致。主机核对全部 12 项成员和候选清单。签名目录 SHA-256 为 `c1bde5bb949bd1d1d46a226db5bd7c417ade2e1236a5b8bdff063f7324efff16`。[原生目录回执](../../../toolchain/windows-driver-lab/print-caps-signing.2H4BmV/catalog-export/M1136Catalog/result.txt) · [Inf2Cat 日志](../../../toolchain/windows-driver-lab/print-caps-signing.2H4BmV/catalog-export/M1136Catalog/inf2cat.log) · [签名与成员摘要](../../../toolchain/windows-driver-lab/print-caps-signing.2H4BmV/catalog-verification.json)

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Stage the signed candidate, run the file-port GDI test, then remove the test resources.
 [CmdletBinding()]
-param([Parameter(Mandatory = $true)][string] $SignedDirectory, [switch] $EnableBidi)
+param([Parameter(Mandatory = $true)][string] $SignedDirectory, [switch] $EnableBidi, [switch] $RequireProcessorCaps)
 
 Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
@@ -184,7 +184,12 @@ function Wait-TestJob([string] $Queue, [uint32] $Id, [string] $Capture) {
     throw 'The GDI job did not reach a captured terminal state.'
 }
 
-function Invoke-PrintAcceptance([string] $Directory, [string] $Media, [bool] $BidiEnabled = $false) {
+function Get-QueueProcessorCapabilities([string] $Queue) {
+    [M1136PrintProcessorProbe]::GetQueueProcessorCapabilities($Queue)
+}
+
+function Invoke-PrintAcceptance([string] $Directory, [string] $Media, [bool] $BidiEnabled = $false,
+    [bool] $CheckProcessorCaps = $false) {
     $queue = 'M1136 GDI Validation'
     $name = 'M1136 Independent Print'
     $output = 'C:\M1136-GDI-Lab'
@@ -259,6 +264,7 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media, [bool] $Bi
             [M1136PrintProcessorProbe]::SetQueueBidi($queue, $BidiEnabled)
         }
         $row['binding_before'] = Get-PrintQueueEvidence $queue $name $port $package.Driver $inputFiles $BidiEnabled
+        if ($CheckProcessorCaps) { $row['processor_caps_before'] = Get-QueueProcessorCapabilities $queue }
         $process = Start-Process -FilePath $probe -PassThru -RedirectStandardOutput $trace `
             -RedirectStandardError (Join-Path $output 'gdi.stderr')
         if (-not $process.WaitForExit(120000)) {
@@ -273,6 +279,7 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media, [bool] $Bi
         if (-not $registration) { throw 'The M1136 print processor registration disappeared during the job.' }
         $null = Confirm-M1136Processor $processorPath $inputFiles.processorHash $registration
         $row['binding_after'] = Get-PrintQueueEvidence $queue $name $port $package.Driver $inputFiles $BidiEnabled
+        if ($CheckProcessorCaps) { $row['processor_caps_after'] = Get-QueueProcessorCapabilities $queue }
         $row['job_id'] = $id
         $row['job_status'] = [string]$job.JobStatus
         $row['capture_sha256'] = (Get-FileHash -LiteralPath $port -Algorithm SHA256).Hash
@@ -336,5 +343,5 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media, [bool] $Bi
 if ($MyInvocation.InvocationName -ne '.') {
     if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'Run from native Windows PowerShell.' }
     if (-not ('M1136PrintProcessorProbe' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'PrintProcessorProbe.cs') }
-    Invoke-PrintAcceptance $SignedDirectory $PSScriptRoot ([bool]$EnableBidi)
+    Invoke-PrintAcceptance $SignedDirectory $PSScriptRoot ([bool]$EnableBidi) ([bool]$RequireProcessorCaps)
 }
