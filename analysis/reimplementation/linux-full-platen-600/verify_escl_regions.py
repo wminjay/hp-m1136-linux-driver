@@ -38,7 +38,8 @@ for _ in range(height):
     module = root / 'libsane-m1136.so.1'
     subprocess.run(['cc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2', '-fPIC', '-shared',
                     '-I', include, '-DM1136_SANE_FULL_PLATEN_600=1', f'-DM1136_SANE_WORKER="{worker}"',
-                    ROOT / 'driver_reimplementation/native/sane_m1136.c', '-o', module], check=True, timeout=120)
+                    ROOT / 'driver_reimplementation/native/sane_m1136.c',
+                    ROOT / 'driver_reimplementation/native/scan_contrast.c', '-o', module], check=True, timeout=120)
     (root / 'dll.conf').write_text('m1136\n')
     (root / 'ignore.conf').touch()
     (root / 'options.conf').touch()

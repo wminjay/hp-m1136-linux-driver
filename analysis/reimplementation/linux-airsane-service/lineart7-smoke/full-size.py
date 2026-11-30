@@ -92,8 +92,12 @@ def run(args):
     launch.chmod(0o500)
     flags = ('cc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2')
     source = Path(__file__).resolve().parent
-    subprocess.run((*flags, '-fPIC', '-shared', f'-DM1136_SANE_WORKER="{launch}"',
-                    '-DM1136_SANE_FULL_PLATEN_600=1', str(args.sane_source), '-o',
+    native_sources = [args.sane_source]
+    contrast_source = args.sane_source.with_name('scan_contrast.c')
+    if contrast_source.is_file():
+        native_sources.append(contrast_source)
+    subprocess.run((*flags, '-fPIC', '-shared', '-Wl,-z,defs', f'-DM1136_SANE_WORKER="{launch}"',
+                    '-DM1136_SANE_FULL_PLATEN_600=1', *native_sources, '-o',
                     str(root / 'libsane-m1136.so.1')), check=True, timeout=120)
     png_flags = subprocess.check_output(('pkg-config', '--cflags', '--libs', 'libpng'), text=True)
     decoder = root / 'decode-rgb'

@@ -236,7 +236,8 @@ raise SystemExit(runpy.run_path({__file__!r})['run_worker'](Path({directory!r}))
                        f'-DM1136_SANE_WORKER="{worker}"']
             if name == 'candidate':
                 command.append('-DM1136_SANE_FULL_PLATEN_600=1')
-            subprocess.run([*command, source, '-o', binary], check=True, timeout=FIXTURE_SETUP_TIMEOUT)
+            subprocess.run([*command, source, ROOT/'driver_reimplementation/native/scan_contrast.c', '-o', binary],
+                           check=True, timeout=FIXTURE_SETUP_TIMEOUT)
         for name, argument in (('default', 'limited'), ('candidate', 'gray'), ('candidate', 'crop')):
             subprocess.run([stage/name, argument], check=True, timeout=FIXTURE_SETUP_TIMEOUT)
         for argument in ('clipped-right', 'clipped-origin', 'rounded-right', 'rounded-bottom'):

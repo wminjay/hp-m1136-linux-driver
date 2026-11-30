@@ -365,6 +365,64 @@ static void check_brightness(void) {
     check(unlink("worker.brightness") == 0, "remove brightness fixture marker");
 }
 
+static void check_contrast(void) {
+    SANE_Handle handle;
+    check(sane_m1136_open("flatbed", &handle) == SANE_STATUS_GOOD, "open contrast handle");
+    const SANE_Int contrast = find_option(handle, SANE_NAME_CONTRAST);
+    const SANE_Int brightness = find_option(handle, SANE_NAME_BRIGHTNESS);
+    const SANE_Option_Descriptor *option = sane_m1136_get_option_descriptor(handle, contrast);
+    check(SANE_OPTION_IS_ACTIVE(option->cap) && SANE_OPTION_IS_SETTABLE(option->cap) &&
+          option->type == SANE_TYPE_FIXED && option->unit == SANE_UNIT_PERCENT &&
+          option->constraint_type == SANE_CONSTRAINT_RANGE &&
+          option->constraint.range->min == SANE_FIX(-100) && option->constraint.range->max == SANE_FIX(100),
+          "contrast exposes the full fixed signed percentage range");
+    SANE_Word value = 1;
+    check(sane_m1136_control_option(handle, contrast, SANE_ACTION_GET_VALUE, &value, NULL) == SANE_STATUS_GOOD &&
+          value == 0, "new handle has neutral contrast");
+    value = SANE_FIX(-100) - 1;
+    check(sane_m1136_control_option(handle, contrast, SANE_ACTION_SET_VALUE, &value, NULL) == SANE_STATUS_INVAL,
+          "contrast rejects values outside the signed range");
+    marker("worker.brightness");
+    SANE_Word gain = SANE_FIX(50), reduction = SANE_FIX(-68.34);
+    check(sane_m1136_control_option(handle, brightness, SANE_ACTION_SET_VALUE, &gain, NULL) == SANE_STATUS_GOOD &&
+          sane_m1136_control_option(handle, contrast, SANE_ACTION_SET_VALUE, &reduction, NULL) == SANE_STATUS_GOOD,
+          "set brightness and fractional contrast");
+    /* Pinned -683 LUT applied after the Gray MEMORY offset (+64). */
+    const unsigned char gray[] = {63, 63, 102, 103, 142, 143, 144, 183, 183, 183, 183};
+    check_brightness_frame(handle, gray, sizeof(gray), 11, 8, SANE_FRAME_GRAY);
+
+    char color[8] = "Color";
+    SANE_Word neutral = 0, maximum = SANE_FIX(100);
+    check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, color, NULL) == SANE_STATUS_GOOD &&
+          sane_m1136_control_option(handle, brightness, SANE_ACTION_SET_VALUE, &neutral, NULL) == SANE_STATUS_GOOD &&
+          sane_m1136_control_option(handle, contrast, SANE_ACTION_SET_VALUE, &maximum, NULL) == SANE_STATUS_GOOD,
+          "set positive RGB contrast");
+    const unsigned char rgb[] = {0, 0, 179, 181, 183, 185, 187, 255, 255, 255, 35, 255};
+    check_brightness_frame(handle, rgb, sizeof(rgb), 4, 8, SANE_FRAME_RGB);
+    check(sane_m1136_start(handle) == SANE_STATUS_GOOD &&
+          sane_m1136_control_option(handle, contrast, SANE_ACTION_SET_VALUE, &neutral, NULL) == SANE_STATUS_DEVICE_BUSY,
+          "contrast cannot change while a frame has unread pixels");
+    sane_m1136_cancel(handle);
+
+    char lineart[8] = "Lineart";
+    SANE_Int info = 0;
+    check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, lineart, &info) == SANE_STATUS_GOOD &&
+          (info & SANE_INFO_RELOAD_OPTIONS) &&
+          !SANE_OPTION_IS_ACTIVE(sane_m1136_get_option_descriptor(handle, contrast)->cap) &&
+          sane_m1136_control_option(handle, contrast, SANE_ACTION_GET_VALUE, &value, NULL) == SANE_STATUS_INVAL &&
+          sane_m1136_control_option(handle, contrast, SANE_ACTION_SET_VALUE, &neutral, NULL) == SANE_STATUS_INVAL,
+          "lineart deactivates contrast");
+    const unsigned char packed[] = {0xfc, 0};
+    check_brightness_frame(handle, packed, sizeof(packed), 11, 1, SANE_FRAME_GRAY);
+    check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, color, &info) == SANE_STATUS_GOOD &&
+          (info & SANE_INFO_RELOAD_OPTIONS) &&
+          sane_m1136_control_option(handle, contrast, SANE_ACTION_GET_VALUE, &value, NULL) == SANE_STATUS_GOOD &&
+          value == maximum, "leaving lineart restores the preceding contrast");
+    check_brightness_frame(handle, rgb, sizeof(rgb), 4, 8, SANE_FRAME_RGB);
+    sane_m1136_close(handle);
+    check(unlink("worker.brightness") == 0, "remove contrast fixture marker");
+}
+
 int main(int argc, char **argv) {
     check(argc == 2 && chdir(argv[1]) == 0, "private work directory");
     sigset_t term, observed;
@@ -427,10 +485,12 @@ int main(int argc, char **argv) {
     sane_m1136_close(handle);
     check_preview();
     check_brightness();
+    check_contrast();
     puts("Confirmed cancellation, preserved worker failure, and verified exact pixels on the next scan.");
     puts("Verified 75 dpi geometry, 600 dpi crop forwarding and full-bed pixel-budget rejection.");
     puts("Verified configurable lineart threshold, mode visibility and exact packed pixels.");
     puts("Verified preview DPI, selectable region, exact pixels and ordinary scan restoration.");
     puts("Verified Gray8 and RGB8 brightness rounding, clipping and isolation from lineart.");
+    puts("Verified fractional contrast, brightness before contrast, and unchanged lineart.");
     return 0;
 }

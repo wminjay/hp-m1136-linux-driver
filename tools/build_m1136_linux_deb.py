@@ -59,6 +59,7 @@ def source_archive(output, version, epoch):
             'device_usb_linux.c', 'device_usb_linux.h', 'm1136-cups.ppd',
             'print_cups_filter.c', 'print_raster_preflight.c', 'print_jbig_internal.h', 'print_job.c',
             'print_job.h', 'print_job_tables.h', 'sane_m1136.c',
+            'scan_contrast.c', 'scan_contrast.h',
             'scanner_usb_linux.c', 'scanner_usb_linux.h',
         )),
     ]
@@ -143,7 +144,7 @@ exec /usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv.pop(1));
     sane_path = stage / 'usr/lib/arm-linux-gnueabihf/sane/libsane-m1136.so.1'
     sane_path.parent.mkdir(parents=True, exist_ok=True)
     sane_flags = ['-DM1136_SANE_FULL_PLATEN_600=1'] if full_platen_candidate else []
-    command(*flags, *sane_flags, '-fPIC', '-shared', NATIVE / 'sane_m1136.c',
+    command(*flags, *sane_flags, '-fPIC', '-shared', NATIVE / 'sane_m1136.c', NATIVE / 'scan_contrast.c',
             '-Wl,-soname,libsane-m1136.so.1', '-Wl,-z,relro,-z,now', '-o', sane_path, env=env)
     sane_path.chmod(0o555)
     if subprocess.check_output(['pkg-config', '--modversion', 'libusb-1.0'], text=True).strip() != '1.0.26':

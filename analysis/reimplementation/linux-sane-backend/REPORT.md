@@ -1,5 +1,13 @@
 # Pi 独立 SANE 后端
 
+## SANE 灰度和彩色对比度
+
+`contrast` 接受 −100% 至 +100% 的 SANE 定点值，默认 0，按与亮度相同的规则换算成十分之一百分点。SANE 暂存交付像素时，先应用现有亮度偏移及 0–255 限幅，再映射对比度。RGB8 逐通道处理。原 Windows 灰度路径映射显示调色板并保留索引，SANE Gray8 则直接交付等效显示灰度。Lineart 禁用该选项，继续以独立阈值输出一位图。原厂负对比度可把调色板的黑白端点映射到灰阶，一位 SANE 图像无法表示这两个灰阶。原 USB 帧、PNM、工作进程参数和采集回执均保留原样。[Windows 像素与调色板证据](../twain-edit-palette/REPORT.md#原程序与像素顺序证据) · [SANE 后端](../../../driver_reimplementation/native/sane_m1136.c)
+
+复用的整数查找表源文件 `scan_contrast.c` 的 SHA-256 为 `f64eda779e5742e0f63304f194125be1fdcc6475f89eac14e74b4e4c37bb6e6c`。原指令对照的 2,169 份 LUT 汇总 SHA-256 为 `e1bb23490153d9b16496a65684c18362f1f1eff5db416bff69709bdfc7e03100`。冻结的 +100% 和 −68.3% 两份 256 字节表摘要依次为 `5e6a89f0268dc05c5648378b327d72a68dbf7d392ee3c08c2007f00eb8da792f` 和 `dbc2120ca26f70f361c2fbebf552f0e3b5fe55c8a5fd51ee45cdd4a65b8ae2c1`。灰度样本 128 经 +50% 亮度及 −68.3% 对比度后为 144，调换处理次序时为 167。[数值证据及边界](../scan-contrast/REPORT.md) · [冻结向量](../../../test_capture_contrast_vectors.h)
+
+Linux aarch64 上的真实 `scanimage` 通过 SANE DLL 加载候选，逐字节对照六份跨暂存分块的合成 PNM，包含中性、近零、正负对比度、与亮度叠加及预览。每次均核对合成 worker 的原始摘要和参数。原生优化和 ASan／UBSan 测试核对模式切换、忙态、超界和 Lineart 位图。10 项数值与 worker 回归通过，默认整幅模型再次逐字节核对 107,314,200 字节和 EOF。源归档检查确认查找表代码与头文件均随包提供。此次验收未访问 Pi 或实体设备。[真实 scanimage 夹具](verify_contrast.py) · [原生回归](../../../test_sane_m1136_cancel.c)
+
 ## SANE 灰度和彩色亮度
 
 `brightness` 接受 −100% 至 +100%，默认 0。SANE 定点输入换算为原厂 TWAIN MEMORY 使用的十分之一百分点，Gray8 与 RGB8 分别采用原厂的偏移系数及舍入规则，每个交付样本独立限制在 0–255。亮度只作用于交付暂存中的像素，原始 USB 帧、设置、PNM 和摘要保留。Lineart 使用独立的 `threshold`，切换模式后恢复同一打开句柄先前设置的亮度。[原厂亮度对照](../twain-brightness/REPORT.md) · [SANE 实现](../../../driver_reimplementation/native/sane_m1136.c)
