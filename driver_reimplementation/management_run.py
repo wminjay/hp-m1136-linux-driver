@@ -7,11 +7,12 @@ failed query may be locally closed; a lost native return keeps its context.
 import time
 from .management_protocol import (PJL_NAMES,PJL_REQUESTS,CONSUMABLES_REQUEST,PRODUCT_STATUS_REQUEST,
                                   MEDIA_HANDLING_REQUEST,DISCOVERY_TREE_REQUEST,SCANNER_STATUS_REQUEST,
-                                  pjl_reply,consumables_reply,product_status_reply,media_handling_reply,
+                                  pjl_reply,printer_status_reply,consumables_reply,product_status_reply,media_handling_reply,
                                   discovery_tree_reply,scanner_status_reply)
 from .scanner_capture_files import CaptureFiles
 
 QUERIES=tuple((name,0,PJL_REQUESTS[name]) for name in PJL_NAMES)+(('CONSUMABLES',1,CONSUMABLES_REQUEST),)
+PRINTER_STATUS_QUERIES=(('STATUS',0,PJL_REQUESTS['STATUS']),)
 PRODUCT_STATUS_QUERIES=(('PRODUCT_STATUS',1,PRODUCT_STATUS_REQUEST),)
 MEDIA_HANDLING_QUERIES=(('MEDIA_HANDLING',1,MEDIA_HANDLING_REQUEST),)
 DISCOVERY_TREE_QUERIES=(('DISCOVERY_TREE',1,DISCOVERY_TREE_REQUEST),)
@@ -21,9 +22,11 @@ EWS_READERS={'CONSUMABLES':consumables_reply,'PRODUCT_STATUS':product_status_rep
              'SCANNER_STATUS':scanner_status_reply}
 
 
-def _profile(product_status, media_handling, discovery_tree, scanner_status):
-    if sum((product_status, media_handling, discovery_tree, scanner_status)) > 1:
+def _profile(product_status, media_handling, discovery_tree, scanner_status, printer_status):
+    if sum((product_status, media_handling, discovery_tree, scanner_status, printer_status)) > 1:
         raise ValueError('Choose at most one optional management endpoint')
+    if printer_status:
+        return 'm1136-management-printer-status-v1', PRINTER_STATUS_QUERIES
     if product_status:
         return 'm1136-management-product-status-v1', PRODUCT_STATUS_QUERIES
     if media_handling:
@@ -35,19 +38,19 @@ def _profile(product_status, media_handling, discovery_tree, scanner_status):
     return 'm1136-management-read-v1', QUERIES
 
 
-def plan(*, product_status=False, media_handling=False, discovery_tree=False, scanner_status=False):
-    schema, queries = _profile(product_status, media_handling, discovery_tree, scanner_status)
+def plan(*, product_status=False, media_handling=False, discovery_tree=False, scanner_status=False, printer_status=False):
+    schema, queries = _profile(product_status, media_handling, discovery_tree, scanner_status, printer_status)
     return dict(schema=schema,queries=[dict(name=n,channel=c,request_bytes=len(p)) for n,c,p in queries],
                 per_query_seconds=30,read_bytes=4096,read_calls=32,response_bytes=65536,write_retries=0)
 
 
 def run(output,factory,*,clock=time.monotonic,stop=lambda:False,begin=lambda:None,product_status=False,media_handling=False,
-        discovery_tree=False,scanner_status=False):
+        discovery_tree=False,scanner_status=False,printer_status=False):
     values={};contexts=[];error=None
     outstanding=False
-    _, queries = _profile(product_status, media_handling, discovery_tree, scanner_status)
+    _, queries = _profile(product_status, media_handling, discovery_tree, scanner_status, printer_status)
     planned = plan(product_status=product_status,media_handling=media_handling,discovery_tree=discovery_tree,
-                   scanner_status=scanner_status)
+                   scanner_status=scanner_status,printer_status=printer_status)
     with CaptureFiles(output) as files:
         files.event('management-begin',plan=planned)
         backend=None;handle=None;recorded=0;current_channel=None;context=None
@@ -107,7 +110,12 @@ def run(output,factory,*,clock=time.monotonic,stop=lambda:False,begin=lambda:Non
                         data.extend(read.data)
                         if len(data)>65536:raise RuntimeError('Query response byte budget')
                         if not read.settled or read.error:raise RuntimeError('Query IN was not confirmed')
-                        parsed=EWS_READERS[name](bytes(data)) if channel==1 else pjl_reply(name,bytes(data))
+                        if printer_status:
+                            parsed=printer_status_reply(bytes(data))
+                        elif channel==1:
+                            parsed=EWS_READERS[name](bytes(data))
+                        else:
+                            parsed=pjl_reply(name,bytes(data))
                         if parsed is not None:break
                     if parsed is None:raise RuntimeError('Query read call budget')
                     outstanding=False

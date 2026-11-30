@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from driver_reimplementation.management_run import (run,plan,QUERIES,PRODUCT_STATUS_QUERIES,
                                                      MEDIA_HANDLING_QUERIES,DISCOVERY_TREE_QUERIES,
-                                                     SCANNER_STATUS_QUERIES)
+                                                     SCANNER_STATUS_QUERIES,PRINTER_STATUS_QUERIES)
 from driver_reimplementation.management_protocol import (product_status_reply,media_handling_reply,
                                                            discovery_tree_reply,scanner_status_reply)
 from driver_reimplementation.scanner_transport import ClaimResult,ReadResult,WriteResult,CloseResult
@@ -75,6 +75,32 @@ class Runner(unittest.TestCase):
             backend=Fake(channel,mode if channel==0 else 'normal');self.backends.append(backend);return backend
         return run(self.output,factory,clock=lambda:0)
     def checked(self,result,wait):return verify(self.output,encoded(result),b'',wait,plan(),expected_ids=(os.getuid(),os.getgid()))
+
+    def test_printer_status_cli_plan_and_complete_single_print_exchange(self):
+        args = ['--library', str(self.output / 'unavailable.so'), '--library-sha256', '0' * 64,
+                '--address', '5', '--output', str(self.output), '--printer-status']
+        with redirect_stdout(io.StringIO()) as stdout:
+            self.assertEqual(main(args), 0)
+        expected = plan(printer_status=True)
+        self.assertEqual(json.loads(stdout.getvalue()), dict(result='management-plan-only', plan=expected,
+                                                            native_library_loaded=False, device_opened=False))
+        self.assertFalse(self.output.exists())
+        with self.assertRaises(ValueError):
+            plan(printer_status=True, product_status=True)
+        reply = b'@PJL INFO STATUS\r\nCODE=10023\r\nONLINE=TRUE\r\nDISPLAY="Printing"\r\n\x0c'
+        backend = Fake(0, queries=PRINTER_STATUS_QUERIES, replies=(reply,))
+        result = run(self.output, lambda channel: backend if channel == 0 else self.fail('Unexpected EWS channel'),
+                     clock=lambda: 0, printer_status=True)
+        self.assertEqual(backend.writes, [b'\x1b%-12345X@PJL INFO STATUS\r\n\x1b%-12345X'])
+        self.assertTrue(result['usb_settled'])
+        self.assertEqual(result['values']['STATUS'], dict(
+            status_code=10023, online=True, display='"Printing"', reply_match='header-only', matching_replies=1,
+            original_monitor_status=dict(mapped=True, severity=3, mask=1024),
+            notifications=[dict(source='device', status_code=10407, online=True)]))
+        self.assertTrue((self.output / 'STATUS.response').read_bytes().endswith(reply))
+        self.assertEqual(verify(self.output, encoded(result), b'', 0, expected,
+                                expected_ids=(os.getuid(), os.getgid()))['classification'], 'management-normal')
+
     def test_discovery_tree_preserves_resource_order_and_does_not_follow_uris(self):
         xml = (b'<ledm:DiscoveryTree xmlns:ledm="urn:ledm" xmlns:dd="urn:dictionary">'
                b'<dd:Version><dd:Revision>1</dd:Revision></dd:Version>'

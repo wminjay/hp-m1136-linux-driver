@@ -17,7 +17,7 @@ SCANNER_STATUS_REQUEST=CONSUMABLES_REQUEST.replace(b'ConsumableConfigDyn.xml',b'
 MAX_RESPONSE=65536
 
 
-def pjl_reply(name,data):
+def _pjl_exchange(name,data):
     if name not in PJL_NAMES or type(data) is not bytes or len(data)>16384:raise ValueError('PJL query/input bound')
     end=data.rfind(b'\x0c')+1
     if not end:return None
@@ -30,7 +30,8 @@ def pjl_reply(name,data):
         if b'@PJL '.startswith(tail) or tail.startswith(b'@PJL '):return None
         raise ValueError('Unexpected PJL trailing bytes')
     found=[]
-    for item in parse_pjl_messages(data[:end]):
+    messages = parse_pjl_messages(data[:end])
+    for item in messages:
         if name in PJL_NAMES[:2] and item['kind']=='setting' and item['name']==name:
             found.append(dict(value=item['value']))
         elif name=='PAGECOUNT' and item['kind']=='pagecount':found.append(dict(value=item['value']))
@@ -38,7 +39,52 @@ def pjl_reply(name,data):
             found.append(dict(status_code=item['code'],online=item['online'],display=item['display']))
     if not found:return None
     if len({json.dumps(v,sort_keys=True) for v in found})!=1:raise ValueError('Conflicting matching PJL replies')
-    return found[0]
+    return found[0], len(found), messages
+
+
+def pjl_reply(name,data):
+    exchange = _pjl_exchange(name, data)
+    return exchange[0] if exchange is not None else None
+
+
+# HPM1210LM's default and common status tables. These are original monitor
+# values for diagnostics, separate from Linux queue or device readiness.
+_MONITOR_STATUS_MASKS = {
+    10007: 1024, 10023: 1024, 10031: 512, 42000: 8, 42001: 8,
+    10001: 0, 10002: 128, 10003: 32768, 10004: 512,
+    30016: 2097152, 40010: 262144, 40021: 4194304,
+}
+_MONITOR_STATUS_RANGES = (
+    (11000, 12000, 16), (41000, 42000, 16), (30000, 31000, 64),
+    (42000, 43000, 8), (50000, 51000, 2),
+)
+
+
+def _monitor_status(code):
+    mask = _MONITOR_STATUS_MASKS.get(code)
+    if mask is None:
+        mask = next((mask for lo, hi, mask in _MONITOR_STATUS_RANGES if lo <= code < hi), None)
+    if mask is None:
+        return dict(mapped=False, severity=0, mask=0)
+    return dict(mapped=True, severity=3 if code < 20000 else 2, mask=mask)
+
+
+def printer_status_reply(data):
+    """Project a matching INFO STATUS and identify push notices separately."""
+    exchange = _pjl_exchange('STATUS', data)
+    if exchange is None:
+        return None
+    result, matching_replies, messages = exchange
+    notification_sources = {'@PJL USTATUS DEVICE': 'device', '@PJL USTATUS TIMED': 'timed'}
+    notifications = [
+        dict(source=notification_sources[item['header']], status_code=item['code'], online=item['online'])
+        for item in messages if item['kind'] == 'status' and item['header'] in notification_sources
+    ]
+    summary = dict(result, original_monitor_status=_monitor_status(result['status_code']),
+                   reply_match='header-only', matching_replies=matching_replies, notifications=notifications)
+    if len(json.dumps(summary, separators=(',', ':'), ensure_ascii=True)) > 24 * 1024:
+        raise ValueError('Printer status summary exceeds the receipt budget')
+    return summary
 
 
 def http_reply(data):

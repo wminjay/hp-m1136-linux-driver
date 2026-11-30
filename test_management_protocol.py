@@ -1,6 +1,7 @@
 import unittest
 from pathlib import Path
 from driver_reimplementation.management_protocol import PJL_REQUESTS,PJL_NAMES,CONSUMABLES_REQUEST,pjl_reply,http_reply,consumables_reply
+from driver_reimplementation.management_protocol import printer_status_reply
 
 ROOT=Path(__file__).resolve().parent
 
@@ -40,6 +41,42 @@ class Protocol(unittest.TestCase):
         localized=actual.replace(b'USTATUS DEVICE',b'INFO STATUS')
         self.assertEqual(pjl_reply('STATUS',localized)['display'],'"文档"')
         with self.assertRaises(UnicodeDecodeError):pjl_reply('STATUS',localized.replace('文档'.encode(),b'\xff'))
+
+    def test_printer_status_matches_only_info_and_preserves_push_order(self):
+        device = b'@PJL USTATUS DEVICE\r\nCODE=42000\r\nONLINE=FALSE\r\n\x0c'
+        timed = b'@PJL USTATUS TIMED\r\nCODE=10001\r\nONLINE=TRUE\r\n\x0c'
+        reply = b'@PJL INFO STATUS\r\nCODE=10407\r\nONLINE=TRUE\r\nDISPLAY="Ready"\r\n\x0c'
+        self.assertIsNone(printer_status_reply(device + timed))
+        self.assertIsNone(printer_status_reply(device + reply + timed[:-1]))
+        parsed = printer_status_reply(device + reply + timed + reply)
+        self.assertEqual(parsed, dict(
+            status_code=10407, online=True, display='"Ready"', reply_match='header-only', matching_replies=2,
+            original_monitor_status=dict(mapped=False, severity=0, mask=0),
+            notifications=[dict(source='device', status_code=42000, online=False),
+                           dict(source='timed', status_code=10001, online=True)]))
+        with self.assertRaisesRegex(ValueError, 'Conflicting matching PJL replies'):
+            printer_status_reply(reply + device + reply.replace(b'10407', b'10001'))
+
+    def test_original_monitor_status_overrides_ranges_and_distinguishes_unknown(self):
+        for code, mapped, severity, mask in (
+            (10001, True, 3, 0), (10023, True, 3, 1024), (10407, False, 0, 0),
+            (10999, False, 0, 0), (11000, True, 3, 16), (11999, True, 3, 16),
+            (12000, False, 0, 0), (20000, False, 0, 0), (30000, True, 2, 64),
+            (30016, True, 2, 2097152), (30999, True, 2, 64), (31000, False, 0, 0),
+            (40010, True, 2, 262144), (41000, True, 2, 16), (41999, True, 2, 16),
+            (42000, True, 2, 8), (42999, True, 2, 8), (43000, False, 0, 0),
+            (50000, True, 2, 2), (50999, True, 2, 2), (51000, False, 0, 0),
+        ):
+            with self.subTest(code=code):
+                data = b'@PJL INFO STATUS\r\nCODE=%d\r\nONLINE=unexpected\r\n\x0c' % code
+                parsed = printer_status_reply(data)
+                self.assertIsNone(parsed['online'])
+                self.assertEqual(parsed['original_monitor_status'], dict(mapped=mapped, severity=severity, mask=mask))
+
+    def test_printer_status_summary_fits_the_management_receipt(self):
+        reply = b'@PJL INFO STATUS\r\nCODE=10407\r\nDISPLAY="' + b'\x00' * 5000 + b'"\r\n\x0c'
+        with self.assertRaisesRegex(ValueError, 'Printer status summary exceeds'):
+            printer_status_reply(reply)
 
     def test_http_content_length_and_strict_framing(self):
         self.assertEqual(http_reply(b'HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\ntest')['body'],b'test')

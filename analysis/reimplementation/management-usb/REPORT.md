@@ -1,5 +1,13 @@
 # 独立 PRINT/EWS 管理读取已在 Pi 跑通
 
+## Linux 单次打印机状态查询
+
+`m1136-management --printer-status` 在 PRINT 接口发送一次固定的 `@PJL INFO STATUS`。结果保留设备的 `CODE`、`ONLINE` 和本地化 `DISPLAY`。同批收到的完整 `USTATUS DEVICE` 和 `USTATUS TIMED` 按到达顺序列出来源、代码和在线值，完整字节保存在 `STATUS.response`。异步通知不能完成查询。相同的 INFO 回复计入 `matching_replies`，字段有冲突时拒绝。PJL 未提供请求编号，`reply_match=header-only` 表明匹配依据和新鲜性限制。[协议解析](../../../driver_reimplementation/management_protocol.py) · [Linux 管理入口](../../../tools/management_once.py)
+
+`original_monitor_status` 报告原语言监视器默认机型表、通用表和区间对应的严重度及掩码。12 个表项与原 x64 `HPM1210LM.dll` 在 RVA `0x51670`、`0x54b50` 的字节核对一致，区间采用已有两架构分析。实机保存的 `10407` 在该映射中未知，仍报告 `ONLINE=TRUE` 和原始显示内容。已知 `10001` 的掩码也是零，可通过 `mapped` 区分。该映射仅供诊断。默认五项查询的值结构和打印准备状态判断保持兼容。[原监视器分析](../language-monitor-replies/REPORT.md)
+
+本机逐项核对了 65,536 个低位代码和 4,096 个 32 位代码，与同一默认机型表下的原生参考映射一致。合成入口验证一次写入、分段读、异步通知分离和 USB 关闭回执。历史实机 `STATUS.response` 在本机成功回放。新选项尚待实体 USB 和目标 Linux 安装包验收。
+
 ## lab30 管理占用的重连恢复
 
 `sudo m1136-usb-recover --check-management` 检查待恢复的管理占用，`sudo m1136-usb-recover --restore-management` 在通过检查后清除该占用。管理入口在每次查询前刷新持久占用的时间。恢复工具在同一锁 inode 上检查 `management` 标记和最后修改时间，要求之后的 USB 断开与重新枚举记录均匹配本机打印机，且当前设备节点没有打开者。仅有开机枚举、旧重连、其他操作的标记或仍被持有的锁均被拒绝。恢复过程不控制服务，也不重新提交失败查询。[恢复工具](../../../tools/scan_recover_reconnect.py) · [管理入口](../../../driver_reimplementation/management_run.py)
