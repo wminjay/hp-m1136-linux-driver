@@ -2,11 +2,13 @@
 #define _POSIX_C_SOURCE 200809L
 #include <sane/sane.h>
 #include <sane/saneopts.h>
+#include <dirent.h>
 #include <pthread.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/resource.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -23,6 +25,75 @@ static void check(int passed, const char *description) {
     if (passed) return;
     fprintf(stderr, "FAIL: %s\n", description);
     exit(1);
+}
+
+static void marker(const char *name) {
+    FILE *file = fopen(name, "w");
+    check(file && fclose(file) == 0, "enable synthetic worker mode");
+}
+
+static unsigned descriptor_count(void) {
+    DIR *directory = opendir("/proc/self/fd");
+    check(directory != NULL, "list frontend descriptors");
+    unsigned count = 0;
+    while (readdir(directory)) ++count;
+    check(closedir(directory) == 0, "close descriptor listing");
+    return count;
+}
+
+static void check_spool(SANE_Handle handle) {
+    char color[8] = "Color";
+    check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, color, NULL) == SANE_STATUS_GOOD,
+          "release the previous frame before checking spool resources");
+    unsigned descriptors = descriptor_count();
+    unsigned char pixels[4096];
+    SANE_Int count;
+    const char *faults[] = {"worker.after-output-failure", "worker.trailing"};
+    for (size_t fault = 0; fault < sizeof(faults) / sizeof(faults[0]); ++fault) {
+        marker(faults[fault]);
+        check(sane_m1136_start(handle) == SANE_STATUS_IO_ERROR &&
+              sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_INVAL && !count,
+              "complete payload is withheld after worker failure or trailing data");
+        check(descriptor_count() == descriptors && unlink(faults[fault]) == 0,
+              "discard the invalid frame spool");
+    }
+
+    struct rlimit original;
+    check(getrlimit(RLIMIT_FSIZE, &original) == 0, "read file size limit");
+    struct rlimit small_files = original;
+    small_files.rlim_cur = 4;
+    void (*preceding_signal)(int) = signal(SIGXFSZ, SIG_IGN);
+    check(preceding_signal != SIG_ERR && setrlimit(RLIMIT_FSIZE, &small_files) == 0, "force a short spool write");
+    SANE_Status result = sane_m1136_start(handle);
+    check(setrlimit(RLIMIT_FSIZE, &original) == 0 && signal(SIGXFSZ, preceding_signal) != SIG_ERR,
+          "restore file limit and signal");
+    check(result == SANE_STATUS_IO_ERROR &&
+          sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_INVAL && !count &&
+          descriptor_count() == descriptors, "short spool write exposes no frame or descriptor");
+
+    marker("worker.large");
+    struct rusage before, after;
+    check(getrusage(RUSAGE_SELF, &before) == 0, "measure peak memory before large frame");
+    check(sane_m1136_start(handle) == SANE_STATUS_GOOD, "capture a large synthetic frame");
+    SANE_Parameters parameters;
+    check(sane_m1136_get_parameters(handle, &parameters) == SANE_STATUS_GOOD &&
+          parameters.format == SANE_FRAME_RGB && parameters.depth == 8 && parameters.lines == 2277 &&
+          parameters.pixels_per_line == 4093 && parameters.bytes_per_line == 4093 * 3,
+          "publish validated worker dimensions");
+    size_t size = (size_t)parameters.bytes_per_line * parameters.lines;
+    for (size_t offset = 0; offset < size; offset += (size_t)count) {
+        size_t expected = size - offset < sizeof(pixels) ? size - offset : sizeof(pixels);
+        check(sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_GOOD &&
+              count == (SANE_Int)expected, "read full spool blocks");
+        for (SANE_Int byte = 0; byte < count; ++byte)
+            check(pixels[byte] == (unsigned char)((offset + (size_t)byte) & 255u), "check the large RGB stream");
+    }
+    check(sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_EOF && !count &&
+          getrusage(RUSAGE_SELF, &after) == 0 && unlink("worker.large") == 0, "large frame reaches normal EOF");
+    printf("Verified %zu bytes with %ld KiB additional frontend peak RSS.\n", size, after.ru_maxrss - before.ru_maxrss);
+    check(after.ru_maxrss - before.ru_maxrss < 8192, "frontend RSS does not scale with the frame");
+    check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, color, NULL) == SANE_STATUS_GOOD &&
+          descriptor_count() == descriptors, "released the completed frame spool");
 }
 
 static void *cancel_once_ready(void *handle) {
@@ -71,8 +142,7 @@ static void check_lineart(SANE_Handle handle) {
     value = 101;
     check(sane_m1136_control_option(handle, index, SANE_ACTION_SET_VALUE, &value, NULL) == SANE_STATUS_INVAL,
           "threshold rejects values outside zero to one hundred");
-    FILE *fixture = fopen("worker.lineart", "w");
-    check(fixture && fclose(fixture) == 0, "enable synthetic lineart image");
+    marker("worker.lineart");
     const struct {
         SANE_Word threshold;
         unsigned char pixels[4];
@@ -110,6 +180,27 @@ static void check_lineart(SANE_Handle handle) {
     check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, lineart, NULL) == SANE_STATUS_GOOD &&
           sane_m1136_control_option(handle, index, SANE_ACTION_GET_VALUE, &value, NULL) == SANE_STATUS_GOOD &&
           value == 75, "same handle retains lineart threshold across mode changes");
+
+    marker("worker.wide");
+    value = 50;
+    check(sane_m1136_control_option(handle, index, SANE_ACTION_SET_VALUE, &value, NULL) == SANE_STATUS_GOOD &&
+          sane_m1136_start(handle) == SANE_STATUS_GOOD, "capture lineart spanning multiple spool blocks");
+    const unsigned width = 32771, stride = (width + 7) / 8;
+    unsigned char packed;
+    SANE_Int count;
+    for (unsigned y = 0; y < 3; ++y) {
+        for (unsigned byte = 0; byte < stride; ++byte) {
+            unsigned expected = 0;
+            for (unsigned bit = 0; bit < 8; ++bit) {
+                unsigned x = 8 * byte + bit;
+                if (x < width && ((x + 13 * y) % 256) < 128) expected |= 0x80u >> bit;
+            }
+            check(sane_m1136_read(handle, &packed, 1, &count) == SANE_STATUS_GOOD &&
+                  count == 1 && packed == expected, "lineart packing matches across chunks and row boundaries");
+        }
+    }
+    check(sane_m1136_read(handle, &packed, 1, &count) == SANE_STATUS_EOF && count == 0,
+          "wide packed frame has no trailing data");
 }
 
 int main(int argc, char **argv) {
@@ -169,6 +260,7 @@ int main(int argc, char **argv) {
           sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_GOOD &&
           count == (SANE_Int)sizeof(pixels) && memcmp(pixels, "0123456789ab", sizeof(pixels)) == 0,
           "600 dpi worker receives the current crop and returns exact bytes");
+    check_spool(handle);
     check_lineart(handle);
     sane_m1136_close(handle);
     puts("Confirmed cancellation, preserved worker failure, and verified exact pixels on the next scan.");

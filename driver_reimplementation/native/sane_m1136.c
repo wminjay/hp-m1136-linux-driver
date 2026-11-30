@@ -59,13 +59,13 @@ struct scanner {
     int dpi, edges[4], threshold;
     atomic_int cancelled;
     SANE_Parameters parameters;
-    unsigned char *pixels;
+    int image_fd;
     size_t bytes, offset;
 };
 
 static void discard(struct scanner *s) {
-    free(s->pixels);
-    s->pixels = NULL;
+    if (s->image_fd >= 0) close(s->image_fd);
+    s->image_fd = -1;
     s->bytes = s->offset = 0;
 }
 
@@ -91,6 +91,7 @@ SANE_Status API(open)(SANE_String_Const name, SANE_Handle *out) {
     struct scanner *s = calloc(1, sizeof(*s));
     if (!s) return SANE_STATUS_NO_MEM;
     atomic_init(&s->cancelled, 0);
+    s->image_fd = -1;
     s->dpi = 150;
     s->threshold = 50;
     s->edges[2] = 826;
@@ -134,7 +135,7 @@ SANE_Status API(control_option)(SANE_Handle handle, SANE_Int index, SANE_Action 
         return SANE_STATUS_GOOD;
     }
     if (action != SANE_ACTION_SET_VALUE || !(option->cap & SANE_CAP_SOFT_SELECT)) return SANE_STATUS_INVAL;
-    if (s->pixels && s->offset < s->bytes && !s->cancelled) return SANE_STATUS_DEVICE_BUSY;
+    if (s->image_fd >= 0 && s->offset < s->bytes && !s->cancelled) return SANE_STATUS_DEVICE_BUSY;
     if (index == THRESHOLD) {
         if (*word < threshold_range.min || *word > threshold_range.max) return SANE_STATUS_INVAL;
         s->threshold = *word;
@@ -179,32 +180,10 @@ static void parameters(struct scanner *s, int width, int height, SANE_Parameters
     };
 }
 
-static void pack_lineart(struct scanner *s) {
-    size_t width = s->parameters.pixels_per_line;
-    size_t stride = s->parameters.bytes_per_line;
-    size_t height = s->parameters.lines;
-    unsigned cutoff = (s->threshold * 256u + 50u) / 100u;
-    /* Compress in place after validating the complete Gray8 stream. Each output
-       byte overwrites only samples that have already been read. SANE depth 1
-       puts black at 1, the leftmost pixel at bit 7, and pads each row separately. */
-    for (size_t y = 0; y < height; ++y) {
-        const unsigned char *source = s->pixels + y * width;
-        unsigned char *destination = s->pixels + y * stride;
-        for (size_t x = 0; x < width; x += 8) {
-            unsigned char packed = 0;
-            for (unsigned bit = 0; bit < 8 && x + bit < width; ++bit) {
-                if (source[x + bit] < cutoff) packed |= (unsigned char)(0x80u >> bit);
-            }
-            destination[x / 8] = packed;
-        }
-    }
-    s->bytes = stride * height;
-}
-
 SANE_Status API(get_parameters)(SANE_Handle handle, SANE_Parameters *out) {
     struct scanner *s = handle;
     if (!s || !out) return SANE_STATUS_INVAL;
-    if (s->pixels && !s->cancelled) *out = s->parameters;
+    if (s->image_fd >= 0 && !s->cancelled) *out = s->parameters;
     else {
         int width = s->edges[2] - s->edges[0], height = s->edges[3] - s->edges[1];
         parameters(s, width > 0 ? (width * s->dpi + 99) / 100 : 0,
@@ -235,6 +214,67 @@ static ssize_t read_pipe(struct scanner *s, pid_t child, int *sent, int fd, void
         count += (size_t)n;
     }
     return (ssize_t)count;
+}
+
+static int open_spool(void) {
+    int fd = open("/var/tmp", O_TMPFILE | O_RDWR | O_CLOEXEC, 0600);
+    if (fd >= 0) return fd;
+    char name[] = "/var/tmp/m1136-sane-XXXXXX";
+    fd = mkostemp(name, O_CLOEXEC);
+    if (fd >= 0 && unlink(name) != 0) {
+        close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+static int write_spool(int fd, const unsigned char *data, size_t size) {
+    while (size) {
+        ssize_t n = write(fd, data, size);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) return -1;
+        data += n;
+        size -= (size_t)n;
+    }
+    return 0;
+}
+
+struct lineart_state {
+    size_t column;
+    unsigned bit, packed;
+};
+
+static size_t pack_lineart(unsigned char *block, size_t size, size_t width, unsigned cutoff,
+                           struct lineart_state *line) {
+    size_t written = 0;
+    /* SANE depth 1 puts black at 1 and the leftmost pixel at bit 7. Keep
+       the partial byte across reads and pad each row separately. */
+    for (size_t pos = 0; pos < size; ++pos) {
+        if (block[pos] < cutoff) line->packed |= 0x80u >> line->bit;
+        ++line->column;
+        ++line->bit;
+        if (line->bit == 8 || line->column == width) {
+            block[written++] = (unsigned char)line->packed;
+            line->bit = line->packed = 0;
+        }
+        if (line->column == width) line->column = 0;
+    }
+    return written;
+}
+
+static int spool_image(struct scanner *s, pid_t child, int *sent, int input, int spool,
+                       size_t width, size_t remaining) {
+    unsigned char block[16 * 1024];
+    struct lineart_state line = {0};
+    unsigned cutoff = (s->threshold * 256u + 50u) / 100u;
+    while (remaining) {
+        size_t n = remaining < sizeof(block) ? remaining : sizeof(block);
+        if (read_pipe(s, child, sent, input, block, n) != (ssize_t)n) return -1;
+        remaining -= n;
+        if (s->mode == MODE_LINEART) n = pack_lineart(block, n, width, cutoff, &line);
+        if (write_spool(spool, block, n) != 0) return -1;
+    }
+    return 0;
 }
 
 static uint32_t big_word(const unsigned char *p) {
@@ -288,16 +328,17 @@ static SANE_Status acquire(struct scanner *s, size_t limit) {
     SANE_Status result = SANE_STATUS_IO_ERROR;
     unsigned char header[16], extra;
     int sent = 0, status = 0;
+    int spool = -1;
+    SANE_Parameters frame;
     if (read_pipe(s, child, &sent, output[0], header, sizeof(header)) == sizeof(header) &&
         !memcmp(header, "M113", 4) && big_word(header + 12) == components) {
         uint32_t width = big_word(header + 4), height = big_word(header + 8);
         if (width && width <= 65536 && height && height <= 10000 && width <= limit / height) {
-            s->bytes = (size_t)width * height * components;
-            s->pixels = malloc(s->bytes);
-            if (!s->pixels) result = SANE_STATUS_NO_MEM;
-            else if (read_pipe(s, child, &sent, output[0], s->pixels, s->bytes) == (ssize_t)s->bytes &&
-                     read_pipe(s, child, &sent, output[0], &extra, 1) == 0) {
-                parameters(s, width, height, &s->parameters);
+            spool = open_spool();
+            if (spool >= 0 &&
+                spool_image(s, child, &sent, output[0], spool, width, (size_t)width * height * components) == 0 &&
+                read_pipe(s, child, &sent, output[0], &extra, 1) == 0) {
+                parameters(s, width, height, &frame);
                 result = SANE_STATUS_GOOD;
             }
         }
@@ -323,18 +364,20 @@ static SANE_Status acquire(struct scanner *s, size_t limit) {
     } else if (result == SANE_STATUS_GOOD && s->cancelled) {
         result = SANE_STATUS_CANCELLED;
     }
-    if (result == SANE_STATUS_GOOD && s->mode == MODE_LINEART) {
-        pack_lineart(s);
-        if (s->cancelled) result = SANE_STATUS_CANCELLED;
+    if (result == SANE_STATUS_GOOD) {
+        s->image_fd = spool;
+        s->parameters = frame;
+        s->bytes = (size_t)frame.bytes_per_line * frame.lines;
+    } else if (spool >= 0) {
+        close(spool);
     }
-    if (result != SANE_STATUS_GOOD) discard(s);
     return result;
 }
 
 SANE_Status API(start)(SANE_Handle handle) {
     struct scanner *s = handle;
     if (!s) return SANE_STATUS_INVAL;
-    if (s->pixels && s->offset < s->bytes && !s->cancelled) return SANE_STATUS_DEVICE_BUSY;
+    if (s->image_fd >= 0 && s->offset < s->bytes && !s->cancelled) return SANE_STATUS_DEVICE_BUSY;
     discard(s);
     s->cancelled = 0;
     SANE_Parameters plan;
@@ -351,11 +394,21 @@ SANE_Status API(read)(SANE_Handle handle, SANE_Byte *data, SANE_Int maximum, SAN
     *length = 0;
     if (!s || maximum < 0 || (maximum && !data)) return SANE_STATUS_INVAL;
     if (s->cancelled) return SANE_STATUS_CANCELLED;
-    if (!s->pixels) return SANE_STATUS_INVAL;
+    if (s->image_fd < 0) return SANE_STATUS_INVAL;
     size_t count = s->bytes - s->offset;
     if (!count) return SANE_STATUS_EOF;
     if (count > (size_t)maximum) count = maximum;
-    if (count) memcpy(data, s->pixels + s->offset, count);
+    size_t copied = 0;
+    while (copied < count) {
+        ssize_t n = pread(s->image_fd, data + copied, count - copied, (off_t)(s->offset + copied));
+        if (s->cancelled) return SANE_STATUS_CANCELLED;
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) {
+            discard(s);
+            return SANE_STATUS_IO_ERROR;
+        }
+        copied += (size_t)n;
+    }
     s->offset += count;
     *length = (SANE_Int)count;
     return SANE_STATUS_GOOD;
@@ -367,7 +420,7 @@ void API(cancel)(SANE_Handle handle) {
 }
 
 SANE_Status API(set_io_mode)(SANE_Handle handle, SANE_Bool nonblocking) {
-    if (!handle || !((struct scanner *)handle)->pixels) return SANE_STATUS_INVAL;
+    if (!handle || ((struct scanner *)handle)->image_fd < 0) return SANE_STATUS_INVAL;
     return nonblocking ? SANE_STATUS_UNSUPPORTED : SANE_STATUS_GOOD;
 }
 
