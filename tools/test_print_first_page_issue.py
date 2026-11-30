@@ -91,6 +91,32 @@ class Issue(unittest.TestCase):
                 else:
                     with self.assertRaises(issuer.IssueFault):issuer.paused_units()
 
+    def test_only_opted_in_consumers_accept_complete_inactive_boot_masks(self):
+        from tools import m1136_boot_mode
+        masked = '\n\n'.join(f'Id={name}\nLoadState=masked\nUnitFileState=masked\n'
+                             'ActiveState=inactive\nSubState=dead\nJob=' for name in issuer.UNITS)
+        for rows, masked_boot, accepted in (
+                (masked, False, False), (masked, True, True),
+                (masked.replace('LoadState=masked', 'LoadState=loaded', 1), True, False),
+                (masked.replace('ActiveState=inactive\nSubState=dead',
+                                'ActiveState=active\nSubState=running', 1), True, False),
+                (masked.replace('Job=', 'Job=1', 1), True, False)):
+            reply = SimpleNamespace(returncode=0, stdout=rows.encode(), stderr=b'')
+            with self.subTest(masked_boot=masked_boot, accepted=accepted), \
+                 patch.object(issuer.subprocess, 'run', return_value=reply) as command, \
+                 patch.object(m1136_boot_mode, 'check_links') as check_links:
+                if accepted:
+                    self.assertEqual(set(issuer.unit_states(masked_boot=True)), set(issuer.UNITS))
+                    check_links.assert_called_once_with(complete=True)
+                    command.assert_called_once()
+                    check_links.side_effect = ValueError('Missing target link')
+                    with self.assertRaisesRegex(ValueError, 'Missing target link'):
+                        issuer.unit_states(masked_boot=True)
+                else:
+                    with self.assertRaises(issuer.IssueFault):
+                        issuer.unit_states(masked_boot=masked_boot)
+                    check_links.assert_not_called()
+
     def test_publication_matches_wire_and_never_consumes_new_print_attempt(self):
         with fixture() as f:
             result=invoke(f); leaf=f.tree.anchor/'approval'

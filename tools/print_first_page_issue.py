@@ -130,7 +130,7 @@ def identity(s):
     return (s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid,s.st_size,s.st_nlink,s.st_mtime_ns,s.st_ctime_ns)
 
 
-def unit_states():
+def unit_states(*, masked_boot=False):
     # Metadata is public. A root caller deliberately queries as uid 1000;
     # an ordinary caller keeps its existing credentials and cannot gain them.
     credentials=dict(user=1000,group=1000,extra_groups=()) if os.geteuid()==0 else {}
@@ -146,9 +146,20 @@ def unit_states():
             key,sep,value=line.partition('='); need(sep and key in UNIT_FIELDS and key not in row,'unit fields'); row[key]=value
         required={'Id','LoadState','ActiveState','SubState','Job'}
         need(required<=set(row)<=set(UNIT_FIELDS) and row['Id'] in UNITS and row['Id'] not in units and
-             row['LoadState']=='loaded' and not row['Job'], 'unloaded unit or pending unit job')
+             (row['LoadState']=='loaded' or masked_boot and row['LoadState']=='masked') and not row['Job'],
+             'unloaded unit or pending unit job')
         need((row['ActiveState'],row['SubState']) in
              (('inactive','dead'),('active','running'),('active','listening'),('active','waiting')),'transitional or failed unit')
+        units[row['Id']]=row
+    need(set(units)==set(UNITS),'unit coverage')
+    if any(row['LoadState'] == 'masked' for row in units.values()):
+        need(all((row['LoadState'], row.get('UnitFileState'), row['ActiveState'], row['SubState']) ==
+                 ('masked', 'masked', 'inactive', 'dead') for row in units.values()),
+             'incomplete independent boot service masks')
+        from tools import m1136_boot_mode
+        m1136_boot_mode.check_links(complete=True)
+        return units
+    for row in units.values():
         for prop in ('Triggers','TriggeredBy'):
             path='/org/freedesktop/systemd1/unit/'+row['Id'].replace('.','_2e')
             reply=subprocess.run(('/usr/bin/busctl','--no-pager','get-property','org.freedesktop.systemd1',path,
@@ -160,8 +171,6 @@ def unit_states():
             need(len(words)>=2 and words[0]=='as' and words[1].isdigit() and int(words[1])==len(words)-2 and
                  set(words[2:])<=set(UNITS),'unreviewed activation edge')
             row[prop]=' '.join(sorted(words[2:]))
-        units[row['Id']]=row
-    need(set(units)==set(UNITS),'unit coverage')
     return units
 
 

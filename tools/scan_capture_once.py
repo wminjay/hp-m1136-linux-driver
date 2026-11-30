@@ -40,7 +40,7 @@ def read_template(path,pin):
 
 def require_legacy_idle():
     from tools.print_first_page_issue import unit_states
-    if any(row['ActiveState']!='inactive' or row.get('Job') for row in unit_states().values()):
+    if any(row['ActiveState']!='inactive' or row.get('Job') for row in unit_states(masked_boot=True).values()):
         raise ScanWindowBusy('Coordinated service pause required')
 
 

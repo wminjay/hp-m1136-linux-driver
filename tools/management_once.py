@@ -15,7 +15,7 @@ def require_paused(address):
     from tools.print_first_page_issue import unit_states
     if (os.uname().nodename,os.uname().machine,os.getuid(),os.geteuid(),struct.calcsize('P'))!=('printpi','armv6l',1000,1000,4):
         raise ValueError('Ordinary fixed Pi process required')
-    if any(row['ActiveState']!='inactive' or row.get('Job') for row in unit_states().values()):
+    if any(row['ActiveState']!='inactive' or row.get('Job') for row in unit_states(masked_boot=True).values()):
         raise ValueError('Coordinated service pause required')
     usb=Path('/sys/bus/usb/devices/1-1.3')
     for leaf,value in dict(idVendor='03f0',idProduct='042a',serial='000000000QHDAGR6PR1a',busnum='1',devnum=str(address),
