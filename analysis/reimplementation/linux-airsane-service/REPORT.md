@@ -8,6 +8,10 @@ lineart6 每次读一行，PNG、JPEG 和 PDF 编码均不保留整幅源图。�
 
 从固定上游归档逐项应用补丁，在隔离的 Debian 12 aarch64 容器用 GCC 12 构建。真实 AirSane 和 SANE 装载器通过合成夹具覆盖缺整行、缺部分行、多整行、多部分行和无进展，每项均观察到 `503`、零字节响应体及 `Aborted/0`。通用路径对短行仍返回原有补白图。PNG 像素、JPEG 完整标记、PDF 原始图像数据及 Content-Length 通过核对，HTTP/1.0 的线稿保持一位。延迟读取返回 `102 → 200`，活动读取取消返回 `404` 和 `Canceled/0`。一份 27,960,251 字节的合成 PDF 令 AirSane 服务峰值 RSS 增加 36 KiB。ARMv6 编译和实体 Pi 验收尚未执行。
 
+Pi ARMv6 已从同一上游归档与七份补丁原生构建 lineart7。首次打包调用缺少可执行权限，改由 `sh` 调用同一打包脚本，复用已构建的 ARMv6 程序。打包器报告 `__aeabi_atexit` 提示，Pi 的 `libstdc++` 导出了匹配的 ABI 版本，`ldd -r` 通过。包内程序与构建产物逐字节一致，程序 SHA-256 为 `fd2da34ce68e77250f4be7935d6770fb12e8463a290cf7a8758b4f3d4068f29a`。[构建记录](../../../toolchain/windows-driver-lab/pi-airsane-exact.OqpWnK/pi-build.log) · [打包回执](../../../toolchain/windows-driver-lab/pi-airsane-exact.OqpWnK/pi-package.log) · [依赖核验](../../../toolchain/windows-driver-lab/pi-airsane-exact.OqpWnK/pi-relocations.log)
+
+从包内解出的程序在私有套接字通过 ARMv6 合成测试。五种短、长或无进展输入均返回空的 HTTP 503，RGB 和一位线稿 PNG 数值完整，延迟响应依次返回 HTTP 102 和 200。安装候选 SHA-256 为 `d90fff4f2ea6c4128ce4174f6209b4f92add2b2ae179d8ca08c327f07386df4a`。候选仍在暂存目录，实体链路待验收。[ARM 安装候选](../../../toolchain/windows-driver-lab/pi-airsane-exact.OqpWnK/m1136-independent-airsane-lineart_0.4.16+lineart7_armhf.deb) · [ARMv6 隔离回执](../../../toolchain/windows-driver-lab/pi-airsane-exact.OqpWnK/pi-lineart7-smoke.log)
+
 ## 省略宽高时按当前扫描源选区
 
 基线为 `1a23d2d`。用 Pi 上的 AirSane 现装版和从 lab36 源码编译的 SANE 后端进行隔离 eSCL 测试。能力接口公布 75、150、300 和 600 dpi。600 dpi 请求省略宽高时，首轮仍返回 200。合成工作进程收到的区域只有 `[0,0,584,425]` 百分之一英寸。旧版把以 300 dpi 表示的扫描源尺寸当成了请求分辨率下的像素数。明确指定的偏移选区已按原坐标传入。[首轮 eSCL 回执](../../../toolchain/windows-driver-lab/pi-escl-resolution.pyorCm/baseline.txt)
