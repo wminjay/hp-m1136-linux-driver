@@ -8,10 +8,11 @@ import os
 from pathlib import Path
 import stat
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from driver_reimplementation.scanner_capture_files import CaptureFiles
+from driver_reimplementation.scanner_capture_files import CaptureFiles,PixelSpool
 from driver_reimplementation.scanner_capture_run import run
 from driver_reimplementation.scanner_settings import ScanJobSettings,ScanRect
 from driver_reimplementation.scanner_transport import ReadResult
@@ -155,13 +156,15 @@ class CaptureRun(unittest.TestCase):
         self.assertEqual([e['operation'] for e in events if e['event']=='command-intent'],[0,7,2,3,1])
 
     def test_failed_file_write_does_not_create_a_success_manifest(self):
-        original=CaptureFiles.put
-        def put(instance,name,data):
+        original=CaptureFiles.put_chunks
+        def put_chunks(instance,name,size,chunks):
             if name=='frame-000006.bin':raise OSError('injected disk failure')
-            return original(instance,name,data)
-        with mock.patch.object(CaptureFiles,'put',put):
+            return original(instance,name,size,chunks)
+        with mock.patch.object(CaptureFiles,'put_chunks',put_chunks):
             with self.assertRaises(OSError):self.perform(self.factory())
         self.assertFalse((self.output/'manifest.json').exists());self.assertTrue((self.output/'events.jsonl').exists())
+        self.assertEqual([event[0] for event in self.calls[-1].events][-1],'close')
+        self.assertFalse((self.output/'command-000003.bin').exists())
 
     def test_observation_batch_finishes_before_receipt(self):
         def sync(fd):
@@ -186,6 +189,62 @@ class CaptureRun(unittest.TestCase):
                 self.perform(self.factory())
         self.assertEqual(error.exception.errno, errno.EIO)
         self.assertFalse((self.output/'manifest.json').exists())
+
+    def test_each_persisted_native_batch_drains_without_reusing_absolute_indices(self):
+        incoming=b''.join(f.to_wire() for f in stream((b'abcXde',b'fY')))
+        durable=set()
+        owner=self
+
+        class RecordedBackend(ScriptedBackend):
+            def __init__(self, clock):
+                super().__init__(clock,incoming=incoming)
+                self.history=[]
+                self.discarded=0
+                self.drains=0
+
+            def read(self, handle, max_bytes, timeout_ms):
+                result=super().read(handle,max_bytes,timeout_ms)
+                fact=dict(raw_count=len(result.data))
+                self.history.append(SimpleNamespace(operation='read',result=0,native=fact,data=result.data))
+                return result
+
+            def discard_history(self,count):
+                indices=range(self.discarded,self.discarded+count)
+                owner.assertTrue(all(index in durable for index in indices))
+                del self.history[:count]
+                self.discarded+=count
+                self.drains+=1
+
+        capture=RecordedBackend(self.clock)
+        contexts=iter((ScriptedBackend(self.clock,incoming=frame(6,TEMPLATE).to_wire()),capture))
+        def sync(_fd):
+            for line in (self.output/'events.jsonl').read_bytes().splitlines():
+                event=json.loads(line)
+                if event['event']=='native-return' and event['context']=='capture':
+                    durable.add(event['index'])
+            return 0
+
+        with (mock.patch('driver_reimplementation.scanner_capture_run.OBSERVATION_BATCH_BYTES',1024),
+              mock.patch('driver_reimplementation.scanner_capture_files.filesystem_sync',return_value=sync)):
+            result=self.perform(lambda:next(contexts))
+        self.assertEqual(result['result'],'scan-complete-and-closed')
+        self.assertEqual(capture.history,[])
+        self.assertGreater(capture.drains,1)
+        events=[event for event in self.verify() if event['event']=='native-return' and event['context']=='capture']
+        self.assertEqual([event['index'] for event in events],list(range(capture.discarded)))
+        self.assertEqual(result['native_context_records'],dict(capture=len(events)))
+        self.assertEqual(b''.join((self.output/event['data_file']).read_bytes() for event in events),incoming)
+
+    def test_corrupted_pixel_spool_does_not_earn_a_receipt(self):
+        original=PixelSpool.save
+        def save(spool,name,prefix=b''):
+            os.pwrite(spool.file.fileno(),b'x',0)
+            return original(spool,name,prefix)
+        with mock.patch.object(PixelSpool,'save',save):
+            with self.assertRaisesRegex(OSError,'differs from captured rows'):
+                self.perform(self.factory())
+        self.assertFalse((self.output/'manifest.json').exists())
+        self.assertEqual(self.calls[-1].events[-1][0],'close')
 
     def test_local_short_writes_complete_their_known_suffix(self):
         import os

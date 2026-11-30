@@ -14,6 +14,10 @@ from pathlib import Path
 import re
 import stat
 import sys
+import tempfile
+
+
+FILE_BLOCK_BYTES = 65536
 
 
 def encoded(value):return (json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=True)+'\n').encode()
@@ -34,6 +38,9 @@ class CaptureFiles:
         self.path=Path(path);self.fd=None;self.journal=None;self.failed=False;self.sealed=False
         self.files={};self.total=0;self.events=0
         self.batching=False
+        self.observation_bytes=0
+        self.observation_sync=None
+        self.observation_sync_checked=False
         self.image_limit=(32 if full_color else 16)*1024*1024
         self.total_limit=(96 if full_color else 64)*1024*1024
         self.path.mkdir(mode=0o700,parents=False,exist_ok=False)
@@ -54,26 +61,35 @@ class CaptureFiles:
     def __exit__(self,*args):self.close()
 
     @contextmanager
-    def batch_observations(self):
-        """Persist post-transfer records together before publishing the receipt."""
+    def defer_observations(self):
+        """Record observations now, leaving their sync to a batch boundary."""
         if self.batching or self.failed or self.sealed or self.fd is None:
             raise RuntimeError('Artifact writer unavailable for an observation batch')
-        sync = filesystem_sync()
-        if sync is None:
-            yield
-            return
-        self.batching = True
         try:
+            if not self.observation_sync_checked:
+                self.observation_sync = filesystem_sync()
+                self.observation_sync_checked = True
+            self.batching = self.observation_sync is not None
             yield
         except BaseException:
             self.failed = True
             raise
         finally:
             self.batching = False
-            if sync(self.fd) != 0:
-                self.failed = True
+
+    def flush_observations(self):
+        if self.batching or self.failed or self.sealed or self.fd is None:
+            raise RuntimeError('Artifact writer unavailable for syncing observations')
+        if not self.observation_bytes:
+            return
+        try:
+            if self.observation_sync(self.fd) != 0:
                 error = ctypes.get_errno()
                 raise OSError(error, os.strerror(error), self.path)
+        except BaseException:
+            self.failed = True
+            raise
+        self.observation_bytes = 0
 
     def close(self):
         # Drop each known fd before its one close attempt, including exceptions.
@@ -94,30 +110,40 @@ class CaptureFiles:
             view=view[n:]
 
     def put(self,name,data):
+        if type(data) is not bytes:raise ValueError('Artifact name/byte budget')
+        return self.put_chunks(name,len(data),(data,))
+
+    def put_chunks(self,name,size,chunks):
         if self.failed or self.sealed or self.fd is None:raise RuntimeError('Artifact writer unavailable')
         limit=self.image_limit if name in ('image.ppm','pixels.partial') else 16*1024*1024
         if (type(name) is not str or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,100}',name) or
-            name=='events.jsonl' or type(data) is not bytes or len(self.files)>=20000 or
-            len(data)>limit or self.total+len(data)>self.total_limit):raise ValueError('Artifact name/byte budget')
+            name=='events.jsonl' or type(size) is not int or len(self.files)>=20000 or
+            not 0<=size<=limit or self.total+size>self.total_limit):raise ValueError('Artifact name/byte budget')
         fd=None
         try:
             fd=os.open(name,os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=self.fd)
-            self._write(fd,data)
+            written=0;expected=hashlib.sha256()
+            for block in chunks:
+                if type(block) is not bytes or written+len(block)>size:
+                    raise ValueError('Artifact chunk exceeds its declared length')
+                self._write(fd,block)
+                expected.update(block);written+=len(block)
+            if written!=size:raise OSError('Artifact chunks ended early')
             if not self.batching:
                 os.fsync(fd)
             s=os.fstat(fd)
             if not(stat.S_ISREG(s.st_mode) and s.st_uid==os.geteuid() and stat.S_IMODE(s.st_mode)==0o600 and
-                   s.st_nlink==1 and s.st_size==len(data)):raise OSError('Artifact metadata changed')
-            digest=hashlib.sha256();offset=0
-            while offset<len(data):
-                block=os.pread(fd,min(65536,len(data)-offset),offset)
-                if not block:raise OSError('Artifact readback ended early')
-                digest.update(block);offset+=len(block)
-            if digest.digest()!=hashlib.sha256(data).digest():raise OSError('Artifact readback differs')
+                   s.st_nlink==1 and s.st_size==size):raise OSError('Artifact metadata changed')
+            digest=hashlib.sha256()
+            for block in _read_chunks(fd,size):
+                digest.update(block)
+            if digest.digest()!=expected.digest():raise OSError('Artifact readback differs')
             known=fd;fd=None;os.close(known)
             if not self.batching:
                 os.fsync(self.fd)
-            fact=dict(bytes=len(data),sha256=digest.hexdigest());self.files[name]=fact;self.total+=len(data)
+            else:
+                self.observation_bytes+=size
+            fact=dict(bytes=size,sha256=digest.hexdigest());self.files[name]=fact;self.total+=size
             return fact
         except BaseException:
             self.failed=True;raise
@@ -133,19 +159,66 @@ class CaptureFiles:
             self._write(self.journal,data)
             if not self.batching:
                 os.fsync(self.journal)
+            else:
+                self.observation_bytes+=len(data)
             self.events += 1
         except BaseException:self.failed=True;raise
 
     def finish(self,result):
-        if self.batching:
+        if self.batching or self.observation_bytes:
             raise RuntimeError('Observation batch must be durable before publishing the receipt')
         self.event('result-candidate',result=result)
-        size=os.fstat(self.journal).st_size;raw=os.pread(self.journal,size+1,0)
-        if len(raw)!=size:raise OSError('Event journal size changed')
+        size=os.fstat(self.journal).st_size;digest=hashlib.sha256()
+        for block in _read_chunks(self.journal,size):
+            digest.update(block)
+        if os.fstat(self.journal).st_size!=size:raise OSError('Event journal size changed')
         known=self.journal;self.journal=None;os.close(known)
-        self.files['events.jsonl']=dict(bytes=size,sha256=hashlib.sha256(raw).hexdigest())
+        self.files['events.jsonl']=dict(bytes=size,sha256=digest.hexdigest())
         self.total+=size
         self.put('result.json',encoded(result))
         manifest=encoded(dict(schema='m1136-scan-artifacts-v1',files=self.files,device_completion_inferred=False))
         receipt=self.put('manifest.json',manifest);self.sealed=True
         return receipt
+
+
+def _read_chunks(fd,size):
+    offset=0
+    while offset<size:
+        block=os.pread(fd,min(FILE_BLOCK_BYTES,size-offset),offset)
+        if not block:raise OSError('Artifact readback ended early')
+        yield block
+        offset+=len(block)
+
+
+class PixelSpool:
+    """Keep only complete captured rows in a private unnamed temporary file."""
+    def __init__(self,files):
+        self.files=files
+        self.file=tempfile.TemporaryFile(mode='w+b',buffering=0,dir=files.path)
+        self.size=0
+        self.digest=hashlib.sha256()
+
+    def __enter__(self):return self
+
+    def __exit__(self,*args):self.file.close()
+
+    def append(self,row):
+        try:
+            if self.size+len(row)>self.files.image_limit:
+                raise ValueError('Pixel spool exceeds the image budget')
+            self.files._write(self.file.fileno(),row)
+            self.digest.update(row);self.size+=len(row)
+        except BaseException:
+            self.files.failed=True
+            raise
+
+    def save(self,name,prefix=b''):
+        def chunks():
+            yield prefix
+            digest=hashlib.sha256()
+            for block in _read_chunks(self.file.fileno(),self.size):
+                digest.update(block)
+                yield block
+            if os.fstat(self.file.fileno()).st_size!=self.size or digest.digest()!=self.digest.digest():
+                raise OSError('Pixel spool differs from captured rows')
+        return self.files.put_chunks(name,len(prefix)+self.size,chunks())

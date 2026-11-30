@@ -55,6 +55,23 @@ class Capture(unittest.TestCase):
         with self.assertRaises(RuntimeError):capture.result()
         self.assertEqual(capture.step(),'local-close');self.assertEqual(capture.result().height,2)
 
+    def test_external_frame_and_row_sinks_do_not_require_retained_images(self):
+        frames=stream((b'abcXde',b'fY'))
+        clock=ManualClock()
+        backend=ScriptedBackend(clock,incoming=b''.join(f.to_wire() for f in frames))
+        observations=[];rows=[]
+        capture=SinglePageCapture(settings(),backend,clock,expected_rows=2,expected_width=3,
+                                  frame_sink=observations.append,row_sink=rows.append)
+        capture.begin()
+        while capture.step()!='local-close':
+            pass
+        self.assertEqual(capture.completed_geometry(),(3,2))
+        self.assertEqual(observations,frames)
+        self.assertEqual(rows,[b'abc',b'def'])
+        self.assertEqual((capture.frames,capture.pixel_rows),([],[]))
+        with self.assertRaisesRegex(RuntimeError,'external frame or row storage'):
+            capture.result()
+
     def test_missing_source_byte_does_not_get_padded(self):
         capture,_,_=self.make((b'abcXdef',))
         with self.assertRaises(CaptureFault):self.drive(capture)

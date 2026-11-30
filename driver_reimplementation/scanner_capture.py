@@ -99,7 +99,8 @@ class SinglePageCapture:
     separate requirement. A completed result requires EndPage, EndSheet,
     EndJob, acknowledged protocol RELEASE and a known local channel close.
     """
-    def __init__(self,settings,backend,clock,*,expected_rows=None,expected_width=None,limits=Limits(),policy=Policy()):
+    def __init__(self,settings,backend,clock,*,expected_rows=None,expected_width=None,limits=Limits(),policy=Policy(),
+                 frame_sink=None,row_sink=None):
         if (type(settings) is not ScanJobSettings or settings.resolution_dpi not in RESOLUTIONS or
             (settings.layout_code, settings.color_flag) not in LAYOUTS or settings.source_selector_bits!=0):
             raise ValueError('Explicit Gray8 or RGB8 flatbed settings required')
@@ -120,6 +121,10 @@ class SinglePageCapture:
         self.bridge=ScanBridge(settings,backend,clock,limits=limits,policy=policy)
         self.frames=[];self.commands=[];self.reported=None;self.assembler=None;self.summary=None
         self.pixel_rows=[];self.failure=None;self._wire_bytes=0;self._pixel_bytes=0;self._begun=False
+        self._frame_sink=frame_sink if frame_sink is not None else self.frames.append
+        self._row_sink=row_sink if row_sink is not None else self.pixel_rows.append
+        self._spooled=frame_sink is not None or row_sink is not None
+        self._frame_count=0
         self._cleaning_up=False
 
     @property
@@ -145,8 +150,9 @@ class SinglePageCapture:
         self._cleaning_up=True
 
     def _frame(self,frame):
-        self.frames.append(frame);self._wire_bytes+=32+len(frame.payload)
-        if self._wire_bytes>self._wire_limit or len(self.frames)>8192:raise CaptureFault('Capture evidence budget exceeded')
+        self._frame_sink(frame)
+        self._frame_count+=1;self._wire_bytes+=32+len(frame.payload)
+        if self._wire_bytes>self._wire_limit or self._frame_count>8192:raise CaptureFault('Capture evidence budget exceeded')
 
     def _content(self,frame):
         op=frame.header.operation
@@ -165,7 +171,7 @@ class SinglePageCapture:
                 self.assembler=RowAssembler(RowSpec(self.layout,block.header.width_pixels,block.header.observed_plane_stride()),max_rows=10000)
             self.assembler.push_frame(frame)
             while (row:=self.assembler.pop_row()) is not None:
-                self.pixel_rows.append(row.pixels)
+                self._row_sink(row.pixels)
                 self._pixel_bytes+=len(row.pixels)
                 if self._pixel_bytes>self.assembler.spec.components*self._pixel_limit:
                     raise CaptureFault('8-bit pixel budget exceeded')
@@ -206,11 +212,20 @@ class SinglePageCapture:
                 self._frame(exc.frame)
             raise
 
-    def result(self):
+    def completed_geometry(self):
+        """Return actual dimensions only after complete protocol and local close."""
         state=self.bridge.state
         if (self.failure is not None or state.phase!=Phase.DONE or state.outcome!=Outcome.PROTOCOL_COMPLETE or
             state.local_lease!=Lease.NONE or self.summary is None or self.reported is None):
             raise RuntimeError('Complete protocol, pixels, release and local close required')
-        pixels=b''.join(self.pixel_rows);width=self.assembler.spec.width
-        if len(pixels)!=width*self.summary.rows*self.assembler.spec.components:raise CaptureFault('Pixel accounting mismatch')
-        return CapturedPage(width,self.summary.rows,pixels,self.summary,self.settings,self.reported,tuple(self.frames),tuple(self.commands))
+        width=self.assembler.spec.width;height=self.summary.rows
+        if self._pixel_bytes!=width*height*self.assembler.spec.components:raise CaptureFault('Pixel accounting mismatch')
+        return width,height
+
+    def result(self):
+        if self._spooled:raise RuntimeError('Capture uses external frame or row storage')
+        width,height=self.completed_geometry()
+        pixels=b''.join(self.pixel_rows)
+        if len(pixels)!=self._pixel_bytes:raise CaptureFault('Pixel accounting mismatch')
+        return CapturedPage(width,height,pixels,self.summary,self.settings,self.reported,
+                            tuple(self.frames),tuple(self.commands))

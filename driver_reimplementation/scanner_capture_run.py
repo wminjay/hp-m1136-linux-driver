@@ -11,12 +11,15 @@ import hashlib
 import time
 
 from .scanner_capture import CaptureFault,SinglePageCapture,flatbed_settings
-from .scanner_capture_files import CaptureFiles,encoded
+from .scanner_capture_files import CaptureFiles,PixelSpool,encoded
 from .scanner_bridge import BridgeFault
 from .scanner_settings import ScanJobSettings,ScanRect
 from .scanner_session import Phase,Outcome
 from .scanner_transport import BoundedChannel,Policy,Lease,TransportFault
 from .scanner_wire import WireHeader,MAGIC
+
+
+OBSERVATION_BATCH_BYTES = 1024 * 1024
 
 
 class SettingsChanged(ValueError):
@@ -52,11 +55,11 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
     prepared=plan(template,rect,expected_rows,expected_width,mode=mode,dpi=dpi)
     settings=flatbed_settings(ScanJobSettings.from_wire(template),rect,mode,dpi=dpi)
     capture=None;query=None;backend=None;query_backend=None;cancel_requested=False
-    frame_cursor=0;command_cursor=0;native_cursors={}
+    frame_cursor=0;native_cursors={};native_discarded={}
     result=dict(result='scan-not-completed',plan=prepared,scan_may_have_started=False,protocol_complete=False,
                 protocol_ownership='none',local_closed=False,physical_roi_verified=False,safe_to_retry=False,
                 settings_comparison='projected-set-v1')
-    with CaptureFiles(output,full_color=(dpi>=300 and mode=='RGB8')) as files:
+    with CaptureFiles(output,full_color=(dpi>=300 and mode=='RGB8')) as files, PixelSpool(files) as pixels:
         files.put('plan.json',encoded(prepared));files.put('reviewed-template.bin',template);files.put('requested-settings.bin',settings.to_wire())
         files.event('attempt-reserved',template_sha256=prepared['template_sha256'],settings_sha256=prepared['settings_sha256'])
         def advance():
@@ -64,32 +67,51 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                 frame=capture.command_frame();leaf='command-%06d.bin'%len(capture.commands)
                 files.put(leaf,frame.to_wire());files.event('command-intent',operation=frame.header.operation,file=leaf)
                 if frame.header.operation==2:result['scan_may_have_started']=True
-            # Persist command intents before USB writes. Image histories are
-            # already bounded in memory and are written after the final read.
-            return capture.step()
+            # Command intents above remain synchronous. Observations are
+            # transferred to files and synced in bounded batches.
+            try:
+                return capture.step()
+            finally:
+                if not files.failed:
+                    with files.defer_observations():
+                        native('capture',backend)
+                    if files.observation_bytes == 0 or files.observation_bytes >= OBSERVATION_BATCH_BYTES:
+                        sync_capture()
         def native(which,instance):
             if instance is None:return
             history=getattr(instance,'history',())
             start=native_cursors.get(which,0)
-            for index,evidence in enumerate(history[start:],start):
+            first=start-native_discarded.get(which,0)
+            for index,evidence in enumerate(history[first:],start):
                 leaf=None
                 if evidence.data:
                     leaf='%s-native-%06d.bin'%(which,index);files.put(leaf,evidence.data)
                 files.event('native-return',context=which,index=index,operation=evidence.operation,
                             result=evidence.result,native=evidence.native,data_file=leaf)
                 native_cursors[which]=index+1
-        def observations():
-            nonlocal frame_cursor,command_cursor
-            native('query',query_backend);native('capture',backend)
-            if capture is None:return
-            while frame_cursor<len(capture.frames):
-                frame=capture.frames[frame_cursor];leaf='frame-%06d.bin'%frame_cursor
-                files.put(leaf,frame.to_wire());files.event('frame-return',index=frame_cursor,operation=frame.header.operation,file=leaf)
-                frame_cursor+=1
-            while command_cursor<len(capture.commands):
-                command=capture.commands[command_cursor]
-                files.event('command-observation',index=command_cursor,operation=command.frame.header.operation,
-                            receipt=json_fact(command.receipt));command_cursor+=1
+        def discard_synced(which,instance):
+            discard=getattr(instance,'discard_history',None)
+            end=native_cursors.get(which,0)
+            count=end-native_discarded.get(which,0)
+            if callable(discard) and count:
+                discard(count)
+                native_discarded[which]=end
+        def sync_capture():
+            files.flush_observations()
+            discard_synced('capture',backend)
+        def record_frame(frame):
+            nonlocal frame_cursor
+            leaf='frame-%06d.bin'%frame_cursor
+            with files.defer_observations():
+                files.put_chunks(leaf,32+len(frame.payload),(frame.header.to_wire(),frame.payload))
+                files.event('frame-return',index=frame_cursor,operation=frame.header.operation,file=leaf)
+            frame_cursor+=1
+        def close_failed_channel(event,close):
+            try:
+                if not files.failed:
+                    files.event(event)
+            finally:
+                close(clock()+5000)
         try:
             if stop():
                 result.update(result='cancelled-before-open',local_closed=True)
@@ -109,6 +131,7 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                     raise ValueError('Unexpected settings reply')
                 files.put('device-settings.bin',reply.payload)
                 files.event('settings-channel-close-intent');query.close(clock()+5000);native('query',query_backend)
+                discard_synced('query',query_backend)
                 try:
                     fresh_settings = flatbed_settings(ScanJobSettings.from_wire(reply.payload), rect, mode, dpi=dpi)
                 except ValueError as exc:
@@ -122,8 +145,10 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                 else:
                     before_lock()
                     backend=backend_factory()
-                    capture=SinglePageCapture(settings,backend,clock,expected_rows=expected_rows,expected_width=expected_width)
+                    capture=SinglePageCapture(settings,backend,clock,expected_rows=expected_rows,expected_width=expected_width,
+                                              frame_sink=record_frame,row_sink=pixels.append)
                     files.event('scan-channel-open-intent');capture.begin();native('capture',backend)
+                    discard_synced('capture',backend)
                     for _ in range(20000):
                         state=capture.state
                         if stop() and not cancel_requested and state.phase!=Phase.DONE:
@@ -137,14 +162,16 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                     if state.outcome==Outcome.CANCELLED and state.local_lease==Lease.NONE and state.scanner_ownership.value=='none':
                         result['result']='scan-cancelled-and-closed'
                     else:
-                        page=capture.result();image=page.pnm()
+                        width,height=capture.completed_geometry()
+                        if pixels.size!=capture.summary.pixel_bytes:
+                            raise CaptureFault('Pixel spool length does not match the capture')
                         extension = 'ppm' if mode == 'RGB8' else 'pgm'
-                        files.put(f'image.{extension}',image)
-                        result.update(result='scan-complete-and-closed',protocol_complete=True,width=page.width,height=page.height,
-                                      rows=json_fact(page.rows),
-                                      reported_settings_sha256=hashlib.sha256(page.reported.to_wire()).hexdigest())
-                        result[f'{extension}_sha256'] = hashlib.sha256(image).hexdigest()
-                        del page, image
+                        magic = 'P6' if mode == 'RGB8' else 'P5'
+                        image=pixels.save(f'image.{extension}',f'{magic}\n{width} {height}\n255\n'.encode('ascii'))
+                        result.update(result='scan-complete-and-closed',protocol_complete=True,width=width,height=height,
+                                      rows=json_fact(capture.summary),
+                                      reported_settings_sha256=hashlib.sha256(capture.reported.to_wire()).hexdigest())
+                        result[f'{extension}_sha256'] = image['sha256']
         except BaseException as exc:
             result.update(error=type(exc).__name__,reason=str(exc)[:256])
             if isinstance(exc,SettingsChanged):result['result']='settings-changed-before-lock'
@@ -153,11 +180,19 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
             # local channel once; never close through a potentially active call.
             if query is not None and query.lease==Lease.HELD and not query.possibly_inflight:
                 try:
-                    files.event('failed-settings-channel-close-intent');query.close(clock()+5000)
+                    close_failed_channel('failed-settings-channel-close-intent',query.close)
                 except BaseException as close_exc:result['query_close_error']=type(close_exc).__name__
             if capture is not None:
                 state=capture.state
-                if isinstance(exc,CaptureFault) and state.cleanup_advice=='explicit-cancel-then-release':
+                if files.failed and state.phase not in (Phase.NEW,Phase.DONE,Phase.FAILED):
+                    # Stop protocol progression without issuing an unlogged
+                    # command. Preserve possible device ownership for recovery.
+                    try:
+                        capture.bridge.content_failed('Local scan evidence storage failed')
+                    except BridgeFault:
+                        pass
+                    state=capture.state
+                if not files.failed and isinstance(exc,CaptureFault) and state.cleanup_advice=='explicit-cancel-then-release':
                     try:
                         files.event('rejected-image-cleanup-intent')
                         capture.request_cleanup()
@@ -175,26 +210,29 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                 if state.local_lease==Lease.HELD and not state.possibly_inflight:
                     # Host close does not clear the scanner's protocol ownership.
                     try:
-                        files.event('failed-scan-channel-close-intent')
-                        capture.bridge.close_local(clock()+5000)
+                        close_failed_channel('failed-scan-channel-close-intent',capture.bridge.close_local)
                     except BaseException as close_exc:
                         result['capture_close_error']=type(close_exc).__name__
                     state=capture.state
                 result.update(state=json_fact(state),protocol_ownership=state.scanner_ownership.value,
                               local_closed=state.local_lease==Lease.NONE)
+            if files.failed:raise
             if isinstance(exc,TransportFault) and exc.received:files.put('query-fault-received.bin',exc.received)
             if fault is not None:
                 received=fault.received[:16*1024*1024]
                 result.update(transport_reason=str(fault)[:256],transport_backend_error=fault.backend_error,
                               transport_evidence_truncated=fault.evidence_truncated or len(received)<len(fault.received))
                 if received:files.put('capture-fault-received.bin',received)
-        if result['result'] == 'scan-complete-and-closed':
-            with files.batch_observations():
-                observations()
-        else:
-            observations()
-        if capture is not None and capture.pixel_rows and result['result']!='scan-complete-and-closed':
-            files.put('pixels.partial',b''.join(capture.pixel_rows))
+        native('query',query_backend);discard_synced('query',query_backend)
+        if capture is not None:
+            with files.defer_observations():
+                native('capture',backend)
+                for index,command in enumerate(capture.commands):
+                    files.event('command-observation',index=index,operation=command.frame.header.operation,
+                                receipt=json_fact(command.receipt))
+            sync_capture()
+        if pixels.size and result['result']!='scan-complete-and-closed':
+            pixels.save('pixels.partial')
         result['query_local_closed']=query is None or query.lease==Lease.NONE
         if capture is None:result['local_closed']=result['query_local_closed']
         result['native_pending']=bool(getattr(query_backend,'possibly_inflight',False) or getattr(backend,'possibly_inflight',False) or
