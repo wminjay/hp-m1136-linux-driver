@@ -110,7 +110,7 @@ U01/U02/W02 的 x86 WinPE 在 QEMU xHCI 上枚举 M1136 的三个虚拟 USB 子�
 
 P04/U02 的 lab53 在 Pi ARMv6 私有 CUPS 验证了五种 USB 暂挂情形、IPP 作业原因和后续成功作业。G04 的 lab53 从同一源码两次原生构建一致，与 lineart8 的隔离升级、回退和卸载通过。[暂挂验收](../reimplementation/linux-print-status/REPORT.md) · [成对包验收](../reimplementation/linux-deb/REPORT.md#lab53-的-cups-暂挂诊断)
 
-S02/S08 的 Pi ARMv6 lineart8 隔离验证了 13 种不合规选区无采集 worker，以及三个有效选区的 PNG 尺寸。显式 600 dpi 整幅返回 5100 × 7014 的合成图像，整幅实扫仍待验收。[整幅候选](../reimplementation/linux-full-platen-600/REPORT.md#lineart8-原生-armv6-候选)
+S02/S08 的 Pi ARMv6 lineart8 隔离验证了 13 种不合规选区无采集 worker，以及三个有效选区的 PNG 尺寸。显式 600 dpi 整幅返回 5100 × 7014 的合成图像，高熵输入解码的 107,314,200 个 RGB 字节与原摘要一致。整幅实扫仍待验收。[整幅候选](../reimplementation/linux-full-platen-600/REPORT.md#lineart8-原生-armv6-候选)
 
 S04/S08 的 Pi 连续扫描已核对彩色、偏移灰度、线稿和再次彩色。补齐 SANE 忙碌句柄登记后，竞争请求收到 503，实体扫描仪与原作业均保持 Processing。[并发与连续扫描](../reimplementation/linux-airsane-service/REPORT.md)
 

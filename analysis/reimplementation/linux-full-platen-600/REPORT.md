@@ -85,6 +85,8 @@ python3 -u analysis/reimplementation/linux-full-platen-600/verify_escl_regions.p
 
 ### lineart8 原生 ARMv6 候选
 
-Pi 从固定的 AirSane 源码与八份补丁构建 lineart8。编译产物 SHA-256 为 `ab5211b7631c97888cbb92f695d2a6d9b6bd911814c59f15df81528335beaeee`，安装包 SHA-256 为 `9643d7d45db75761525bb57ef04175f7aa2108753705540c42d498dccc52d340`。对应源码、补丁和重建说明随包提供。[原生构建](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-build.txt) · [安装包](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/m1136-independent-airsane-lineart_0.4.16+lineart8_armhf.deb)
+Pi 从固定的 AirSane 源码与八份补丁构建 lineart8。编译产物 SHA-256 为 `ab5211b7631c97888cbb92f695d2a6d9b6bd911814c59f15df81528335beaeee`，安装包 SHA-256 为 `9643d7d45db75761525bb57ef04175f7aa2108753705540c42d498dccc52d340`。解包复核了二进制、原始归档、许可证、补丁及重建说明，ELF 为 ARMv6 硬浮点。打包时 `dpkg-shlibdeps` 报告 ARM C++ ABI 符号警告，Pi 上对包内程序执行 `ldd -r` 未见缺失库或未定义符号。[原生构建](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-build.txt) · [安装包](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/m1136-independent-airsane-lineart_0.4.16+lineart8_armhf.deb) · [包内文件和动态依赖](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-lineart8-source-binding.txt)
 
 在同一 Pi 上，13 种坏选区均返回空文档并且无 worker；150 dpi 默认、300 dpi 偏移及显式 600 dpi 整幅均返回精确尺寸的 PNG，整幅为 5100 × 7014。实验整幅使用私有 SANE 和合成输入。常规候选 lab53 与 lineart8 通过隔离安装及原样回退。实机整幅仍待验收。[ARMv6 组合验证](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-lineart8-verification.txt) · [成对回退](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-lifecycle-lab53-lineart8.txt)
+
+精确文档回归另核对五种短、多余或无进展输入返回空的 503，正常彩色、线稿及延迟输入交付精确长度和像素。高熵整幅使用真实 SANE 前端与同一个 lineart8，取图 147.054 秒，先发送九次 102，再以 200 交付 107,517,133 字节 PNG。独立逐行解码得到 107,314,200 个 RGB 字节，SHA-256 为 `b3957fa8b83098897fc48f6de46ce7f889a1292f8d6159f51cbf2be0596093f2`，与合成输入一致。Pi USB 缓存计数前后均为 86。[图像交付回执](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-lineart8-verification.txt)
