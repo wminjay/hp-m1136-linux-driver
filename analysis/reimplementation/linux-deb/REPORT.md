@@ -13,6 +13,8 @@
 
 [临时实体窗口清单](PHYSICAL.md)记录静置后的封存采集、后续 eSCL 逐像素核验及成对回退。
 
+lab55／lineart9 与 `lab55+fullplaten`／lineart8 均在 Pi 的隔离 dpkg 根通过成对升级、回退及卸载。两条路径的实体采集仍待验收。[lineart9 网络调节](../linux-airsane-service/TONE.md#pi-armv6-安装包与网络后端) · [整平板候选](../linux-full-platen-600/REPORT.md#lab55-的整平板安装候选)
+
 ## lab54 扫描对比度候选
 
 `cde92c9` 对应源码在 Pi ARMv6 原生构建为常规 lab54。Pi 原生 `scanimage` 对照六组灰度和彩色交付像素，确认未改动采集进程的请求与原始像素，线稿模式在采集前拒绝对比度。解包后经实际 SANE DLL 加载，公布 `--contrast -100..100% [0]`。验证前后的 USB 传输计数均为 86。[ARMv6 构建及对照](../../../toolchain/windows-driver-lab/pi-sane-contrast54.OpU4iL/pi-contrast.txt) · [SANE 对比度](../linux-sane-backend/REPORT.md#sane-灰度和彩色对比度)
