@@ -63,9 +63,10 @@ def model_frames(wire, requested):
 
 class FileBackedCapture(RecordedBackend):
     """Model native 512-byte rounding and retained spill without a page buffer."""
-    def __init__(self, clock, source):
+    def __init__(self, clock, source, *, profile=STRIP):
         super().__init__(clock)
         self.source = source
+        self.profile = profile
         size = source.seek(0, os.SEEK_END)
         source.seek(0)
         self.readable = 0
@@ -76,13 +77,13 @@ class FileBackedCapture(RecordedBackend):
 
     def record(self, operation, count=-1, data=b''):
         self.calls += 1
-        if self.calls > STRIP.native_calls + 1:
+        if self.calls > self.profile.native_calls + 1:
             raise AssertionError('Modeled native call budget exceeded')
         super().record(operation, count, data)
 
     def reserve(self, amount):
         self.reserved += amount
-        if self.reserved > STRIP.native_bytes:
+        if self.reserved > self.profile.native_bytes:
             raise AssertionError('Modeled native reservation exceeded')
 
     def write(self, handle, data, timeout_ms):

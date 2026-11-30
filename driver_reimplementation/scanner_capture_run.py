@@ -65,8 +65,8 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
     prepared=plan(template,rect,expected_rows,expected_width,mode=mode,dpi=dpi,profile=profile)
     settings=flatbed_settings(ScanJobSettings.from_wire(template),rect,mode,dpi=dpi,profile=profile)
     full_platen_candidate=profile in full_platen.MODES
-    first_image_candidate=profile==full_platen.RGB_1200.capture
     roi_1200=full_platen.ACQUISITIONS_1200.get(profile)
+    first_image_candidate=roi_1200 is not None and bool(roi_1200.first_image_ms)
     archive=roi_1200.archive if roi_1200 else None
     if archive is not None:
         full_platen.require_capture_space(Path(output).parent,archive=archive)

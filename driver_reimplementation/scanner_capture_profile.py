@@ -72,6 +72,7 @@ class Reviewed1200:
     max_frames: int = FRAMES
     total_ms: int | None = None
     archive: ArchiveBudget | None = None
+    region: str = 'one-inch ROI'
 
     @property
     def pixels(self):
@@ -79,8 +80,7 @@ class Reviewed1200:
 
     def check(self, mode, dpi, rect):
         if mode != self.mode or type(dpi) is not int or dpi != 1200 or tuple(rect) != self.rect:
-            region = 'right-edge strip' if self.archive else 'one-inch ROI'
-            raise ValueError(f'1200 dpi profile requires the fixed {self.mode} {region}')
+            raise ValueError(f'1200 dpi profile requires the fixed {self.mode} {self.region}')
         return self
 
     def geometry_ok(self, width, rows):
@@ -108,10 +108,22 @@ GRAY_1200_STRIP = Reviewed1200(
     None, 'gray-1200-right-strip-capture-v1', 'Gray8', (0, 750, 1169, 850),
     'f12906acdc622a9d7639e9f4f34415746cff2c7a8534e7d1dee6af807d971056',
     1280, 14200, 1536, 24 * MIB, 64 * MIB, 4096,
-    min_width=1100, min_rows=13800, max_frames=4096, total_ms=300_000,
+    min_width=1100, min_rows=13800, max_frames=4096, total_ms=300_000, region='right-edge strip',
     archive=ArchiveBudget(18 * MIB, 80 * MIB, 8512, 6 * MIB, 2 * MIB, 160 * MIB, 8600),
 )
-ACQUISITIONS_1200 = {**CAPTURES_1200, GRAY_1200_STRIP.capture: GRAY_1200_STRIP}
+RGB_1200_STRIP = Reviewed1200(
+    None, 'rgb-1200-bottom-strip-capture-v1', 'RGB8', (1069, 0, 1169, 850),
+    'bf5769ac2f5bf2a238bdec89766b853cc5ca83c9427de55f3b37b8859710284e',
+    10400, 1280, 11264, 44 * MIB, 64 * MIB, 4096,
+    first_image_ms=90_000, min_width=10000, min_rows=1100, max_frames=4096, total_ms=480_000,
+    archive=ArchiveBudget(40 * MIB, 144 * MIB, 8512, 6 * MIB, 2 * MIB, 240 * MIB, 8600),
+    region='bottom strip',
+)
+ACQUISITIONS_1200 = {
+    **CAPTURES_1200,
+    GRAY_1200_STRIP.capture: GRAY_1200_STRIP,
+    RGB_1200_STRIP.capture: RGB_1200_STRIP,
+}
 
 
 def reviewed_1200(profiles, name, mode, dpi, rect):
