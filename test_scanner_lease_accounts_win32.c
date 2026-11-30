@@ -1,10 +1,13 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Isolated WinPE probe. Uses two event handles as unused transport placeholders.
- * Link scanner_usb_win32.c, advapi32, kernel32 and setupapi with
+ * --desktop also creates, logs on and removes a temporary standard local user.
+ * Link scanner_usb_win32.c, advapi32, bcrypt, kernel32, netapi32 and setupapi with
  * /entry:scanLeaseMain /subsystem:console /nodefaultlib.
  */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <bcrypt.h>
+#include <lm.h>
 #include "scanner_usb_win32.h"
 
 static WCHAR service_name[]=L"M1136ScanLeaseLab";
@@ -34,9 +37,22 @@ static void report(const char *message)
     WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), message, size, &written, NULL);
 }
 
+static void report_error(const char *operation, DWORD code)
+{
+    static const char hex[]="0123456789abcdef";
+    char number[]="0x00000000\r\n";
+    for (unsigned i=0; i<8; i++) {
+        number[9-i]=hex[code&15];
+        code>>=4;
+    }
+    report(operation);
+    report(number);
+}
+
 struct reservation {
     HANDLE placeholder, event;
     struct sw_context *transport;
+    uint32_t code, error;
 };
 
 static BOOL release(struct reservation *owner)
@@ -55,10 +71,14 @@ static BOOL attempt(struct reservation *owner, BOOL busy)
 {
     owner->placeholder=CreateEventW(NULL, TRUE, FALSE, NULL);
     owner->event=CreateEventW(NULL, TRUE, FALSE, NULL);
-    if (!owner->placeholder || !owner->event)
+    if (!owner->placeholder || !owner->event) {
+        owner->error=GetLastError();
         return FALSE;
+    }
     struct sw_result detail;
     int code=sw_borrow(owner->placeholder, owner->event, &owner->transport, &detail);
+    owner->code=(uint32_t)code;
+    owner->error=detail.error;
     return busy
         ? code==SW_BUSY && detail.error==ERROR_ALREADY_EXISTS && !detail.submitted && !owner->transport
         : code==SW_OK && !detail.submitted && owner->transport;
@@ -159,6 +179,159 @@ static BOOL examine(SC_HANDLE service)
     return TRUE;
 }
 
+static BOOL member(WELL_KNOWN_SID_TYPE type, BOOL expected)
+{
+    union {
+        SID sid;
+        BYTE bytes[SECURITY_MAX_SID_SIZE];
+    } data;
+    DWORD size=sizeof(data);
+    BOOL present;
+    return CreateWellKnownSid(type, NULL, &data, &size) &&
+        CheckTokenMembership(NULL, &data, &present) && present==expected;
+}
+
+static DWORD desktop_child(PCWSTR mode, int length)
+{
+    BOOL busy=CompareStringOrdinal(mode, length, L"busy", -1, FALSE)==CSTR_EQUAL;
+    BOOL hold=CompareStringOrdinal(mode, length, L"hold", -1, FALSE)==CSTR_EQUAL;
+    if (!busy && !hold && CompareStringOrdinal(mode, length, L"retry", -1, FALSE)!=CSTR_EQUAL)
+        return 10;
+    if (!member(WinAuthenticatedUserSid, TRUE) || !member(WinInteractiveSid, TRUE) ||
+        !member(WinBuiltinAdministratorsSid, FALSE) ||
+        account(WinLocalSystemSid) || account(WinLocalServiceSid))
+        return 11;
+    struct reservation owner={0};
+    DWORD result=0;
+    if (!attempt(&owner, busy))
+        result=0x01000000 | ((owner.code&255)<<16) | (owner.error&65535);
+    else if (hold && (!SetEvent(GetStdHandle(STD_OUTPUT_HANDLE)) ||
+             WaitForSingleObject(GetStdHandle(STD_INPUT_HANDLE), 30000)!=WAIT_OBJECT_0))
+        result=0x02000000;
+    return release(&owner) ? result : 0x03000000;
+}
+
+static BOOL desktop_attempt(HANDLE token, SC_HANDLE contender, PWSTR command)
+{
+    SECURITY_ATTRIBUTES attributes={sizeof(attributes), NULL, TRUE};
+    HANDLE resume=CreateEventW(&attributes, TRUE, FALSE, NULL);
+    HANDLE ready=CreateEventW(&attributes, TRUE, FALSE, NULL);
+    WCHAR desktop[]=L"";
+    STARTUPINFOW start={
+        .cb=sizeof(start), .lpDesktop=desktop, .dwFlags=STARTF_USESTDHANDLES,
+        .hStdInput=resume, .hStdOutput=ready, .hStdError=ready,
+    };
+    WCHAR executable[MAX_PATH];
+    DWORD length=GetModuleFileNameW(NULL, executable, MAX_PATH);
+    PROCESS_INFORMATION process;
+    BOOL passed=FALSE;
+    if (resume && ready && length && length<MAX_PATH &&
+        CreateProcessAsUserW(token, executable, command, NULL, NULL, TRUE, CREATE_NO_WINDOW,
+                             NULL, NULL, &start, &process)) {
+        passed=TRUE;
+        if (contender) {
+            LPCWSTR busy=L"busy";
+            HANDLE waiters[]={ready, process.hProcess};
+            passed=WaitForMultipleObjects(2, waiters, FALSE, 15000)==WAIT_OBJECT_0 &&
+                StartServiceW(contender, 1, &busy) && wait_for(contender, SERVICE_STOPPED);
+            if (!SetEvent(resume))
+                passed=FALSE;
+        }
+        DWORD status, waited=WaitForSingleObject(process.hProcess, 15000);
+        if (waited!=WAIT_OBJECT_0) {
+            if (TerminateProcess(process.hProcess, 13))
+                WaitForSingleObject(process.hProcess, 5000);
+            passed=FALSE;
+        }
+        if (!GetExitCodeProcess(process.hProcess, &status)) {
+            report_error("GetExitCodeProcess: ", GetLastError());
+            passed=FALSE;
+        } else if (status) {
+            report_error("Authenticated process exit: ", status);
+            passed=FALSE;
+        }
+        CloseHandle(process.hThread);
+        CloseHandle(process.hProcess);
+    } else
+        report_error("Launch authenticated process: ", GetLastError());
+    if (resume)
+        CloseHandle(resume);
+    if (ready)
+        CloseHandle(ready);
+    return passed;
+}
+
+static BOOL desktop_exchange(HANDLE token, SC_HANDLE service)
+{
+    WCHAR busy[]=L"scan-lease.exe busy";
+    WCHAR retry[]=L"scan-lease.exe retry";
+    WCHAR hold[]=L"scan-lease.exe hold";
+    SERVICE_STATUS status;
+    if (!StartServiceW(service, 0, NULL) || !wait_for(service, SERVICE_RUNNING) ||
+        !desktop_attempt(token, NULL, busy))
+        return FALSE;
+    report("LocalService owner refused authenticated non-admin process\r\n");
+    if (!ControlService(service, SERVICE_CONTROL_STOP, &status) ||
+        !wait_for(service, SERVICE_STOPPED) || !desktop_attempt(token, NULL, retry))
+        return FALSE;
+    report("Authenticated non-admin process acquired after LocalService released\r\n");
+    if (!desktop_attempt(token, service, hold))
+        return FALSE;
+    report("Authenticated non-admin owner refused LocalService contention\r\n");
+    if (!StartServiceW(service, 0, NULL) || !wait_for(service, SERVICE_RUNNING) ||
+        !ControlService(service, SERVICE_CONTROL_STOP, &status) || !wait_for(service, SERVICE_STOPPED))
+        return FALSE;
+    report("LocalService acquired after authenticated non-admin released\r\n");
+    return TRUE;
+}
+
+static BOOL examine_desktop(SC_HANDLE service)
+{
+    static WCHAR user[]=L"M1136ScanLeaseUser";
+    static const WCHAR hex[]=L"0123456789abcdef";
+    BYTE random[16];
+    WCHAR password[37]=L"Aa0!";
+    if (BCryptGenRandom(NULL, random, sizeof(random), BCRYPT_USE_SYSTEM_PREFERRED_RNG))
+        return FALSE;
+    for (size_t i=0; i<sizeof(random); i++) {
+        password[4+2*i]=hex[random[i]>>4];
+        password[5+2*i]=hex[random[i]&15];
+    }
+    SecureZeroMemory(random, sizeof(random));
+    USER_INFO_1 account_info={
+        .usri1_name=user, .usri1_password=password,
+        .usri1_priv=USER_PRIV_USER, .usri1_flags=UF_SCRIPT | UF_NORMAL_ACCOUNT,
+    };
+    DWORD field;
+    NET_API_STATUS created=NetUserAdd(NULL, 1, (BYTE *)&account_info, &field);
+    HANDLE token;
+    BOOL logged_on=!created && LogonUserW(user, L".", password, LOGON32_LOGON_INTERACTIVE,
+                                          LOGON32_PROVIDER_DEFAULT, &token);
+    if (created)
+        report_error("NetUserAdd: ", created);
+    else if (!logged_on)
+        report_error("LogonUserW: ", GetLastError());
+    SecureZeroMemory(password, sizeof(password));
+    if (created)
+        return FALSE;
+    DWORD session, bytes;
+    if (logged_on && GetTokenInformation(token, TokenSessionId, &session, sizeof(session), &bytes))
+        report_error("Authenticated session: ", session);
+    BOOL passed=logged_on && desktop_exchange(token, service);
+    if (logged_on)
+        CloseHandle(token);
+    if (NetUserDel(NULL, user)!=NERR_Success)
+        return FALSE;
+    LPBYTE info=NULL;
+    NET_API_STATUS queried=NetUserGetInfo(NULL, user, 0, &info);
+    if (info)
+        NetApiBufferFree(info);
+    if (queried!=NERR_UserNotFound)
+        return FALSE;
+    report("Temporary local account removed\r\n");
+    return passed;
+}
+
 static BOOL wait_removed(SC_HANDLE manager)
 {
     ULONGLONG start=GetTickCount64();
@@ -178,7 +351,7 @@ static BOOL wait_removed(SC_HANDLE manager)
     return FALSE;
 }
 
-static DWORD console(void)
+static DWORD console(BOOL desktop)
 {
     HKEY mini_nt;
     if (!account(WinLocalSystemSid) ||
@@ -204,6 +377,8 @@ static DWORD console(void)
         return 4;
     }
     BOOL passed=examine(service);
+    if (passed && desktop)
+        passed=examine_desktop(service);
     SERVICE_STATUS status;
     if (ControlService(service, SERVICE_CONTROL_STOP, &status))
         wait_for(service, SERVICE_STOPPED);
@@ -218,8 +393,32 @@ static DWORD console(void)
 
 void scanLeaseMain(void)
 {
+    PCWSTR command=GetCommandLineW();
+    if (*command==L'"') {
+        command++;
+        while (*command && *command!=L'"')
+            command++;
+        if (*command)
+            command++;
+    } else {
+        while (*command && *command!=L' ' && *command!=L'\t')
+            command++;
+    }
+    while (*command==L' ' || *command==L'\t')
+        command++;
+    PCWSTR end=command;
+    while (*end && *end!=L' ' && *end!=L'\t')
+        end++;
+    int length=(int)(end-command);
+    while (*end==L' ' || *end==L'\t')
+        end++;
+    if (*end)
+        ExitProcess(6);
+    BOOL desktop=length && CompareStringOrdinal(command, length, L"--desktop", -1, FALSE)==CSTR_EQUAL;
+    if (length && !desktop)
+        ExitProcess(desktop_child(command, length));
     SERVICE_TABLE_ENTRYW entries[]={{service_name, service_main}, {NULL, NULL}};
     if (StartServiceCtrlDispatcherW(entries))
         ExitProcess(0);
-    ExitProcess(GetLastError()==ERROR_FAILED_SERVICE_CONTROLLER_CONNECT ? console() : 6);
+    ExitProcess(GetLastError()==ERROR_FAILED_SERVICE_CONTROLLER_CONNECT ? console(desktop) : 6);
 }

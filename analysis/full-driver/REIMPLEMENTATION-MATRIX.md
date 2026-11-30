@@ -10,7 +10,7 @@ G04 新增打印 0.1.1.1 对应源码归档，102 份输入及说明全部核对
 
 G04 新增 WIA 0.2.0.9 对应源码包，64 份输入已核对，隔离重建的 INF 和四个 DLL 与签名包相同。[WIA 对应源码](../reimplementation/wia-installation/REPORT.md#0209-对应源码与隔离重建)
 
-G04 新增 Windows 10 双架构组合验收 ZIP。打印、WIA、TWAIN 和 EWS 候选及对应源码已核对，完整 Windows 安装、回滚和正式签名仍待验收。[组合验收包](../reimplementation/windows-candidates/REPORT.md)
+G04 的 Windows 10 双架构组合 ZIP 已更新至 WIA 0.2.0.10 和配套 TWAIN。打印、WIA、TWAIN 和 EWS 候选及对应源码均已核对，验证器拒绝新旧扫描组件混装。完整 Windows 安装、回滚和正式签名仍待验收。[组合验收包](../reimplementation/windows-candidates/REPORT.md#wia-02010-与配套-twain)
 
 U01/U02 的 x64 WinPE 已在同一虚拟复合设备验证 USBPRINT、EWS 和 WIA 0.2.0.9 共存。复位后的 ZJS 传输、扫描探针和 EWS 查询通过，三个包已回滚。[三接口联动](../reimplementation/ews-usb-fixture/REPORT.md#x64-winpe-三接口绑定与复位后作业)
 
@@ -19,6 +19,8 @@ S06/S07 已验证 x86/x64 WinPE 同一 USBSCAN 绑定上交替采集。WIA 探�
 S04/S06/S07 的双架构 WinPE 使用共享占用保护后，TWAIN 在 WIA START 后被判忙，未发出扫描命令。WIA 确认取消并释放后，TWAIN 重试图像与参考一致。完整 Windows 的 WIA 服务与桌面客户端联动和实体设备恢复仍待验收。[扫描占用与恢复](../reimplementation/twain-production-winpe/REPORT.md#拦截-wia-与-twain-的并发扫描)
 
 S04/S06/S07 的双架构 WinPE 另用 LocalService 和 LocalSystem 双向核对忙与释放后重试。两种进程均使用生产占用代码，临时服务清理通过。普通桌面账户与完整 WIA 服务的跨会话路径仍待验收。[账户交接](../reimplementation/twain-production-winpe/REPORT.md#localservice-与-localsystem-的占用交接)
+
+普通账户在 x64 WinPE 会话 1 访问共享占用和无关的命名互斥体均被拒绝，x86 WinPE 未能登录临时标准本地账户。完整 Windows 桌面路径需要在实际用户会话中继续验收。[普通账户探测](../reimplementation/twain-production-winpe/REPORT.md#普通账户的跨会话探测)
 
 P02/P04 的 Windows 队列验收已加入 RAW 和 IMF 的 `GetPrinterDataW` 查询以及提交前和完成后的回执比较。本机 P/Invoke 替身、队列回滚与主机证据核验通过。完整 Windows 上的实际 Spooler 调用仍待验收。[队列能力查询](../reimplementation/print-installation/REPORT.md#从实际队列查询打印处理器能力)
 

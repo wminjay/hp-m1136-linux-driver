@@ -12,6 +12,12 @@ x86 和 x64 WinPE 均用复刻 WIA 采集探针暂停在 START 应答之后，�
 
 在 x86、x64 WinPE 中，用 SCM 启动临时 LocalService 进程。服务和控制进程分别验证本进程的 LocalService 和 LocalSystem SID。双方都运行生产 `sw_borrow` 和 `sw_close`。探针使用两个事件句柄作为未使用的传输参数，无 USB 请求。任一方持有占用时，对方均收到 `SW_BUSY` 和 `ERROR_ALREADY_EXISTS`。两种方向都在释放后重新取得占用，SCM 确认临时服务已移除。完整 Windows 中普通桌面账户与 WIA 服务的跨会话联动，以及实体扫描仍待验收。[探针源码](../../../test_scanner_lease_accounts_win32.c) · [双架构回执](../../../toolchain/windows-driver-lab/scan-lease-accounts.7AzZ8Q/verification.json) · [SCM 服务删除语义](https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-deleteservice)
 
+## 普通账户的跨会话探测
+
+探针的 `--desktop` 入口为隔离 WinPE 创建临时标准本地账户，用交互式登录令牌启动独立客户端。在 x64 WinPE，客户端位于会话 1，进程令牌包含已验证用户和交互登录组，管理员组检查为假。LocalService 持有扫描占用时，客户端的 `sw_borrow` 返回 `SW_FAILED` 和 `ERROR_ACCESS_DENIED`。独立探测中，`OpenMutexW(SYNCHRONIZE)` 打开同一对象也被拒绝。释放后，普通客户端创建无关的本地和全局命名互斥体均被拒绝，使用默认安全描述符和与生产相同的描述符结果一致。该差异将后续验证定位到完整 Windows 上由系统正常建立的用户会话及其对象权限。[x64 原始回执](../../../toolchain/windows-driver-lab/scan-desktop-account.5AwrGt/export-x64/VerifyAccounts/desktop.log) · [命名对象对照](../../../toolchain/windows-driver-lab/scan-desktop-account.5AwrGt/export-x64/NamespaceDiagnostic/run.log) · [Windows 对象命名空间](https://learn.microsoft.com/en-us/windows/win32/termserv/kernel-object-namespaces)
+
+x86 WinPE 创建账户后，`LogonUserW` 返回 1355，未进入普通账户采集探测。两种架构的 LocalService 和 LocalSystem 对照均通过，临时账户及服务均核对已移除。本次探测没有发出 USB 请求。完整 Windows 的普通用户会话、WIA 服务和实体设备仍待验收。[双架构核验](../../../toolchain/windows-driver-lab/scan-desktop-account.5AwrGt/verification.json)
+
 ## WIA 活动采集期间的 TWAIN 竞争
 
 x86 和 x64 WinPE 各用同一签名 WIA 0.2.0.9 和官方 TWAIN DSM。WIA 探针在取消回调处暂停，USB 日志确认此前已发出 START 并收到应答。原先将第二次打开应返回共享冲突当作检查条件，但实测 `CreateFileW` 返回有效句柄。首轮 x86 因该检查跳过竞争步骤，释放后 TWAIN 采集成功，输出与原参考图一致。修改探针记录实际打开结果后重新验收。[探针源码](../../../test_wia_usb_win32.c) · [首轮 x86 记录](../../../toolchain/windows-driver-lab/usbscan-contention.x8uTzr/x86-export/Contend/result.txt)

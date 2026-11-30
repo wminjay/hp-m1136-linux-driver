@@ -12,7 +12,7 @@ WIA RAW 线稿和灰度现在以扫描项的位深属性为准。x86 和 x64 Win
 
 WIA 0.2.0.9 已提供对应源码 ZIP。隔离重建的四个 DLL 和 INF 与已测试签名包一致，四个探针也逐字节复现。[WIA 对应源码](analysis/reimplementation/wia-installation/REPORT.md#0209-对应源码与隔离重建)
 
-已生成 Windows 10 x86/x64 的打印、WIA、TWAIN 和 EWS 组合验收包，含四组件对应源码。TWAIN 源码重建也逐字节复现已验收的 ZIP。完整 Windows 组合安装及正式签名仍待完成。[组合验收包](analysis/reimplementation/windows-candidates/REPORT.md)
+Windows 10 x86/x64 组合包已更新到 WIA 0.2.0.10 和配套 TWAIN，继续收录打印 0.1.1.1、EWS 及四组件对应源码。两次打包逐字节一致，验证器拒绝新旧扫描组件混装。完整 Windows 组合安装及正式签名仍待完成。[组合验收包](analysis/reimplementation/windows-candidates/REPORT.md#wia-02010-与配套-twain)
 
 同一 x64 WinPE 虚拟 M1136 已同时绑定打印、EWS 和 WIA。整端口复位后，ZJS 作业、WIA 扫描探针与耗材查询通过，三个包已回滚。完整 Windows 服务及实体仍待验收。[三接口联动](analysis/reimplementation/ews-usb-fixture/REPORT.md#x64-winpe-三接口绑定与复位后作业)
 
@@ -21,6 +21,8 @@ x86/x64 WinPE 已让 WIA 探针和官方 DSM 加载的 TWAIN 数据源交替使�
 x86/x64 WinPE 已验证新版 WIA 采集代码和 TWAIN 数据源在竞争时拦截第二次扫描写入。WIA 取消并确认释放后，TWAIN 重试图像与参考逐字节一致。完整 Windows 的 WIA 服务账户、桌面客户端和实体机仍待验收。[扫描占用与恢复](analysis/reimplementation/twain-production-winpe/REPORT.md#拦截-wia-与-twain-的并发扫描)
 
 x86/x64 WinPE 已用实际 LocalService 和 LocalSystem 进程双向核对占用。双方均在竞争时收到忙，释放后重新取得占用，临时服务已清理。完整 Windows 普通桌面账户和 WIA 服务的跨会话验收仍待执行。[服务账户交接](analysis/reimplementation/twain-production-winpe/REPORT.md#localservice-与-localsystem-的占用交接)
+
+普通账户的 x64 WinPE 进程访问共享占用和无关命名互斥体均被拒绝。x86 WinPE 在本地账户登录阶段返回 1355。临时账户与服务均已移除，完整 Windows 上的跨会话验收仍待完成。[普通账户探测](analysis/reimplementation/twain-production-winpe/REPORT.md#普通账户的跨会话探测)
 
 Windows 文件端口验收已接入 RAW 和 IMF 的实际队列能力查询，主机核验打印前后的两版结构及同一签名处理器。替身和回滚模型通过，0.1.1.1 验收介质已重建。完整 Windows 的实际调用仍待执行。[队列能力查询](analysis/reimplementation/print-installation/REPORT.md#从实际队列查询打印处理器能力)
 
