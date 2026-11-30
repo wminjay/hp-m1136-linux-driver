@@ -1,5 +1,12 @@
 # Pi 独立驱动 Debian 安装候选
 
+## lab51 固定纸型候选
+
+Pi ARMv6 从 `4d08a51` 的同一源码归档在两个私有目录构建，所得 lab51 安装包逐字节相同。全部 18 种固定纸型通过包内滤镜、真实 CUPS 和独立 JBIG 解码。与 lineart7 成对升级、回退和卸载通过隔离 dpkg 复验，已启用开机模式和回退进行中的降级均被拦截。生产服务调用、队列配置和 USB 缓存保持一致。现场继续运行 lab33／lineart5，lab51 留在暂存目录供后续实体窗口。[纸型核验](../linux-print-paper-sizes/REPORT.md) · [复建回执](../../../toolchain/windows-driver-lab/pi-linux-fixed51.NuFVj8/pi-rebuild.txt) · [成对生命周期](../../../toolchain/windows-driver-lab/pi-linux-fixed51.NuFVj8/pi-lifecycle.txt)
+
+- 安装包 SHA-256 为 `f2b655b4f2f10dc418819bad250d1b08d6f5b9ce3ca622af32d2126a01d55fd7`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-linux-fixed51.NuFVj8/m1136-independent_0.1.0~lab51_armhf.deb)
+- 源码 SHA-256 为 `df6508f4dad85a65782f7d2538abd22bd7d8850ab6ca229aad0b48e703fa0e71`。[对应源码](../../../toolchain/windows-driver-lab/pi-linux-fixed51.NuFVj8/m1136-independent_0.1.0~lab51_source.tar.gz)
+
 ## lab50 组合候选
 
 Pi ARMv6 从 `9ef584d` 的对应源码构建 lab50。解包后真实 `scanimage` 公布预览及 −100% 至 +100% 亮度，管理入口列出产品配置和总印次选项。Pi 隔离 CUPS 对五种信封、Envelope 介质及手动进纸的 ZJS 流逐行核对，A4、Letter 和 Legal 默认作业与 lab49 逐字节一致。候选留在暂存目录，USB 传输计数保持 86。主机的 219 项相关回归通过。[构建和入口](../../../toolchain/windows-driver-lab/pi-linux-combined50.vXK5ic/pi-build.txt) · [信封核验](../../../toolchain/windows-driver-lab/pi-linux-combined50.vXK5ic/pi-envelopes.txt)
