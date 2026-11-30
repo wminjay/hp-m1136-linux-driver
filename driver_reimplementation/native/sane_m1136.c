@@ -28,7 +28,7 @@ enum { FULL_WIDTH_MIN = 5000, FULL_WIDTH_MAX = 5200, FULL_ROWS_MIN = 6900, FULL_
        FULL_PIXEL_LIMIT = 36u * 1024u * 1024u, FULL_SPOOL_BYTES = 112u * 1024u * 1024u };
 
 #define API(name) sane_m1136_##name
-enum { COUNT, MODE, RESOLUTION, LEFT, TOP, RIGHT, BOTTOM, SOURCE, THRESHOLD, PREVIEW, OPTION_COUNT };
+enum { COUNT, MODE, RESOLUTION, LEFT, TOP, RIGHT, BOTTOM, SOURCE, THRESHOLD, PREVIEW, BRIGHTNESS, OPTION_COUNT };
 enum { PREVIEW_MAX_DPI = 150 };
 enum scan_mode { MODE_GRAY, MODE_COLOR, MODE_LINEART };
 _Static_assert(ATOMIC_INT_LOCK_FREE == 2, "SANE cancellation requires a signal-safe flag");
@@ -44,12 +44,16 @@ static const SANE_Word resolutions[] = {4, 75, 150, 300, 600};
 static const SANE_Range x_range = {0, SANE_FIX(215.9), 0};
 static const SANE_Range y_range = {0, SANE_FIX(296.926), 0};
 static const SANE_Range threshold_range = {0, 100, 1};
+static const SANE_Range brightness_range = {SANE_FIX(-100), SANE_FIX(100), 0};
 #define OPTIONS (SANE_CAP_SOFT_SELECT | SANE_CAP_SOFT_DETECT)
 #define COORD(name, label, description, limit) \
     {name, label, description, SANE_TYPE_FIXED, SANE_UNIT_MM, sizeof(SANE_Word), OPTIONS, SANE_CONSTRAINT_RANGE, {.range = limit}}
 #define LINEART_THRESHOLD(capabilities) \
     {SANE_NAME_THRESHOLD, SANE_TITLE_THRESHOLD, SANE_DESC_THRESHOLD, SANE_TYPE_INT, SANE_UNIT_PERCENT, \
      sizeof(SANE_Word), capabilities, SANE_CONSTRAINT_RANGE, {.range = &threshold_range}}
+#define IMAGE_BRIGHTNESS(capabilities) \
+    {SANE_NAME_BRIGHTNESS, SANE_TITLE_BRIGHTNESS, SANE_DESC_BRIGHTNESS, SANE_TYPE_FIXED, SANE_UNIT_PERCENT, \
+     sizeof(SANE_Word), capabilities, SANE_CONSTRAINT_RANGE, {.range = &brightness_range}}
 static const SANE_Option_Descriptor options[] = {
     {"", "Number of options", "Number of options", SANE_TYPE_INT, SANE_UNIT_NONE, sizeof(SANE_Word), SANE_CAP_SOFT_DETECT, SANE_CONSTRAINT_NONE, {0}},
     {SANE_NAME_SCAN_MODE, SANE_TITLE_SCAN_MODE, SANE_DESC_SCAN_MODE, SANE_TYPE_STRING, SANE_UNIT_NONE, sizeof(SANE_VALUE_SCAN_MODE_LINEART), OPTIONS, SANE_CONSTRAINT_STRING_LIST, {.string_list = modes}},
@@ -62,13 +66,16 @@ static const SANE_Option_Descriptor options[] = {
     LINEART_THRESHOLD(OPTIONS),
     {SANE_NAME_PREVIEW, SANE_TITLE_PREVIEW, "Use up to 150 dpi for a preview scan.", SANE_TYPE_BOOL, SANE_UNIT_NONE,
      sizeof(SANE_Word), OPTIONS, SANE_CONSTRAINT_NONE, {0}},
+    IMAGE_BRIGHTNESS(OPTIONS),
 };
 static const SANE_Option_Descriptor inactive_threshold = LINEART_THRESHOLD(OPTIONS | SANE_CAP_INACTIVE);
+static const SANE_Option_Descriptor inactive_brightness = IMAGE_BRIGHTNESS(OPTIONS | SANE_CAP_INACTIVE);
 
 struct scanner {
     enum scan_mode mode;
     int dpi, edges[4], threshold;
     SANE_Bool preview;
+    SANE_Word brightness;
     atomic_int cancelled;
     SANE_Parameters parameters;
     int image_fd;
@@ -122,7 +129,9 @@ void API(close)(SANE_Handle handle) {
 const SANE_Option_Descriptor *API(get_option_descriptor)(SANE_Handle handle, SANE_Int option) {
     struct scanner *s = handle;
     if (!s || option < 0 || option >= OPTION_COUNT) return NULL;
-    return option == THRESHOLD && s->mode != MODE_LINEART ? &inactive_threshold : &options[option];
+    if (option == THRESHOLD && s->mode != MODE_LINEART) return &inactive_threshold;
+    if (option == BRIGHTNESS && s->mode == MODE_LINEART) return &inactive_brightness;
+    return &options[option];
 }
 
 static SANE_Word fixed_mm(int hundredths) {
@@ -143,15 +152,18 @@ SANE_Status API(control_option)(SANE_Handle handle, SANE_Int index, SANE_Action 
         case RESOLUTION: *word = s->dpi; break;
         case THRESHOLD: *word = s->threshold; break;
         case PREVIEW: *word = s->preview; break;
+        case BRIGHTNESS: *word = s->brightness; break;
         default: *word = fixed_mm(s->edges[index - LEFT]); break;
         }
         return SANE_STATUS_GOOD;
     }
     if (action != SANE_ACTION_SET_VALUE || !(option->cap & SANE_CAP_SOFT_SELECT)) return SANE_STATUS_INVAL;
     if (s->image_fd >= 0 && s->offset < s->bytes && !s->cancelled) return SANE_STATUS_DEVICE_BUSY;
-    if (index == THRESHOLD) {
-        if (*word < threshold_range.min || *word > threshold_range.max) return SANE_STATUS_INVAL;
-        s->threshold = *word;
+    if (index == THRESHOLD || index == BRIGHTNESS) {
+        const SANE_Range *range = option->constraint.range;
+        if (*word < range->min || *word > range->max) return SANE_STATUS_INVAL;
+        if (index == THRESHOLD) s->threshold = *word;
+        else s->brightness = *word;
         return SANE_STATUS_GOOD;
     }
     if (index == SOURCE || index == MODE) {
@@ -283,16 +295,37 @@ static size_t pack_lineart(unsigned char *block, size_t size, size_t width, unsi
     return written;
 }
 
+static int brightness_offset(const struct scanner *s) {
+    if (s->mode == MODE_LINEART || !s->brightness) return 0;
+    const int half = SANE_FIX(1) / 2;
+    int scaled = s->brightness * 10;
+    int level = (scaled + (scaled < 0 ? -half : half)) / SANE_FIX(1);
+    /* Match the original TWAIN MEMORY interpolation before clipping pixels. */
+    if (s->mode == MODE_GRAY) return (level * 128 + (level > 0 ? 500 : 0)) / 1000;
+    return (level * 255 + 500) / 1000;
+}
+
 static int spool_image(struct scanner *s, pid_t child, int *sent, int input, int spool,
                        size_t width, size_t remaining) {
     unsigned char block[16 * 1024];
+    unsigned char brightness_table[256];
     struct lineart_state line = {0};
     unsigned cutoff = (s->threshold * 256u + 50u) / 100u;
+    int offset = brightness_offset(s);
+    if (offset) {
+        for (int i = 0; i < 256; ++i) {
+            int sample = i + offset;
+            brightness_table[i] = (unsigned char)(sample < 0 ? 0 : sample > 255 ? 255 : sample);
+        }
+    }
     while (remaining) {
         size_t n = remaining < sizeof(block) ? remaining : sizeof(block);
         if (read_pipe(s, child, sent, input, block, n) != (ssize_t)n) return -1;
         remaining -= n;
         if (s->mode == MODE_LINEART) n = pack_lineart(block, n, width, cutoff, &line);
+        else if (offset) {
+            for (size_t i = 0; i < n; ++i) block[i] = brightness_table[block[i]];
+        }
         if (write_spool(spool, block, n) != 0) return -1;
     }
     return 0;

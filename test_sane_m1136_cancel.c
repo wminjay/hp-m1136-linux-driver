@@ -269,6 +269,102 @@ static void check_lineart(SANE_Handle handle) {
           "wide packed frame has no trailing data");
 }
 
+static void check_brightness_frame(SANE_Handle handle, const unsigned char *expected, SANE_Int size,
+                                   SANE_Int width, SANE_Int depth, SANE_Frame format) {
+    SANE_Parameters parameters;
+    unsigned char pixels[12];
+    SANE_Int count;
+    check(sane_m1136_start(handle) == SANE_STATUS_GOOD &&
+          sane_m1136_get_parameters(handle, &parameters) == SANE_STATUS_GOOD &&
+          parameters.pixels_per_line == width && parameters.lines == 1 && parameters.depth == depth &&
+          parameters.format == format && parameters.bytes_per_line == size,
+          "brightness delivers the exact frame shape");
+    check(sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_GOOD &&
+          count == size && !memcmp(pixels, expected, (size_t)size), "brightness delivers exact clipped samples");
+    check(sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_EOF && !count,
+          "brightness frame ends at the expected byte");
+}
+
+static void check_brightness(void) {
+    SANE_Handle handle;
+    check(sane_m1136_open("flatbed", &handle) == SANE_STATUS_GOOD, "open independent brightness handle");
+    SANE_Int index = find_option(handle, SANE_NAME_BRIGHTNESS);
+    SANE_Int threshold = find_option(handle, SANE_NAME_THRESHOLD), info = 0;
+    const SANE_Option_Descriptor *option = sane_m1136_get_option_descriptor(handle, index);
+    check(!(option->cap & SANE_CAP_INACTIVE) && option->type == SANE_TYPE_FIXED &&
+          option->unit == SANE_UNIT_PERCENT && option->constraint_type == SANE_CONSTRAINT_RANGE &&
+          option->constraint.range->min == SANE_FIX(-100) && option->constraint.range->max == SANE_FIX(100) &&
+          !option->constraint.range->quant, "brightness exposes the full signed percentage range");
+    SANE_Word value = 1;
+    check(sane_m1136_control_option(handle, index, SANE_ACTION_GET_VALUE, &value, NULL) == SANE_STATUS_GOOD &&
+          !value, "new handle has neutral brightness");
+    value = SANE_FIX(100) + 1;
+    check(sane_m1136_control_option(handle, index, SANE_ACTION_SET_VALUE, &value, NULL) == SANE_STATUS_INVAL,
+          "brightness rejects values outside the signed range");
+
+    marker("worker.brightness");
+    const struct {
+        SANE_Word brightness;
+        unsigned char pixels[11];
+    } gray[] = {
+        {0,               {0, 1, 63, 64, 126, 127, 128, 191, 192, 254, 255}},
+        {SANE_FIX(-100),  {0, 0, 0, 0, 0, 0, 0, 63, 64, 126, 127}},
+        {SANE_FIX(100),   {128, 129, 191, 192, 254, 255, 255, 255, 255, 255, 255}},
+        {SANE_FIX(-0.76), {0, 0, 62, 63, 125, 126, 127, 190, 191, 253, 254}},
+    };
+    for (size_t i = 0; i < sizeof(gray) / sizeof(gray[0]); ++i) {
+        value = gray[i].brightness;
+        check(sane_m1136_control_option(handle, index, SANE_ACTION_SET_VALUE, &value, NULL) == SANE_STATUS_GOOD,
+              "accept Gray8 brightness");
+        check_brightness_frame(handle, gray[i].pixels, 11, 11, 8, SANE_FRAME_GRAY);
+    }
+
+    char color[8] = "Color";
+    check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, color, NULL) == SANE_STATUS_GOOD,
+          "switch brightness fixture to RGB8");
+    const struct {
+        SANE_Word brightness;
+        unsigned char pixels[12];
+    } rgb[] = {
+        {SANE_FIX(-0.56), {0, 0, 124, 125, 126, 127, 128, 189, 253, 254, 49, 199}},
+        {SANE_FIX(100),   {255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255}},
+        {SANE_FIX(-100),  {0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0}},
+    };
+    for (size_t i = 0; i < sizeof(rgb) / sizeof(rgb[0]); ++i) {
+        value = rgb[i].brightness;
+        check(sane_m1136_control_option(handle, index, SANE_ACTION_SET_VALUE, &value, NULL) == SANE_STATUS_GOOD,
+              "accept RGB8 brightness");
+        check_brightness_frame(handle, rgb[i].pixels, 12, 4, 8, SANE_FRAME_RGB);
+    }
+
+    char lineart[8] = "Lineart";
+    check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, lineart, &info) == SANE_STATUS_GOOD &&
+          (info & SANE_INFO_RELOAD_OPTIONS) &&
+          (sane_m1136_get_option_descriptor(handle, index)->cap & SANE_CAP_INACTIVE) &&
+          sane_m1136_control_option(handle, index, SANE_ACTION_GET_VALUE, &value, NULL) == SANE_STATUS_INVAL &&
+          sane_m1136_control_option(handle, index, SANE_ACTION_SET_VALUE, &value, NULL) == SANE_STATUS_INVAL,
+          "lineart deactivates the brightness option");
+    check(sane_m1136_control_option(handle, threshold, SANE_ACTION_GET_VALUE, &value, NULL) == SANE_STATUS_GOOD &&
+          value == 50, "brightness preserves the default lineart threshold");
+    check_brightness_frame(handle, (unsigned char[]){0xfc, 0}, 2, 11, 1, SANE_FRAME_GRAY);
+    value = 75;
+    check(sane_m1136_control_option(handle, threshold, SANE_ACTION_SET_VALUE, &value, NULL) == SANE_STATUS_GOOD,
+          "set an independent lineart threshold");
+    check_brightness_frame(handle, (unsigned char[]){0xff, 0}, 2, 11, 1, SANE_FRAME_GRAY);
+
+    char gray_mode[8] = "Gray";
+    check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, gray_mode, &info) == SANE_STATUS_GOOD &&
+          (info & SANE_INFO_RELOAD_OPTIONS) &&
+          sane_m1136_control_option(handle, index, SANE_ACTION_GET_VALUE, &value, NULL) == SANE_STATUS_GOOD &&
+          value == SANE_FIX(-100), "same handle preserves brightness after leaving lineart");
+    check_brightness_frame(handle, gray[1].pixels, 11, 11, 8, SANE_FRAME_GRAY);
+    check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, lineart, NULL) == SANE_STATUS_GOOD &&
+          sane_m1136_control_option(handle, threshold, SANE_ACTION_GET_VALUE, &value, NULL) == SANE_STATUS_GOOD &&
+          value == 75, "same handle preserves threshold after gray brightness");
+    sane_m1136_close(handle);
+    check(unlink("worker.brightness") == 0, "remove brightness fixture marker");
+}
+
 int main(int argc, char **argv) {
     check(argc == 2 && chdir(argv[1]) == 0, "private work directory");
     sigset_t term, observed;
@@ -330,9 +426,11 @@ int main(int argc, char **argv) {
     check_lineart(handle);
     sane_m1136_close(handle);
     check_preview();
+    check_brightness();
     puts("Confirmed cancellation, preserved worker failure, and verified exact pixels on the next scan.");
     puts("Verified 75 dpi geometry, 600 dpi crop forwarding and full-bed pixel-budget rejection.");
     puts("Verified configurable lineart threshold, mode visibility and exact packed pixels.");
     puts("Verified preview DPI, selectable region, exact pixels and ordinary scan restoration.");
+    puts("Verified Gray8 and RGB8 brightness rounding, clipping and isolation from lineart.");
     return 0;
 }

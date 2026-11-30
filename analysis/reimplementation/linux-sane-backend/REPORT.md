@@ -1,5 +1,11 @@
 # Pi 独立 SANE 后端
 
+## SANE 灰度和彩色亮度
+
+`brightness` 接受 −100% 至 +100%，默认 0。SANE 定点输入换算为原厂 TWAIN MEMORY 使用的十分之一百分点，Gray8 与 RGB8 分别采用原厂的偏移系数及舍入规则，每个交付样本独立限制在 0–255。亮度只作用于交付暂存中的像素，原始 USB 帧、设置、PNM 和摘要保留。Lineart 使用独立的 `threshold`，切换模式后恢复同一打开句柄先前设置的亮度。[原厂亮度对照](../twain-brightness/REPORT.md) · [SANE 实现](../../../driver_reimplementation/native/sane_m1136.c)
+
+隔离 Debian ARM64 的原生优化和 ASan／UBSan 构建通过。真实 `scanimage` 逐字节核对了 Gray8 负分数、RGB8 最小值和 Lineart 阈值 75% 的合成图。原生测试另核对中性值、正负限幅、名义尺寸、EOF、模式切换及亮度和阈值分别保留。[原生测试](../../../test_sane_m1136_cancel.c)
+
 ## SANE 预览
 
 SANE 前端可按标准设置布尔选项 `preview`。默认关闭。开启时实际采集最高 150 dpi，前端选择的 75 dpi、模式和选区继续传给同一个工作进程。读取 `resolution` 始终返回用户值，关闭预览立即恢复该值对应的采集参数。150 dpi 上限沿用 TWAIN 预览的分辨率，选区保留给 SANE 前端控制。XSane 在设置预览选区和分辨率后开启这个选项。[SANE 1.06 预览接口](https://sane-project.gitlab.io/standard/api.html#preview-mode-option) · [XSane 实现](https://sources.debian.org/src/xsane/0.999-10/src/xsane-preview.c/) · [TWAIN 预览采集](../twain-live-preview/REPORT.md#实际行为)
