@@ -14,6 +14,8 @@ Pi 的 `lp` 以及带 `lp`、`scanner` 组的 `saned` 均具备 USB 节点和共
 
 lab56 和整平板变体用同一源码在 Pi 暂存。与 lab55 对应源码逐字节比较，70 项中只改了两个维护模块和构建说明。归档在 Pi 通过 SHA-256 校验并开始原生构建。[源码归档对比](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/source-comparison.txt) · [原生构建记录](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/pi-build.txt)
 
+常规 lab56 与 lineart9 已在 Pi 的独立 dpkg 根完成升级、回退、再安装、依赖保护和卸载。测试首尾比对了生产包、队列摘要、USB 缓存计数和服务进程，隔离根内也核对了租约及打印记录跨升级的保存行为。常规包 SHA-256 为 `4efd8c6b72c7e700325cd642d2a0e0a17074f287fa333a370cce6a926fcf6379`。[成对验证](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/pi-standard-lifecycle.txt)
+
 ## lab55 的 PDF 源页选择
 
 从 `708bf02` 对应源码在 Pi ARMv6 原生构建 lab55。私有 CUPS 的 PDF 入口在多页合一前选择指定源页，再交由系统 `pdftopdf` 拼版。包内筛选器的 SHA-256 为 `cd736a0eb6e08f47a7171a9950ae20e4015e641db4e417dc40054136295f12d3`，与已经在 Pi 通过文件和管道输入对照的独立编译结果一致。包内 ELF 为 ARMv6 硬浮点，实际解析的动态库包含 `libqpdf.so.29`。[布局修复](../linux-print-layout/REPORT.md#independent-schedulers-pdf-input-ranges) · [原生构建和依赖](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-build.txt)
