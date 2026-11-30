@@ -205,8 +205,7 @@ def run(directory,package_pin,source_kind):
             log('known-child-cleanup',**checked)
             cleanup=issue.device_holders({'device':{'address':p['address']}},scanner=True)
             log('cleanup-census',**cleanup)
-            need(all(paused[key]==cleanup[key] for key in ('node_identity','scan_interface_identity')),
-                 'same USB node and interface bindings throughout capture')
+            need(issue.same_scan_connection(paused,cleanup),'same USB connection throughout capture')
             if roi_1200:
                 need(boot_id==current_boot_id(),'same boot throughout 1200 dpi capture')
             final=restore_services()

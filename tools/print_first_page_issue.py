@@ -250,6 +250,8 @@ def borrow_registry(scope,capsule):
 def scan_interface_identity(base):
     """Describe the same physical interfaces and any registered print node."""
     device=os.path.realpath(base,strict=True)
+    port=os.stat(device,follow_symlinks=False)
+    need(stat.S_ISDIR(port.st_mode) and port.st_uid==0,'fixed scanner port identity')
     interfaces=[]
     print_node=None
     for index in range(3):
@@ -277,7 +279,15 @@ def scan_interface_identity(base):
              os.path.realpath('/sys/class/usbmisc/'+leaf,strict=True)==node and
              read_file(node+'/dev',32).strip()==b'180:%d'%minor,'fixed usblp character identity')
         print_node=(os.makedev(180,minor),(info.st_dev,info.st_ino),identity(binding))
-    return tuple(interfaces),print_node
+    return (port.st_dev,port.st_ino),(tuple(interfaces),print_node)
+
+
+def same_scan_connection(before,after):
+    # Successful usbfs ioctls update the character inode's ctime. Each holder
+    # census checks it internally, but authorized transfers can change it.
+    return (before['node_identity'][:3]==after['node_identity'][:3] and
+            before['scan_port_identity']==after['scan_port_identity'] and
+            before['scan_interface_identity']==after['scan_interface_identity'])
 
 
 def device_holders(scope,*,scanner=False):
@@ -309,8 +319,12 @@ def device_holders(scope,*,scanner=False):
             for tid in names('/proc/%d/task'%pid,2048-len(result)):result.add((pid,tid))
         need(result,'empty process census'); return result
     before=target(); tasks=roster(); visits=0
-    guarded={before[0][2]}
-    if scanner and before[1][1] is not None:guarded.add(before[1][1][0])
+    node,scan_identity=before
+    guarded={node[2]}
+    if scanner:
+        port,interfaces=scan_identity
+        _,print_node=interfaces
+        if print_node is not None:guarded.add(print_node[0])
     for pid,tid in sorted(tasks):
         directory=os.open('/proc/%d/task/%d/fd'%(pid,tid),os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
         try:
@@ -331,10 +345,10 @@ def device_holders(scope,*,scanner=False):
             local=int(fields[1].split(b':')[-1],16); remote=int(fields[2].split(b':')[-1],16)
             if {local,remote}&{631,8090,6566}:
                 need(fields[3] in (b'06',b'07'),'printer/scanner listener or connection remains')
-    report=dict(processes=len({p for p,t in tasks}),tasks=len(tasks),fd_metadata_visits=visits,node_identity=before[0])
+    report=dict(processes=len({p for p,t in tasks}),tasks=len(tasks),fd_metadata_visits=visits,node_identity=node)
     if scanner:
         need(target()==before,'USB scan identity changed during socket census')
-        report['scan_interface_identity']=before[1]
+        report.update(scan_port_identity=port,scan_interface_identity=interfaces)
     return report
 
 

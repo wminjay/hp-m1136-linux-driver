@@ -101,8 +101,7 @@ def run(directory,package_pin):
             log('known-child-cleanup',**checked)
             cleanup=issue.device_holders({'device':{'address':p['address']}},scanner=True)
             log('cleanup-census',**cleanup)
-            need(all(paused[key]==cleanup[key] for key in ('node_identity','scan_interface_identity')),
-                 'same USB node and interface bindings throughout configuration')
+            need(issue.same_scan_connection(paused,cleanup),'same USB connection throughout configuration')
             if exact:
                 need(boot==capture_package.kernel_boot_id(),'same boot throughout configuration')
             for name in window.START_ORDER:

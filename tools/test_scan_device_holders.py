@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from tools import print_first_page_issue as issuer
+from tools import scan_capture_once as capture_once
 
 
 USB = '/sys/bus/usb/devices/1-1.3'
@@ -29,10 +30,12 @@ class Census:
         self.print_names = ['lp7']
         self.print_dev = b'180:7'
         self.print_inode = 200
+        self.port_inode = 201
         self.print_class = INTERFACE + '0'
         self.fds = []
         self.on_fd_visit = lambda: None
         self.usb_rdev = os.makedev(189, 5)
+        self.usb_ctime = 0
 
     def read(self, path, maximum):
         path = path.removeprefix(CANONICAL).removeprefix(USB)
@@ -53,7 +56,9 @@ class Census:
 
     def lstat(self, path):
         if path == '/dev/bus/usb/001/006':
-            return model_stat(stat.S_IFCHR, 300, rdev=self.usb_rdev)
+            result = model_stat(stat.S_IFCHR, 300, rdev=self.usb_rdev)
+            result.st_ctime_ns = self.usb_ctime
+            return result
         if path.endswith('/driver') and int(path.rsplit('/', 2)[-2][-1]) in self.bindings:
             return model_stat(stat.S_IFLNK, 301)
         raise FileNotFoundError(path)
@@ -75,6 +80,8 @@ class Census:
             return self.fds[int(path)]
         if path.endswith('/usbmisc/lp7'):
             return model_stat(stat.S_IFDIR, self.print_inode)
+        if path == CANONICAL:
+            return model_stat(stat.S_IFDIR, self.port_inode)
         if path.startswith(INTERFACE):
             return model_stat(stat.S_IFDIR, 100 + int(path[-1]))
         raise AssertionError(path)
@@ -158,6 +165,77 @@ class ScannerHolderPolicy(unittest.TestCase):
         target.on_fd_visit = lambda: setattr(target, 'print_inode', 201)
         with self.assertRaisesRegex(issuer.IssueFault, 'changed during holder census'):
             target.census(scanner=True)
+
+    def test_usbfs_ctime_is_local_to_each_no_traffic_census(self):
+        target = Census()
+        before = target.census(scanner=True)
+        target.usb_ctime = 1
+        after = target.census(scanner=True)
+        self.assertNotEqual(before['node_identity'], after['node_identity'])
+        self.assertTrue(issuer.same_scan_connection(before, after))
+        target.fds = [model_stat(stat.S_IFREG, 999)]
+        target.on_fd_visit = lambda: setattr(target, 'usb_ctime', 2)
+        with self.assertRaisesRegex(issuer.IssueFault, 'changed during holder census'):
+            target.census(scanner=True)
+
+    def test_operation_still_requires_same_node_port_and_interface(self):
+        target = Census()
+        before = target.census(scanner=True)
+        for field in ('port_inode', 'print_inode'):
+            with self.subTest(field=field), patch.object(target,field,222):
+                self.assertFalse(issuer.same_scan_connection(before,target.census(scanner=True)))
+        for index in range(3):
+            with self.subTest(node_field=index):
+                changed = list(before['node_identity'])
+                changed[index] += 1
+                self.assertFalse(issuer.same_scan_connection(before,dict(before,node_identity=tuple(changed))))
+
+
+class BeforeStartQualification(unittest.TestCase):
+    def test_1200_receipt_is_exact_before_traffic_and_port_bound_after_it(self):
+        package = capture_once.package
+        address = 6
+        node = (6, 140, 48387, 1000)
+        after_io = (6, 140, 48387, 2000)
+        boot = 'b' * 32
+        library = 'c' * 64
+        capture = {'template_sha256': 'd' * 64, 'settings_sha256': 'e' * 64}
+        receipt = package.qualification(boot,address,node,library,capture)
+        metadata = model_stat(stat.S_IFREG | 0o400,19)
+        metadata.st_size = len(receipt)
+        receipt_os = SimpleNamespace(fstat=lambda fd: metadata, pread=lambda *args: receipt)
+        port = model_stat(stat.S_IFDIR, 17661)
+        with patch.object(capture_once,'require_scanner_identity') as physical, \
+             patch.object(capture_once,'os',SimpleNamespace(stat=lambda path: port)), \
+             patch.object(package,'os',receipt_os), \
+             patch.object(package,'kernel_boot_id',return_value=boot) as live_boot, \
+             patch.object(package,'usb_node_identity',return_value=after_io) as usb:
+            blocked = capture_once.qualified_start(3,address,library,capture)
+            with self.assertRaisesRegex(ValueError,'this boot, USB node and exact settings'):
+                blocked()
+
+            usb.return_value = node
+            authorize = capture_once.qualified_start(3,address,library,capture)
+            authorize()
+            usb.return_value = after_io
+            authorize()
+            physical.assert_called_with(address)
+
+            usb.return_value = (6, 141, 48387, 2000)
+            with self.assertRaisesRegex(ValueError,'Qualified USB connection changed'):
+                authorize()
+            usb.return_value = after_io
+            port.st_ino += 1
+            with self.assertRaisesRegex(ValueError,'Qualified USB connection changed'):
+                authorize()
+            port.st_ino -= 1
+            live_boot.return_value = 'f' * 32
+            with self.assertRaisesRegex(ValueError,'this boot, USB node and exact settings'):
+                authorize()
+            live_boot.return_value = boot
+            receipt = package.qualification(boot,address,after_io,library,capture)
+            with self.assertRaisesRegex(ValueError,'this boot, USB node and exact settings'):
+                authorize()
 
 
 if __name__ == '__main__':

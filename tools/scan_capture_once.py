@@ -67,6 +67,33 @@ def require_paused(address):
     require_scanner_identity(address)
 
 
+def qualified_start(receipt_fd,address,library_pin,capture):
+    """Pin the receipt before USB I/O and carry that connection through SET."""
+    connected=None
+
+    def authorize():
+        nonlocal connected
+        require_scanner_identity(address)
+        node=package.usb_node_identity(address)
+        info=os.stat('/sys/bus/usb/devices/1-1.3')
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid!=0:
+            raise ValueError('Fixed scanner port identity changed')
+        port=(info.st_dev,info.st_ino)
+        if connected is None:
+            qualified_node=node
+        else:
+            qualified_node,qualified_port=connected
+            if node[:3]!=qualified_node[:3] or port!=qualified_port:
+                raise ValueError('Qualified USB connection changed before START')
+        # Re-read the same pinned receipt at START. Our own successful USB
+        # transfers can advance ctime after the first, pre-traffic check.
+        package.require_qualification(receipt_fd,package.kernel_boot_id(),address,
+                                      qualified_node,library_pin,capture)
+        connected=(qualified_node,port)
+
+    return authorize
+
+
 def execute_capture(output, data, rect, address, library_path, library_pin, device_lock, *,
                     mode, dpi, expected_width=None, expected_rows=None, admit=None, profile=None,qualification_fd=None):
     edges=(rect.top,rect.left,rect.bottom,rect.right)
@@ -79,10 +106,7 @@ def execute_capture(output, data, rect, address, library_path, library_pin, devi
         if type(qualification_fd) is not int or qualification_fd<3 or device_lock is None or not device_lock.is_absolute():
             raise ValueError('1200 dpi capture requires the inherited qualification receipt and shared lease')
         preview=plan(data,rect,expected_rows,expected_width,mode=mode,dpi=dpi,profile=profile)
-        def authorize_start():
-            require_scanner_identity(address)
-            package.require_qualification(qualification_fd,package.kernel_boot_id(),address,
-                                          package.usb_node_identity(address),library_pin,preview)
+        authorize_start=qualified_start(qualification_fd,address,library_pin,preview)
     elif candidate:
         plan(data,rect,expected_rows,expected_width,mode=mode,dpi=dpi,profile=profile)
     resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.umask(0o077)
