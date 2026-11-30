@@ -1,6 +1,6 @@
 *PPD-Adobe: "4.3"
 *FormatVersion: "4.3"
-*FileVersion: "0.3"
+*FileVersion: "0.4"
 *LanguageVersion: English
 *LanguageEncoding: ISOLatin1
 *PCFileName: "M1136PPD.PPD"
@@ -73,3 +73,17 @@
 *MediaType Prepunched/Prepunched: "<</MediaType(Prepunched)/cupsMediaType 515>>setpagedevice"
 *MediaType Color/Colored Paper: "<</MediaType(Color)/cupsMediaType 512>>setpagedevice"
 *CloseUI: *MediaType
+
+*OpenUI *EconoMode/Toner Save: PickOne
+*OrderDependency: 50 AnySetup *EconoMode
+*DefaultEconoMode: Off
+*EconoMode Off/Off: "<</cupsInteger9 0>>setpagedevice"
+*EconoMode On/On: "<</cupsInteger9 1>>setpagedevice"
+*CloseUI: *EconoMode
+
+*OpenUI *RET/Edge Enhancement (RET): PickOne
+*OrderDependency: 60 AnySetup *RET
+*DefaultRET: On
+*RET On/On: "<</cupsInteger10 0>>setpagedevice"
+*RET Off/Off: "<</cupsInteger10 1>>setpagedevice"
+*CloseUI: *RET

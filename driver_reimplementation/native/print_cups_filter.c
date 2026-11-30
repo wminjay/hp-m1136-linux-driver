@@ -7,6 +7,9 @@
 #include <string.h>
 
 enum { MAX_WIDTH = 4900, MAX_HEIGHT = 8200, MAX_STRIDE = (MAX_WIDTH + 31) / 32 * 4 };
+/* Private page options in the uncompressed CUPS Raster header. Zero-filled
+   fields from older PPDs keep toner save off and RET enabled. */
+enum { TONER_SAVE = 9, RET_DISABLED = 10 };
 
 struct paper {
     unsigned points_x, points_y_min, points_y_max, width, height, zjs;
@@ -135,14 +138,20 @@ static const char *convert(FILE *file) {
             error = "Unsupported raster media type";
             goto done;
         }
+        unsigned toner_save = header.cupsInteger[TONER_SAVE];
+        unsigned ret_disabled = header.cupsInteger[RET_DISABLED];
+        if (toner_save > 1 || ret_disabled > 1) {
+            error = "Unsupported raster toner save or RET setting";
+            goto done;
+        }
         unsigned stride = (paper->width + 31) / 32 * 4;
         struct pj_page page = {{bitmap, stride * paper->height, stride * 8, paper->height, 128, PJ_TWO_LINE_TP},
-                               paper->width, 600, 600, paper->zjs, 7, header.cupsMediaType, 0};
+                               paper->width, 600, 600, paper->zjs, 7, header.cupsMediaType, toner_save};
         if (!read_page(raster, &header, bitmap, paper, stride)) {
             error = "Unsupported raster color format, settings or incomplete pixels";
             goto done;
         }
-        if (pj_stage_page(work, PJ_MAX_OUTPUT, &position, &page, collate ? 1 : copies, 1) != PJ_OK) {
+        if (pj_stage_page(work, PJ_MAX_OUTPUT, &position, &page, collate ? 1 : copies, !ret_disabled) != PJ_OK) {
             error = "ZJS page encoding exceeded its budget";
             goto done;
         }

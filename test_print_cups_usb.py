@@ -196,6 +196,23 @@ class CupsUsbTests(unittest.TestCase):
         self.assertEqual(self.submit(job=heavy), cups.OK)
         self.device.write.assert_called_once_with(self, heavy, 10000)
 
+    def test_toner_save_and_optional_ret_are_strict_per_page_fields(self):
+        chunks = list(zjs.decode_stream(JOB[len(cups.PROLOGUE):]))
+        head = chunks[1]
+        unchanged = tuple(item for item in head.items if item.identifier not in (22, 23))
+
+        for fields in (((22, 0), (23, 0)), ((22, 2), (23, 1)), ((23, 2),), ((22, 1),),
+                       ((22, 1), (22, 1), (23, 0)), ((23, 0), (23, 1))):
+            chunks[1] = zjs.Chunk(head.kind, unchanged + tuple(zjs.UIntItem(*item) for item in fields), head.data)
+            with self.subTest(fields=fields), self.assertRaisesRegex(ValueError, 'page fields'):
+                self.submit(job=cups.PROLOGUE + zjs.encode_stream(tuple(chunks)))
+        self.factory.assert_not_called()
+
+        chunks[1] = zjs.Chunk(head.kind, unchanged + (zjs.UIntItem(23, 1),), head.data)
+        mixed = cups.PROLOGUE + zjs.encode_stream(tuple(chunks))
+        self.assertEqual(self.submit(job=mixed), cups.OK)
+        self.device.write.assert_called_once_with(self, mixed, 10000)
+
     def test_shared_intent_is_present_during_write_and_cleared_after_close(self):
         path = self.state / 'shared'
         with path.open('w+b') as shared, patch.object(cups, 'usb_lease', return_value=nullcontext(UsbLease(shared.fileno()))):
