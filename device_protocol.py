@@ -161,6 +161,38 @@ def parse_product_status_xml(data: bytes) -> list[str]:
     return _reported_xml_values(root, 'Status', 'StatusCategory', 'product status categories')
 
 
+PRODUCT_CONFIG_NAMESPACES = tuple(
+    f'http://www.hp.com/schemas/imaging/con/ledm/productconfigdyn/{version}'
+    for version in ('2007/11/05', '2009/03/16')
+)
+PRODUCT_CONFIG_FIELDS = (
+    ('MakeAndModel', 'make_and_model'),
+    ('SerialNumber', 'serial_number'),
+    ('ProductNumber', 'product_number'),
+    ('ServiceID', 'service_id'),
+)
+
+
+def parse_product_config_xml(data: bytes) -> dict:
+    """Read the identifiers used by the original GetPrinterInformation path."""
+    root = _parse_xml(data, 'product configuration')
+    if root.tag not in {f'{{{ns}}}ProductConfigDyn' for ns in PRODUCT_CONFIG_NAMESPACES}:
+        raise ValueError('Not a ProductConfigDyn document')
+    groups = {f'{{{ns}}}ProductInformation' for ns in PRODUCT_CONFIG_NAMESPACES}
+    information = [node for node in root if node.tag in groups]
+    if len(information) > 1:
+        raise ValueError('Duplicate ProductInformation group')
+    dictionary = '{http://www.hp.com/schemas/imaging/con/dictionaries/1.0/}'
+    result = {}
+    for tag, key in PRODUCT_CONFIG_FIELDS:
+        fields = information[0].findall(dictionary + tag) if information else []
+        value = (fields[0].text or '').strip() if fields else ''
+        if len(fields) > 1 or (fields and len(fields[0])) or len(value) > 128:
+            raise ValueError(f'Invalid product configuration {tag} field')
+        result[key] = value or None
+    return result
+
+
 def parse_media_handling_xml(data: bytes) -> dict:
     """Return the tray and accessory names reported by MediaHandlingDyn."""
     root = _parse_xml(data, 'media handling')

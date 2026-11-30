@@ -11,9 +11,10 @@ from unittest.mock import patch
 
 from driver_reimplementation.management_run import (run,plan,QUERIES,PRODUCT_STATUS_QUERIES,
                                                      MEDIA_HANDLING_QUERIES,DISCOVERY_TREE_QUERIES,
-                                                     SCANNER_STATUS_QUERIES,PRINTER_STATUS_QUERIES)
+                                                     SCANNER_STATUS_QUERIES,PRINTER_STATUS_QUERIES,
+                                                     PRODUCT_CONFIG_QUERIES)
 from driver_reimplementation.management_protocol import (product_status_reply,media_handling_reply,
-                                                           discovery_tree_reply,scanner_status_reply)
+                                                           discovery_tree_reply,scanner_status_reply,product_config_reply)
 from driver_reimplementation.scanner_transport import ClaimResult,ReadResult,WriteResult,CloseResult
 from driver_reimplementation.scanner_capture_files import encoded
 from tools.management_verify import verify
@@ -75,6 +76,62 @@ class Runner(unittest.TestCase):
             backend=Fake(channel,mode if channel==0 else 'normal');self.backends.append(backend);return backend
         return run(self.output,factory,clock=lambda:0)
     def checked(self,result,wait):return verify(self.output,encoded(result),b'',wait,plan(),expected_ids=(os.getuid(),os.getgid()))
+
+    def test_product_config_cli_reads_one_fixed_ews_path_and_retires_the_context(self):
+        args = ['--library', str(self.output / 'unavailable.so'), '--library-sha256', '0' * 64,
+                '--address', '4', '--output', str(self.output), '--product-config']
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            self.assertEqual(main(args), 0)
+        selected = plan(product_config=True)
+        self.assertEqual(json.loads(stdout.getvalue()), dict(result='management-plan-only', plan=selected,
+                                                            native_library_loaded=False, device_opened=False))
+        self.assertFalse(self.output.exists())
+        with self.assertRaisesRegex(ValueError, 'at most one'):
+            plan(product_config=True, product_status=True)
+        fields = (b'<dd:MakeAndModel> HP LaserJet M1136 MFP </dd:MakeAndModel>'
+                  b'<dd:SerialNumber>MOCK-0123</dd:SerialNumber><dd:ProductNumber>TEST-88</dd:ProductNumber>'
+                  b'<dd:ServiceID>future-id</dd:ServiceID>')
+        reply = self.product_config_response(fields)
+        backend = Fake(1, queries=PRODUCT_CONFIG_QUERIES, replies=(reply,))
+        def claim_ews(channel):
+            self.assertEqual(channel, 1)
+            return backend
+        result = run(self.output, claim_ews, clock=lambda: 0, product_config=True)
+        self.assertEqual(backend.writes, [PRODUCT_CONFIG_QUERIES[0][2]])
+        self.assertEqual(backend.writes[0].splitlines()[0], b'GET /DevMgmt/ProductConfigDyn.xml HTTP/1.1')
+        self.assertEqual(result['values'], {'PRODUCT_CONFIG': dict(http_status=200, make_and_model='HP LaserJet M1136 MFP',
+                              serial_number='MOCK-0123', product_number='TEST-88', service_id='future-id')})
+        self.assertTrue(result['usb_settled'])
+        self.assertGreater(sum(entry.operation == 'read' for entry in backend.history), 1)
+        self.assertEqual((self.output / 'PRODUCT_CONFIG.response').read_bytes(), reply)
+        checked = verify(self.output, encoded(result), b'', 0, selected, expected_ids=(os.getuid(), os.getgid()))
+        self.assertEqual(checked['classification'], 'management-normal')
+
+    @staticmethod
+    def product_config_response(fields):
+        body = (b'<cfg:ProductConfigDyn xmlns:cfg="http://www.hp.com/schemas/imaging/con/ledm/productconfigdyn/2009/03/16" '
+                b'xmlns:old="http://www.hp.com/schemas/imaging/con/ledm/productconfigdyn/2007/11/05" '
+                b'xmlns:dd="http://www.hp.com/schemas/imaging/con/dictionaries/1.0/" xmlns:foreign="urn:test">'
+                b'<cfg:ProductSettings><dd:SerialNumber>wrong-group</dd:SerialNumber></cfg:ProductSettings>'
+                b'<old:ProductInformation><foreign:SerialNumber>wrong-namespace</foreign:SerialNumber>'
+                + fields + b'</old:ProductInformation></cfg:ProductConfigDyn>')
+        return (b'HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: ' + str(len(body)).encode()
+                + b'\r\n\r\n' + body)
+
+    def test_product_config_keeps_unknowns_and_http_or_xml_diagnostics(self):
+        missing = dict(make_and_model=None, serial_number=None, product_number=None, service_id=None)
+        response = self.product_config_response(b'<dd:SerialNumber/>')
+        self.assertIsNone(product_config_reply(response[:-1]))
+        self.assertEqual(product_config_reply(response), dict(http_status=200, **missing))
+        not_found = b'HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n'
+        self.assertEqual(product_config_reply(not_found), dict(http_status=404, **missing))
+        duplicate = self.product_config_response(b'<dd:SerialNumber>a</dd:SerialNumber><dd:SerialNumber>b</dd:SerialNumber>')
+        self.assertEqual(product_config_reply(duplicate), dict(http_status=200, **missing,
+                         response_error='Invalid product configuration SerialNumber field'))
+        wrong_root = self.product_config_response(b'').replace(b'cfg:ProductConfigDyn', b'cfg:ProductStatusDyn')
+        self.assertEqual(product_config_reply(wrong_root), dict(http_status=200, **missing,
+                         response_error='Not a ProductConfigDyn document'))
 
     def test_printer_status_cli_plan_and_complete_single_print_exchange(self):
         args = ['--library', str(self.output / 'unavailable.so'), '--library-sha256', '0' * 64,

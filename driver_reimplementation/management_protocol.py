@@ -3,7 +3,8 @@
 import json
 import re
 from device_protocol import (parse_pjl_messages,parse_consumables_xml,parse_product_status_xml,
-                             parse_media_handling_xml,parse_discovery_tree_xml,parse_scanner_status_xml)
+                             parse_media_handling_xml,parse_discovery_tree_xml,parse_scanner_status_xml,
+                             parse_product_config_xml,PRODUCT_CONFIG_FIELDS)
 
 UEL=b'\x1b%-12345X'
 PJL_NAMES=('POWERSAVETIME','INACTIVEOFFTIME','STATUS','PAGECOUNT')
@@ -11,6 +12,7 @@ PJL_REQUESTS={name:UEL+('@PJL '+('INQUIRE ' if name in PJL_NAMES[:2] else 'INFO 
 CONSUMABLES_REQUEST=(b'GET /DevMgmt/ConsumableConfigDyn.xml HTTP/1.1\r\nHost: localhost:3910\r\n'
     b'Content-Length: 0\r\nUser-Agent: m1136-readonly-research/1.0\r\nConnection: close\r\n\r\n')
 PRODUCT_STATUS_REQUEST=CONSUMABLES_REQUEST.replace(b'ConsumableConfigDyn.xml',b'ProductStatusDyn.xml')
+PRODUCT_CONFIG_REQUEST=CONSUMABLES_REQUEST.replace(b'ConsumableConfigDyn.xml',b'ProductConfigDyn.xml')
 MEDIA_HANDLING_REQUEST=CONSUMABLES_REQUEST.replace(b'ConsumableConfigDyn.xml',b'MediaHandlingDyn.xml')
 DISCOVERY_TREE_REQUEST=CONSUMABLES_REQUEST.replace(b'ConsumableConfigDyn.xml',b'DiscoveryTree.xml')
 SCANNER_STATUS_REQUEST=CONSUMABLES_REQUEST.replace(b'ConsumableConfigDyn.xml',b'ScannerStatusDyn.xml')
@@ -177,6 +179,11 @@ def _optional_xml_reply(data, description, parser, *fields):
 def product_status_reply(data):
     return _optional_xml_reply(data, 'Product status',
         lambda body: dict(status_categories=parse_product_status_xml(body)), 'status_categories')
+
+
+def product_config_reply(data):
+    return _optional_xml_reply(data, 'Product configuration', parse_product_config_xml,
+                               *(key for _, key in PRODUCT_CONFIG_FIELDS))
 
 
 def media_handling_reply(data):

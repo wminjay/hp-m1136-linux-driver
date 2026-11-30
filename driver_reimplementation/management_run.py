@@ -5,30 +5,34 @@ No PJL SET, scan command, reset, interrupt endpoint read or retry. A settled
 failed query may be locally closed; a lost native return keeps its context.
 """
 import time
-from .management_protocol import (PJL_NAMES,PJL_REQUESTS,CONSUMABLES_REQUEST,PRODUCT_STATUS_REQUEST,
+from .management_protocol import (PJL_NAMES,PJL_REQUESTS,CONSUMABLES_REQUEST,PRODUCT_STATUS_REQUEST,PRODUCT_CONFIG_REQUEST,
                                   MEDIA_HANDLING_REQUEST,DISCOVERY_TREE_REQUEST,SCANNER_STATUS_REQUEST,
                                   pjl_reply,printer_status_reply,consumables_reply,product_status_reply,media_handling_reply,
-                                  discovery_tree_reply,scanner_status_reply)
+                                  discovery_tree_reply,scanner_status_reply,product_config_reply)
 from .scanner_capture_files import CaptureFiles
 
 QUERIES=tuple((name,0,PJL_REQUESTS[name]) for name in PJL_NAMES)+(('CONSUMABLES',1,CONSUMABLES_REQUEST),)
 PRINTER_STATUS_QUERIES=(('STATUS',0,PJL_REQUESTS['STATUS']),)
 PRODUCT_STATUS_QUERIES=(('PRODUCT_STATUS',1,PRODUCT_STATUS_REQUEST),)
+PRODUCT_CONFIG_QUERIES=(('PRODUCT_CONFIG',1,PRODUCT_CONFIG_REQUEST),)
 MEDIA_HANDLING_QUERIES=(('MEDIA_HANDLING',1,MEDIA_HANDLING_REQUEST),)
 DISCOVERY_TREE_QUERIES=(('DISCOVERY_TREE',1,DISCOVERY_TREE_REQUEST),)
 SCANNER_STATUS_QUERIES=(('SCANNER_STATUS',1,SCANNER_STATUS_REQUEST),)
 EWS_READERS={'CONSUMABLES':consumables_reply,'PRODUCT_STATUS':product_status_reply,
+             'PRODUCT_CONFIG':product_config_reply,
              'MEDIA_HANDLING':media_handling_reply,'DISCOVERY_TREE':discovery_tree_reply,
              'SCANNER_STATUS':scanner_status_reply}
 
 
-def _profile(product_status, media_handling, discovery_tree, scanner_status, printer_status):
-    if sum((product_status, media_handling, discovery_tree, scanner_status, printer_status)) > 1:
+def _profile(product_status, media_handling, discovery_tree, scanner_status, printer_status, product_config):
+    if sum((product_status, media_handling, discovery_tree, scanner_status, printer_status, product_config)) > 1:
         raise ValueError('Choose at most one optional management endpoint')
     if printer_status:
         return 'm1136-management-printer-status-v1', PRINTER_STATUS_QUERIES
     if product_status:
         return 'm1136-management-product-status-v1', PRODUCT_STATUS_QUERIES
+    if product_config:
+        return 'm1136-management-product-config-v1', PRODUCT_CONFIG_QUERIES
     if media_handling:
         return 'm1136-management-media-handling-v1', MEDIA_HANDLING_QUERIES
     if discovery_tree:
@@ -38,19 +42,20 @@ def _profile(product_status, media_handling, discovery_tree, scanner_status, pri
     return 'm1136-management-read-v1', QUERIES
 
 
-def plan(*, product_status=False, media_handling=False, discovery_tree=False, scanner_status=False, printer_status=False):
-    schema, queries = _profile(product_status, media_handling, discovery_tree, scanner_status, printer_status)
+def plan(*, product_status=False, media_handling=False, discovery_tree=False, scanner_status=False, printer_status=False,
+         product_config=False):
+    schema, queries = _profile(product_status, media_handling, discovery_tree, scanner_status, printer_status, product_config)
     return dict(schema=schema,queries=[dict(name=n,channel=c,request_bytes=len(p)) for n,c,p in queries],
                 per_query_seconds=30,read_bytes=4096,read_calls=32,response_bytes=65536,write_retries=0)
 
 
 def run(output,factory,*,clock=time.monotonic,stop=lambda:False,begin=lambda:None,product_status=False,media_handling=False,
-        discovery_tree=False,scanner_status=False,printer_status=False):
+        discovery_tree=False,scanner_status=False,printer_status=False,product_config=False):
     values={};contexts=[];error=None
     outstanding=False
-    _, queries = _profile(product_status, media_handling, discovery_tree, scanner_status, printer_status)
+    _, queries = _profile(product_status, media_handling, discovery_tree, scanner_status, printer_status, product_config)
     planned = plan(product_status=product_status,media_handling=media_handling,discovery_tree=discovery_tree,
-                   scanner_status=scanner_status,printer_status=printer_status)
+                   scanner_status=scanner_status,printer_status=printer_status,product_config=product_config)
     with CaptureFiles(output) as files:
         files.event('management-begin',plan=planned)
         backend=None;handle=None;recorded=0;current_channel=None;context=None

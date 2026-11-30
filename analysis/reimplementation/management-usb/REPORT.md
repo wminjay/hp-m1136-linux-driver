@@ -1,5 +1,13 @@
 # 独立 PRINT/EWS 管理读取已在 Pi 跑通
 
+## EWS 产品配置的设备标识
+
+`m1136-management --product-config` 在 EWS 接口发送一条固定的 `GET /DevMgmt/ProductConfigDyn.xml`。结果保留 `ProductInformation` 中的 `MakeAndModel`、`SerialNumber`、`ProductNumber` 和 `ServiceID`。缺失或空字段为 `null`，重复字段产生解析诊断。其他组、同名的其他命名空间及未知字段留在原始响应中。HTTP 错误保留状态码。[协议实现](../../../driver_reimplementation/management_protocol.py) · [Linux 管理入口](../../../tools/management_once.py)
+
+8854 字节的 M1136 实机发现回包登记该端点及 2009/03/16 修订。原 x86 `mvhlewsi.dll` 的 `GetPrinterInformationA`（`0x100127c0`）经 `GetPage` 调用 `GetResource`（`0x1000d3c0`）发送 GET，解析函数 `0x10006cc0` 读取上述四项。x64 `GetPrinterInformationA`（`0x180016110`）使用同一路径。HP 也以该端点验证 USB 连接设备的 Web Jetadmin 读取。[实机发现归档](../../../toolchain/windows-driver-lab/pi-ews-live.Lp2sC5/raw-and-receipts.tar.gz) · [HP Web Jetadmin 文档](https://kaas.hpcloud.hp.com/pdf-public/pdf_2788027_en-US-1.pdf#page=17)
+
+本机通过 61 项管理与设备协议回归。覆盖单次固定 GET、拆分 HTTP/XML、4 个标识字段、原始回执和接口释放，以及 HTTP 404 与畸形 XML。六种既有查询计划逐字节一致。M1136 的实际 ProductConfigDyn 响应和字段仍待设备空闲时验证。发现清单也登记了 `ProductUsageDyn.xml`，原 `HPM1210SU.DLL` 读取 `PrinterSubunit/TotalImpressions`，对应设备回包仍待取得。
+
 ## Linux 单次打印机状态查询
 
 `m1136-management --printer-status` 在 PRINT 接口发送一次固定的 `@PJL INFO STATUS`。结果保留设备的 `CODE`、`ONLINE` 和本地化 `DISPLAY`。同批收到的完整 `USTATUS DEVICE` 和 `USTATUS TIMED` 按到达顺序列出来源、代码和在线值，完整字节保存在 `STATUS.response`。异步通知不能完成查询。相同的 INFO 回复计入 `matching_replies`，字段有冲突时拒绝。PJL 未提供请求编号，`reply_match=header-only` 表明匹配依据和新鲜性限制。[协议解析](../../../driver_reimplementation/management_protocol.py) · [Linux 管理入口](../../../tools/management_once.py)
