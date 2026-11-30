@@ -3,6 +3,9 @@
 #include <Windows.h>
 #include <Cfgmgr32.h>
 #include <SetupAPI.h>
+#include <winioctl.h>
+#include <initguid.h>
+#include <usbprint.h>
 #include "status_ews.h"
 
 #define EWS_GET_TIMEOUT 0x22600cUL
@@ -25,7 +28,7 @@ static struct nse_exchange exchanges[2];
 
 enum probe_mode {
     BULK, INTERRUPT, INTERRUPT_IDLE, DISCONNECT, WRITE_TIMEOUT_ZERO, READ_TIMEOUT,
-    DESCRIPTORS, DESCRIPTORS_REFERENCE, PIPE_MAINTENANCE, PORT_RESET
+    DESCRIPTORS, DESCRIPTORS_REFERENCE, PIPE_MAINTENANCE, PORT_RESET, PRINTER_CLASS
 };
 
 struct async_probe {
@@ -55,9 +58,9 @@ static void report(const char *label, DWORD value)
     WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), line, used, &ignored, NULL);
 }
 
-static DWORD fixture_interface(WCHAR path[1024])
+static DWORD find_fixture_interface(WCHAR path[1024], const GUID *guid, BOOL printer_class)
 {
-    HDEVINFO list = SetupDiGetClassDevsW(&ews_guid, NULL, NULL, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE);
+    HDEVINFO list = SetupDiGetClassDevsW(guid, NULL, NULL, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE);
     if (list == INVALID_HANDLE_VALUE)
         return GetLastError();
 
@@ -71,32 +74,73 @@ static DWORD fixture_interface(WCHAR path[1024])
     } detail;
     detail.info.cbSize = sizeof(detail.info);
     DWORD status;
-    if (!SetupDiEnumDeviceInterfaces(list, NULL, &ews_guid, 0, &data) ||
+    if (!SetupDiEnumDeviceInterfaces(list, NULL, guid, 0, &data) ||
         !SetupDiGetDeviceInterfaceDetailW(list, &data, &detail.info, sizeof(detail), NULL, &device)) {
         status = GetLastError();
-    } else if (SetupDiEnumDeviceInterfaces(list, NULL, &ews_guid, 1, &data)) {
+    } else if (SetupDiEnumDeviceInterfaces(list, NULL, guid, 1, &data)) {
         status = ERROR_ALREADY_EXISTS;
     } else {
         status = GetLastError();
         if (status == ERROR_NO_MORE_ITEMS) {
-            DEVINST parent;
+            // USBPRINT can publish its interface from the printer child PDO.
+            DEVINST parent = device.DevInst;
             WCHAR id[MAX_DEVICE_ID_LEN];
             status = ERROR_NOT_SUPPORTED;
-            if (CM_Get_Parent(&parent, device.DevInst, 0) == CR_SUCCESS &&
-                CM_Get_Device_IDW(parent, id, MAX_DEVICE_ID_LEN, 0) == CR_SUCCESS &&
-                CompareStringOrdinal(id, -1, parent_id, -1, TRUE) == CSTR_EQUAL) {
+            unsigned depth = printer_class ? 2 : 1;
+            while (depth--) {
+                if (CM_Get_Parent(&parent, parent, 0) != CR_SUCCESS ||
+                    CM_Get_Device_IDW(parent, id, MAX_DEVICE_ID_LEN, 0) != CR_SUCCESS)
+                    break;
+                if (CompareStringOrdinal(id, -1, parent_id, -1, TRUE) != CSTR_EQUAL)
+                    continue;
                 const WCHAR *name = detail.storage +
                     offsetof(SP_DEVICE_INTERFACE_DETAIL_DATA_W, DevicePath) / sizeof(WCHAR);
                 unsigned i = 0;
                 while (i < 1024 && (path[i] = name[i]) != 0)
                     ++i;
                 status = i && i < 1024 ? ERROR_SUCCESS : ERROR_INVALID_DATA;
+                break;
             }
         }
     }
     if (!SetupDiDestroyDeviceInfoList(list) && !status)
         status = GetLastError();
     return status;
+}
+
+static DWORD fixture_interface(WCHAR path[1024])
+{
+    return find_fixture_interface(path, &ews_guid, FALSE);
+}
+
+static DWORD exercise_printer_class(HANDLE handle)
+{
+    static const char identity[] =
+        "MFG:Hewlett-Packard;MDL:HP LaserJet Professional M1136 MFP;"
+        "CMD:ZJS,HBS,PJL,ACL,HTTP;CLS:PRINTER;DES:HP LaserJet Professional M1136 MFP;";
+    BYTE id[1024];
+    DWORD size;
+    if (!DeviceIoControl(handle, IOCTL_USBPRINT_GET_1284_ID, NULL, 0,
+                         id, sizeof(id), &size, NULL))
+        return GetLastError();
+    report("USBPRINT ID bytes ", size);
+    // Validate the payload and byte count. Usbprint.sys may rewrite the wire prefix.
+    if (size != sizeof(identity) + 1 &&
+        (size != sizeof(identity) + 2 || id[size - 1] != 0))
+        return ERROR_INVALID_DATA;
+    for (unsigned i = 0; i < sizeof(identity) - 1; ++i)
+        if (id[i + 2] != (BYTE)identity[i])
+            return ERROR_INVALID_DATA;
+    // Windows 10 version 19041 reports one byte in the documented DWORD buffer.
+    DWORD status = 0;
+    if (!DeviceIoControl(handle, IOCTL_USBPRINT_GET_LPT_STATUS, NULL, 0,
+                         &status, sizeof(status), &size, NULL))
+        return GetLastError();
+    report("USBPRINT port status bytes ", size);
+    if (size != sizeof(BYTE) && size != sizeof(status))
+        return ERROR_INVALID_DATA;
+    report("USBPRINT port status ", status);
+    return status == 0x18 ? ERROR_SUCCESS : ERROR_INVALID_DATA;
 }
 
 static int send_bulk(void *handle, const void *bytes, uint32_t size, uint32_t *written)
@@ -605,7 +649,9 @@ static DWORD run(enum probe_mode mode)
     RegCloseKey(key);
 
     static WCHAR path[1024];
-    status = fixture_interface(path);
+    status = mode == PRINTER_CLASS
+        ? find_fixture_interface(path, &GUID_DEVINTERFACE_USBPRINT, TRUE)
+        : fixture_interface(path);
     report("Unique fixture interface ", status);
     if (status)
         return status;
@@ -648,6 +694,8 @@ static DWORD run(enum probe_mode mode)
             if (probe.notification)
                 CloseHandle(probe.notification);
         }
+    } else if (mode == PRINTER_CLASS) {
+        status = exercise_printer_class(handle);
     } else if (mode == DESCRIPTORS || mode == DESCRIPTORS_REFERENCE) {
         status = exercise_descriptors(handle, mode == DESCRIPTORS);
     } else {
@@ -684,6 +732,8 @@ void ewsUsbMain(void)
             status = run(PIPE_MAINTENANCE);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--port-reset", -1, FALSE) == CSTR_EQUAL)
             status = run(PORT_RESET);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--printer-class", -1, FALSE) == CSTR_EQUAL)
+            status = run(PRINTER_CLASS);
         LocalFree(argv);
     }
     report("EWS USB probe status ", status);

@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P04/U01/U02 的 x86 WinPE 已在虚拟复合设备上同时绑定 Microsoft USBPRINT 与复刻 EWS。EWS 整端口复位前后，重新打开的 USBPRINT 接口均返回相同的 IEEE 1284 身份与打印就绪状态。复刻 EWS 在原查询句柄上完成两次耗材查询。完整 Windows 队列、扫描联动与实体行为仍待验收。[打印接口联动](../reimplementation/ews-usb-fixture/REPORT.md#x86-winpe-打印与-ews-端口复位联动)
+
 U02/W02 的 x86/x64 WinPE 的虚拟 USB 整端口复位均通过。复位结束挂起读取，Windows 重新选择配置并恢复中断接收，原查询句柄随后成功完成两次耗材查询。实体复位及复合设备的其他功能联动待验收。[整端口复位](../reimplementation/ews-usb-fixture/REPORT.md#winpe-整-usb-端口复位)
 
 U02/W02 的 x86/x64 WinPE 的复刻 EWS 候选均通过批量 IN 中止与复位。中止结束被暂扣的读取，复位在端点 82 触发清除停滞，两次操作之后各通过一次耗材查询。实体管道仍待验收。[管道中止和复位](../reimplementation/ews-usb-fixture/REPORT.md#winpe-批量管道中止与复位)

@@ -62,6 +62,14 @@ x86 WinPE 19041.1288 和 x64 WinPE 19041.1 的探针均通过。x64 使用此前
 
 探针在批量 IN 读取挂起时调用无输入的端口复位 IOCTL `0x22A014`。x86 WinPE 19041.1288 和带测试签名的 x64 WinPE 19041.1 中，复位均返回 0，原读取返回 995（`ERROR_OPERATION_ABORTED`）且传输 0 字节。USB 轨迹确认同一个请求被取消，中断接收暂停，xHCI 执行端口复位，Windows 重新读取设备描述符、选择配置 1，并恢复端点 `83` 的中断接收。随后同一查询句柄完成两次新的耗材 GET，均返回 HTTP 200，原读超时恢复成功。实体设备和其他 USB 功能在端口复位时的联动仍待验收。[x86 探针](../../../toolchain/windows-driver-lab/ews-port-reset/probe-x86.png) · [x64 探针](../../../toolchain/windows-driver-lab/ews-port-reset/probe-x64.png) · [USB 传输顺序核对](../../../toolchain/windows-driver-lab/ews-port-reset/usb-verified.json) · [KMDF 端口复位契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdfusb/nf-wdfusb-wdfusbtargetdeviceresetportsynchronously)
 
+## x86 WinPE 打印与 EWS 端口复位联动
+
+夹具的 `--usb-print` 为配置 1 的打印接口提供 IEEE 1284 身份和 `0x18` 就绪状态。身份使用实机读取的型号与协议字段，省略固件版本。两字节大端长度计入自身，短请求按实际请求长度返回。协议回归确认未配置、选项关闭及错误接口或配置返回停滞。[实机身份](../../power-query-20261102.json) · [USB 打印类规范](https://www.usb.org/sites/default/files/usbprint11a021811.pdf) · [6 项夹具回归](../../../toolchain/windows-driver-lab/usbprint-fixture/fixture-tests.txt)
+
+在 x86 WinPE 10.0.19041.1288 中，用同一 LTSC 安装介质的 `install.wim` 所带 Microsoft `usbprint.inf` 和 `usbprint.sys` 10.0.19041.1151 执行 `drvload`。设备枚举时请求了 IEEE 1284 身份，并创建型号对应的 USBPRINT 子节点。原生探针 `--printer-class` 核对唯一接口的复合父节点为合成夹具，随后用 `IOCTL_USBPRINT_GET_1284_ID` 校验全部身份文本，返回 137 字节。该版驱动将线上的 `00 89` 长度前缀改为 `89 89`。状态查询使用文档要求的 DWORD 缓冲区，实际报告 1 字节，值为 `0x18`。[USBPRINT 节点](../../../toolchain/windows-driver-lab/usbprint-fixture/probe.png) · [身份 IOCTL](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usbprint/ni-usbprint-ioctl_usbprint_get_1284_id) · [状态 IOCTL](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usbprint/ni-usbprint-ioctl_usbprint_get_lpt_status)
+
+用同一虚拟复合设备绑定复刻 EWS 后，先查询打印接口，再用原 EWS 验收入口触发整端口复位。夹具记录相同 ID 的批量读取消、USB 复位、重新选择配置 1 和重新登记中断端点 `83`。EWS 原句柄随后两次收到 HTTP 200。重新打开 USBPRINT 接口后，身份和就绪值均与复位前一致。该 WinPE 没有 Print Spooler 服务。x64 新探针仅完成构建，完整 Windows 队列映射、打印作业、扫描联动及实体复位仍待验收。[联动回执](../../../toolchain/windows-driver-lab/usbprint-fixture/reset-final.png) · [USB 传输记录](../../../toolchain/windows-driver-lab/usbprint-fixture/reset-usb.log)
+
 ## 复现
 
 在私有临时目录中准备两个只读 ISO，分别为 x86 Windows 10 LTSC 安装介质和包含候选 `driver/m1136ews.inf`、`driver/m1136_ews_candidate.sys` 的数据盘。先启动夹具，然后从另一终端启动 QEMU。
@@ -79,7 +87,7 @@ qemu-system-i386 -machine pc -cpu max -accel tcg -m 2048 -smp 2 -nic none \
 
 在 WinPE 安装界面用 Shift+F10 打开命令行，从实际数据盘路径运行安装命令，按安装输出的 `MI_01` 实例 ID 查启动状态。可用 `pnputil /delete-driver <发布的 INF> /uninstall` 移除本次候选。
 
-如需复现数据传输，用 `tools/build_wdf_path_win32.py` 构建并将 `ews-usb-x86.exe` 加入数据盘，启动夹具时加上 `--ews-http`，安装驱动后执行探针。启动夹具时改用 `--ews-interrupt`，并给探针加上 `--interrupt`，即可复现中断和取消。五项套接字回归覆盖两种包头、配置、批量分段、拒绝重复请求、复位清理及中断启停与序号。[回归源码](../../../tools/test_m1136_usb_fixture.py)
+如需复现数据传输，用 `tools/build_wdf_path_win32.py` 构建并将 `ews-usb-x86.exe` 加入数据盘，启动夹具时加上 `--ews-http`，安装驱动后执行探针。启动夹具时改用 `--ews-interrupt`，并给探针加上 `--interrupt`，即可复现中断和取消。运行 `python3 -m unittest discover -s tools -p test_m1136_usb_fixture.py` 可验收套接字协议。[回归源码](../../../tools/test_m1136_usb_fixture.py)
 
 如需复现拔除，用 `--ews-http` 启动夹具，并给 QEMU 加上 `-qmp unix:$work/qmp.sock,server=on,wait=off`。在 WinPE 运行 `ews-usb-x86.exe --disconnect`。等看到 `Interrupt pending` 后，通过 QMP 先发送 `qmp_capabilities`，再发送 `{"execute":"device_del","arguments":{"id":"ews"}}` 并等到 `DEVICE_DELETED`。重连时在不同套接字路径启动第二个相同夹具，通过 `chardev-add` 和 `device_add` 将其接回 `xhci.0` 的原端口。重新执行无参数的探针以核对批量传输。[QMP 设备操作](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html#device-infrastructure-qdev)
 
@@ -94,3 +102,5 @@ qemu-system-i386 -machine pc -cpu max -accel tcg -m 2048 -smp 2 -nic none \
 中止和复位对照以 `--hold-first-read` 启动新的夹具，然后在相应架构的 WinPE 运行 `ews-usb-x86.exe --pipe-maintenance` 或 x64 探针。每个探针先消耗夹具唯一的一次暂扣，再执行两次成功查询。
 
 复现整端口复位时，使用新的 `--hold-first-read` 夹具，再运行 `ews-usb-x86.exe --port-reset` 或对应的 x64 探针。
+
+复现打印联动时，从 x86 安装介质 `install.wim` 的 `Windows/System32/DriverStore/FileRepository/usbprint.inf_x86_52393bdeebe7a228` 复制同目录的 INF 和 SYS 到数据盘。在隔离 WinPE 加载两个功能的驱动。夹具同时启用 `--usb-print` 和 `--hold-first-read`。依次运行 `ews-usb-x86.exe --printer-class`、`ews-usb-x86.exe --port-reset` 和 `ews-usb-x86.exe --printer-class`。

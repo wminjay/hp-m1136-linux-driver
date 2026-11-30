@@ -24,6 +24,11 @@ BCD, MAX_PACKET, LONG_ID, LONG_BULK = (1 << bit for bit in (1, 4, 5, 6))
 CAPABILITIES = BCD | MAX_PACKET | LONG_ID | LONG_BULK
 STALL = 4
 CANCELLED = 1
+PRINT_ID = (b"MFG:Hewlett-Packard;MDL:HP LaserJet Professional M1136 MFP;"
+            b"CMD:ZJS,HBS,PJL,ACL,HTTP;CLS:PRINTER;"
+            b"DES:HP LaserJet Professional M1136 MFP;")
+PRINT_ID_REPLY = struct.pack(">H", len(PRINT_ID) + 2) + PRINT_ID
+PRINT_PORT_STATUS = b"\x18"  # Selected, no error, paper available.
 EWS_GET = (b"GET /DevMgmt/ConsumableConfigDyn.xml HTTP/1.1\r\nCONTENT-LENGTH: 0\r\n"
            b"USER-AGENT:hp Proxy/3.0\r\nHOST:localhost:3910\r\n\r\n")
 EWS_BODY = (
@@ -86,13 +91,15 @@ def endpoint_info(include_sizes):
 
 
 class Fixture:
-    def __init__(self, connection, ews_http=False, ews_interrupt=False, hold_first_read=False):
+    def __init__(self, connection, ews_http=False, ews_interrupt=False, hold_first_read=False,
+                 *, usb_print=False):
         self.connection = connection
         self.header = SHORT_HEADER
         self.capabilities = 0
         self.ews_http = ews_http or ews_interrupt or hold_first_read
         self.ews_interrupt = ews_interrupt
         self.hold_first_read = hold_first_read
+        self.usb_print = usb_print
         self.configure(0)
 
     def configure(self, value):
@@ -162,6 +169,10 @@ class Fixture:
         elif kind == 2 and request == 1 and value == length == 0:
             if self.has_endpoint(index):
                 reply = b""
+        elif self.usb_print and self.config and kind == 0xa1 and value == index == 0:
+            # GET_DEVICE_ID encodes the interface and alternate setting in wIndex.
+            # GET_PORT_STATUS uses the interface number directly. Both are zero here.
+            reply = {0: PRINT_ID_REPLY, 1: PRINT_PORT_STATUS}.get(request)
         status = STALL if reply is None else 0
         reply = (reply or b"")[:length]
         print(f"control {kind:02x}/{request:02x} {value:04x}:{index:04x} "
@@ -259,6 +270,8 @@ def main():
                         help="serve the synthetic GET and issue an interrupt after each reply")
     parser.add_argument("--hold-first-read", action="store_true",
                         help="withhold the first EWS bulk reply until cancellation")
+    parser.add_argument("--usb-print", action="store_true",
+                        help="serve the printer class device ID and ready status")
     args = parser.parse_args()
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
         listener.bind(str(args.socket))
@@ -269,7 +282,8 @@ def main():
             connection, _ = listener.accept()
             with connection:
                 try:
-                    Fixture(connection, args.ews_http, args.ews_interrupt, args.hold_first_read).run()
+                    Fixture(connection, args.ews_http, args.ews_interrupt, args.hold_first_read,
+                            usb_print=args.usb_print).run()
                 except (BrokenPipeError, ConnectionResetError):
                     # QEMU can close its socket while a stop acknowledgement
                     # is in flight during surprise removal.

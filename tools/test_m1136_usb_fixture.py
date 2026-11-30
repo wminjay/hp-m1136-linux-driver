@@ -24,8 +24,11 @@ class FixtureWireTest(unittest.TestCase):
     def test_held_read_completes_only_on_matching_cancel(self):
         self.exercise_peer(CAPABILITIES, LONG_HEADER, "<BBHIH", (0, 0), hold_first_read=True)
 
+    def test_printer_class_identity_and_status(self):
+        self.exercise_peer(CAPABILITIES, LONG_HEADER, "<BBHIH", (0, 0), usb_print=True)
+
     def exercise_peer(self, capabilities, header, bulk_format, bulk_extra,
-                      ews_http=False, ews_interrupt=False, hold_first_read=False):
+                      ews_http=False, ews_interrupt=False, hold_first_read=False, usb_print=False):
         server, client = socket.socketpair()
         with server, client:
             errors = []
@@ -33,7 +36,8 @@ class FixtureWireTest(unittest.TestCase):
             def serve():
                 try:
                     with server:
-                        Fixture(server, ews_http, ews_interrupt, hold_first_read).run()
+                        Fixture(server, ews_http, ews_interrupt, hold_first_read,
+                                usb_print=usb_print).run()
                 except Exception as error:
                     errors.append(error)
 
@@ -63,19 +67,44 @@ class FixtureWireTest(unittest.TestCase):
                 self.assertEqual(device[:8], bytes.fromhex("02 00 00 00 f0 03 2a 04"))
                 self.assertEqual(len(device), 10 if capabilities else 8)
                 packet_id = (1 << 32) + 10 if capabilities else 10
+
+                def control(kind, request, value, index, length, status=0):
+                    endpoint = kind & 0x80
+                    send(100, packet_id, CONTROL.pack(endpoint, request, kind, 0,
+                                                       value, index, length))
+                    packet_type, reply_id, reply = receive()
+                    self.assertEqual((packet_type, reply_id), (100, packet_id))
+                    payload = reply[CONTROL.size:]
+                    self.assertEqual(CONTROL.unpack_from(reply),
+                                     (endpoint, request, kind, status, value, index, len(payload)))
+                    return payload
+
                 send(3, 0)
-                send(100, packet_id, CONTROL.pack(128, 6, 128, 0, 0x0200, 0, 85))
-                kind, reply_id, packet = receive()
-                self.assertEqual((kind, reply_id), (100, packet_id))
-                self.assertEqual(packet[CONTROL.size:], bytes.fromhex(
+                self.assertEqual(control(0x80, 6, 0x0200, 0, 85), bytes.fromhex(
                     "09 02 55 00 03 01 00 c0 31 09 04 00 00 02 07 01 02 04 "
                     "07 05 01 02 00 02 00 07 05 81 02 00 02 00 "
                     "09 04 01 00 03 ff 02 10 06 07 05 02 02 00 02 00 "
                     "07 05 82 02 00 02 00 07 05 83 03 08 00 0c "
                     "09 04 02 00 02 ff ff ff 07 07 05 05 02 00 02 00 "
                     "07 05 85 02 00 02 00"))
+                self.assertEqual(control(0xa1, 0, 0, 0, 2, status=4), b"")
                 send(6, packet_id, b"\x01")
                 self.assertEqual(receive(), (8, packet_id, b"\0\x01"))
+                if usb_print:
+                    prefix = control(0xa1, 0, 0, 0, 2)
+                    identity = control(0xa1, 0, 0, 0, 1024)
+                    self.assertEqual(len(prefix), 2)
+                    self.assertEqual(prefix, identity[:2])
+                    self.assertEqual(int.from_bytes(prefix, "big"), len(identity))
+                    self.assertIn(b"MFG:Hewlett-Packard;", identity[2:])
+                    self.assertIn(b"MDL:HP LaserJet Professional M1136 MFP;", identity[2:])
+                    self.assertEqual(control(0xa1, 1, 0, 0, 1), b"\x18")
+                    self.assertEqual(control(0xa1, 0, 0, 0x100, 2, status=4), b"")
+                    self.assertEqual(control(0xa1, 0, 0, 1, 2, status=4), b"")
+                    self.assertEqual(control(0xa1, 0, 1, 0, 2, status=4), b"")
+                    self.assertEqual(control(0xa1, 1, 0, 1, 1, status=4), b"")
+                else:
+                    self.assertEqual(control(0xa1, 0, 0, 0, 2, status=4), b"")
                 send(15, packet_id, b"\x83")
                 self.assertEqual(receive(), (17, packet_id, b"\0\x83"))
                 send(101, packet_id, struct.pack(bulk_format, 0x82, 0, 512, *bulk_extra))
