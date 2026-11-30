@@ -30,3 +30,9 @@ python3 -m unittest -v test_scan_capture_rgb1200_strip
 Bookworm ARM64 无网络、无 USB 容器通过 3 项横带测试和 321 项回归。文件后端逐行生成不同的高熵 B、R、G 色面，各自补到 11,264 字节。帧照常跨行拆分。独立核验将 40,550,400 字节源数据解包为 PPM 的 36,720,000 个 RGB 字节，其中原始数据含 3,830,400 字节填充。夹具确认授权回调只执行一次。独立核验覆盖 SET、START、全部终态、RELEASE、原生关闭和两层 USB 证据；修改最后一个蓝色样本并重算归档摘要后仍被拒绝。PPM SHA-256 为 `0b7a1dba32d5af844513b49f0a7c285215e968fcc0629bca471831411da42622`。
 
 横带夹具耗时 1.429 秒，峰值 RSS 30,888 KiB。清单记录 3,186 个文件及 118,824,781 字节，原生替身调用 2,543 次并预留 40,587,492 字节。合成会话时钟推进 405,760 毫秒。上述时间和用量来自隔离夹具。ARMv6 吞吐与实体交付仍待验证。
+
+## 隔离 SANE 客户端
+
+测试构建显式启用 `M1136_SANE_1200_RGB_STRIP` 并指定私有 worker。`scanimage --mode=Color --rgb-1200-bottom-strip --resolution=1200` 只接受平板、无预览、色调中性和精确底缘区域。SANE 在启动 worker 前通过实际输出 FD 预留 39,936,000 字节，按 RGB8 三分量和实报尺寸收取完整数据。装机 worker 的命令行拒绝模型档。
+
+Bookworm ARM64 的真实 `scanimage` 输出 10,200×1,200 PPM，全部 36,720,000 个颜色字节与独立回执一致。五种无效请求在启动 worker 前被拒绝，旧方形和灰度纵带客户端回归一并通过。C 夹具验证预留失败时零启动、正确 EOF 以及尺寸、分量、短读和多余数据的拒绝。可通过 `python3 analysis/reimplementation/linux-sane-backend/verify_1200_gray_strip.py --rgb-bottom-strip` 回放。[ARM64 客户端回执](../../../toolchain/windows-driver-lab/gray-strip-escl.KoyUIm/arm64-rgb-sane.txt)

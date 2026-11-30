@@ -40,7 +40,7 @@ lab45 将 USB 归档、像素暂存、SANE 交付和独立核验改为分块。P
 
 1200 dpi Gray8 右缘纵带的内部模型在 Pi ARMv6 逐行核对 1200 × 14,028 PGM 的全部像素。隔离 `scanimage` 经真实 C SANE 和 Python 分块输出复现同一校验摘要。末行缺失且摘要重算的输出被拒绝。ARM64 隔离 eSCL 另核对完整 PNG、像素、1200 dpi 密度、作业状态，以及预留磁盘失败时的终止。Pi ARMv6 eSCL 和纵带实体采集待验收。[灰度纵带模型](analysis/reimplementation/scan-config/GRAY-1200-STRIP.md#隔离-sane-客户端) · [纵带 eSCL](analysis/reimplementation/linux-airsane-service/GRAY-STRIP.md)
 
-1200 dpi RGB8 底缘横带在 ARM64 离线模型中拼接 10,200 × 1,200 三色面，独立核对全部 36,720,000 个 RGB 字节。末尾一个样本被改动并重算摘要的 PPM 仍被拒绝。ARMv6、实体尺寸和客户端接入待验收。[彩色横带模型](analysis/reimplementation/scan-config/RGB-1200-BOTTOM-STRIP.md)
+1200 dpi RGB8 底缘横带在 ARM64 离线模型中拼接 10,200 × 1,200 三色面。隔离 `scanimage` 复现全部 36,720,000 个 RGB 字节。末尾一个样本被改动并重算摘要的 PPM 仍被拒绝。ARMv6、实体尺寸和 eSCL 接入待验收。[彩色横带模型](analysis/reimplementation/scan-config/RGB-1200-BOTTOM-STRIP.md)
 
 AirSane lineart7 已在 Pi ARMv6 原生构建并通过隔离 eSCL 验收。完整 RGB 和一位线稿 PNG 与源像素一致，五种短、长或无进展输入返回空的 HTTP 503，延迟输入先返回 102 再交付完整图像。另用真实候选 SANE 与 AirSane 校验 600 dpi 整幅合成 PNG，分行解码的 107,314,200 个像素字节与源摘要一致。候选留在暂存目录，实体链路仍待验收。[严格 eSCL 验收](analysis/reimplementation/linux-airsane-service/REPORT.md#平板图像核对后再发送-nextdocument)
 

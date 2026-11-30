@@ -9,22 +9,22 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from driver_reimplementation.scanner_capture_profile import GRAY_1200_STRIP
+from driver_reimplementation.scanner_capture_profile import GRAY_1200_STRIP, RGB_1200_STRIP
 from driver_reimplementation.usb_lease import UsbUnavailable
 from test_scanner_capture import settings
 from tools import scan_sane_worker as worker
 
 
 class SaneWorkerTest(unittest.TestCase):
-    def test_tall_gray_profile_is_excluded_from_the_live_worker_command(self):
-        argv = ['Gray8', '1200', *map(str, GRAY_1200_STRIP.rect),
-                '--profile', GRAY_1200_STRIP.capture, '--library', '/pinned.so',
-                '--library-sha256', '0'*64, '--device-lock', '/lease']
-        with patch.object(worker, 'configured_pin') as configured, patch('sys.stderr'):
-            with self.assertRaises(SystemExit) as stopped:
+    def test_strip_profiles_are_excluded_from_the_live_worker_command(self):
+        for stripe in (GRAY_1200_STRIP, RGB_1200_STRIP):
+            argv = [stripe.mode, '1200', *map(str, stripe.rect), '--profile', stripe.capture,
+                    '--library', '/pinned.so', '--library-sha256', '0'*64, '--device-lock', '/lease']
+            with self.subTest(profile=stripe.capture), patch.object(worker, 'configured_pin') as configured, \
+                    patch('sys.stderr'), self.assertRaises(SystemExit) as stopped:
                 worker.main(argv)
-        self.assertEqual(stopped.exception.code, 2)
-        configured.assert_not_called()
+            self.assertEqual(stopped.exception.code, 2)
+            configured.assert_not_called()
 
     def test_frame_contains_exact_pixels_and_matching_dimensions(self):
         with TemporaryDirectory() as directory:

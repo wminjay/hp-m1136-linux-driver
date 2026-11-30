@@ -65,6 +65,17 @@ def model_frames(wire, requested):
     return expected.hexdigest()
 
 
+def model_capture(output, clock, authorize_start):
+    query = RecordedBackend(clock, incoming=frame(6, TEMPLATE).to_wire())
+    with TemporaryFile(dir=output.parent) as wire:
+        expected = model_frames(wire, requested_settings())
+        capture = FileBackedCapture(clock, wire, profile=STRIP)
+        result = run(output, TEMPLATE, RECT, lambda: query, clock=clock, mode='RGB8', dpi=1200,
+                     profile=STRIP.capture, authorize_start=authorize_start,
+                     capture_backend_factory=lambda: capture)
+    return result, expected, capture
+
+
 class RGB1200Strip(unittest.TestCase):
     def setUp(self):
         temporary = TemporaryDirectory()
@@ -82,12 +93,7 @@ class RGB1200Strip(unittest.TestCase):
         authorization = Mock()
         requested = requested_settings()
         self.assertEqual(hashlib.sha256(requested).hexdigest(), STRIP.set_sha256)
-        query = RecordedBackend(self.clock, incoming=frame(6, TEMPLATE).to_wire())
-        with TemporaryFile(dir=self.parent) as wire:
-            expected = model_frames(wire, requested)
-            capture = FileBackedCapture(self.clock, wire, profile=STRIP)
-            result = run(self.output,TEMPLATE,RECT,lambda:query,clock=self.clock,mode='RGB8',dpi=1200,
-                         profile=STRIP.capture,authorize_start=authorization,capture_backend_factory=lambda:capture)
+        result, expected, capture = model_capture(self.output, self.clock, authorization)
 
         authorization.assert_called_once_with()
         self.assertFalse(capture.spill)
