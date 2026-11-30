@@ -25,3 +25,5 @@ PYTHONPATH=. python3 analysis/reimplementation/linux-print-envelopes/validate.py
 私有目录运行实际队列准备脚本，确认全新队列、原样 0.2／0.3／0.4 模板的升级、重复运行、管理员改版及符号链接。Linux `cupstestppd` 在跳过系统滤镜路径检查后通过，并提示 B5 的原厂选项名 `EnvB5` 与 Adobe 标准名 `EnvISOB5` 的差异。实体进纸、纸面几何与各介质组合仍待验证。[队列准备脚本](../../../tools/m1136_cups_prepare.sh)
 
 Pi ARMv6 用真实 CUPS 及 lab50 包内滤镜通过同一验证。五种信封均保留预期的光栅、行填充、ZJS 纸型、手动进纸编号 2 和介质 267。三种旧纸型默认作业与 lab49 逐字节一致。混合作业和坏页原子拒绝通过，USB 传输计数仍为 86。[ARMv6 离线回执](../../../toolchain/windows-driver-lab/pi-linux-combined50.vXK5ic/pi-envelopes.txt)
+
+私有 Bookworm CUPS 调度器接受了由 IPP `media-col` 提交的 DL 标称尺寸 11000 × 22000、Envelope 和 Manual。IPP 与 PPD 路径给出同一光栅页头和 ZJS 纸型、进纸及介质。在开关 `ipp-attribute-fidelity` 的对照中，设为 false 或设为 true 并指定 `print-scaling=none` 时，像素和 ZJS 与 PPD 路径逐字节一致。严格请求省略缩放或指定 `auto` 时，该夹具的 `pdftopdf` 选用 `fit`，差异出现在 JBIG 图像数据。能力查询分别公布信封、纸源和标准 DL 名称，`media-col-database` 回报 PPD 换算后的尺寸 10998 × 21996，并省略介质和纸源的组合。[IPP 复验](../../../toolchain/windows-driver-lab/local-ipp-envelope.20261130/replay-receipt.txt) · [ZJS 字段及数据比对](../../../toolchain/windows-driver-lab/local-ipp-envelope.20261130/compare.txt)
