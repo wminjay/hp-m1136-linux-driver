@@ -23,6 +23,7 @@ LONG_HEADER = struct.Struct("<IIQ")
 BCD, MAX_PACKET, LONG_ID, LONG_BULK = (1 << bit for bit in (1, 4, 5, 6))
 CAPABILITIES = BCD | MAX_PACKET | LONG_ID | LONG_BULK
 STALL = 4
+CANCELLED = 1
 EWS_GET = (b"GET /DevMgmt/ConsumableConfigDyn.xml HTTP/1.1\r\nCONTENT-LENGTH: 0\r\n"
            b"USER-AGENT:hp Proxy/3.0\r\nHOST:localhost:3910\r\n\r\n")
 EWS_BODY = (
@@ -85,17 +86,19 @@ def endpoint_info(include_sizes):
 
 
 class Fixture:
-    def __init__(self, connection, ews_http=False, ews_interrupt=False):
+    def __init__(self, connection, ews_http=False, ews_interrupt=False, hold_first_read=False):
         self.connection = connection
         self.header = SHORT_HEADER
         self.capabilities = 0
-        self.ews_http = ews_http or ews_interrupt
+        self.ews_http = ews_http or ews_interrupt or hold_first_read
         self.ews_interrupt = ews_interrupt
+        self.hold_first_read = hold_first_read
         self.configure(0)
 
     def configure(self, value):
         self.config = value
         self.ews_pending = b""
+        self.held_read = None
         self.interrupt_receiving = False
         self.interrupt_id = 0
 
@@ -199,7 +202,12 @@ class Fixture:
             print(f"{action} interrupt {data[0]:02x} status={status}", flush=True)
             self.send(17, packet_id, bytes((status, data[0])))
         elif kind == 21 and not data:
-            pass  # No fixture data transfer remains outstanding.
+            if self.held_read and self.held_read[0] == packet_id:
+                _, reply = self.held_read
+                self.held_read = None
+                self.ews_pending = b""
+                self.send(101, packet_id, reply)
+                print(f"EWS bulk 82 cancelled id={packet_id}", flush=True)
         else:
             raise ValueError(f"unexpected usbredir type {kind} with {len(data)} bytes")
 
@@ -224,8 +232,14 @@ class Fixture:
                 self.ews_pending = EWS_RESPONSE
                 status, completed = 0, length
             elif endpoint == 0x82 and length and self.ews_pending:
-                incoming, self.ews_pending = self.ews_pending[:length], self.ews_pending[length:]
-                status, completed = 0, len(incoming)
+                if self.hold_first_read:
+                    self.hold_first_read = False
+                    self.held_read = (packet_id, struct.pack(layout, endpoint, CANCELLED, 0, *extra))
+                    print(f"EWS bulk 82 held id={packet_id} requested={length}", flush=True)
+                    return
+                if self.held_read is None:
+                    incoming, self.ews_pending = self.ews_pending[:length], self.ews_pending[length:]
+                    status, completed = 0, len(incoming)
             if endpoint in (0x02, 0x82):
                 print(f"EWS bulk {endpoint:02x} requested={length} "
                       f"completed={completed} status={status}", flush=True)
@@ -243,6 +257,8 @@ def main():
     parser.add_argument("--ews-http", action="store_true", help="serve the fixed synthetic EWS GET")
     parser.add_argument("--ews-interrupt", action="store_true",
                         help="serve the synthetic GET and issue an interrupt after each reply")
+    parser.add_argument("--hold-first-read", action="store_true",
+                        help="withhold the first EWS bulk reply until cancellation")
     args = parser.parse_args()
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
         listener.bind(str(args.socket))
@@ -253,7 +269,7 @@ def main():
             connection, _ = listener.accept()
             with connection:
                 try:
-                    Fixture(connection, args.ews_http, args.ews_interrupt).run()
+                    Fixture(connection, args.ews_http, args.ews_interrupt, args.hold_first_read).run()
                 except (BrokenPipeError, ConnectionResetError):
                     # QEMU can close its socket while a stop acknowledgement
                     # is in flight during surprise removal.

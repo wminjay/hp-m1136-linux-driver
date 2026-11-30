@@ -34,6 +34,12 @@ PnPUtil 确认已卸载并删除候选包。重新查询同一个 USB 实例显�
 
 原厂 x86 在 `0x11941`、x64 在 `0x1171d` 使用正数乘数 10000 生成写入期限。KMDF 将正值解释为自 1601 年起计的绝对时间。原厂的运行结果与该期限已经过期相符。在同一 x86 来宾卸载原厂包后，安装复刻版，用同一个探针和原来的虚拟 USB 夹具，以 3000 ms 写入超时连续得到两次 HTTP 200。复刻版测试结束后也删除了驱动包，两台临时来宾均关闭。零写入超时模式只用于隔离对照。完整 Windows、复刻版 x64 加载和实体 EWS 仍待验收。[x86 原厂指令](../../../toolchain/windows-driver-lab/ews-original-usb/write-timeout-x86.txt) · [x64 原厂指令](../../../toolchain/windows-driver-lab/ews-original-usb/write-timeout-x64.txt) · [KMDF 超时契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdfrequest/ns-wdfrequest-_wdf_request_send_options) · [同来宾复刻版结果及卸载](../../../toolchain/windows-driver-lab/ews-original-usb/candidate-uninstall.png)
 
+## x86 WinPE 批量读超时
+
+虚拟设备在收到第一次 114 字节耗材 GET 后暂扣端点 `82` 的应答。x86 WinPE 探针为该端点设置并回读 1000 ms 超时。实际 `ReadFile` 在 1015 ms 后返回 121（`ERROR_SEM_TIMEOUT`），传输 0 字节。usbredir 收到取消，ID 与被暂扣的请求一致。夹具丢弃该请求对应的合成响应，再正常服务后续查询。[KMDF 超时契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdfrequest/ns-wdfrequest-_wdf_request_send_options) · [WinPE 回执](../../../toolchain/windows-driver-lab/ews-usb-timeout/timeout.png) · [USB 取消记录](../../../toolchain/windows-driver-lab/ews-usb-timeout/usb.log)
+
+探针在同一设备句柄上执行两次新的耗材 GET，每次写入 114 字节、读回 280 字节并解析到 HTTP 200。三个原超时值均已恢复并回读。探针返回 0，随后卸载候选包。实体设备在超时后可能仍有旧回复，其恢复行为仍待实测。[卸载回执](../../../toolchain/windows-driver-lab/ews-usb-timeout/uninstall.png) · [夹具回归](../../../toolchain/windows-driver-lab/ews-usb-timeout/fixture-tests.txt)
+
 ## 复现
 
 在私有临时目录中准备两个只读 ISO，分别为 x86 Windows 10 LTSC 安装介质和包含候选 `driver/m1136ews.inf`、`driver/m1136_ews_candidate.sys` 的数据盘。先启动夹具，然后从另一终端启动 QEMU。
@@ -51,8 +57,10 @@ qemu-system-i386 -machine pc -cpu max -accel tcg -m 2048 -smp 2 -nic none \
 
 在 WinPE 安装界面用 Shift+F10 打开命令行，从实际数据盘路径运行安装命令，按安装输出的 `MI_01` 实例 ID 查启动状态。可用 `pnputil /delete-driver <发布的 INF> /uninstall` 移除本次候选。
 
-如需复现数据传输，用 `tools/build_wdf_path_win32.py` 构建并将 `ews-usb-x86.exe` 加入数据盘，启动夹具时加上 `--ews-http`，安装驱动后执行探针。启动夹具时改用 `--ews-interrupt`，并给探针加上 `--interrupt`，即可复现中断和取消。四项套接字回归覆盖两种包头、配置、批量分段、拒绝重复请求、复位清理及中断启停与序号。[回归源码](../../../tools/test_m1136_usb_fixture.py)
+如需复现数据传输，用 `tools/build_wdf_path_win32.py` 构建并将 `ews-usb-x86.exe` 加入数据盘，启动夹具时加上 `--ews-http`，安装驱动后执行探针。启动夹具时改用 `--ews-interrupt`，并给探针加上 `--interrupt`，即可复现中断和取消。五项套接字回归覆盖两种包头、配置、批量分段、拒绝重复请求、复位清理及中断启停与序号。[回归源码](../../../tools/test_m1136_usb_fixture.py)
 
 如需复现拔除，用 `--ews-http` 启动夹具，并给 QEMU 加上 `-qmp unix:$work/qmp.sock,server=on,wait=off`。在 WinPE 运行 `ews-usb-x86.exe --disconnect`。等看到 `Interrupt pending` 后，通过 QMP 先发送 `qmp_capabilities`，再发送 `{"execute":"device_del","arguments":{"id":"ews"}}` 并等到 `DEVICE_DELETED`。重连时在不同套接字路径启动第二个相同夹具，通过 `chardev-add` 和 `device_add` 将其接回 `xhci.0` 的原端口。重新执行无参数的探针以核对批量传输。[QMP 设备操作](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html#device-infrastructure-qdev)
 
 如需复现原厂对照，在隔离 WinPE 中使用已有签名原厂包与对应架构的探针。安装后先无参数运行，再调用 `--write-timeout-zero`。该选项只把选择器 1 设为 0，另两个选择器仍为 3000 ms，结束后逐项恢复原值。
+
+复现批量读超时时，以 `--hold-first-read` 启动新夹具，并运行 `ews-usb-x86.exe --read-timeout`。夹具只暂扣一次读请求。套接字回归同时验证错误 ID 的取消不会丢弃挂起请求。

@@ -18,7 +18,7 @@ static const GUID ews_guid = {0x4cf4b43d, 0x4834, 0x4595,
 static const WCHAR parent_id[] = L"USB\\VID_03F0&PID_042A\\M1136LAB0001";
 static struct nse_exchange exchanges[2];
 
-enum probe_mode { BULK, INTERRUPT, DISCONNECT, WRITE_TIMEOUT_ZERO };
+enum probe_mode { BULK, INTERRUPT, DISCONNECT, WRITE_TIMEOUT_ZERO, READ_TIMEOUT };
 
 struct interrupt_probe {
     HANDLE device;
@@ -209,7 +209,33 @@ static DWORD verify_interrupt(struct interrupt_probe *probe, unsigned round)
     return ResetEvent(probe->notification) ? ERROR_SUCCESS : GetLastError();
 }
 
-static DWORD exercise(HANDLE handle, struct interrupt_probe *interrupt, DWORD write_timeout)
+static DWORD exercise_read_timeout(HANDLE handle, DWORD read_ms)
+{
+    BYTE request[NSE_REQUEST_LIMIT], reply[512];
+    uint32_t request_bytes;
+    if (!nse_request(NSE_SERIAL, request, sizeof(request), &request_bytes))
+        return ERROR_INVALID_DATA;
+    DWORD written = 0;
+    if (!WriteFile(handle, request, request_bytes, &written, NULL))
+        return GetLastError();
+    if (written != request_bytes)
+        return ERROR_WRITE_FAULT;
+    DWORD received = 0;
+    ULONGLONG start = GetTickCount64();
+    BOOL ok = ReadFile(handle, reply, sizeof(reply), &received, NULL);
+    DWORD status = ok ? ERROR_SUCCESS : GetLastError();
+    ULONGLONG elapsed = GetTickCount64() - start;
+    report("Held read completion ", status);
+    report("Held read transferred bytes ", received);
+    report("Held read elapsed ms ", elapsed > MAXDWORD ? MAXDWORD : (DWORD)elapsed);
+    if (status != ERROR_SEM_TIMEOUT)
+        return status ? status : ERROR_INVALID_STATE;
+    if (received || elapsed < read_ms - 100 || elapsed > read_ms + 4000)
+        return ERROR_INVALID_DATA;
+    return ERROR_SUCCESS;
+}
+
+static DWORD exercise(HANDLE handle, struct interrupt_probe *interrupt, enum probe_mode mode)
 {
     BYTE descriptor[18];
     DWORD bytes;
@@ -238,16 +264,21 @@ static DWORD exercise(HANDLE handle, struct interrupt_probe *interrupt, DWORD wr
         if (status)
             return status;
     }
+    const DWORD desired[] = {mode == READ_TIMEOUT ? 1000 : 3000,
+                             mode == WRITE_TIMEOUT_ZERO ? 0 : 3000, 3000};
     DWORD status = set_timeout(handle, 3, 3000);
-    if (!status && write_timeout != 3000)
-        status = set_timeout(handle, 1, write_timeout);
     for (DWORD i = 0; i < 3 && !status; ++i) {
+        if (desired[i] != 3000)
+            status = set_timeout(handle, i, desired[i]);
         DWORD actual;
-        status = read_timeout(handle, i, &actual);
-        if (!status && actual != (i == 1 ? write_timeout : 3000))
+        if (!status)
+            status = read_timeout(handle, i, &actual);
+        if (!status && actual != desired[i])
             status = ERROR_INVALID_DATA;
     }
     report("Timeout set and readback ", status);
+    if (!status && mode == READ_TIMEOUT)
+        status = exercise_read_timeout(handle, desired[0]);
 
     struct nse_transport transport = {handle, send_bulk, receive_bulk};
     for (unsigned i = 0; i < sizeof(exchanges) / sizeof(*exchanges) && !status; ++i) {
@@ -374,7 +405,7 @@ static DWORD run(enum probe_mode mode)
             if (!probe.operation.hEvent || !probe.notification)
                 status = ERROR_NOT_ENOUGH_MEMORY;
             else if (mode == INTERRUPT)
-                status = exercise(handle, &probe, 3000);
+                status = exercise(handle, &probe, mode);
             else
                 status = exercise_disconnect(handle, &probe, path);
             if (probe.pending) {
@@ -391,7 +422,7 @@ static DWORD run(enum probe_mode mode)
                 CloseHandle(probe.notification);
         }
     } else {
-        status = exercise(handle, NULL, mode == WRITE_TIMEOUT_ZERO ? 0 : 3000);
+        status = exercise(handle, NULL, mode);
     }
     if (!CloseHandle(handle) && !status)
         status = GetLastError();
@@ -412,6 +443,8 @@ void ewsUsbMain(void)
             status = run(DISCONNECT);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--write-timeout-zero", -1, FALSE) == CSTR_EQUAL)
             status = run(WRITE_TIMEOUT_ZERO);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--read-timeout", -1, FALSE) == CSTR_EQUAL)
+            status = run(READ_TIMEOUT);
         LocalFree(argv);
     }
     report("EWS USB probe status ", status);

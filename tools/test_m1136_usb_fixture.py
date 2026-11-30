@@ -21,8 +21,11 @@ class FixtureWireTest(unittest.TestCase):
     def test_interrupt_start_stop_and_order(self):
         self.exercise_peer(CAPABILITIES, LONG_HEADER, "<BBHIH", (0, 0), ews_interrupt=True)
 
+    def test_held_read_completes_only_on_matching_cancel(self):
+        self.exercise_peer(CAPABILITIES, LONG_HEADER, "<BBHIH", (0, 0), hold_first_read=True)
+
     def exercise_peer(self, capabilities, header, bulk_format, bulk_extra,
-                      ews_http=False, ews_interrupt=False):
+                      ews_http=False, ews_interrupt=False, hold_first_read=False):
         server, client = socket.socketpair()
         with server, client:
             errors = []
@@ -30,7 +33,7 @@ class FixtureWireTest(unittest.TestCase):
             def serve():
                 try:
                     with server:
-                        Fixture(server, ews_http, ews_interrupt).run()
+                        Fixture(server, ews_http, ews_interrupt, hold_first_read).run()
                 except Exception as error:
                     errors.append(error)
 
@@ -78,13 +81,24 @@ class FixtureWireTest(unittest.TestCase):
                 send(101, packet_id, struct.pack(bulk_format, 0x82, 0, 512, *bulk_extra))
                 self.assertEqual(receive(), (101, packet_id,
                                              struct.pack(bulk_format, 0x82, 4, 0, *bulk_extra)))
-                if ews_http or ews_interrupt:
+                if ews_http or ews_interrupt or hold_first_read:
                     def bulk(endpoint, length, outgoing=b"", status=0, actual=0, incoming=b""):
                         send(101, packet_id, struct.pack(
                             bulk_format, endpoint, 0, length, *bulk_extra) + outgoing)
                         self.assertEqual(receive(), (101, packet_id, struct.pack(
                             bulk_format, endpoint, status, actual, *bulk_extra) + incoming))
 
+                    if hold_first_read:
+                        bulk(0x02, len(EWS_GET), EWS_GET, actual=len(EWS_GET))
+                        held_id = packet_id + 1
+                        send(101, held_id, struct.pack(bulk_format, 0x82, 0, 512, *bulk_extra))
+                        send(21, held_id + 1)
+                        send(7, packet_id)
+                        self.assertEqual(receive(), (8, packet_id, b"\0\x01"))
+                        send(21, held_id)
+                        self.assertEqual(receive(), (101, held_id, struct.pack(
+                            bulk_format, 0x82, 1, 0, *bulk_extra)))
+                        bulk(0x82, 512, status=4)
                     bulk(0x02, len(EWS_GET), EWS_GET, actual=len(EWS_GET))
                     bulk(0x02, len(EWS_GET), EWS_GET, status=4)
                     bulk(0x82, 64, actual=64, incoming=EWS_RESPONSE[:64])
