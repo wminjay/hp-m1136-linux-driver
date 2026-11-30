@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+打印候选 0.1.1.0 已将语言监视器和状态程序接入双架构 INF 与测试签名目录。原生 InfVerif、Inf2Cat、12 个成员的 WinVerifyTrust 和驱动存储回滚均通过。完整 Windows 的 Spooler 安装、启用双向支持后的作业和实体输出仍待验收。[打印安装候选](analysis/reimplementation/print-installation/REPORT.md#0110-语言监视器与状态程序随包安装)
+
 复刻的打印语言监视器已提供 `InitializePrintMonitor2`，将当前 Windows 的 MONITOR2 回调接到既有作业和端口状态。x86 与 x64 WinPE 均通过入口、实例和缺少 Spooler 依赖时的清理检查。本机完成了模拟端口作业和双向调用。完整 Windows 上的 INF 关联、队列与实物输出仍待验收。[MONITOR2 验收](analysis/reimplementation/language-monitor-factory/REPORT.md#当前-windows-的-monitor2-入口)
 
 x86 WinPE 也已用同一份 0.2.0.8 测试签名包绑定虚拟 `MI_02` 并启动 USBSCAN。微型驱动和滤镜通过 COM 激活，采集探针通过跳过、取消、BMP 和 RAW 验收。卸载后两份 DLL 和类注册均移除，驱动清单恢复。x86 来宾写入测试证书时返回拒绝访问，完整 Windows 的签名信任、WIA 服务及实体采集仍待验收。[x86 WIA 验收](analysis/reimplementation/wia-installation/REPORT.md#测试签名候选在-x86-winpe-的绑定与回滚)

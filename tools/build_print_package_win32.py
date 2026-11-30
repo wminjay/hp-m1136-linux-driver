@@ -29,14 +29,33 @@ COMPONENTS = {
          "GetPrintProcessorCapabilities", "OpenPrintProcessor", "PrintDocumentOnPrintProcessor"},
         {"kernel32.dll", "spoolss.dll"},
     ),
+    "monitor": (
+        "m1136_print_monitor.dll",
+        {"InitializeMonitorEx", "InitializePrintMonitor", "InitializePrintMonitor2",
+         "M1136LMFactorySnapshot", "M1136LMPlanLaunch"},
+        {"advapi32.dll", "kernel32.dll", "msvcrt.dll", "userenv.dll", "wtsapi32.dll"},
+    ),
+    "status": (
+        "m1136-status.exe",
+        set(),
+        {"advapi32.dll", "cfgmgr32.dll", "kernel32.dll", "setupapi.dll", "user32.dll", "winspool.drv"},
+    ),
 }
+BUILDERS = {
+    "monitor": ("language_monitor_factory", "m1136_language_monitor_factory_partial.dll"),
+    "status": ("status_gui", "m1136-status.exe"),
+}
+MONITOR = "M1136 Independent Language Monitor"
 
 
 def check_binary(path, machine, expected_exports, expected_imports):
     with pefile.PE(str(path)) as pe:
-        if pe.FILE_HEADER.Machine != machine or not pe.is_dll():
+        dll = path.suffix.lower() == ".dll"
+        if (pe.FILE_HEADER.Machine != machine or pe.is_dll() != dll
+                or (not dll and (not pe.is_exe() or pe.OPTIONAL_HEADER.Subsystem != 2))):
             raise ValueError(f"Wrong architecture or file type for {path}")
-        exports = {entry.name.decode("ascii") for entry in pe.DIRECTORY_ENTRY_EXPORT.symbols}
+        export_table = getattr(pe, "DIRECTORY_ENTRY_EXPORT", None)
+        exports = {entry.name.decode("ascii") for entry in export_table.symbols} if export_table else set()
         imports = {entry.dll.decode("ascii").lower() for entry in pe.DIRECTORY_ENTRY_IMPORT}
         if exports != expected_exports or imports != expected_imports:
             raise ValueError(f"Unexpected PE contract for {path}: {exports}, {imports}")
@@ -61,8 +80,9 @@ def main():
         destination.mkdir()
         for kind, (filename, exports, imports) in COMPONENTS.items():
             build = work / f"{directory}-{kind}"
+            builder, source_name = BUILDERS.get(kind, (f"print_{kind}", filename))
             command = [
-                sys.executable, ROOT / "tools" / f"build_print_{kind}_win32.py",
+                sys.executable, ROOT / "tools" / f"build_{builder}_win32.py",
                 "--arch", arch, "--output", build,
                 "--clang", args.clang.absolute(), "--dlltool", args.dlltool.absolute(),
                 "--linker", args.linker.absolute(),
@@ -72,7 +92,7 @@ def main():
             if kind == "ddi":
                 command.append("--independent-imf")
             subprocess.run(list(map(str, command)), check=True)
-            source = build / filename
+            source = build / source_name
             relative = f"{directory}/{filename}"
             binary_info[relative] = check_binary(source, machine, exports, imports)
             shutil.copyfile(source, destination / filename)
@@ -92,6 +112,7 @@ def main():
             }
     (output / "manifest.json").write_text(json.dumps({
         "driver": "M1136 Independent Print", "processor": "M1136Imf",
+        "language_monitor": MONITOR,
         "queue_datatype": "IMF", "catalog": "pending", "files": files,
     }, sort_keys=True, indent=2) + "\n")
     print(package)

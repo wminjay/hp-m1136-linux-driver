@@ -31,9 +31,42 @@ function Confirm-SignedInput([string] $Directory, [string] $Media, [string] $Arc
         }
     }
     $processorArch = if ($Arch -eq 'x64') { 'amd64' } else { 'x86' }
+    $monitor = $null
+    if ($null -ne $manifest.PSObject.Properties['language_monitor']) {
+        if ($manifest.language_monitor -cne 'M1136 Independent Language Monitor') {
+            throw 'Unexpected print language monitor.'
+        }
+        $monitor = [ordered]@{
+            name = $manifest.language_monitor
+            dll = $manifest.files."$processorArch/m1136_print_monitor.dll".sha256.ToLowerInvariant()
+            status = $manifest.files."$processorArch/m1136-status.exe".sha256.ToLowerInvariant()
+        }
+    }
     return [ordered]@{path = Join-Path $driver 'm1136print.inf'; hash = $manifest.files.'m1136print.inf'.sha256;
         processorHash = $manifest.files."$processorArch/m1136_print_processor.dll".sha256.ToLowerInvariant();
-        catalogHash = $receipt.catalog_sha256.ToLowerInvariant() }
+        catalogHash = $receipt.catalog_sha256.ToLowerInvariant(); monitor = $monitor }
+}
+
+function Get-M1136MonitorRegistration {
+    [M1136PrintProcessorProbe]::GetLanguageMonitorDll()
+}
+
+function Get-M1136MonitorPaths {
+    [ordered]@{dll = Join-Path ([Environment]::SystemDirectory) 'm1136_print_monitor.dll'
+               status = Join-Path ([Environment]::SystemDirectory) 'm1136-status.exe'}
+}
+
+function Confirm-M1136MonitorRegistration([string] $Registration, [string] $Path) {
+    if ([string]::IsNullOrEmpty($Registration) -or
+        ($Registration -ine [IO.Path]::GetFileName($Path) -and $Registration -ine $Path)) {
+        throw 'The language monitor does not point to the candidate DLL.'
+    }
+}
+
+function Confirm-M1136MonitorFile([string] $Path, [string] $Hash) {
+    if ((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() -cne $Hash) {
+        throw "The installed language monitor file differs from the signed input: $Path"
+    }
 }
 
 function Get-PublishedPrintPackage([string] $InfHash) {
@@ -98,9 +131,18 @@ function Get-PrintQueueEvidence([string] $Queue, [string] $Driver, [string] $Por
         -not $actual.Local -or $actual.Shared -or -not ($actual.Attributes -band 0x100)) {
         throw 'The Spooler queue is not bound to the requested local IMF file port and driver.'
     }
-    [ordered]@{ queue = $Queue; driver = $Driver; port = $Port; processor = 'M1136Imf'; datatype = 'IMF';
+    $binding = [ordered]@{ queue = $Queue; driver = $Driver; port = $Port; processor = 'M1136Imf'; datatype = 'IMF';
         local = $true; shared = $false; keep_printed_jobs = $true; published_inf = $PublishedInf.ToLowerInvariant();
         catalog_sha256 = $catalogHash }
+    if ($null -ne $InputFiles.monitor) {
+        $monitor = [M1136PrintProcessorProbe]::GetQueueLanguageMonitor($Queue)
+        if ($monitor -cne $InputFiles.monitor.name -or ($actual.Attributes -band 0x800)) {
+            throw 'The file-port queue did not retain its driver monitor association and disabled bidi setting.'
+        }
+        $binding['language_monitor'] = $monitor
+        $binding['bidi_enabled'] = $false
+    }
+    $binding
 }
 
 function Get-GdiJobId([string] $Trace) {
@@ -153,6 +195,7 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
         throw 'The Spooler and the native GDI test executable are required.'
     }
     $inputFiles = Confirm-SignedInput $Directory $Media $arch
+    $monitorPaths = if ($null -ne $inputFiles.monitor) { Get-M1136MonitorPaths }
     if ((Test-Path -LiteralPath $output) -or
         @(Get-Printer | Where-Object Name -eq $queue).Count -or
         @(Get-PrinterPort | Where-Object Name -eq $port).Count -or
@@ -160,9 +203,14 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
         @(Get-PublishedPrintPackage $inputFiles.hash).Count -or (Get-M1136ProcessorRegistration)) {
         throw 'The acceptance paths or driver already exist in this guest.'
     }
+    if ($null -ne $inputFiles.monitor -and ((Get-M1136MonitorRegistration) -or
+        (Test-Path -LiteralPath $monitorPaths.dll) -or (Test-Path -LiteralPath $monitorPaths.status))) {
+        throw 'The language monitor or its files already exist in this guest.'
+    }
     New-Item -Path $output -ItemType Directory | Out-Null
     $row = [ordered]@{result = 'print-acceptance-incomplete'; queue = $queue; port = $port; rollback_complete = $false;
         processor_before_install = $false}
+    if ($null -ne $inputFiles.monitor) { $row['monitor_before_install'] = $false }
     $queueAdded = $portAdded = $driverAdded = $false
     $package = $null
     try {
@@ -179,6 +227,13 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
 
         $driverAdded = $true
         Add-PrinterDriver -Name $name -InfPath $package.OriginalFileName
+        if ($null -ne $inputFiles.monitor) {
+            Confirm-M1136MonitorRegistration (Get-M1136MonitorRegistration) $monitorPaths.dll
+            Confirm-M1136MonitorFile $monitorPaths.dll $inputFiles.monitor.dll
+            Confirm-M1136MonitorFile $monitorPaths.status $inputFiles.monitor.status
+            $row['monitor_sha256'] = $inputFiles.monitor.dll
+            $row['status_sha256'] = $inputFiles.monitor.status
+        }
         $processorPath = Get-M1136ProcessorPath
         $registration = Get-M1136ProcessorRegistration
         if (-not $registration) {
@@ -193,6 +248,9 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
         Add-PrinterPort -Name $port
         $queueAdded = $true
         Add-Printer -Name $queue -DriverName $name -PortName $port -PrintProcessor M1136Imf -Datatype IMF -KeepPrintedJobs
+        if ($null -ne $inputFiles.monitor) {
+            [M1136PrintProcessorProbe]::DisableQueueBidi($queue)
+        }
         $row['binding_before'] = Get-PrintQueueEvidence $queue $name $port $package.Driver $inputFiles
         $process = Start-Process -FilePath $probe -PassThru -RedirectStandardOutput $trace `
             -RedirectStandardError (Join-Path $output 'gdi.stderr')
@@ -218,6 +276,14 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
             if ($portAdded -and @(Get-PrinterPort | Where-Object Name -eq $port).Count) { Remove-PrinterPort -Name $port }
             if ($driverAdded -and @(Get-PrinterDriver | Where-Object Name -eq $name).Count) { Remove-PrinterDriver -Name $name }
             if ($driverAdded) {
+                if ($null -ne $inputFiles.monitor) {
+                    $monitorRegistration = Get-M1136MonitorRegistration
+                    if ($monitorRegistration) {
+                        Confirm-M1136MonitorRegistration $monitorRegistration $monitorPaths.dll
+                        Confirm-M1136MonitorFile $monitorPaths.dll $inputFiles.monitor.dll
+                        [M1136PrintProcessorProbe]::RemoveLanguageMonitor()
+                    }
+                }
                 $registration = Get-M1136ProcessorRegistration
                 if ($registration) {
                     $processorPath = Get-M1136ProcessorPath
@@ -239,6 +305,19 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
                 @(Get-PrinterDriver | Where-Object Name -eq $name).Count) { throw 'Test spooler resources remain.' }
             $row['processor_after_rollback'] = [bool](Get-M1136ProcessorRegistration)
             if ($row.processor_after_rollback) { throw 'The test print processor is still registered.' }
+            if ($null -ne $inputFiles.monitor) {
+                $row['monitor_after_rollback'] = [bool](Get-M1136MonitorRegistration)
+                if ($row.monitor_after_rollback) { throw 'The test language monitor is still registered.' }
+                foreach ($member in $monitorPaths.Keys) {
+                    $candidateFile = $monitorPaths[$member]
+                    if (Test-Path -LiteralPath $candidateFile) {
+                        Confirm-M1136MonitorFile $candidateFile $inputFiles.monitor[$member]
+                        Remove-Item -LiteralPath $candidateFile
+                    }
+                    if (Test-Path -LiteralPath $candidateFile) { throw "Language monitor file remains: $candidateFile" }
+                }
+                $row['monitor_files_after_rollback'] = $false
+            }
             $row['rollback_complete'] = $true
         } finally {
             $row | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $output 'acceptance.json') -Encoding ASCII

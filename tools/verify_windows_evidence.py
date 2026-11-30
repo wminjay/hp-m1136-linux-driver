@@ -66,15 +66,19 @@ def verify_signing(directory, receipt, catalog, manifest_bytes, members):
     return signing
 
 
-def verify_print_binding(acceptance, signing, names):
+def verify_print_binding(acceptance, signing, names, monitor=None):
     expected = dict(queue=acceptance['queue'], driver='M1136 Independent Print', port=acceptance['port'],
                     processor='M1136Imf', datatype='IMF', local=True, shared=False, keep_printed_jobs=True,
                     published_inf=acceptance['published_inf'].lower(), catalog_sha256=signing['catalog_sha256'].lower())
+    if monitor is not None:
+        expected.update(language_monitor=monitor, bidi_enabled=False)
     if not {'print-pnp-add.log', 'print-pnp-delete.log'}.issubset(names):
         raise ValueError('Missing print driver store operation logs')
     for phase in ('binding_before', 'binding_after'):
         binding = acceptance.get(phase)
-        if (binding != expected or any(type(binding[key]) is not bool for key in ('local', 'shared', 'keep_printed_jobs'))):
+        if (binding != expected or any(type(binding[key]) is not bool for key in
+                                       ('local', 'shared', 'keep_printed_jobs'))
+                or (monitor is not None and binding['bidi_enabled'] is not False)):
             raise ValueError('Print queue binding does not match the signed local IMF file-port candidate')
     return expected
 
@@ -87,6 +91,20 @@ def verify_print_processor(acceptance, manifest):
             or acceptance.get('processor_sha256') != manifest['files'][f'{package_arch}/m1136_print_processor.dll']['sha256'].lower()):
         raise ValueError('Print processor evidence does not confirm the signed DLL and restored registration')
     return dict(architecture=architecture, sha256=acceptance['processor_sha256'], rollback_complete=True)
+
+def verify_print_monitor(acceptance, manifest, processor):
+    monitor = manifest['language_monitor']
+    package_arch = {'x86': 'x86', 'x64': 'amd64'}[processor['architecture']]
+    files = manifest['files']
+    if (monitor != 'M1136 Independent Language Monitor'
+            or any(acceptance.get(field) is not False for field in
+                   ('monitor_before_install', 'monitor_after_rollback', 'monitor_files_after_rollback'))
+            or acceptance.get('monitor_sha256') != files[f'{package_arch}/m1136_print_monitor.dll']['sha256'].lower()
+            or acceptance.get('status_sha256') != files[f'{package_arch}/m1136-status.exe']['sha256'].lower()):
+        raise ValueError('Print monitor evidence does not confirm the signed files and rollback')
+    return dict(name=monitor, architecture=processor['architecture'],
+                sha256=acceptance['monitor_sha256'], status_sha256=acceptance['status_sha256'],
+                rollback_complete=True)
 
 
 def verify_print(directory, export, decoder, source_manifest, *, require_binding=False, require_processor=False):
@@ -122,16 +140,21 @@ def verify_print(directory, export, decoder, source_manifest, *, require_binding
         raise ValueError('Print acceptance receipt does not match the GDI job ID')
     binding = None
     processor = None
+    monitor = None
     processor_fields = {'processor_architecture', 'processor_sha256', 'processor_before_install', 'processor_after_rollback'}
-    if require_processor or processor_fields.intersection(acceptance):
+    if require_processor or 'language_monitor' in manifest or processor_fields.intersection(acceptance):
         processor = verify_print_processor(acceptance, manifest)
+    if 'language_monitor' in manifest:
+        monitor = verify_print_monitor(acceptance, manifest, processor)
     if require_binding or processor is not None or {'binding_before', 'binding_after'}.intersection(acceptance):
-        binding = verify_print_binding(acceptance, signing, hashes.keys())
+        binding = verify_print_binding(acceptance, signing, hashes.keys(), monitor['name'] if monitor else None)
     result = gdi.verify(gdi.read_bounded(directory / 'print-capture.zjs', MAX_STREAM), trace, decoder.resolve())
     if binding is not None:
         result['queue_binding'] = binding
     if processor is not None:
         result['print_processor'] = processor
+    if monitor is not None:
+        result['language_monitor'] = monitor
     return result
 
 

@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P04/W02 的打印候选 0.1.1.0 将语言监视器和状态程序加入双架构安装与签名。WinVerifyTrust 核对 12 个成员，测试签名包通过 x64 WinPE 驱动存储暂存、成员核对及回滚。完整 Windows 的 Spooler 注册、启用双向支持的队列作业及实体输出仍待验收。[打印安装候选](../reimplementation/print-installation/REPORT.md#0110-语言监视器与状态程序随包安装)
+
 P04 的语言监视器增加 Windows 10 的 MONITOR2 入口。x86 与 x64 WinPE 原生核对入口、实例及依赖失败后的清理，本机模拟下层端口核对作业与双向请求。完整 Windows 的 INF 关联、队列、USB 与实体打印仍待验收。[MONITOR2 入口](../reimplementation/language-monitor-factory/REPORT.md#当前-windows-的-monitor2-入口)
 
 S07/U01/W02 新增 x86 WinPE 回执。WIA 0.2.0.8 已绑定虚拟 `MI_02`、启动 USBSCAN、激活两个 COM 类，并通过 BMP、RAW、跳过及取消探针。驱动包、注册和 DLL 已回滚。完整 Windows 的签名信任、WIA 服务、应用与实体扫描仍待验收。[x86 WIA 验收](../reimplementation/wia-installation/REPORT.md#测试签名候选在-x86-winpe-的绑定与回滚)

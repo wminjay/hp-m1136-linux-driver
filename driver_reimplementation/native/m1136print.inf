@@ -5,7 +5,7 @@ Signature="$Windows NT$"
 Class=Printer
 ClassGUID={4D36E979-E325-11CE-BFC1-08002BE10318}
 Provider=%Provider%
-DriverVer=01/01/2024,0.1.0.0
+DriverVer=11/29/2026,0.1.1.0
 CatalogFile=m1136print.cat
 PnpLockdown=1
 
@@ -19,11 +19,12 @@ PnpLockdown=1
 %Model%=M1136Install,M1136IndependentPrint
 
 [M1136Install]
-CopyFiles=DriverFiles,ProcessorFiles
+CopyFiles=DriverFiles,ProcessorFiles,MonitorFiles
 DriverFile=m1136_print_device.dll
 ConfigFile=m1136_print_config.dll
 DataFile=m1136print.sdd
 PrintProcessor="M1136Imf,m1136_print_processor.dll"
+LanguageMonitor="M1136 Independent Language Monitor,m1136_print_monitor.dll"
 
 [M1136Install.Services]
 ; The printer class installer and spooler load the user-mode DLLs.
@@ -37,9 +38,14 @@ m1136print.sdd
 [ProcessorFiles]
 m1136_print_processor.dll
 
+[MonitorFiles]
+m1136_print_monitor.dll
+m1136-status.exe
+
 [DestinationDirs]
 DriverFiles=66000
 ProcessorFiles=66001
+MonitorFiles=66002
 
 [SourceDisksNames.x86]
 1=%Disk%,,,\x86
@@ -53,6 +59,8 @@ ProcessorFiles=66001
 m1136_print_device.dll=1
 m1136_print_config.dll=1
 m1136_print_processor.dll=1
+m1136_print_monitor.dll=1
+m1136-status.exe=1
 m1136print.sdd=2
 
 [Strings]

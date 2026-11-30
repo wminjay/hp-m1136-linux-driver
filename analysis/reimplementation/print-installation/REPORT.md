@@ -1,5 +1,13 @@
 # Windows M1136 独立打印安装候选
 
+## 0.1.1.0 语言监视器与状态程序随包安装
+
+打印 INF 用独立名称关联 `m1136_print_monitor.dll`，按 x86 或 amd64 将监视器与同目录启动的 `m1136-status.exe` 一并复制到打印目录 66002。打包器从对应生产源码构建并验证十个 PE，构建清单和签名脚本收录全部 12 个驱动文件。旧八成员清单仍通过签名流程模型。[INF](../../../driver_reimplementation/native/m1136print.inf) · [打包器](../../../tools/build_print_package_win32.py) · [打印目录 ID](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/printer-dirids)
+
+x64 WinPE 19041 上的原生 InfVerif 和 Inf2Cat 均退出 0，目录生成没有错误或警告。对目录进行测试签名后，Windows WinVerifyTrust 核对了全部 12 个成员。未信任证书和修改监视器 DLL 的对照均被拒绝。第一次签名的证书主体与来宾工具预设不同，随后使用符合预设的代码签名终端证书复测通过。驱动存储探针确认新包暂存、原生架构文件逐字节匹配和卸载回滚，前后驱动清单相同，证书已从来宾清除。[原生目录回执](../../../toolchain/windows-driver-lab/print-monitor-package.oIjB17/catalog-export/result.txt) · [签名验证](../../../toolchain/windows-driver-lab/print-monitor-package.oIjB17/verification/result.txt) · [驱动存储回执](../../../toolchain/windows-driver-lab/print-monitor-package.oIjB17/verification/store.log)
+
+文件端口验收已增加 Spooler 关联、两份安装文件的摘要与回滚检查。该测试队列关闭双向支持，以保留可独立解码的 ZJS 捕获。旧包队列模型通过 16 个场景，新包通过 13 个场景，证据核验通过 17 项。新版签名 ISO 与全套验收 ISO 分别读回 39 和 85 个文件。完整 Windows 的注册、实际队列、监视器作业回调和实体打印仍待验收。[来宾验收步骤](../print-signing/WINDOWS-LAB.md) · [新包队列模型](../../../toolchain/windows-driver-lab/print-monitor-package.oIjB17/queue-monitor-model.log) · [签名 ISO 清单](../../../toolchain/windows-driver-lab/print-monitor-package.oIjB17/signing-final/media-result.json) · [验收 ISO 清单](../../../toolchain/windows-driver-lab/print-monitor-package.oIjB17/acceptance-final/media-result.json)
+
 基线提交 `598455c`。新增 v3 Printer INF 以及独立 SDD 数据文件。INF 在 x86 与 amd64 上选择各自的打印 DDI、配置 DLL 和处理器 DLL。DDI 使用独立 Winspool 路径，处理器名为 `M1136Imf`。打印驱动和数据文件映射到目录 66000，打印处理器映射到目录 66001。候选使用独立的驱动名和手动选择标识，适合在隔离来宾建立测试队列。[打印 INF 文件条目](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/printer-inf-file-entries) [打印目录 ID](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/printer-dirids) [按架构选择介质目录](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/inf-sourcedisksnames-section)
 
 候选数据文件包含 M1136 的 18 个纸型、普通纸、自动和手动进纸、600 dpi 及实际可打印区域参数。配置 DLL 导出 `DrvPrinterEvent`，接受队列初始化。默认模式随队列的 DataFile 解析，不需要初始化私有注册表项。现有 `DrvDocumentProperties` 和 `DrvDocumentEvent` 继续提供程序调用路径。设备能力、交互属性页和完整配置界面仍待实现与验收。[DrvPrinterEvent 契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/winddiui/nf-winddiui-drvprinterevent)

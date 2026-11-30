@@ -108,17 +108,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ('print', 'wia', 'twain', 'dsm', 'dsm-license', 'seven-zip', 'output'):
         parser.add_argument(f'--{option}', type=Path, required=True)
-    parser.add_argument('--wia-signing-sha256', help='reviewed digest for a newer WIA signing ISO')
+    for kind in ('print', 'wia'):
+        parser.add_argument(f'--{kind}-signing-sha256', help=f'reviewed digest for a newer {kind.upper()} signing ISO')
     for arch in ('x86', 'x64'):
         parser.add_argument(f'--wia-com-build-{arch}', type=Path, help=f'{arch} build directory for the WIA COM ABI probe')
     args = parser.parse_args()
     if bool(args.wia_com_build_x86) != bool(args.wia_com_build_x64):
         parser.error('both architecture-specific WIA COM probe builds are required')
     signing_hashes = SIGNING_ISOS.copy()
-    if args.wia_signing_sha256:
-        if not re.fullmatch(r'[0-9a-fA-F]{64}', args.wia_signing_sha256):
-            parser.error('expected a SHA-256 digest for --wia-signing-sha256')
-        signing_hashes['wia'] = args.wia_signing_sha256.lower()
+    for kind in signing_hashes:
+        digest = getattr(args, f'{kind}_signing_sha256')
+        if digest:
+            if not re.fullmatch(r'[0-9a-fA-F]{64}', digest):
+                parser.error(f'expected a SHA-256 digest for --{kind}-signing-sha256')
+            signing_hashes[kind] = digest.lower()
     for kind, expected in signing_hashes.items():
         check_digest(getattr(args, kind) / f'm1136-{kind}-signing.iso', expected)
     check_digest(args.twain, TWAIN_SHA256)

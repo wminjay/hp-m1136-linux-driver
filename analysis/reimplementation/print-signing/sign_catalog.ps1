@@ -33,6 +33,13 @@ if ($null -ne $manifest.PSObject.Properties['driver'] -and
         'amd64/m1136_print_config.dll', 'amd64/m1136_print_device.dll', 'amd64/m1136_print_processor.dll',
         'x86/m1136_print_config.dll', 'x86/m1136_print_device.dll', 'x86/m1136_print_processor.dll'
     )
+    if ($null -ne $manifest.PSObject.Properties['language_monitor']) {
+        if ($manifest.language_monitor -cne 'M1136 Independent Language Monitor') {
+            throw 'Unexpected print language monitor.'
+        }
+        $members += @('amd64/m1136_print_monitor.dll', 'amd64/m1136-status.exe',
+                      'x86/m1136_print_monitor.dll', 'x86/m1136-status.exe')
+    }
     $manifestEntries = $members
     $architectures = @('amd64', 'x86')
 } elseif ($null -ne $manifest.PSObject.Properties['result'] -and

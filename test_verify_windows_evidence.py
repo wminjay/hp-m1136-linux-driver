@@ -5,7 +5,8 @@ import struct
 from tempfile import TemporaryDirectory
 import unittest
 
-from tools.verify_windows_evidence import (TWAIN_IMAGE_PASS, TWAIN_PASS, verify_print_binding, verify_print_processor,
+from tools.verify_windows_evidence import (TWAIN_IMAGE_PASS, TWAIN_PASS, verify_print_binding, verify_print_monitor,
+                                           verify_print_processor,
                                            verify_twain, verify_wia_com_abi, verify_wia_image, verify_wia_raw_image, verify_wia_usbscan,
                                            wia_baseline_restored)
 
@@ -41,6 +42,32 @@ class PrintBindingTests(unittest.TestCase):
                        dict(binding, datatype='RAW'), dict(binding, local=1), dict(binding, shared=True)):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 verify_print_binding(acceptance | dict(binding_after=change), signing, logs)
+        monitor = 'M1136 Independent Language Monitor'
+        binding = dict(binding, language_monitor=monitor, bidi_enabled=False)
+        acceptance.update(binding_before=binding, binding_after=binding.copy())
+        self.assertEqual(verify_print_binding(acceptance, signing, logs, monitor), binding)
+        for change in (dict(language_monitor='Other Monitor'), dict(bidi_enabled=True), dict(bidi_enabled=0)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                verify_print_binding(acceptance | dict(binding_after=binding | change), signing, logs, monitor)
+
+    def test_monitor_and_status_digests_require_native_files_and_rollback(self):
+        manifest = dict(language_monitor='M1136 Independent Language Monitor', files={
+            f'{arch}/{name}': {'sha256': digest * 32}
+            for arch, dll, status in (('x86', '11', '22'), ('amd64', '33', '44'))
+            for name, digest in (('m1136_print_monitor.dll', dll), ('m1136-status.exe', status))
+        })
+        for architecture, dll, status in (('x86', '11', '22'), ('x64', '33', '44')):
+            receipt = dict(monitor_sha256=dll * 32, status_sha256=status * 32,
+                           monitor_before_install=False, monitor_after_rollback=False,
+                           monitor_files_after_rollback=False)
+            processor = dict(architecture=architecture)
+            with self.subTest(architecture=architecture):
+                self.assertEqual(verify_print_monitor(receipt, manifest, processor)['architecture'], architecture)
+                for change in (dict(monitor_before_install=0), dict(monitor_after_rollback=True),
+                               dict(monitor_files_after_rollback=True), dict(status_sha256='88' * 32),
+                               dict(monitor_sha256='99' * 32)):
+                    with self.assertRaises(ValueError):
+                        verify_print_monitor(receipt | change, manifest, processor)
 
 
 class WiaComEvidenceTests(unittest.TestCase):
