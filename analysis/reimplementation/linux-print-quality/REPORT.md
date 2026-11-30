@@ -14,3 +14,7 @@ Pi 原生构建 lab47 后，从安装包解出的滤镜与 PPD 经系统 CUPS �
 
 - 安装包 SHA-256 为 `d3e4bc53ce5c2730761180ec439c1ac89b7aaa5c6a09f5f1246b42083c0b66f2`。[ARM 安装候选](../../../toolchain/windows-driver-lab/pi-linux-printquality47.cDOhUx/m1136-independent_0.1.0~lab47_armhf.deb)
 - 对应源码 SHA-256 为 `35b00b14205d86b217acb09d4829e96570138980356c2d7204d423e9ff4dda21`。[对应源码](../../../toolchain/windows-driver-lab/pi-linux-printquality47.cDOhUx/m1136-independent_0.1.0~lab47_source.tar.gz) · [构建回执](../../../toolchain/windows-driver-lab/pi-linux-printquality47.cDOhUx/pi-build.txt) · [离线验收](../../../toolchain/windows-driver-lab/pi-linux-printquality47.cDOhUx/pi-print-quality.txt)
+
+## lab56 包内选项复核
+
+在 Pi 上使用 lab56 包内的 PPD 和 `rastertom1136`，以同一份已出纸的 A4 PDF 演练四种省墨和 RET 组合。CUPS 整数 9 和 10 对应每种选择，ZJS 条目 23 写入省墨值，RET 关闭时省略条目 22 且作业缩短 12 字节。四份 Raster 像素与已归档光栅完全一致，四份 ZJS 的 JBIG 数据也与已出纸样张一致。省墨关闭且 RET 开启的默认打印流与实机发送记录逐字节相同。测试只写隔离文件，USB 缓存计数为 86。省墨和 RET 的实体纸面效果仍待量测。[四组合回执](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/pi-lab56-a4-quality.txt) · [实体默认样张](../print-cups-single-sheet/GEOMETRY.md)
