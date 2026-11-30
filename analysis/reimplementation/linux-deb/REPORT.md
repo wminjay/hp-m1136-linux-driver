@@ -6,6 +6,8 @@
 
 在实际 ARMv6 Pi 上读取三个归档的控制字段，并用现用系统的 APT 索引分别模拟升级两种组合。两次均只计划升级独立驱动和 AirSane，零新增、零移除。记录了包括 libusb `2:1.0.26-1` 和 QPDF `11.3.0-1+deb12u1` 在内的 19 个已装运行依赖或建议包。此项验收覆盖现用 Pi 的依赖解析。[APT 模拟回执](../../../toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/pi-apt-runtime-simulation.txt)
 
+Pi 的 `lp` 以及带 `lp`、`scanner` 组的 `saned` 均具备 USB 节点和共享租约的读写权限。以 `saned` 核对扫描模板的 100 字节长度及配置摘要，租约为空，Avahi 为 active。旧 AirSane 单元的配置将监听绑定到 `eth0`，该接口具有唯一的全局 IPv4 地址。检查期间只读取 USB 节点属性，缓存计数均为 86。[服务账号预检](../../../toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/pi-candidate-account-preflight-final.txt) · [旧 AirSane 监听配置](../../../toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/pi-legacy-airsane-bind-config.txt)
+
 ## lab55 的 PDF 源页选择
 
 从 `708bf02` 对应源码在 Pi ARMv6 原生构建 lab55。私有 CUPS 的 PDF 入口在多页合一前选择指定源页，再交由系统 `pdftopdf` 拼版。包内筛选器的 SHA-256 为 `cd736a0eb6e08f47a7171a9950ae20e4015e641db4e417dc40054136295f12d3`，与已经在 Pi 通过文件和管道输入对照的独立编译结果一致。包内 ELF 为 ARMv6 硬浮点，实际解析的动态库包含 `libqpdf.so.29`。[布局修复](../linux-print-layout/REPORT.md#independent-schedulers-pdf-input-ranges) · [原生构建和依赖](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-build.txt)
