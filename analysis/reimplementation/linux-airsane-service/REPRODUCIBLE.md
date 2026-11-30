@@ -1,0 +1,30 @@
+# 重建 AirSane lineart9
+
+[重建脚本](../../../tools/rebuild_m1136_airsane.sh)校验 AirSane v0.4.16 上游归档及 lineart9 的九个补丁，然后在临时目录解包和构建。脚本使用 GNU/Linux 工具、CMake、GCC 或支持 `-ffile-prefix-map` 的 Clang，以及 SANE、Avahi、libusb、JPEG、PNG 和 libxml2 开发包。Bookworm 的 `libxml2-dev` 依赖 `libicu-dev`。Debian 包模式另需 `dpkg-dev` 和原生 ARMv6 armhf 环境。
+
+将 `upstream` 设为已固定的 `AirSane-v0.4.16.tar.gz` 路径。上游归档的 SHA-256 为 `0cc662c39978daefa8cfcaa6627054afcb17de166614a0119be4230ad10f1f86`。运行时使用现有目录内的新输出文件名。默认单路编译。可用 `CMAKE_BUILD_PARALLEL_LEVEL` 设定并行度。
+
+```sh
+tools/rebuild_m1136_airsane.sh --binary "$upstream" "$PWD/airsaned"
+tools/rebuild_m1136_airsane.sh --deb "$upstream"     "$PWD/m1136-independent-airsane-lineart_0.4.16+lineart9_armhf.deb"
+```
+
+若使用提前解包的 Debian 开发文件，可在输出路径后传入 `-DLIBXML2_INCLUDE_DIR=…` 和 `-DLIBXML2_LIBRARY=…`。独立服务在运行时仍使用平台的标准共享库和原有的 `m1136-independent` 伴侣包依赖。历史 ARMv6 二进制包随附的[二段式打包脚本](../../../tools/build_m1136_airsane_deb.sh)从已构建的 ELF 生成包，保留包名、版本、最低驱动版本、`dpkg-shlibdeps` 依赖解析、安装路径和 root 所有权。新的源码重建入口复用该脚本。已验收的历史安装包和它携带的脚本可继续用于原始产物审计。[lineart9 功能验收与已验收安装包](TONE.md)
+
+构建使用归档根目录的 UTC 时间 `2026-11-02T11:59:03Z`，即 `SOURCE_DATE_EPOCH=1793620743`。该值固定 CMake 的版本时间，以及 Debian ar 容器时间和新生成文件的 tar 时间。临时编译路径映射到 `/usr/src/m1136-airsane`，上游版本探测不会读取外层 Git 工作区，构建也不会把临时库搜索路径写入 ELF。包的控制和数据归档都使用 gzip 级别 9。字节级比对要求同一架构、工具链、开发包和构建选项，打包主机时钟须晚于归档日期。新的时间和路径规则会产生自己的摘要，历史安装包继续按原摘要核验。[CMake 时间规则](https://cmake.org/cmake/help/v3.25/command/string.html#timestamp) · [Debian 打包环境](https://manpages.debian.org/bookworm/dpkg/dpkg-deb.1.en.html#ENVIRONMENT)
+
+## 两个路径的离线比对
+
+```sh
+scratch=$(mktemp -d)
+mkdir "$scratch/first" "$scratch/second prefix"
+TMPDIR="$scratch/first" tools/rebuild_m1136_airsane.sh --binary "$upstream" "$scratch/first/airsaned"
+TMPDIR="$scratch/second prefix" tools/rebuild_m1136_airsane.sh --binary "$upstream" "$scratch/second prefix/airsaned"
+cmp "$scratch/first/airsaned" "$scratch/second prefix/airsaned"
+```
+
+在禁用网络且没有打印机设备挂载的 Debian Bookworm ARM64 容器中，GCC 12.2.0、CMake 3.25.1 和同一套开发包进行了两次独立构建。测试分别采用四路和两路编译。第二个临时路径含空格，位于另一 Git 仓库内，并注入了该仓库的 Git 环境变量和不同的构建时间环境变量。两个 AArch64 ELF 完全一致，SHA-256 为 `2a37f6ad6523a4395a88a7f505a49fdf0d477af82870ff39bec6873e724d426a`。ELF 字符串核对了 UTC 时间和映射路径，两条临时路径均未出现在 ELF。ARM64 上尝试生成 `--deb` 被拒绝。重复使用已有输出文件名也被拒绝。
+
+在同一容器中，把已验收的 ARMhf 安装包解开到两个不同目录，为两份副本分别设置不同的文件时间，再用同一个固定时间、gzip 级别和 root 所有权选项重封。两份输出逐字节一致，SHA-256 为 `7c6779e2a1a64d1ebb29f7aa5c13f0db65b85cb0c909229ac63c116481b15b65`。检查了包名、版本、架构、依赖字段和 `md5sums`，并核对 ar 时间和 gzip 头。这项检查使用已验收的 ARMhf 文件树，验证归档序列化。原生 ARMv6 上从源码连续两次生成 Debian 包尚待验证。
+
+第三次源码构建得到相同 ELF 摘要，并通过 Bookworm 的真实 `scanimage -d escl:…` 夹具。六次网络扫描逐字节匹配预期，十二次成功调用的采集参数与原始像素摘要均一致，九种无效票据均在启动工作进程前失败。[eSCL 验收脚本](verify_escl_tone.py)
