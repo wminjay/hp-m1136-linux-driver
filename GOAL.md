@@ -28,7 +28,7 @@ lab45 将 USB 归档、像素暂存、SANE 交付和独立核验改为分块。P
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
-1200 dpi 固定灰度选区的配置入口已接到一次性执行和独立回执核验。配置模型确认 GET、LOCK、SET 和 RELEASE，配置入口禁止 START。独立采集入口须取得同引导、同设备和同设置的一次性配置回执。在合成验证中，1200 dpi Gray8 已核对原始像素、行跨度和释放。独立 CUPS 同时新增省墨和边缘增强选项，四种组合通过 macOS 和 Pi ARMv6 原生 CUPS 离线验收，默认 ZJS 与旧版逐字节一致。1200 dpi 配置和固定选区采集已在实体设备通过，取得 1200 × 1200 PGM。完整 SANE／eSCL 集成及打印质量的纸面效果仍待验证。[1200 dpi 实机资格与采集](analysis/reimplementation/scan-config/REPORT.md#1200-dpi-实机资格与采集) · [打印质量选项](analysis/reimplementation/linux-print-quality/REPORT.md)
+1200 dpi 固定灰度选区的配置入口已接到一次性执行和独立回执核验。配置模型确认 GET、LOCK、SET 和 RELEASE，配置入口禁止 START。独立采集入口须取得同引导、同设备和同设置的一次性配置回执。在合成验证中，1200 dpi Gray8 已核对原始像素、行跨度和释放。独立 CUPS 同时新增省墨和边缘增强选项，四种组合通过 macOS 和 Pi ARMv6 原生 CUPS 离线验收，默认 ZJS 与旧版逐字节一致。1200 dpi 配置和固定选区采集已在实体设备通过，取得 1200 × 1200 PGM。服务工作进程离线验证了在同一 USB 租约内重新确认配置、恢复新采集并核对原始像素。SANE／eSCL 分辨率协商、实体服务复验及打印质量的纸面效果仍待验收。[1200 dpi 工作进程](analysis/reimplementation/scan-config/SERVICE-1200.md)[1200 dpi 实机资格与采集](analysis/reimplementation/scan-config/REPORT.md#1200-dpi-实机资格与采集) · [打印质量选项](analysis/reimplementation/linux-print-quality/REPORT.md)
 
 AirSane lineart7 已在 Pi ARMv6 原生构建并通过隔离 eSCL 验收。完整 RGB 和一位线稿 PNG 与源像素一致，五种短、长或无进展输入返回空的 HTTP 503，延迟输入先返回 102 再交付完整图像。另用真实候选 SANE 与 AirSane 校验 600 dpi 整幅合成 PNG，分行解码的 107,314,200 个像素字节与源摘要一致。候选留在暂存目录，实体链路仍待验收。[严格 eSCL 验收](analysis/reimplementation/linux-airsane-service/REPORT.md#平板图像核对后再发送-nextdocument)
 
