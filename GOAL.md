@@ -8,13 +8,13 @@ lab55 的独立 CUPS 修复了 PDF 页码范围与多页合一组合时的源页
 
 lab54 的 SANE 灰度和彩色对比度在 Pi ARMv6 经真实 `scanimage` 验证，六组输出与原厂映射的合成对照逐字节一致。lineart8 的隔离 eSCL 整幅合成彩扫完整交付，600 dpi 整幅及对比度仍待实扫。[对比度](analysis/reimplementation/linux-sane-backend/REPORT.md#sane-灰度和彩色对比度) · [整幅候选](analysis/reimplementation/linux-full-platen-600/REPORT.md#lineart8-原生-armv6-候选)
 
-lineart9 的 eSCL 亮度和对比度已用 Pi ARMv6 实际安装包和系统 SANE 客户端完成六次隔离扫描。另核对了默认与显式中性结果、管理员设置以及九种无效请求在采集前退出。实体窗口仍以复核过的 lab55／lineart8 为准。[网络亮度和对比度](analysis/reimplementation/linux-airsane-service/TONE.md) · [实体窗口](analysis/reimplementation/linux-deb/PHYSICAL.md)
+lineart9 的 eSCL 亮度和对比度已用 Pi ARMv6 实际安装包和系统 SANE 客户端完成六次隔离扫描，另核对了默认值、管理员设置及九种无效请求。Pi 已从随包源码重建历史安装包，重放原时间后逐字节一致。常规 lab56 与原 lineart9 的单次实体色调入口已按摘要暂存。自然静置后的首个 USB 事务仍由 150 dpi 灰度采集封存入口完成。[网络亮度和对比度](analysis/reimplementation/linux-airsane-service/TONE.md) · [实体窗口](analysis/reimplementation/linux-deb/PHYSICAL.md)
 
 Pi ARMv6 的 lab53 通过私有 CUPS 验证了 USB 缺失、忙和残留占用等五种暂挂情形。提示存入当次 IPP 作业，成功作业照常完成。候选仍在暂存，生产队列和 USB 缓存计数一致。[打印状态](analysis/reimplementation/linux-print-status/REPORT.md) · [lab53 候选](analysis/reimplementation/linux-deb/REPORT.md#lab53-的-cups-暂挂诊断)
 
 Pi 已在实体 USB 重连后恢复打印，并经独立 eSCL 完成 75 dpi 灰度整幅及 600 dpi 彩色选区。两份 PNG 像素与原始 USB 帧一致，原打印服务已恢复。独立 CUPS 在 Pi 实体端口断开后核对恢复，重连解除测试占用并拦截原作业号。实体活动传输的部分完成仍待验收。[实扫与回滚](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md#整机断电后的恢复与-75600-dpi-实扫) · [打印恢复](analysis/reimplementation/linux-print-reconnect/REPORT.md)
 
-Mac 经独立 CUPS／USB 提交单面 A4 样张，用户确认一张成品和标记完整。lab38 在 Pi 双构建一致，后续 lab40 原生安装候选已通过临时切换、管理状态读取及服务回滚。隔离 Pi CUPS 核对了 11 项 PPD 介质选择和 IPP `media-col` 的标签输出，实体介质与纸面量测仍待验收。[网络打印](analysis/reimplementation/linux-lan-profile/REPORT.md#mac-pdf-到实体-usb) · [Pi 安装候选](analysis/reimplementation/linux-deb/REPORT.md#lab40-安装包与对应源码) · [介质投影](analysis/reimplementation/linux-print-media/REPORT.md#pi-armv6-隔离-ipp-验证)
+Mac 经独立 CUPS／USB 提交单面 A4 样张，用户确认一张成品和标记完整。Pi 用 lab56 包内滤镜对该 PDF 和光栅分别重放文件及管道路径，均生成已发送的 3079 字节 ZJS。四种省墨与边缘增强组合正确写入 ZJS 并保留原 JBIG 图像。隔离 Pi CUPS 核对了 PPD 介质选择和 IPP `media-col` 的标签输出。实体介质、纸面量测及打印质量仍待验收。[网络打印](analysis/reimplementation/linux-lan-profile/REPORT.md#mac-pdf-到实体-usb) · [样张重放](analysis/reimplementation/print-cups-single-sheet/REPORT.md#从-lab56-安装包重放已出纸样张) · [打印质量选项](analysis/reimplementation/linux-print-quality/REPORT.md#lab56-包内选项复核) · [介质投影](analysis/reimplementation/linux-print-media/REPORT.md#pi-armv6-隔离-ipp-验证)
 
 Pi ARMv6 的 lab43 用实体 SANE 验证 25% 和 75% 线稿阈值，位图与各次 Gray8 原图逐位一致。SANE 回传已分块校验和输出。600 dpi 整幅与 1200 dpi 的采集内存及实机范围仍需验证。[SANE 实扫与预算](analysis/reimplementation/linux-sane-backend/REPORT.md)
 

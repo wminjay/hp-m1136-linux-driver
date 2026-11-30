@@ -638,7 +638,7 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 | G04 | 独立发行物、许可证及签名 | 新代码与原厂材料分离，JBIG移植保留GPL全文；新增仅装载生命周期的x86合成测试ZIP，含对应源码/构建记录/GPL，独立源码重建40个PE一致；新增[EWS九项纯源码包及五目标SYS/INF复建一致](../reimplementation/ews-kernel-legacy/REPORT.md)，没有Microsoft/原厂材料或凭据；Linux lab38 原生两次重建一致。lab44 已在真实 Pi 跨重启启动独立 CUPS 和 AirSane，Mac IPP 和重启后实扫通过，原队列及 AirSane 单元文件已恢复。[Linux 安装候选](../reimplementation/linux-deb/REPORT.md#lab38-原生重建与维护窗口) | 核对 Linux 完整发行和依赖许可。lab40 成对卸载已在 Pi 隔离根验证；测试包不是整个驱动，不将原厂材料重新授权 |
 | G05 | Pi长期稳定性/重启恢复/备份 | 既有服务可用；部分长期测试未执行 | 另作部署运维验收，不冒充Windows驱动复刻进度 |
 
-G04 的现用 Pi 验收包包含 lab55、可选整平板构建、两份对应源码及 lineart9。对应源码与安装内容已逐项核对，两个驱动构建分别通过与 lineart9 的 ARMv6 隔离升级、回退和卸载。lineart9 安装包内含固定的 AirSane 上游源码、九个补丁及许可文件。驱动的整体许可及 19 个无独立许可标记的源码文件仍待核对。[验收包与回执](../reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [源码与许可清单](../reimplementation/linux-deb/LICENSES.md)
+G04 的现用 Pi 验收包包含 lab56、可选整平板构建、两份对应源码及 lineart9。两种驱动均通过成对 ARMv6 隔离升级、回退和卸载，源码与实际安装内容已逐项核对。Pi 用 lineart9 包内上游源码及补丁构建，按原始时间重放后得到逐字节一致的历史 Debian 包。新版确定性打包入口生成的首个原生包已验证安装及色调回归。驱动的整体许可及源文件的许可记录仍待核对。[验收包与回执](../reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [历史包重建](../reimplementation/linux-airsane-service/TONE.md#pi-armv6-安装包与网络后端) · [可复现包](../reimplementation/linux-airsane-service/REPRODUCIBLE.md#pi-原生可复现包) · [源码与许可清单](../reimplementation/linux-deb/LICENSES.md)
 
 ## 当前可运行成果
 
