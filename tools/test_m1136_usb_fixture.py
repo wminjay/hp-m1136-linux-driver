@@ -32,6 +32,10 @@ class FixtureWireTest(unittest.TestCase):
     def test_printer_accepts_exact_chunks_only(self):
         self.exercise_peer(CAPABILITIES, LONG_HEADER, "<BBHIH", (0, 0), print_job=b"abcdef")
 
+    def test_printer_stalls_past_fault_offset(self):
+        self.exercise_peer(CAPABILITIES, LONG_HEADER, "<BBHIH", (0, 0),
+                           print_job=b"abcdef", print_fail_after=3)
+
     def test_second_unit_serials(self):
         self.exercise_peer(CAPABILITIES, LONG_HEADER, "<BBHIH", (0, 0),
                            ews_http=True, second_unit=True)
@@ -45,7 +49,8 @@ class FixtureWireTest(unittest.TestCase):
 
     def exercise_peer(self, capabilities, header, bulk_format, bulk_extra,
                       ews_http=False, ews_interrupt=False, hold_first_read=False, usb_print=False,
-                      second_unit=False, scan_settings=False, scan_page=False, print_job=b""):
+                      second_unit=False, scan_settings=False, scan_page=False, print_job=b"",
+                      print_fail_after=None):
         server, client = socket.socketpair()
         with server, client:
             errors = []
@@ -56,7 +61,7 @@ class FixtureWireTest(unittest.TestCase):
                         Fixture(server, ews_http, ews_interrupt, hold_first_read,
                                 usb_print=usb_print, second_unit=second_unit,
                                 scan_settings=scan_settings, scan_page=scan_page,
-                                print_job=print_job).run()
+                                print_job=print_job, print_fail_after=print_fail_after).run()
                 except Exception as error:
                     errors.append(error)
 
@@ -137,7 +142,13 @@ class FixtureWireTest(unittest.TestCase):
                     self.assertEqual(receive(), (101, packet_id, struct.pack(
                         bulk_format, endpoint, status, actual, *bulk_extra) + incoming))
 
-                if print_job:
+                if print_fail_after is not None:
+                    bulk(0x01, 6, print_job, status=4)
+                    bulk(0x01, 3, b"abc", actual=3)
+                    bulk(0x01, 3, b"def", status=4)
+                    bulk(0x01, 3, b"def", status=4)
+                    bulk(0x01, 3, b"abc", status=4)
+                elif print_job:
                     bulk(0x81, 6, status=4)
                     bulk(0x01, 3, b"def", status=4)
                     bulk(0x01, 3, b"abc", actual=3)

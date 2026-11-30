@@ -6,6 +6,7 @@
 #include <winioctl.h>
 #include <initguid.h>
 #include <usbprint.h>
+#include "language_monitor_stream.h"
 #include "print_job.h"
 #include "scanner_capture_port_win32.h"
 #include "scanner_usb_win32.h"
@@ -38,7 +39,7 @@ enum probe_mode {
     BULK, INTERRUPT, INTERRUPT_IDLE, DISCONNECT, WRITE_TIMEOUT_ZERO, READ_TIMEOUT,
     DESCRIPTORS, DESCRIPTORS_REFERENCE, PIPE_MAINTENANCE, PORT_RESET, PRINTER_CLASS,
     QUEUE_TOPOLOGY, TWO_QUEUE_TOPOLOGY, SCAN_SETTINGS_QUERY, SCAN_PAGE, SCAN_CANCEL,
-    SCAN_CANCEL_IMAGE, WIA_SCAN, PRINT_JOB
+    SCAN_CANCEL_IMAGE, WIA_SCAN, PRINT_JOB, MONITOR_PRINT, MONITOR_PRINT_FAILURE
 };
 
 uint32_t exercise_queue_topology(const uint16_t *, const uint16_t *,
@@ -349,10 +350,103 @@ static DWORD exercise_printer_class(HANDLE handle)
     return status == 0x18 ? ERROR_SUCCESS : ERROR_INVALID_DATA;
 }
 
-static DWORD exercise_print_job(HANDLE handle)
+enum { PRINT_FIRST_WRITE = 257 };
+
+struct monitor_print_port {
+    HANDLE handle;
+    unsigned calls;
+};
+
+static int LM_CALL monitor_print_write(void *opaque, const void *bytes, uint32_t size, uint32_t *done)
 {
-    enum { WIDTH = 128, HEIGHT = 128, CAPACITY = 8192, FIRST_WRITE = 257 };
-    static BYTE raster[WIDTH / 8 * HEIGHT], job[CAPACITY], scratch[2 * CAPACITY];
+    struct monitor_print_port *port = opaque;
+    if (port->calls++ == 0 && size > PRINT_FIRST_WRITE)
+        size = PRINT_FIRST_WRITE;
+    DWORD written = 0;
+    BOOL ok = WriteFile(port->handle, bytes, size, &written, NULL);
+    *done = written;
+    return ok != FALSE;
+}
+
+static uint32_t monitor_error(void *context)
+{
+    (void)context;
+    return GetLastError();
+}
+
+static void monitor_set_error(void *context, uint32_t error)
+{
+    (void)context;
+    SetLastError(error);
+}
+
+static uint32_t monitor_tick(void *context)
+{
+    (void)context;
+    return GetTickCount();
+}
+
+static int monitor_setting(void *context, struct lms_state *state, const char *name, uint32_t *value)
+{
+    (void)context;
+    (void)state;
+    (void)name;
+    (void)value;
+    return 0;
+}
+
+static void monitor_time(void *context, struct lms_time *time)
+{
+    (void)context;
+    (void)time;
+}
+
+static DWORD exercise_monitor_print(HANDLE handle, const BYTE *job, uint32_t size, BOOL failure)
+{
+    static struct monitor_print_port port;
+    static struct lm_state base;
+    static struct lms_state stream;
+    const struct lms_backend backend = {
+        .error = monitor_error, .set_error = monitor_set_error, .tick = monitor_tick,
+        .read_setting = monitor_setting, .local_time = monitor_time,
+    };
+    // Supply the admitted job state that ordinarily comes from StartDocPort.
+    // The direct USBPRINT lower port leaves the encoded job framing intact.
+    port.handle = handle;
+    base.magic = LM_MAGIC;
+    base.job = 1;
+    base.port = &port;
+    base.port_owned = base.printer_owned = 1;
+    base.lower.write = monitor_print_write;
+    base.backend.set_error = monitor_set_error;
+    if (!lms_initialize(&stream, &base, &backend, 3, 0, 0))
+        return ERROR_INVALID_STATE;
+
+    uint32_t done = 0;
+    int ok = lms_write(&stream, job, size, &done);
+    report("LM confirmed job bytes ", done);
+    report("LM lower writes ", port.calls);
+    report("LM lower error ", stream.last_io_error);
+    if (port.calls != 2 || stream.confirmed_user != done || stream.confirmed_control)
+        return ERROR_INVALID_DATA;
+    if (!failure)
+        return ok && done == size && !stream.blocked && !base.blocked ? ERROR_SUCCESS : ERROR_WRITE_FAULT;
+    if (ok || done != PRINT_FIRST_WRITE || !stream.last_io_error ||
+        !stream.blocked || !stream.output_uncertain || !base.blocked || !base.output_uncertain)
+        return ERROR_INVALID_DATA;
+    done = size;
+    ok = lms_write(&stream, job + PRINT_FIRST_WRITE, size - PRINT_FIRST_WRITE, &done);
+    DWORD retry_error = GetLastError();
+    report("LM retry error ", retry_error);
+    return !ok && !done && port.calls == 2 && retry_error == ERROR_INVALID_STATE
+        ? ERROR_SUCCESS : ERROR_INVALID_DATA;
+}
+
+static DWORD exercise_print_job(HANDLE handle, enum probe_mode mode)
+{
+    enum { WIDTH = 128, HEIGHT = 128, CAPACITY = 8192 };
+    static BYTE raster[WIDTH / 8 * HEIGHT], scratch[2 * CAPACITY];
+    __declspec(align(4096)) static BYTE job[CAPACITY];
     uint32_t pattern = 0x1136;
     for (unsigned i = 0; i < sizeof(raster); ++i) {
         pattern ^= pattern << 13;
@@ -366,18 +460,20 @@ static DWORD exercise_print_job(HANDLE handle)
     uint32_t result = pj_build_job(&page, 1, 1, job, sizeof(job), &used, scratch, sizeof(scratch));
     report("PRINT encoder status ", result);
     report("PRINT job bytes ", used);
-    if (result != PJ_OK || used <= FIRST_WRITE)
+    if (result != PJ_OK || used <= PRINT_FIRST_WRITE)
         return ERROR_INVALID_DATA;
+    if (mode != PRINT_JOB)
+        return exercise_monitor_print(handle, job, used, mode == MONITOR_PRINT_FAILURE);
     DWORD written = 0;
-    if (!WriteFile(handle, job, FIRST_WRITE, &written, NULL))
+    if (!WriteFile(handle, job, PRINT_FIRST_WRITE, &written, NULL))
         return GetLastError();
     report("PRINT first write bytes ", written);
-    if (written != FIRST_WRITE)
+    if (written != PRINT_FIRST_WRITE)
         return ERROR_WRITE_FAULT;
-    if (!WriteFile(handle, job + FIRST_WRITE, used - FIRST_WRITE, &written, NULL))
+    if (!WriteFile(handle, job + PRINT_FIRST_WRITE, used - PRINT_FIRST_WRITE, &written, NULL))
         return GetLastError();
     report("PRINT final write bytes ", written);
-    return written == used - FIRST_WRITE ? ERROR_SUCCESS : ERROR_WRITE_FAULT;
+    return written == used - PRINT_FIRST_WRITE ? ERROR_SUCCESS : ERROR_WRITE_FAULT;
 }
 
 static int send_bulk(void *handle, const void *bytes, uint32_t size, uint32_t *written)
@@ -903,7 +999,8 @@ static DWORD run(enum probe_mode mode)
         return status ? status : exercise_queue_topology(path, second_path, report);
     }
     WCHAR *printer_path = path;
-    status = (mode == PRINTER_CLASS || mode == PRINT_JOB)
+    BOOL printing = mode == PRINT_JOB || mode == MONITOR_PRINT || mode == MONITOR_PRINT_FAILURE;
+    status = (mode == PRINTER_CLASS || printing)
         ? find_fixture_interfaces(&printer_path, 1, &GUID_DEVINTERFACE_USBPRINT, 2)
         : fixture_interface(path);
     report("Unique fixture interface ", status);
@@ -952,10 +1049,10 @@ static DWORD run(enum probe_mode mode)
         }
     } else if (mode == PRINTER_CLASS) {
         status = exercise_printer_class(handle);
-    } else if (mode == PRINT_JOB) {
+    } else if (printing) {
         status = exercise_printer_class(handle);
         if (!status)
-            status = exercise_print_job(handle);
+            status = exercise_print_job(handle, mode);
     } else if (mode == DESCRIPTORS || mode == DESCRIPTORS_REFERENCE) {
         status = exercise_descriptors(handle, mode == DESCRIPTORS);
     } else {
@@ -996,6 +1093,10 @@ void ewsUsbMain(void)
             status = run(PRINTER_CLASS);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--print-job", -1, FALSE) == CSTR_EQUAL)
             status = run(PRINT_JOB);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--monitor-print", -1, FALSE) == CSTR_EQUAL)
+            status = run(MONITOR_PRINT);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--monitor-print-failure", -1, FALSE) == CSTR_EQUAL)
+            status = run(MONITOR_PRINT_FAILURE);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--queue-topology", -1, FALSE) == CSTR_EQUAL)
             status = run(QUEUE_TOPOLOGY);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--two-queue-topology", -1, FALSE) == CSTR_EQUAL)

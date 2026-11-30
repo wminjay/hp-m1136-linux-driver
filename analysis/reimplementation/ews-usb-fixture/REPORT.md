@@ -2,6 +2,14 @@
 
 夹具从本地 Unix 套接字接入 QEMU 的 USB 重定向设备。USB 设备和高速配置描述符与 Pi 上实际读取的 M1136 一致，制造商、产品、序列号及接口名称使用合成字符串。配置包含 PRINT、EWS 和 SCAN 三个接口。EWS 使用 `02/82` 两个 512 字节批量端点和 `83` 中断端点。夹具支持标准枚举及中断接收登记。默认批量传输返回 STALL。启用 `--ews-http` 后，EWS 批量端点只处理固定耗材 GET，返回一份含合成序列号的 HTTP/XML。`--ews-interrupt` 在每次完整耗材回复后经 `83` 发送一份包含序号的 8 字节合成中断。默认中断端点保持空闲。[夹具源码](../../../tools/m1136_usb_fixture.py) · [usbredir 协议](https://github.com/SPICEorg/usbredir/blob/master/usb-redirection-protocol.txt) · [QEMU USB 设备文档](https://www.qemu.org/docs/master/system/devices/usb.html)
 
+## WinPE 语言监视器短写与 USBPRINT 失败
+
+基线为 `ddf4e86`。x86 和 x64 探针沿用相同的 WinPE、USBPRINT 包与 2,711 字节 ZJS 作业。探针提供已获准作业的内存状态，把复刻的 `lms_write` 与 `lm_base_write` 接到实际 USBPRINT 句柄。下层适配器把首次 `WriteFile` 限为 257 字节，以产生明确的短写。复刻核心的下一次调用仅提交余下的 2,454 字节。两架构均报告确认 2,711 字节，端点 `01` 的全部数据与主机参考作业一致。[x86 输出](../../../toolchain/windows-driver-lab/usbprint-monitor.KYntZh/x86-success.png) · [x64 输出](../../../toolchain/windows-driver-lab/usbprint-monitor.KYntZh/x64-success.png) · [x86 USB 日志](../../../toolchain/windows-driver-lab/usbprint-monitor.KYntZh/x86-success.usb.log) · [x64 USB 日志](../../../toolchain/windows-driver-lab/usbprint-monitor.KYntZh/x64-success.usb.log)
+
+第二轮在原虚拟端口换用 `--print-fail-after 257` 夹具。夹具确认首段，对第二段返回 STALL。两架构的 USBPRINT 均返回 Win32 错误 31。复刻核心只报告已确认的 257 字节，将基础层与上层作业标记为阻塞且输出状态不确定。随后请求重写剩余部分得到 5023，未增加底层写调用。Windows 清除了端点停滞，夹具未收到新的批量写入。四次探针均退出 0。[x86 失败输出](../../../toolchain/windows-driver-lab/usbprint-monitor.KYntZh/x86-fault.png) · [x64 失败输出](../../../toolchain/windows-driver-lab/usbprint-monitor.KYntZh/x64-fault.png) · [x86 USB 日志](../../../toolchain/windows-driver-lab/usbprint-monitor.KYntZh/x86-fault.usb.log) · [x64 USB 日志](../../../toolchain/windows-driver-lab/usbprint-monitor.KYntZh/x64-fault.usb.log)
+
+使用下节的参考作业复现。正常轮运行对应架构探针的 `--monitor-print`，故障轮启动带 `--print-fail-after 257` 的新夹具并运行 `--monitor-print-failure`。16 项主机测试通过。短写是在适配器层限制单次请求产生的，失败来自虚拟 USB 端点。此实验使用探针提供的作业状态，完整 Windows 的 StartDocPort、EndDocPort、Spooler 注册及实体出纸仍待验收。本轮用纸 0 张。[测试结果](../../../toolchain/windows-driver-lab/usbprint-monitor.KYntZh/host-tests-final.log)
+
 ## WinPE USBPRINT 作业传输
 
 基线为 `d9ef964`。x86 Windows 10 WinPE 10.0.19041.1288 和 x64 Windows 10 WinPE 19041 都运行 `ews-usb` 的 `--print-job` 入口。x86 使用已有实验介质上的 Microsoft USBPRINT 驱动，x64 在一次性快照中使用此前签名的测试包。探针核对 WinPE、唯一在场的 USBPRINT 接口及合成设备父节点，然后核对 IEEE 1284 ID 和 `0x18` 就绪状态。[Win32 探针](../../../test_ews_usb_win32.c) · [x86 输出](../../../toolchain/windows-driver-lab/usbprint-job.ayUaLJ/check86.png) · [x64 输出](../../../toolchain/windows-driver-lab/usbprint-job.ayUaLJ/check64.png)

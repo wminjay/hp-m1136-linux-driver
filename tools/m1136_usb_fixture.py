@@ -125,7 +125,7 @@ def endpoint_info(include_sizes):
 class Fixture:
     def __init__(self, connection, ews_http=False, ews_interrupt=False, hold_first_read=False,
                  *, usb_print=False, second_unit=False, scan_settings=False, scan_page=False,
-                 print_job=b""):
+                 print_job=b"", print_fail_after=None):
         self.connection = connection
         self.header = SHORT_HEADER
         self.capabilities = 0
@@ -135,6 +135,7 @@ class Fixture:
         self.usb_print = usb_print or bool(print_job)
         self.print_job = print_job
         self.print_received = 0
+        self.print_limit = len(print_job) if print_fail_after is None else print_fail_after
         self.scan_settings = scan_settings or scan_page
         self.scan_page = scan_page
         self.serial = "M1136LAB0002" if second_unit else STRINGS[3]
@@ -323,7 +324,7 @@ class Fixture:
         incoming = b""
         if self.print_job and self.config and kind == 101 and endpoint == 0x01 and not any(extra):
             end = self.print_received + length
-            if outgoing == self.print_job[self.print_received:end]:
+            if end <= self.print_limit and outgoing == self.print_job[self.print_received:end]:
                 status, completed = 0, length
                 self.print_received = end
                 if length and end == len(self.print_job):
@@ -378,6 +379,8 @@ def main():
     parser.add_argument("--usb-print", action="store_true",
                         help="serve the printer class device ID and ready status")
     parser.add_argument("--print-job", type=Path, help="accept one exact synthetic job on bulk OUT 01")
+    parser.add_argument("--print-fail-after", type=int, metavar="BYTES",
+                        help="stall print writes past this offset of the expected job")
     parser.add_argument("--second-unit", action="store_true",
                         help="use distinct synthetic USB and consumable serial numbers")
     parser.add_argument("--scan-settings", action="store_true",
@@ -391,6 +394,8 @@ def main():
             print_job = source.read(16 * 1024 * 1024 + 1)
         if not 0 < len(print_job) <= 16 * 1024 * 1024:
             parser.error("--print-job requires a job of 1 to 16777216 bytes")
+    if args.print_fail_after is not None and not 0 <= args.print_fail_after < len(print_job):
+        parser.error("--print-fail-after requires an offset smaller than the expected job")
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
         listener.bind(str(args.socket))
         try:
@@ -403,7 +408,7 @@ def main():
                     Fixture(connection, args.ews_http, args.ews_interrupt, args.hold_first_read,
                             usb_print=args.usb_print, second_unit=args.second_unit,
                             scan_settings=args.scan_settings, scan_page=args.scan_page,
-                            print_job=print_job).run()
+                            print_job=print_job, print_fail_after=args.print_fail_after).run()
                 except (BrokenPipeError, ConnectionResetError):
                     # QEMU can close its socket while a stop acknowledgement
                     # is in flight during surprise removal.

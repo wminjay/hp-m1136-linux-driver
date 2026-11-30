@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+复刻语言监视器的写入核心已在 x86 和 x64 WinPE 接到实际 USBPRINT。下层短写后只发送剩余字节，完整 ZJS 作业逐字节匹配。虚拟设备拒绝第二段时，核心保留首段 257 字节的确认量，并拒绝继续写入。完整 Windows 的队列注册、作业生命周期和实体出纸仍待验收。[短写与失败验收](analysis/reimplementation/ews-usb-fixture/REPORT.md#winpe-语言监视器短写与-usbprint-失败)
+
 x86 和 x64 WinPE 已加载复刻语言监视器，核对两个原名入口、状态进程启动参数及卸载。两架构缺少 `spoolss.dll`，工厂的连续两次端口打开均返回 126，未调用下层，且无遗留端口或模块引用。完整 Windows 的 Spooler 注册和作业生命周期仍待验收。[语言监视器原生探针](analysis/reimplementation/language-monitor-factory/REPORT.md#winpe-工厂入口与依赖清理)
 
 x86 和 x64 WinPE 中的复刻编码器已生成一页 2,711 字节 ZJS 作业，经系统 USBPRINT 写到虚拟 M1136 的批量端点 `01`。两次写入均完整返回，接收字节与主机生成的参考作业完全一致，JBIG-KIT 解码恢复全部源像素。完整 Windows 的打印队列、语言监视器到端口的接线及实体出纸仍待验收。[USBPRINT 作业验收](analysis/reimplementation/ews-usb-fixture/REPORT.md#winpe-usbprint-作业传输)

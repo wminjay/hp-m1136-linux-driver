@@ -29,7 +29,9 @@ def main():
                    native / 'scanner_usb_win32.c', native / 'scanner_acquire.c',
                    native / 'scanner_capture_port_win32.c', ROOT / 'test_wia_usb_win32.c',
                    native / 'wia_acquire.c', native / 'wia_acquire_win32.c',
-                   native / 'wia_properties.c', native / 'print_job.c']
+                   native / 'wia_properties.c', native / 'print_job.c',
+                   native / 'language_monitor_base.c', native / 'language_monitor_stream.c',
+                   native / 'language_monitor_pjl.c']
     include_flags = [part for path in (args.sdk_include / 'um', args.sdk_include / 'shared',
                                       args.crt_include, args.sdk_include / 'ucrt') for part in ('-isystem', path)]
     rc = args.resource_compiler or args.clang.with_name('llvm-rc')
