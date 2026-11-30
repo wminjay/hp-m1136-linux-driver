@@ -7,8 +7,8 @@ import unittest
 from unittest.mock import patch
 
 from tools.m1136_network import (
-    AIRSANE, PRIVATE_AIRSANE, airsane_access, airsane_args, airsane_program,
-    cups_config, parse_profile, read_profile,
+    AIRSANE, FIXED_GRAY_1200, FIXED_GRAY_1200_ENV, PRIVATE_AIRSANE, airsane_access,
+    airsane_args, airsane_program, cups_config, main, parse_profile, read_profile,
 )
 
 PROFILE = """address=192.168.100.30
@@ -40,6 +40,32 @@ class NetworkProfileTest(unittest.TestCase):
         self.assertEqual(cups.count('Listen '), 1)
         self.assertIn('--unix-socket=/run/scan-test/eSCL.sock', airsane_args('/run/scan-test', '/etc/sane-test', None))
         self.assertIn('--mdns-announce=false', airsane_args('/run/scan-test', '/etc/sane-test', None))
+
+    def test_fixed_gray_setting_controls_only_the_airsane_environment(self):
+        for setting in (None, b'1\n'):
+            with (self.subTest(setting=setting),
+                  patch('tools.m1136_network.read_profile', return_value=None),
+                  patch('tools.m1136_network.read_admin_config', return_value=setting) as read,
+                  patch('tools.m1136_network.airsane_program', return_value=str(PRIVATE_AIRSANE)),
+                  patch.dict(os.environ, {FIXED_GRAY_1200_ENV: 'inherited', 'SANE_CONFIG_DIR': '/fixture'}),
+                  patch('tools.m1136_network.os.execve') as execute):
+                self.assertEqual(main(['airsane', '/run/scan-test']), 0)
+                read.assert_called_once_with(FIXED_GRAY_1200, 2, 'AirSane fixed Gray8 setting')
+                program, args, environment = execute.call_args.args
+                self.assertEqual(program, str(PRIVATE_AIRSANE))
+                self.assertIn('--unix-socket=/run/scan-test/eSCL.sock', args)
+                self.assertEqual(environment['SANE_CONFIG_DIR'], '/fixture')
+                self.assertEqual(environment.get(FIXED_GRAY_1200_ENV), '1' if setting else None)
+
+    def test_malformed_gray_setting_prevents_airsane_start(self):
+        with (patch('tools.m1136_network.read_profile', return_value=None),
+              patch('tools.m1136_network.read_admin_config', return_value=b'0\n'),
+              patch('tools.m1136_network.os.execve') as execute,
+              patch('sys.stderr'),
+              self.assertRaises(SystemExit) as exit_status):
+            main(['airsane', '/run/scan-test'])
+        self.assertEqual(exit_status.exception.code, 2)
+        execute.assert_not_called()
 
     def test_lan_limits_both_endpoints_and_keeps_cups_admin_local(self):
         profile = parse_profile(PROFILE)

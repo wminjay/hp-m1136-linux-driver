@@ -13,6 +13,8 @@ import sys
 CONFIG = Path('/etc/m1136-independent/lan.conf')
 AIRSANE = '/usr/local/bin/airsaned'
 PRIVATE_AIRSANE = Path('/usr/lib/m1136-independent/airsaned-lineart')
+FIXED_GRAY_1200 = CONFIG.with_name('airsane-fixed-gray-1200')
+FIXED_GRAY_1200_ENV = 'M1136_AIRSANE_FIXED_GRAY_1200'
 
 
 @dataclass(frozen=True)
@@ -60,22 +62,27 @@ def parse_profile(text):
     return Profile(address, clients, fields['interface'], fields['hostname'], *ports)
 
 
-def read_profile(path):
+def read_admin_config(path, limit, label):
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
     except FileNotFoundError:
         return None
     try:
         info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022 or info.st_size > 4096:
-            raise ValueError('Expected a small administrator-owned LAN profile')
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022 or info.st_size > limit:
+            raise ValueError(f'Expected a small administrator-owned {label}')
         with os.fdopen(os.dup(fd), 'rb') as stream:
-            data = stream.read(4097)
+            data = stream.read(limit + 1)
         if len(data) != info.st_size:
-            raise ValueError('LAN profile changed while reading')
+            raise ValueError(f'{label} changed while reading')
     finally:
         os.close(fd)
-    return parse_profile(data.decode('ascii'))
+    return data
+
+
+def read_profile(path):
+    data = read_admin_config(path, 4096, 'LAN profile')
+    return parse_profile(data.decode('ascii')) if data is not None else None
 
 
 def cups_config(run, profile):
@@ -138,10 +145,17 @@ def main(argv=None):
         if args.service == 'cups':
             sys.stdout.write(cups_config(args.run, profile))
         else:
+            fixed_gray = read_admin_config(FIXED_GRAY_1200, 2, 'AirSane fixed Gray8 setting')
+            if fixed_gray is not None and fixed_gray != b'1\n':
+                raise ValueError('Expected 1 in the AirSane fixed Gray8 setting')
+            environment = os.environ.copy()
+            environment.pop(FIXED_GRAY_1200_ENV, None)
+            if fixed_gray is not None:
+                environment[FIXED_GRAY_1200_ENV] = '1'
             command = airsane_args(args.run, args.sane_dir, profile, airsane_program())
             if profile:
                 (args.run / 'access.conf').write_text(airsane_access(profile), encoding='ascii')
-            os.execv(command[0], command)
+            os.execve(command[0], command, environment)
     except (OSError, ValueError) as exc:
         parser.exit(2, f'{exc}\n')
     return 0
