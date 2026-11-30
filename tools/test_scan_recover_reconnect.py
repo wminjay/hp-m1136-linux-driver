@@ -406,6 +406,7 @@ class ReconnectRetryTests(unittest.TestCase):
                                         return_value=SimpleNamespace(gr_gid=self.lease.stat().st_gid)))
         mocks.enter_context(patch.object(recovery.subprocess, 'run',
                                         return_value=subprocess.CompletedProcess([], 1, b'', b'')))
+        self.settings_probe = mocks.enter_context(patch.object(recovery, 'require_scan_settings'))
         self.starts = []
         self.stops = []
         self.fail_during_start = False
@@ -437,6 +438,7 @@ class ReconnectRetryTests(unittest.TestCase):
 
     def test_completed_restore_can_be_repeated_and_probed(self):
         self.assertFalse(self.run_recovery(restore=False)['restored'])
+        self.settings_probe.assert_not_called()
         result = self.run_recovery()
         self.assertTrue(result['restored'])
         completed = self.control / 'reconnect-restored.json'
@@ -445,6 +447,16 @@ class ReconnectRetryTests(unittest.TestCase):
         self.assertEqual(self.run_recovery(restore=False), result)
         self.assertEqual(completed.stat().st_ino, receipt_inode)
         self.assertEqual(self.starts, [('airsaned.service', 'cups.service', 'cups.socket')])
+        self.settings_probe.assert_called_once()
+
+    def test_timeout_followed_by_reconnect_still_requires_settings(self):
+        self.settings_probe.side_effect = ValueError('SCAN settings exchange failed')
+        with self.assertRaisesRegex(ValueError, 'SCAN settings exchange failed'):
+            self.run_recovery()
+        self.settings_probe.assert_called_once()
+        self.assertEqual(self.lease.read_bytes(), b'scan\n')
+        self.assertFalse(self.starts)
+        self.assertFalse((self.control / 'reconnect-intent.json').exists())
 
     def test_live_detach_requires_settings_before_clearing_lease(self):
         def probe(new, fd):

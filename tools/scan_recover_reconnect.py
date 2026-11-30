@@ -449,7 +449,7 @@ def recover(control, digest, restore, *, independent=False):
             validate_independent_setup(current)
         if not restore:
             return dict(evidence, restored=False)
-        if pending and detach_window is not None:
+        if pending:
             scan_services = current if independent else current | independent_states()
             require(all(row['ActiveState'] == 'inactive' and not row.get('Job') for row in scan_services.values()),
                     'Pause printer and scanner services before probing SCAN')
