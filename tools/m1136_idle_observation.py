@@ -36,7 +36,7 @@ def uninterrupted_delta(before, after):
         raise ValueError('Pi boot or printer enumeration changed')
     elapsed = after['boot_ms'] - before['boot_ms']
     connected = after['connected_ms'] - before['connected_ms']
-    if elapsed < 0 or abs(connected - elapsed) > 1000:
+    if min(elapsed, connected) < 0 or abs(connected - elapsed) > 1000:
         raise ValueError('USB connection duration did not track the host clock')
     if after['urb_count'] != before['urb_count']:
         raise ValueError('The printer USB counter changed during the observation')
