@@ -124,6 +124,10 @@ PYTHONPATH=. python3 -B -m tools.scan_pi_capture_execute \
   --source-kind non-sensitive
 ```
 
+## 600 dpi 彩色整平板 eSCL 窗口
+
+`lab56+fullplaten` 与 lineart9 从实际安装包临时启用。以零偏移、宽 2550、高 3507、双轴 600 dpi 的 RGB24 票据获取一次 PNG。HTTP 200 交付后，作业已不在 ScannerStatus 列表，流程退出 1。随后核对空租约，自动回退 lab33／lineart5 和原打印队列。回退后独立读取既有证据，复核全部图像字节和 USB 释放。修正版验收需保留处理中状态以及取图后的 Completed／1 张回执。[取图、失效及回退](../linux-full-platen-600/REPORT.md#实体-600-dpi-rgb8-经-escl-完整交付)
+
 ## 采集结果不确定时
 
 本机 SSH 结束后，如未收到完整回执，先从 Pi 只读核对相应准备包的 `root-control/events.jsonl`、现有采集进程及服务状态。已有 `root-control` 的包记录了一次消费，保留控制目录和该次输出。事件为 `pre-spawn-services-restored` 时，复核原有服务活跃集及设备身份。事件为 `window-finished` 时，按 `known-scan-normal`、已确认 RELEASE、原生关闭及服务恢复判断能否进入下一个窗口。[一次性入口及事件](../../../tools/scan_capture_root.py) · [独立回执校验](../../../tools/scan_capture_verify.py)

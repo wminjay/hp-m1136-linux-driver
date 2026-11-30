@@ -111,3 +111,11 @@ Pi 使用实际从 lab56 整平板包解出的 SANE 共享库 `81426ead…` 和 
 ### 实体 600 dpi RGB8 整平板
 
 Pi 使用 `20261130-200052-87890b` 封存包执行实体整幅彩扫，请求 600 dpi 和 `[0,0,1169,850]`。设备实报 5072 × 7013，共 106,709,808 个 RGB 字节。独立根核验通过 7,987 项原始帧、图像及采集记录，确认完整 PPM、协议释放和原生关闭。入口返回 0，按原活跃集自动恢复三个 CUPS unit。包括暂停、采集、独立复核和恢复在内的 SSH 窗口耗时约 622 秒。实际物理长度另行量测。[实体操作回执](../../../toolchain/windows-driver-lab/pi-post-idle-driver-binding.FZgyn4/builder/analysis/reimplementation/scan-usb/capture-execution/20261130-200741-7e6e55/ssh.stdout)
+
+### 实体 600 dpi RGB8 经 eSCL 完整交付
+
+Pi 临时启用 `lab56+fullplaten` 与历史 lineart9 安装包。客户端在私有 eSCL 套接字发起一个显式 RGB24 整平板作业，双轴 600 dpi，零偏移，区域为 2550 × 3507 个 1/300 英寸单位。一次 `NextDocument` 在 412 秒内先收到 27 次 HTTP 102，最后 HTTP 200 交付 **39,368,548 字节 PNG**。头部为 5072 × 7013 的 8 位每通道 RGB，PNG 密度字段为双轴 23,622 像素/米。
+
+独立核验读取 7,987 项私有采集文件，重组 USB 原始帧并核对 PPM、正常 RELEASE 和两个原生通道关闭。C/libpng 逐行解码 HTTP 交付的 PNG，与同次 PPM 的 **106,709,808 个 RGB 字节**完全一致。PNG SHA-256 为 `6e84ef880b420b76d8838a12a684dd39743a4249e971b88e8bb8158a6a192f68`，原始采集清单 SHA-256 为 `1b87ab10f9e226a78d090b3b4edd7e2bca670e8df93dc625176b7b2cba3385e8`。图像和原始帧留在 Pi 私有目录。[图像及协议核验](../../../toolchain/windows-driver-lab/pi-lab56-escl-full-physical.k2FfMx/pi-physical-after-expiry.txt) · [PNG 元数据](../../../toolchain/windows-driver-lab/pi-lab56-escl-full-physical.k2FfMx/pi-physical-metadata.txt)
+
+**作业状态验收失败。** 取图进行到第 19 次 HTTP 102 时，扫描器状态为 Processing，USB 仍有实际占用，作业列表已丢失这次任务。取图完成后扫描器回到 Idle，但同一个作业没有 Completed／1 张的终态记录。lineart9 的超时清理会在阻塞的 SANE 传输结束前移除活跃作业。测试以退出码 1 结束。自动回退恢复已安装的 lab33／lineart5、原 CUPS 活跃集和空闲接单的 `HP_M1136`，并复核原 USB 租约为空。完整图像随后从既有回执核验，同次作业只取图一次。实体修正版复验和 Mac 客户端整幅验收仍待完成。[进行中的状态证据](../../../toolchain/windows-driver-lab/pi-lab56-escl-full-physical.k2FfMx/pi-window-monitor-status.txt) · [自动回退记录](../../../toolchain/windows-driver-lab/pi-lab56-escl-full-physical.k2FfMx/pi-physical-window.txt)
