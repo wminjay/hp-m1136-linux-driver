@@ -2,9 +2,11 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
-x86 WinPE 的复刻采集层通过系统 USBSCAN 连续完成两次虚拟图像采集。两次均完成 GET、LOCK、SET、START、图像和 RELEASE，逐字节核对 3×2 的 RGB 输出与无遗留设备占用。实体图像和 x64 仍待验收。[原生图像采集](analysis/reimplementation/scan-win32/REPORT.md#x86-winpe-原生-usbscan-图像采集)
+x86 和 x64 WinPE 已通过原生 USBSCAN 扫描取消与同句柄重试。收到 START 应答后取消，确认 ABORT 和 RELEASE，未发布图像。随后成功采集 3×2 RGB，18 个字节全部匹配。图像传输中的取消、完整 Windows 客户端与实体设备仍待验收。[取消与重试](analysis/reimplementation/scan-win32/REPORT.md#winpe-原生-usbscan-取消和重试)
 
-x86 WinPE 的复刻扫描传输通过 Microsoft USBSCAN 两次读回虚拟 M1136 的完整 ASP 设置。打印、EWS 和扫描在同一复合设备上绑定后，EWS 整端口复位前后均可读取打印身份、就绪状态和扫描设置。图像采集、x64 运行及实体恢复仍待验收。[USBSCAN 实测](analysis/reimplementation/scan-win32/REPORT.md#x86-winpe-原生-usbscan-设置读取)
+x86 WinPE 的复刻采集层通过系统 USBSCAN 连续完成两次虚拟图像采集。两次均完成 GET、LOCK、SET、START、图像和 RELEASE，逐字节核对 3×2 的 RGB 输出与无遗留设备占用。[首次原生图像采集](analysis/reimplementation/scan-win32/REPORT.md#x86-winpe-原生-usbscan-图像采集)
+
+x86 WinPE 的复刻扫描传输通过 Microsoft USBSCAN 两次读回虚拟 M1136 的完整 ASP 设置。打印、EWS 和扫描在同一复合设备上绑定后，EWS 整端口复位前后均可读取打印身份、就绪状态和扫描设置。x64 三接口复位及实体恢复仍待验收。[USBSCAN 实测](analysis/reimplementation/scan-win32/REPORT.md#x86-winpe-原生-usbscan-设置读取)
 
 x86 和 x64 WinPE 已验证两台同型号虚拟 M1136 的端口分流。指定 `USB001` 或 `USB002` 分别只查询对应设备。x64 将两个打印节点设为同一端口时返回 183，无 USB 读写，恢复登记后两台均可重新查询。完整 Windows 队列和实体设备仍待验收。[双设备验收](analysis/reimplementation/ews-usb-fixture/REPORT.md#winpe-两台同型号设备的-ews-端口分流)
 

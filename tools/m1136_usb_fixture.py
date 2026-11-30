@@ -49,7 +49,7 @@ SCAN_IMAGE_HEADER = struct.pack(">6I", 10, 0, 0, 1, 3, 4)
 SCAN_PLANES = bytes((70, 80, 90, 255, 10, 20, 30, 255, 40, 50, 60, 255,
                     71, 81, 91, 255, 11, 21, 31, 255, 41, 51, 61, 255))
 SCAN_PAGE_REPLY = b"".join((
-    scan_frame(2), scan_frame(9, SCAN_PAGE_SETTINGS), scan_frame(10), scan_frame(11),
+    scan_frame(9, SCAN_PAGE_SETTINGS), scan_frame(10), scan_frame(11),
     scan_frame(5, SCAN_IMAGE_HEADER + SCAN_PLANES[:5]),
     scan_frame(5, SCAN_IMAGE_HEADER + SCAN_PLANES[5:]),
     scan_frame(14), scan_frame(13), scan_frame(12),
@@ -269,12 +269,21 @@ class Fixture:
         elif self.scan_phase == "waiting for settings" and outgoing == SCAN_PAGE_SETTINGS:
             self.scan_phase, self.scan_pending = "ready", scan_frame(7)
         elif self.scan_phase == "ready" and outgoing == scan_frame(2):
-            self.scan_phase, self.scan_pending = "finished", SCAN_PAGE_REPLY
+            self.scan_phase, self.scan_pending = "started", scan_frame(2)
+        elif self.scan_phase == "started" and outgoing == scan_frame(3):
+            self.scan_phase, self.scan_pending = "finished", scan_frame(4)
         elif self.scan_phase == "finished" and outgoing == scan_frame(1):
             self.scan_phase, self.scan_pending = "idle", scan_frame(1)
         else:
             return False
         return True
+
+    def scan_read(self, length):
+        if self.scan_phase == "started" and not self.scan_pending:
+            self.scan_phase, self.scan_pending = "finished", SCAN_PAGE_REPLY
+        limit = min(length, 127) if self.scan_page else length
+        incoming, self.scan_pending = self.scan_pending[:limit], self.scan_pending[limit:]
+        return incoming
 
     def transfer(self, kind, packet_id, data):
         layout = "<BBH"
@@ -311,10 +320,10 @@ class Fixture:
         if self.scan_settings and self.config and kind == 101 and not any(extra):
             if endpoint == 0x05 and self.scan_write(outgoing):
                 status, completed = 0, length
-            elif endpoint == 0x85 and length and self.scan_pending:
-                limit = min(length, 127) if self.scan_page else length
-                incoming, self.scan_pending = self.scan_pending[:limit], self.scan_pending[limit:]
-                status, completed = 0, len(incoming)
+            elif endpoint == 0x85 and length:
+                incoming = self.scan_read(length)
+                if incoming:
+                    status, completed = 0, len(incoming)
             if endpoint in (0x05, 0x85):
                 print(f"SCAN bulk {endpoint:02x} requested={length} "
                       f"completed={completed} status={status}", flush=True)

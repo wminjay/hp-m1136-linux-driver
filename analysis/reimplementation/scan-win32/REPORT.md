@@ -20,6 +20,14 @@
 
 复现时沿用上节测试 INF 和 `usbscan.sys`，以 `--scan-page` 启动夹具，在 x86 WinPE 调用 `ews-usb-x86.exe --scan-page`。
 
+## WinPE 原生 USBSCAN 取消和重试
+
+夹具在 START2 的应答后等待下一次主机请求。普通读取返回图像事件，CANCEL3 返回 ABORT4，然后等待 RELEASE1。取消探针只在采集层报告活动作业后请求取消。它检查 `CP_CANCELLED`、零页面字节、无保留页对象、无设备占用及无挂起 I/O，再在同一个 USBSCAN 文件句柄上以相同参数完成一页 3×2 RGB 采集。x86 和 x64 WinPE 的重试页均逐一匹配 18 个 RGB 字节，页和设备均释放。两架构另跑了连续两次正常采集，确认分开交付 START 应答后仍能接收完整图像事件。[x86 回执](../../../toolchain/windows-driver-lab/usbscan-cancel/probe.png) · [x86 USB 日志](../../../toolchain/windows-driver-lab/usbscan-cancel/usb-after-cancel.log) · [x64 回执](../../../toolchain/windows-driver-lab/usbscan-cancel/x64/probe.png) · [x64 USB 日志](../../../toolchain/windows-driver-lab/usbscan-cancel/x64/usb-after-cancel.log)
+
+x64 使用 19041.1 平面 WinPE。Microsoft USBSCAN 二进制来自 x64 LTSC 安装介质的 `sti.inf_amd64_096c9e42fe4749d2`。将测试 INF 改用 `NTamd64` 并加入本地目录，服务保持 `usbscan`。实验二进制使用独立文件名与本地测试签名。原生 Inf2Cat 生成目录后，核对 INF 的 SHA-256 和 SYS 的 Authenticode 目录成员。在启用测试签名的隔离快照内安装并验证绑定。完成图像测试后，切换至设置读取夹具，同一系统再次识别设备，设置三个 3 秒超时并逐字节核对两次 132 字节响应。[目录生成日志](../../../toolchain/windows-driver-lab/usbscan-cancel/x64/inf2cat.log) · [SYS 签名核验](../../../toolchain/windows-driver-lab/usbscan-cancel/x64/catalog-member-sys.log) · [x64 正常采集回执](../../../toolchain/windows-driver-lab/usbscan-cancel/x64/normal.png) · [x64 设置回执](../../../toolchain/windows-driver-lab/usbscan-cancel/x64/settings.png)
+
+复现时仍用 `--scan-page` 启动夹具，再调用 `ews-usb-<架构>.exe --scan-cancel`。该路径在 START 应答之后、首个图像读取之前取消。图像传输中的取消、完整 Windows 客户端和实体行为仍待验收。
+
 ## 实现与原始依据
 
 [`scanner_usb_win32.c`](../../../driver_reimplementation/native/scanner_usb_win32.c)提供9个C入口：发现指定序号的匹配路径、打开、开始读/写、设置超时、等待、请求取消、取回读取结果、确认完成和关闭。当前路径限定为 M1136 的 VID03f0/PID042a、MI02及扫描接口GUID，单次传输上限1MiB。只返回发现的路径，不在枚举时打开设备；这里没有实现跨进程仲裁或序列号的独立硬件读回。

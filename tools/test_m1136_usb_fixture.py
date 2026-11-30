@@ -149,7 +149,7 @@ class FixtureWireTest(unittest.TestCase):
                             bulk(0x85, 512, actual=len(fragment), incoming=fragment)
 
                     bulk(0x05, 32, scan_frame(2), status=4)
-                    for _ in range(2):
+                    for cancel in (True, False, False):
                         bulk(0x05, 32, SCAN_GET_SETTINGS, actual=32)
                         scan_read(SCAN_SETTINGS_REPLY)
                         bulk(0x05, 32, scan_frame(0), actual=32)
@@ -159,8 +159,14 @@ class FixtureWireTest(unittest.TestCase):
                         bulk(0x05, 100, SCAN_PAGE_SETTINGS, actual=100)
                         scan_read(scan_frame(7))
                         bulk(0x05, 32, scan_frame(2), actual=32)
+                        bulk(0x05, 32, scan_frame(3), status=4)
+                        scan_read(scan_frame(2))
                         bulk(0x05, 32, scan_frame(1), status=4)
-                        scan_read(SCAN_PAGE_REPLY)
+                        if cancel:
+                            bulk(0x05, 32, scan_frame(3), actual=32)
+                            scan_read(scan_frame(4))
+                        else:
+                            scan_read(SCAN_PAGE_REPLY)
                         bulk(0x05, 32, scan_frame(1), actual=32)
                         scan_read(scan_frame(1))
                 if ews_http or ews_interrupt or hold_first_read:

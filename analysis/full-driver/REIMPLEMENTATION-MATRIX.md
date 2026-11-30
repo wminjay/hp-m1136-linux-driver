@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+U01/S01–S04 的 x86 和 x64 WinPE 已验收原生 USBSCAN 取消与同句柄重试。CANCEL3 在 START 应答后发送，ABORT4 和 RELEASE1 确认结束，页面未发布。随后同一文件句柄读到匹配的 3×2 RGB。两架构也通过连续两次正常采集。完整 Windows TWAIN/WIA 与实体扫描仍待验收。[取消与重试](../reimplementation/scan-win32/REPORT.md#winpe-原生-usbscan-取消和重试)
+
 U01/S01–S04 的 x86 WinPE 已通过系统 USBSCAN 和复刻采集层连续读出两页合成图像。USB 短读和 ASP 图像分帧均实际发生，输出 18 字节 RGB 与参考一致，两个作业均完成 RELEASE。完整 Windows 的 TWAIN/WIA 应用、x64 图像和实体采集仍待验收。[原生图像采集](../reimplementation/scan-win32/REPORT.md#x86-winpe-原生-usbscan-图像采集)
 
 U01/U02/S01/S02 的复刻 USBSCAN 传输在 x86 WinPE 通过原生设置读取。同一虚拟复合设备已合并验证 PRINT、EWS 与 SCAN，复位前后分别读取了打印状态和两份扫描设置，EWS 原句柄随后完成两次耗材查询。图像、x64 和实体链路仍待验收。[USBSCAN 实测](../reimplementation/scan-win32/REPORT.md#x86-winpe-原生-usbscan-设置读取)
