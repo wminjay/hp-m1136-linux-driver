@@ -8,8 +8,10 @@
 #define EWS_GET_TIMEOUT 0x22600cUL
 #define EWS_SET_TIMEOUT 0x22a008UL
 #define EWS_CONFIGURATION 0x226018UL
+#define EWS_RESET_PIPE 0x22a01cUL
 #define EWS_DEVICE_DESCRIPTOR 0x226020UL
 #define EWS_STRING 0x226024UL
+#define EWS_ABORT_PIPE 0x22a028UL
 #define EWS_WAIT_INTERRUPT 0x226404UL
 #define EWS_REGISTER_EVENT 0x226408UL
 
@@ -22,10 +24,10 @@ static struct nse_exchange exchanges[2];
 
 enum probe_mode {
     BULK, INTERRUPT, INTERRUPT_IDLE, DISCONNECT, WRITE_TIMEOUT_ZERO, READ_TIMEOUT,
-    DESCRIPTORS, DESCRIPTORS_REFERENCE
+    DESCRIPTORS, DESCRIPTORS_REFERENCE, PIPE_MAINTENANCE
 };
 
-struct interrupt_probe {
+struct async_probe {
     HANDLE device;
     HANDLE notification;
     OVERLAPPED operation;
@@ -135,7 +137,7 @@ static DWORD set_timeout(HANDLE handle, DWORD selector, DWORD timeout)
     return count == 0 ? ERROR_SUCCESS : ERROR_INVALID_DATA;
 }
 
-static DWORD arm_interrupt(struct interrupt_probe *probe)
+static DWORD arm_interrupt(struct async_probe *probe)
 {
     HANDLE completion = probe->operation.hEvent;
     if (!ResetEvent(completion))
@@ -153,7 +155,7 @@ static DWORD arm_interrupt(struct interrupt_probe *probe)
     return ERROR_SUCCESS;
 }
 
-static DWORD interrupt_completion(struct interrupt_probe *probe, DWORD *bytes, DWORD timeout)
+static DWORD async_completion(struct async_probe *probe, DWORD *bytes, DWORD timeout)
 {
     BOOL ok = GetOverlappedResultEx(probe->device, &probe->operation, bytes, timeout, FALSE);
     DWORD status = ok ? ERROR_SUCCESS : GetLastError();
@@ -162,7 +164,7 @@ static DWORD interrupt_completion(struct interrupt_probe *probe, DWORD *bytes, D
     return status;
 }
 
-static DWORD cancel_interrupt(struct interrupt_probe *probe)
+static DWORD cancel_async(struct async_probe *probe)
 {
     if (!CancelIoEx(probe->device, &probe->operation)) {
         DWORD status = GetLastError();
@@ -170,10 +172,10 @@ static DWORD cancel_interrupt(struct interrupt_probe *probe)
             return status;
     }
     DWORD bytes = 0;
-    return interrupt_completion(probe, &bytes, 5000);
+    return async_completion(probe, &bytes, 5000);
 }
 
-static DWORD register_notification(HANDLE handle, struct interrupt_probe *probe)
+static DWORD register_notification(HANDLE handle, struct async_probe *probe)
 {
     DWORD bytes = 0;
     if (!DeviceIoControl(handle, EWS_REGISTER_EVENT, &probe->notification,
@@ -190,10 +192,10 @@ static DWORD expect_event(HANDLE event, DWORD wait, DWORD expected)
     return result == expected ? ERROR_SUCCESS : ERROR_INVALID_STATE;
 }
 
-static DWORD verify_interrupt(struct interrupt_probe *probe, unsigned round)
+static DWORD verify_interrupt(struct async_probe *probe, unsigned round)
 {
     DWORD bytes = 0;
-    DWORD status = interrupt_completion(probe, &bytes, 5000);
+    DWORD status = async_completion(probe, &bytes, 5000);
     if (status)
         return status;
     const BYTE *payload = probe->payload;
@@ -214,21 +216,28 @@ static DWORD verify_interrupt(struct interrupt_probe *probe, unsigned round)
     return ResetEvent(probe->notification) ? ERROR_SUCCESS : GetLastError();
 }
 
-static DWORD exercise_read_timeout(HANDLE handle, DWORD read_ms)
+static DWORD write_test_query(HANDLE handle)
 {
-    BYTE request[NSE_REQUEST_LIMIT], reply[512];
+    BYTE request[NSE_REQUEST_LIMIT];
     uint32_t request_bytes;
     if (!nse_request(NSE_SERIAL, request, sizeof(request), &request_bytes))
         return ERROR_INVALID_DATA;
     DWORD written = 0;
     if (!WriteFile(handle, request, request_bytes, &written, NULL))
         return GetLastError();
-    if (written != request_bytes)
-        return ERROR_WRITE_FAULT;
+    return written == request_bytes ? ERROR_SUCCESS : ERROR_WRITE_FAULT;
+}
+
+static DWORD exercise_read_timeout(HANDLE handle, DWORD read_ms)
+{
+    BYTE reply[512];
+    DWORD status = write_test_query(handle);
+    if (status)
+        return status;
     DWORD received = 0;
     ULONGLONG start = GetTickCount64();
     BOOL ok = ReadFile(handle, reply, sizeof(reply), &received, NULL);
-    DWORD status = ok ? ERROR_SUCCESS : GetLastError();
+    status = ok ? ERROR_SUCCESS : GetLastError();
     ULONGLONG elapsed = GetTickCount64() - start;
     report("Held read completion ", status);
     report("Held read transferred bytes ", received);
@@ -240,7 +249,25 @@ static DWORD exercise_read_timeout(HANDLE handle, DWORD read_ms)
     return ERROR_SUCCESS;
 }
 
-static DWORD exercise(HANDLE handle, struct interrupt_probe *interrupt, enum probe_mode mode)
+static DWORD exercise_exchange(HANDLE handle, struct nse_exchange *exchange)
+{
+    struct nse_transport transport = {handle, send_bulk, receive_bulk};
+    DWORD status = ERROR_SUCCESS;
+    if (!nse_run(exchange, &transport, NSE_SERIAL))
+        status = exchange->error ? exchange->error : ERROR_INVALID_DATA;
+    report("Bulk bytes written ", exchange->written);
+    report("Bulk bytes received ", exchange->read_bytes);
+    report("HTTP status ", exchange->response.status);
+    uint32_t value, present;
+    if (!status && (!nse_serial(&exchange->response, &value, &present) ||
+                    !present || value != 11360001))
+        status = ERROR_INVALID_DATA;
+    if (!status)
+        report("Synthetic consumable serial ", value);
+    return status;
+}
+
+static DWORD exercise(HANDLE handle, struct async_probe *interrupt, enum probe_mode mode)
 {
     BYTE descriptor[18];
     DWORD bytes;
@@ -257,7 +284,7 @@ static DWORD exercise(HANDLE handle, struct interrupt_probe *interrupt, enum pro
         DWORD status = arm_interrupt(interrupt);
         if (status)
             return status;
-        status = cancel_interrupt(interrupt);
+        status = cancel_async(interrupt);
         report("Canceled interrupt completion ", status);
         if (status != ERROR_OPERATION_ABORTED)
             return status ? status : ERROR_INVALID_STATE;
@@ -285,7 +312,6 @@ static DWORD exercise(HANDLE handle, struct interrupt_probe *interrupt, enum pro
     if (!status && mode == READ_TIMEOUT)
         status = exercise_read_timeout(handle, desired[0]);
 
-    struct nse_transport transport = {handle, send_bulk, receive_bulk};
     for (unsigned i = 0; i < sizeof(exchanges) / sizeof(*exchanges) && !status; ++i) {
         if (interrupt) {
             status = arm_interrupt(interrupt);
@@ -297,18 +323,7 @@ static DWORD exercise(HANDLE handle, struct interrupt_probe *interrupt, enum pro
                     break;
             }
         }
-        struct nse_exchange *exchange = &exchanges[i];
-        if (!nse_run(exchange, &transport, NSE_SERIAL))
-            status = exchange->error ? exchange->error : ERROR_INVALID_DATA;
-        report("Bulk bytes written ", exchange->written);
-        report("Bulk bytes received ", exchange->read_bytes);
-        report("HTTP status ", exchange->response.status);
-        uint32_t value, present;
-        if (!status && (!nse_serial(&exchange->response, &value, &present) ||
-                        !present || value != 11360001))
-            status = ERROR_INVALID_DATA;
-        if (!status)
-            report("Synthetic consumable serial ", value);
+        status = exercise_exchange(handle, &exchanges[i]);
         if (!status && interrupt)
             status = verify_interrupt(interrupt, i);
     }
@@ -328,7 +343,7 @@ static DWORD exercise(HANDLE handle, struct interrupt_probe *interrupt, enum pro
     return status ? status : restored;
 }
 
-static DWORD exercise_disconnect(HANDLE handle, struct interrupt_probe *probe, WCHAR path[1024])
+static DWORD exercise_disconnect(HANDLE handle, struct async_probe *probe, WCHAR path[1024])
 {
     DWORD status = arm_interrupt(probe);
     if (!status)
@@ -342,7 +357,7 @@ static DWORD exercise_disconnect(HANDLE handle, struct interrupt_probe *probe, W
     report("Interrupt pending. Disconnect virtual USB now. Status ", ERROR_SUCCESS);
 
     DWORD bytes = 0;
-    status = interrupt_completion(probe, &bytes, 45000);
+    status = async_completion(probe, &bytes, 45000);
     report("Disconnect interrupt completion ", status);
     switch (status) {
     case ERROR_NOT_READY:
@@ -378,7 +393,7 @@ static DWORD exercise_disconnect(HANDLE handle, struct interrupt_probe *probe, W
     return ERROR_SUCCESS;
 }
 
-static DWORD exercise_interrupt_idle(HANDLE handle, struct interrupt_probe *probe)
+static DWORD exercise_interrupt_idle(HANDLE handle, struct async_probe *probe)
 {
     DWORD original;
     DWORD status = read_timeout(handle, 2, &original);
@@ -399,14 +414,14 @@ static DWORD exercise_interrupt_idle(HANDLE handle, struct interrupt_probe *prob
             break;
 
         DWORD bytes = 0;
-        DWORD wait = interrupt_completion(probe, &bytes, 800);
+        DWORD wait = async_completion(probe, &bytes, 800);
         report("Interrupt selector 2 readback ms ", actual);
         report("Caller wait at 800 ms ", wait);
         if (wait != WAIT_TIMEOUT) {
             status = wait ? wait : ERROR_INVALID_STATE;
             break;
         }
-        DWORD completion = cancel_interrupt(probe);
+        DWORD completion = cancel_async(probe);
         report("Interrupt cancellation completion ", completion);
         if (completion != ERROR_OPERATION_ABORTED)
             status = completion ? completion : ERROR_INVALID_STATE;
@@ -516,6 +531,66 @@ static DWORD exercise_descriptors(HANDLE handle, BOOL check_capacity)
     return status ? status : result;
 }
 
+static DWORD maintain_in_pipe(HANDLE handle, DWORD code)
+{
+    DWORD selector = 0, bytes = 0;
+    if (!DeviceIoControl(handle, code, &selector, sizeof(selector), NULL, 0, &bytes, NULL))
+        return GetLastError();
+    return bytes == 0 ? ERROR_SUCCESS : ERROR_INVALID_DATA;
+}
+
+static DWORD abort_pending_read(HANDLE handle, struct async_probe *probe)
+{
+    static BYTE data[512];
+    if (ReadFile(probe->device, data, sizeof(data), NULL, &probe->operation))
+        return ERROR_INVALID_STATE;
+    DWORD status = GetLastError();
+    if (status != ERROR_IO_PENDING)
+        return status;
+    probe->pending = TRUE;
+    status = expect_event(probe->operation.hEvent, 250, WAIT_TIMEOUT);
+    if (status)
+        return status;
+
+    status = maintain_in_pipe(handle, EWS_ABORT_PIPE);
+    report("Bulk IN abort status ", status);
+    if (status)
+        return status;
+    DWORD received = 0;
+    status = async_completion(probe, &received, 5000);
+    report("Pending read completion ", status);
+    report("Pending read bytes ", received);
+    if (status != ERROR_OPERATION_ABORTED || received != 0)
+        return status ? status : ERROR_INVALID_DATA;
+    return ERROR_SUCCESS;
+}
+
+static DWORD exercise_pipe_maintenance(HANDLE handle, struct async_probe *probe)
+{
+    DWORD original;
+    DWORD status = read_timeout(handle, 0, &original);
+    if (status)
+        return status;
+    status = set_timeout(handle, 0, 0);
+    if (!status)
+        status = write_test_query(handle);
+    if (!status)
+        status = abort_pending_read(handle, probe);
+    if (!status)
+        status = set_timeout(handle, 0, 3000);
+    if (!status)
+        status = exercise_exchange(handle, &exchanges[0]);
+    if (!status) {
+        status = maintain_in_pipe(handle, EWS_RESET_PIPE);
+        report("Bulk IN reset status ", status);
+    }
+    if (!status)
+        status = exercise_exchange(handle, &exchanges[1]);
+    DWORD restored = set_timeout(handle, 0, original);
+    report("Bulk IN timeout restoration ", restored);
+    return status ? status : restored;
+}
+
 static DWORD run(enum probe_mode mode)
 {
     HKEY key;
@@ -534,10 +609,10 @@ static DWORD run(enum probe_mode mode)
                                 NULL, OPEN_EXISTING, 0, NULL);
     if (handle == INVALID_HANDLE_VALUE)
         return GetLastError();
-    if (mode == INTERRUPT || mode == INTERRUPT_IDLE || mode == DISCONNECT) {
+    if (mode == INTERRUPT || mode == INTERRUPT_IDLE || mode == DISCONNECT || mode == PIPE_MAINTENANCE) {
         // The request storage remains live through process exit if cleanup
         // cannot confirm completion in the isolated WinPE guest.
-        static struct interrupt_probe probe;
+        static struct async_probe probe;
         probe.device = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
                                   NULL, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, NULL);
         if (probe.device == INVALID_HANDLE_VALUE) {
@@ -551,11 +626,13 @@ static DWORD run(enum probe_mode mode)
                 status = exercise(handle, &probe, mode);
             else if (mode == INTERRUPT_IDLE)
                 status = exercise_interrupt_idle(handle, &probe);
+            else if (mode == PIPE_MAINTENANCE)
+                status = exercise_pipe_maintenance(handle, &probe);
             else
                 status = exercise_disconnect(handle, &probe, path);
             if (probe.pending) {
-                DWORD cleanup = cancel_interrupt(&probe);
-                report("Interrupt cleanup completion ", cleanup);
+                DWORD cleanup = cancel_async(&probe);
+                report("Async request cleanup completion ", cleanup);
                 if (!status)
                     status = ERROR_INVALID_STATE;
             }
@@ -598,6 +675,8 @@ void ewsUsbMain(void)
             status = run(DESCRIPTORS);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--descriptors-reference", -1, FALSE) == CSTR_EQUAL)
             status = run(DESCRIPTORS_REFERENCE);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--pipe-maintenance", -1, FALSE) == CSTR_EQUAL)
+            status = run(PIPE_MAINTENANCE);
         LocalFree(argv);
     }
     report("EWS USB probe status ", status);

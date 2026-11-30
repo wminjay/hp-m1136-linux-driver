@@ -52,6 +52,12 @@ PnPUtil 确认已卸载并删除候选包。重新查询同一个 USB 实例显�
 
 复刻版的五项读取均以恰好足够的缓冲区复跑并逐字节一致。每项将缓冲区缩短一个字节时均返回 122（`ERROR_INSUFFICIENT_BUFFER`），返回长度为 0。原厂对照使用 128 字节缓冲区。两个包均从临时来宾卸载。完整 Windows 和实体设备的描述符验收仍开放。[Win32 探针](../../../test_ews_usb_win32.c) · [夹具控制传输](../../../toolchain/windows-driver-lab/ews-descriptors/usb.log)
 
+## WinPE 批量管道中止与复位
+
+探针用同步句柄发送耗材 GET，再用另一个异步句柄等待夹具暂扣的批量 IN 回复。对选择器 0 执行 `0x22A028` 后，挂起的读取以 995（`ERROR_OPERATION_ABORTED`）完成，传输 0 字节。夹具收到相同 USB 请求 ID 的取消。同步句柄在中止后取得一次 HTTP 200。随后对已空闲的同一管道执行 `0x22A01C`，夹具收到发往端点 `82` 的 `CLEAR_FEATURE(ENDPOINT_HALT)`，同步句柄再次取得 HTTP 200。[KMDF 中止](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdfusb/nf-wdfusb-wdfusbtargetpipeabortsynchronously) · [KMDF 管道复位](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdfusb/nf-wdfusb-wdfusbtargetpiperesetsynchronously)
+
+x86 WinPE 19041.1288 和 x64 WinPE 19041.1 的探针均通过。x64 使用此前已核对的测试签名包。两次测试的原读超时值均恢复成功。此处验证使用丢弃旧响应的虚拟夹具。实体管道和整端口复位仍待验收。[x86 探针](../../../toolchain/windows-driver-lab/ews-pipe-maintenance/x86.png) · [x64 探针](../../../toolchain/windows-driver-lab/ews-pipe-maintenance/x64.png) · [x86 USB 轨迹](../../../toolchain/windows-driver-lab/ews-pipe-maintenance/usb.log) · [x64 USB 轨迹](../../../toolchain/windows-driver-lab/ews-pipe-maintenance/usb-x64.log) · [传输顺序核对](../../../toolchain/windows-driver-lab/ews-pipe-maintenance/usb-verified.json)
+
 ## 复现
 
 在私有临时目录中准备两个只读 ISO，分别为 x86 Windows 10 LTSC 安装介质和包含候选 `driver/m1136ews.inf`、`driver/m1136_ews_candidate.sys` 的数据盘。先启动夹具，然后从另一终端启动 QEMU。
@@ -80,3 +86,5 @@ qemu-system-i386 -machine pc -cpu max -accel tcg -m 2048 -smp 2 -nic none \
 复现空闲中断对照时，默认启动夹具以保持端点空闲，安装相应驱动后运行 `ews-usb-x86.exe --interrupt-idle` 或同架构 x64 探针。
 
 描述符对照使用默认夹具。对复刻版运行 `ews-usb-x86.exe --descriptors`，对原厂运行 `ews-usb-x86.exe --descriptors-reference`。
+
+中止和复位对照以 `--hold-first-read` 启动新的夹具，然后在相应架构的 WinPE 运行 `ews-usb-x86.exe --pipe-maintenance` 或 x64 探针。每个探针先消耗夹具唯一的一次暂扣，再执行两次成功查询。
