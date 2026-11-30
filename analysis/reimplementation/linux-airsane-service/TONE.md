@@ -32,4 +32,9 @@ Debian Bookworm ARM64 容器在禁用网络和设备挂载的情况下从九个�
 - 六次真实 `scanimage -d escl:unix:…` 扫描逐字节核对 75 × 75 图像，每次 16,875 字节。Bookworm 的 PDF 解码器将 Gray8 样本复制到三个通道。客户端日志证实它使用了两个 `Support` 别名，默认请求省略两者，线稿客户端拒绝对比度参数。
 - 直接 HTTP 的显式中性值与省略字段产生完全一致的 PNG。调整后的 PNG 与静态同值配置下的省略请求完全一致。设置静态值后，能力公布对应 `Normal`，显式中性值仍可恢复原图。九种无效请求均以 `Aborted/0` 结束，错误为 `InvalidScanTicket`。十二次成功调用的工作进程参数和原始像素 SHA-256 与合成输入完全相符。
 - 同一候选通过 RGB 与一位线稿的完整交付、五类文档故障、延时状态和 eSCL 选区回归。三个合法选区包括 5100 × 7014 的整幅 600 dpi 合成图。原生 SANE 对比度夹具也通过。
-- 本次结果覆盖无设备重放和 Bookworm 的 SANE 网络后端。实体 M1136、Pi ARMv6 和移动客户端尚待各自验收。
+
+## Pi ARMv6 安装包与网络后端
+
+Pi 从九个补丁构建并打包了 `0.4.16+lineart9`。候选 ELF 为 ARMv6 硬浮点，链接 `libxml2.so.2`，程序 SHA-256 为 `51dbd35f2c6a242bfaf06f2d040425f460f8c13a445c1e36dc42a8a69b178bea`。安装包 SHA-256 为 `d938b7033fa2a1adfc16787195a11b32df725a682b9e3b015976556893aca02a`，带九个补丁和对应上游源码。`dpkg-shlibdeps` 报告 ARM C++ ABI 符号警告，Pi 上的 `ldd -r` 核对通过。[构建与依赖](../../../toolchain/windows-driver-lab/pi-escl-tone9.B2Jyx0/pi-build.txt) · [ARM 安装包](../../../toolchain/windows-driver-lab/pi-escl-tone9.B2Jyx0/m1136-independent-airsane-lineart_0.4.16+lineart9_armhf.deb)
+
+Pi 上的 `sane-utils` 和 `libsane1` 包为 Bookworm `1.2.1-2`。`scanimage -V` 报告的后端版本为 1.1.1。用实际解包的 AirSane 二进制隔离复验，六次客户端交付均为预期的 16,875 字节，九种无效请求均在启动 worker 前拒绝，共十二次成功调用的原始像素和参数匹配。实体 M1136 和移动客户端仍待验收。[ARMv6 客户端回执](../../../toolchain/windows-driver-lab/pi-escl-tone9.B2Jyx0/pi-tone-verification.txt)
