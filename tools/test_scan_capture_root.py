@@ -59,7 +59,7 @@ class ScanWindowTests(unittest.TestCase):
                 prepared['plan']['capture'].update(mode='Gray8',profile=CAPTURE_1200,rect=list(CONFIGURE_1200_RECT))
             facade = SimpleNamespace(**{name: getattr(os, name) for name in
                 ('O_RDONLY', 'O_RDWR', 'O_WRONLY', 'O_DIRECTORY', 'O_NOFOLLOW', 'O_CLOEXEC', 'O_NONBLOCK',
-                 'O_CREAT', 'O_EXCL', 'open', 'close', 'mkdir', 'fsync', 'write')})
+                 'O_CREAT', 'O_EXCL', 'open', 'close', 'mkdir', 'fsync', 'pread', 'write')})
             facade.uname = lambda: SimpleNamespace(nodename='printpi', machine='armv6l')
             facade.getuid = facade.geteuid = lambda: 0
             facade.getcwd = lambda: '/'
@@ -96,7 +96,10 @@ class ScanWindowTests(unittest.TestCase):
                     self.assertEqual(os.pread(fd,1024,0),b'ordinary fixture receipt')
                     if fail=='stale receipt':raise transient
                 qualification=stack.enter_context(patch.object(capture.package,'require_qualification',side_effect=validate))
-            launch = stack.enter_context(patch.object(capture.subprocess, 'Popen', side_effect=transient))
+            missing_receipt = fail == 'missing child receipt'
+            child = SimpleNamespace(returncode=0, wait=lambda: 0)
+            launch = stack.enter_context(patch.object(capture.subprocess, 'Popen',
+                side_effect=None if missing_receipt else transient, return_value=child))
             if fail in ('stale receipt','idle not completed'):
                 with self.assertRaisesRegex(RuntimeError,fail):
                     capture.run(path, 'a'*64, 'non-sensitive')
@@ -105,6 +108,12 @@ class ScanWindowTests(unittest.TestCase):
             result = capture.run(path, 'a'*64, 'non-sensitive')
             if post_idle:
                 self.assertEqual(len(checks),2)
+            if missing_receipt:
+                original_actions = list(actions)
+                with self.assertRaises(FileExistsError):
+                    capture.run(path, 'a'*64, 'non-sensitive')
+                launch.assert_called_once()
+                self.assertEqual(actions, original_actions)
             if gray1200:
                 self.assertEqual(qualification.call_count,2)
                 self.assertEqual(launch.call_args.kwargs['pass_fds'],(qualification.call_args.args[0],))
@@ -138,6 +147,17 @@ class ScanWindowTests(unittest.TestCase):
         for dpi in (75, 300, 600):
             _,_,_,argv = self.exercise('spawn',dpi=dpi)
             self.assertIn(f"'--dpi', '{dpi}'", argv[-1])
+
+    def test_zero_child_exit_without_a_receipt_keeps_pause_and_consumes_package(self):
+        result, actions, events, _ = self.exercise('missing child receipt', post_idle=True)
+        self.assertEqual(capture.exit_status(result), 2)
+        self.assertTrue(result['child_spawned'])
+        self.assertEqual(result['child_wait'], 0)
+        self.assertEqual(result['error'], 'JSONDecodeError')
+        self.assertFalse(result['services_restored'])
+        self.assertFalse(any(verb == 'start' for verb, _ in actions))
+        self.assertEqual(events[-2]['event'], 'child-wait-return')
+        self.assertEqual(events[-1]['event'], 'window-stopped')
 
     def test_1200_start_requires_live_receipt_before_any_service_changes(self):
         self.exercise('stale receipt',dpi=1200,gray1200=True)

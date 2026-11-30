@@ -112,3 +112,9 @@ PYTHONPATH=. python3 -B -m tools.scan_pi_capture_execute \
   --prepared analysis/reimplementation/scan-usb/capture-entry-prep/20261130-174942-9940c0 \
   --source-kind non-sensitive
 ```
+
+## 采集结果不确定时
+
+本机 SSH 结束后，如未收到完整回执，先从 Pi 只读核对相应准备包的 `root-control/events.jsonl`、现有采集进程及服务状态。已有 `root-control` 的包记录了一次消费，保留控制目录和该次输出。事件为 `pre-spawn-services-restored` 时，复核原有服务活跃集及设备身份。事件为 `window-finished` 时，按 `known-scan-normal`、已确认 RELEASE、原生关闭及服务恢复判断能否进入下一个窗口。[一次性入口及事件](../../../tools/scan_capture_root.py) · [独立回执校验](../../../tools/scan_capture_verify.py)
+
+看到 `child-spawn-intent` 后，如采集仍在运行就等待原进程结算。若已结束但缺少完整验证，保持窗口暂停并保留原 USB 租约及回执。子进程退出码为 0 仍须取得所需证据。发生真实断连时，按已有恢复流程核对同一设备的事件及原扫描阶段。[断连恢复流程](../linux-scan-reconnect-retry/REPORT.md) · [缺回执与重复执行回归](../../../tools/test_scan_capture_root.py)
