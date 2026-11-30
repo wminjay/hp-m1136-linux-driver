@@ -47,7 +47,7 @@ test -r "$state/config/printers.conf"
 queue_ppd="$state/config/ppd/M1136Independent.ppd"
 test -r "$queue_ppd"
 
-# Refresh an unmodified 0.2 through 0.5 template in an existing queue. A customized
+# Refresh an unmodified 0.2 through 0.6 template in an existing queue. A customized
 # PPD may contain administrator defaults or options and stays in place.
 if [ ! -L "$queue_ppd" ] && ! cmp -s "$queue_ppd" "$model"; then
     digest=$(sha256sum < "$queue_ppd")
@@ -55,7 +55,8 @@ if [ ! -L "$queue_ppd" ] && ! cmp -s "$queue_ppd" "$model"; then
         3325d837790e883fac9cb4895444a015b94f3882c8539eaddc7478a68c417efa|\
         9cee56e21dfba738e5d7d9185a07c65b995b9871c67181179165bcbb5a2915fa|\
         8584f0ad90b53de4f868258fd71aa479e0be19866a913895b5955e3395f7d1cf|\
-        dfd698f85f1393b7a22e1b3e91aed4b31187f78a8ba2e612cf28a9034065d4ad)
+        dfd698f85f1393b7a22e1b3e91aed4b31187f78a8ba2e612cf28a9034065d4ad|\
+        4f34cef87b9223bc79f695b980fd425863e54f2718cb616481352af8d8e44b09)
             updated=$(mktemp "$state/config/ppd/.M1136Independent.XXXXXX")
             trap 'rm -f -- "$updated"' EXIT
             install -m 644 "$model" "$updated"

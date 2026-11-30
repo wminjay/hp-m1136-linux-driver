@@ -17,6 +17,13 @@ for f in gstoraster pdftops pstops; do
         ln -s "/usr/lib/cups/filter/$f" "$root/serverbin/filter/$f"
     fi
 done
+if [ "${M1136_LAYOUT_QUALITY_AUDIT:-0}" = 1 ]; then
+    cc -std=c11 -O2 -Wall -Wextra -Werror "$src/print_raster_preflight.c" -lcups \
+        -o "$root/serverbin/filter/rastertopdf"
+    cc -std=c11 -O2 -Wall -Wextra -Werror "$root/make_quality_raster.c" -lcups \
+        -o "$root/make-quality-raster"
+    ln -s /usr/lib/cups/filter/imagetopdf "$root/serverbin/filter/imagetopdf"
+fi
 if [ "$M1136_LAYOUT_NATIVE_RANGES" = 1 ]; then
     sha256sum "$src/print_pdf_ranges.cc"
     qpdf --version
@@ -77,8 +84,12 @@ Printcap $root/printcap
 CreateSelfSignedCerts No
 FileDevice No
 END
+tcp_listen=
+if [ "${M1136_LAYOUT_QUALITY_AUDIT:-0}" != 1 ]; then
+    tcp_listen='Listen 127.0.0.1:8631'
+fi
 cat > "$root/cupsd.conf" <<END
-Listen 127.0.0.1:8631
+$tcp_listen
 Listen $root/cups.sock
 Browsing Off
 WebInterface No
@@ -116,6 +127,31 @@ END
     printf '\n*cupsPreFilter: "application/pdf 0 layout-pdf-pipe"\n' >> "$model"
 fi
 lpadmin -p M1136 -E -v m1136capture:/printer -P "$model" -o printer-is-shared=true -o printer-error-policy=abort-job
+if [ "${M1136_LAYOUT_QUALITY_AUDIT:-0}" = 1 ]; then
+    cupstestppd -I filters "$model"
+    lpadmin -p Baseline -E -v m1136capture:/printer -P "$root/quality-baseline.ppd" \
+        -o printer-is-shared=true -o printer-error-policy=abort-job
+    prefix=$root/migration
+    runtime=$prefix/usr/lib/m1136-independent
+    templates=$prefix/usr/share/ppd/m1136-independent
+    state=$root/migration-state
+    installed=$state/config/ppd/M1136Independent.ppd
+    mkdir -p "$runtime/cups/backend" "$templates"
+    ln -s "$root/serverbin/backend/m1136capture" "$runtime/cups/backend/m1136usb"
+    install -m 755 "$root/m1136_cups_prepare.sh" "$runtime/cups-prepare"
+    install -m 755 "$root/m1136_network.py" "$runtime/m1136-network"
+    install -m 644 "$root/quality-baseline.ppd" "$templates/m1136.ppd"
+    "$runtime/cups-prepare" "$state" "$root/migration-run"
+    cmp "$installed" "$root/quality-baseline.ppd"
+    install -m 644 "$model" "$templates/m1136.ppd"
+    "$runtime/cups-prepare" "$state" "$root/migration-run"
+    cmp "$installed" "$model"
+    sed 's/DefaultEconoMode: Off/DefaultEconoMode: On/' "$root/quality-baseline.ppd" > "$root/quality-custom.ppd"
+    cp "$root/quality-custom.ppd" "$installed"
+    "$runtime/cups-prepare" "$state" "$root/migration-run"
+    cmp "$installed" "$root/quality-custom.ppd"
+    echo "Queue preparation upgraded the stock PPD and preserved a customized PPD."
+fi
 cd "$root"
 archive=source/jbigkit-2.2.tar.gz
 printf '%s  %s\n' 3302109c93b7befbffa3cfe8bceb4355f19dea0ee7dcb5f33710b1648bf6645c "$archive" | sha256sum -c
@@ -125,5 +161,7 @@ cc -std=c11 -O2 -I"$ref" source/tools/print_jbig_decode_reference.c "$ref/jbig.c
 probe=verify.py
 if [ "${M1136_LAYOUT_ORIENTATION_AUDIT:-0}" = 1 ]; then
     probe=verify_orientation.py
+elif [ "${M1136_LAYOUT_QUALITY_AUDIT:-0}" = 1 ]; then
+    probe=verify_quality.py
 fi
 PYTHONPATH=source python3 "$probe" "$@"

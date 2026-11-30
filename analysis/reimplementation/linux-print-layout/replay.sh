@@ -8,11 +8,21 @@ image=${M1136_LAYOUT_IMAGE:-m1136-ipp-envelope-env:local}
 native_ranges=${M1136_LAYOUT_NATIVE_RANGES:-0}
 pdf_stdin=${M1136_LAYOUT_PDF_STDIN:-0}
 orientation_audit=0
+quality_audit=0
 if [ "${1:-}" = --orientation-audit ]; then
     orientation_audit=1
     shift
     if [ "$native_ranges" = 1 ] || [ "$#" -ne 0 ]; then
         echo 'The orientation audit uses the stock PDF filter and takes no extra arguments.' >&2
+        exit 2
+    fi
+fi
+if [ "${1:-}" = --print-quality ]; then
+    quality_audit=1
+    native_ranges=1
+    shift
+    if [ "$pdf_stdin" = 1 ] || [ "$#" -ne 0 ]; then
+        echo 'The print quality audit uses the normal scheduler filter chain and takes no extra arguments.' >&2
         exit 2
     fi
 fi
@@ -34,6 +44,14 @@ fi
 if [ "$native_ranges" = 1 ]; then
     cp "$repo/driver_reimplementation/native/print_pdf_ranges.cc" "$stage/source/driver_reimplementation/native/"
 fi
+if [ "$quality_audit" = 1 ]; then
+    native="$repo/driver_reimplementation/native"
+    staged_native="$stage/source/driver_reimplementation/native"
+    cp "$staged_native/m1136-cups.ppd" "$stage/quality-baseline.ppd"
+    cp "$native/m1136-cups.ppd" "$native/print_raster_preflight.c" "$staged_native/"
+    cp "$lab/verify_quality.py" "$lab/make_quality_raster.c" "$stage/"
+    cp "$repo/tools/m1136_cups_prepare.sh" "$repo/tools/m1136_network.py" "$stage/"
+fi
 git -C "$repo" rev-parse "$revision^{commit}"
 limactl shell default -- nerdctl image inspect "$image" --format '{{.Id}} {{.Architecture}}'
 
@@ -42,6 +60,7 @@ COPYFILE_DISABLE=1 tar --format=ustar -cf "$stage.tar" -C "$stage" .
 limactl shell default -- nerdctl run --rm --network none -i \
     -e M1136_ISOLATED_AUDIT=1 -e M1136_LAYOUT_NATIVE_RANGES="$native_ranges" \
     -e M1136_LAYOUT_ORIENTATION_AUDIT="$orientation_audit" \
+    -e M1136_LAYOUT_QUALITY_AUDIT="$quality_audit" \
     -e M1136_LAYOUT_PDF_STDIN="$pdf_stdin" "$image" sh -ec '
         mkdir -p /tmp/m1136-layout
         cd /tmp/m1136-layout

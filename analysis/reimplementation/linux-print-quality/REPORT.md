@@ -18,3 +18,13 @@ Pi 原生构建 lab47 后，从安装包解出的滤镜与 PPD 经系统 CUPS �
 ## lab56 包内选项复核
 
 在 Pi 上使用 lab56 包内的 PPD 和 `rastertom1136`，以同一份已出纸的 A4 PDF 演练四种省墨和 RET 组合。CUPS 整数 9 和 10 对应每种选择，ZJS 条目 23 写入省墨值，RET 关闭时省略条目 22 且作业缩短 12 字节。四份 Raster 像素与已归档光栅完全一致，四份 ZJS 的 JBIG 数据也与已出纸样张一致。省墨关闭且 RET 开启的默认打印流与实机发送记录逐字节相同。测试只写隔离文件，USB 缓存计数为 86。省墨和 RET 的实体纸面效果仍待量测。[四组合回执](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/pi-lab56-a4-quality.txt) · [实体默认样张](../print-cups-single-sheet/GEOMETRY.md)
+
+## 标准 IPP 打印质量
+
+PPD 0.7 向 IPP 客户端提供 Draft 和 Normal，默认 Normal。省墨默认跟随打印质量，Draft 启用省墨，Normal 关闭省墨。PPD 在打印质量之后应用省墨开关，因此显式选择 On 或 Off 时会覆盖打印质量的省墨设置。RET 单独控制，两个质量档均以 600 dpi 渲染。队列准备脚本将未修改的 0.6 模板更新到 0.7，并保留自定义 PPD。[PPD](../../../driver_reimplementation/native/m1136-cups.ppd) · [队列准备脚本](../../../tools/m1136_cups_prepare.sh)
+
+在禁用网络的 ARM64 Bookworm 容器中，用 CUPS 2.4.2-3+deb12u10、cups-filters 1.28.17-3+deb12u2 和 Ghostscript 10.0.0~dfsg-11+deb12u9 运行 22 项 Unix 套接字 IPP 打印作业。PDF、PNG、PWG Raster、Apple Raster 的默认 ZJS 均与 0.6 逐字节一致，Draft 均与 0.6 显式省墨逐字节一致。逐页以 JBIG-KIT 核对像素，同时覆盖显式 Normal、省墨的 On 和 Off、关闭 RET，以及带 Apple 打印票据和显式黑白属性的 Draft。另验证模板升级及保留自定义设置。未连接实体打印机。[隔离重放](../linux-print-layout/replay.sh) · [IPP 检验](../linux-print-layout/verify_quality.py)
+
+```sh
+sh analysis/reimplementation/linux-print-layout/replay.sh --print-quality
+```

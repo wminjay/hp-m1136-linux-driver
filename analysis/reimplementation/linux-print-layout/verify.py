@@ -45,7 +45,7 @@ def pdf(name, pages, page_attributes=()):
     Path(name).write_bytes(source)
 
 
-def submit(name, source, options):
+def submit(name, source, options, *, mime="application/pdf", uri=URI):
     test = Path(name + ".test")
     test.write_text(
         """{
@@ -57,8 +57,8 @@ ATTR uri printer-uri $uri
 ATTR name requesting-user-name root
 ATTR name job-name """
         + name
-        + """
-ATTR mimetype document-format application/pdf
+        + f"""
+ATTR mimetype document-format {mime}
 ATTR boolean ipp-attribute-fidelity false
 GROUP job-attributes-tag
 ATTR keyword media iso_a4_210x297mm
@@ -72,7 +72,7 @@ DISPLAY job-id
 """
     )
     result = subprocess.run(
-        ("ipptool", "-tv", URI, str(test)), check=True, capture_output=True, timeout=14
+        ("ipptool", "-tv", uri, str(test)), check=True, capture_output=True, timeout=14
     ).stdout
     (Path(name + ".ipp")).write_bytes(result)
     (jid,) = re.findall(rb"^\s+job-id \(integer\) = ([0-9]+)\s*$", result, re.M)

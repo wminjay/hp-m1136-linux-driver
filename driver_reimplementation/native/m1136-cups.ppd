@@ -1,6 +1,6 @@
 *PPD-Adobe: "4.3"
 *FormatVersion: "4.3"
-*FileVersion: "0.6"
+*FileVersion: "0.7"
 *LanguageVersion: English
 *LanguageEncoding: ISOLatin1
 *PCFileName: "M1136PPD.PPD"
@@ -142,9 +142,18 @@
 *InputSlot Manual/Manual Feeder: "<</MediaPosition 2>>setpagedevice"
 *CloseUI: *InputSlot
 
+*% Draft uses toner save. A manual selection below takes precedence.
+*OpenUI *cupsPrintQuality/Print Quality: PickOne
+*OrderDependency: 49 AnySetup *cupsPrintQuality
+*DefaultcupsPrintQuality: Normal
+*cupsPrintQuality Draft/Draft: "<</cupsInteger9 1>>setpagedevice"
+*cupsPrintQuality Normal/Normal: "<</cupsInteger9 0>>setpagedevice"
+*CloseUI: *cupsPrintQuality
+
 *OpenUI *EconoMode/Toner Save: PickOne
 *OrderDependency: 50 AnySetup *EconoMode
-*DefaultEconoMode: Off
+*DefaultEconoMode: Auto
+*EconoMode Auto/Use Print Quality: ""
 *EconoMode Off/Off: "<</cupsInteger9 0>>setpagedevice"
 *EconoMode On/On: "<</cupsInteger9 1>>setpagedevice"
 *CloseUI: *EconoMode
