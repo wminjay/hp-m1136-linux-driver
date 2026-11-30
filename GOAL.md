@@ -14,7 +14,9 @@ lab45 将 USB 归档、像素暂存、SANE 交付和独立核验改为分块。P
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
-1200 dpi 固定灰度选区的配置入口已接到一次性执行和独立回执核验。配置模型确认 GET、LOCK、SET 和 RELEASE，命令入口禁止 START。独立 CUPS 同时新增省墨和边缘增强选项，四种组合通过 macOS 和 Pi ARMv6 原生 CUPS 离线验收，默认 ZJS 与旧版逐字节一致。配置探测与打印质量的实体效果仍待验证。[1200 dpi 配置探测](analysis/reimplementation/scan-config/REPORT.md) · [打印质量选项](analysis/reimplementation/linux-print-quality/REPORT.md)
+1200 dpi 固定灰度选区的配置入口已接到一次性执行和独立回执核验。配置模型确认 GET、LOCK、SET 和 RELEASE，配置入口禁止 START。独立采集入口须取得同引导、同设备和同设置的一次性配置回执。在合成验证中，1200 dpi Gray8 已核对原始像素、行跨度和释放。独立 CUPS 同时新增省墨和边缘增强选项，四种组合通过 macOS 和 Pi ARMv6 原生 CUPS 离线验收，默认 ZJS 与旧版逐字节一致。配置探测与打印质量的实体效果仍待验证。[1200 dpi 配置探测](analysis/reimplementation/scan-config/REPORT.md) · [打印质量选项](analysis/reimplementation/linux-print-quality/REPORT.md)
+
+AirSane lineart7 已在 Pi ARMv6 原生构建并通过隔离 eSCL 验收。完整 RGB 和一位线稿 PNG 与源像素一致，五种短、长或无进展输入返回空的 HTTP 503，延迟输入先返回 102 再交付完整图像。候选未切换到当前服务，实体链路仍待验收。[严格 eSCL 验收](analysis/reimplementation/linux-airsane-service/REPORT.md#平板图像核对后再发送-nextdocument)
 
 WIA RAW 线稿和灰度现在以扫描项的位深属性为准。x86 和 x64 WinPE 经 USBSCAN 从虚拟设备核对了 1 位和 8 位 RAW 的头、像素与释放。0.2.0.9 测试签名候选已通过五项原生信任校验、驱动存储回滚及 x86 和 x64 WinPE 的虚拟设备绑定、COM 激活和卸载。完整 Windows WIA 服务和实体扫描仍待验收。[RAW 位深修复](analysis/reimplementation/wia-acquire/REPORT.md#raw-线稿与灰度的位深选择) · [测试签名](analysis/reimplementation/wia-installation/REPORT.md#0209-测试签名与驱动存储回滚)
 
