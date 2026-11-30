@@ -27,6 +27,8 @@ Debian 12 aarch64 隔离容器中的 GCC 12 普通构建和 ASan／UBSan 构建�
 
 ARMv6 实机验收可复用带有跨截止点灰阶的同一张非敏感原稿。在相同 DPI 与物理选区分别采集两个阈值，逐像素将每份 PBM 与该次作业保留的原始灰度图对照，同时确认来源帧、实际行列数、USB RELEASE 和共享占用已清理。600 dpi 整幅和 1200 dpi 仍待采集预算与设备验证。
 
+Pi ARMv6 的 lab43 已用真实 `scanimage` 和同一张非敏感原稿验证 25% 与 75%。两次均请求 150 dpi、100 mm 方形区域，选项量化为 100.076 mm，设备均返回 584 × 600。逐位比对确认 PBM 与各次保存的原始 Gray8 图一致，须为黑色的像素分别为 14,094 和 42,447。所有采集文件与清单摘要相符，协议 RELEASE、USB 关闭及共享占用清理均通过。原图留在 Pi 私有目录。[ARMv6 实扫回执](../../../toolchain/windows-driver-lab/pi-lab40-lifecycle.Q03PMF/scan-threshold.log)
+
 ## 75 dpi 整页和 600 dpi 选区
 
 基线为 `2aec930`。Linux 独立采集、SANE 后端和密封命令行入口新增 75 和 600 dpi，适用于 Gray8 和 RGB8。SANE 线稿使用原来的 Gray8 转换。75 dpi 支持 A4 整页。600 dpi 沿用 9 Mi 像素上限，可请求预算以内的选区。超出上限的请求在启动采集进程前返回参数错误。默认仍为 150 dpi。独立核验器继续检查请求与设备报告的 DPI、选区及完整像素。[采集核心](../../../driver_reimplementation/scanner_capture.py) · [SANE 后端](../../../driver_reimplementation/native/sane_m1136.c) · [独立核验器](../../../tools/scan_capture_verify.py)
