@@ -1,5 +1,12 @@
 # Pi 独立驱动 Debian 安装候选
 
+## lab50 组合候选
+
+Pi ARMv6 从 `9ef584d` 的对应源码构建 lab50。解包后真实 `scanimage` 公布预览及 −100% 至 +100% 亮度，管理入口列出产品配置和总印次选项。Pi 隔离 CUPS 对五种信封、Envelope 介质及手动进纸的 ZJS 流逐行核对，A4、Letter 和 Legal 默认作业与 lab49 逐字节一致。候选留在暂存目录，USB 传输计数保持 86。主机的 219 项相关回归通过。[构建和入口](../../../toolchain/windows-driver-lab/pi-linux-combined50.vXK5ic/pi-build.txt) · [信封核验](../../../toolchain/windows-driver-lab/pi-linux-combined50.vXK5ic/pi-envelopes.txt)
+
+- 安装包 SHA-256 为 `460dd2feb2a58eabc058c541413133a7d7294c0c12de45c0784c5e870d5946b7`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-linux-combined50.vXK5ic/m1136-independent_0.1.0~lab50_armhf.deb)
+- 源码 SHA-256 为 `e075447b3e5f6fb46cddab7ecb6fa0da7069d3710b1f096879710349600aa1c3`。[对应源码](../../../toolchain/windows-driver-lab/pi-linux-combined50.vXK5ic/m1136-independent_0.1.0~lab50_source.tar.gz)
+
 ## lab49 常规候选的成对升级和回退
 
 从 `cb67c0b` 的对应源码分别生成两份相同的归档。Pi ARMv6 用两处独立解包目录各构建一次，两个 lab49 安装包逐字节一致。解包后核对 1200 dpi 的配置和受限 CLI 入口，以及独立 AirSane 的精确文档模式。默认 SANE 模块沿用普通像素预算。
