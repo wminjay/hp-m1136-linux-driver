@@ -1,6 +1,6 @@
-# lab51 和 lineart7 临时实机验收
+# lab55 和 lineart8 临时实机验收
 
-保留已准备的封存 150 dpi 灰度采集作为静置后的首个 USB 事务。它验收并释放资源后，另开窗口，用 lab51 和 lineart7 验证一份已知原稿的 eSCL 灰度图。eSCL 回退后可另开全停服务的暂停窗口，做两次只读 EWS 查询。各窗口均不提交打印作业。
+保留已准备的封存 150 dpi 灰度采集作为静置后的首个 USB 事务。它验收并释放资源后，另开窗口，用 lab55 和 lineart8 验证一份已知原稿的 eSCL 灰度图。eSCL 回退后可另开全停服务的暂停窗口，做两次只读 EWS 查询。
 
 ## 静置结束和窗口预检
 
@@ -15,26 +15,39 @@
      --compare "$idle/before.json" "$idle/after.json" --check-current
    ```
 
+   Pi 比较通过后，从本机仓库根目录启动已复核的包，原稿使用已经确认的非敏感来源。
+
+   ```sh
+   (
+     cd toolchain/windows-driver-lab/pi-post-idle-sealed.bGRmq6/builder
+     PYTHONPATH=. python3 -B -m tools.scan_pi_capture_execute \
+       --prepared analysis/reimplementation/scan-usb/capture-entry-prep/20261130-163916-faa6ab \
+       --source-kind non-sensitive
+   )
+   ```
+
 2. 为候选窗口重新运行同一观察工具，不传比较参数。开机、端口 inode 和 USB 地址应一致，允许既有封存扫描产生的 URB 增量。记录新值并确认整个候选窗口使用同一连接。历史基线为开机 `df164355-ad65-47a6-82a0-f043ba28e8c0`、inode 17661、地址 4、86 次 URB。固定端口 `1-1.3` 应为 VID:PID `03f0:042a`、序列号 `000000000QHDAGR6PR1a`，描述符 SHA-256 为 `e4969af455a2367264e76ae2a3ca9d45928224fadd4c54938ffeb212585b1f20`。此处 eSCL 是后续采集。 [缓存观察器](../../../tools/m1136_idle_observation.py)
 3. 暂停客户端提交。旧 `cups.socket`、`cups.path`、`cups.service` 应为 active，旧 `airsaned.service` 和两个独立服务应为 inactive，六个 unit 无待处理作业。核对 `HP_M1136` 空闲并接收作业、无未完成作业，独立 CUPS spool 无输入文档。核对 `/var/lib/m1136-independent/usb.lease` 为常规文件、持有独占 `flock -n` 时为空，随即释放锁。USB 字符节点的 `fuser` 应退出 1 且无输出。确认 print 状态无 `device.pending`，cutover 无 `current.json`、`boot.json`、`boot-restoring.json`，且没有独立 `lan.conf`。
 4. 核对当前安装 lab33 和 lineart5，且 `dpkg --audit` 与 `dpkg -V m1136-independent m1136-independent-airsane-lineart` 均为空。保存旧队列、unit 活跃集和静态配置、USB 与租约 inode、打印尝试清单及摘要。以 `cp -p` 在 root 私有目录备份 `/var/lib/m1136-independent-cups/config/printers.conf` 和同目录的 `ppd/M1136Independent.ppd`。预先核对两份回滚包、两个候选包、已知非敏感原稿或空玻璃台，以及原始帧核验所需的 Pillow 和脚本。 [实测临时切换与回退](../../../toolchain/windows-driver-lab/pi-linux-lab40.P5LAZy/pi-verify-live-retry.log)
 
 ## 安装并切换
 
+静置期间的只读预检已核对四个包、已安装的 `libqpdf29`、旧软件包完整性、服务活跃集、队列、空租约和无 USB 持有者。地址仍为 4，URB 计数仍为 86。切换前按同样检查取得窗口时点的新快照。[Pi 预检回执](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-physical-readiness-root.txt)
+
 ```sh
 old_driver=/var/tmp/m1136-airsane-cancel.PUjhVa/m1136-independent_0.1.0~lab33_armhf.deb
 old_escl=/var/tmp/m1136-airsane-session.dWRtKh/m1136-independent-airsane-lineart_0.4.16+lineart5_armhf.deb
-new_driver=/var/tmp/m1136-lab51.acsQl7/m1136-independent_0.1.0~lab51_armhf.deb
-new_escl=/var/tmp/m1136-airsane-exact.jViGht/m1136-independent-airsane-lineart_0.4.16+lineart7_armhf.deb
+new_driver=/var/tmp/m1136-lab55.i2bu1G/m1136-independent_0.1.0~lab55_armhf.deb
+new_escl=/var/tmp/m1136-escl-regions.jNe7Op/m1136-independent-airsane-lineart_0.4.16+lineart8_armhf.deb
 printf '%s  %s\n' \
   4ac47b13c750c81be8b4b205ff89e7319de474c40e045161dced38eb92299de9 "$old_driver" \
   b0f002e2bb4ae3671ad6ef077bc2230476a9b0558287d755d1260474a5d14c2f "$old_escl" \
-  f2b655b4f2f10dc418819bad250d1b08d6f5b9ce3ca622af32d2126a01d55fd7 "$new_driver" \
-  d90fff4f2ea6c4128ce4174f6209b4f92add2b2ae179d8ca08c327f07386df4a "$new_escl" |
+  870e85ce4964ce1bd49cab26a167db99549690d526409befe70ed95003b0ebb5 "$new_driver" \
+  9643d7d45db75761525bb57ef04175f7aa2108753705540c42d498dccc52d340 "$new_escl" |
   sha256sum -c -
 ```
 
-四项匹配后以 root 执行 `dpkg -i "$new_driver" "$new_escl"`。核对版本 `0.1.0~lab51` 和 `0.4.16+lineart7`，以及空的 `dpkg -V m1136-independent m1136-independent-airsane-lineart` 与 `dpkg --audit`。运行 `/usr/sbin/m1136-cutover activate`。核对仅两个独立服务 active，私有 CUPS 套接字 `/run/m1136-independent-cups/cups.sock` 上的 `M1136Independent` 使用 `m1136usb:/printer` 且无未完成作业，私有 eSCL 套接字 `/run/m1136-independent-airsane/eSCL.sock` 的 `ScannerStatus` 为 Idle 且无非终态作业。重新核对相同开机、USB 连接和空租约。 [成对安装与降级回执](../../../toolchain/windows-driver-lab/pi-linux-fixed51.NuFVj8/pi-lifecycle.txt)
+四项匹配后以 root 执行 `dpkg -i "$new_driver" "$new_escl"`。核对版本 `0.1.0~lab55` 和 `0.4.16+lineart8`，以及空的 `dpkg -V m1136-independent m1136-independent-airsane-lineart` 与 `dpkg --audit`。运行 `/usr/sbin/m1136-cutover activate`。核对仅两个独立服务 active，私有 CUPS 套接字 `/run/m1136-independent-cups/cups.sock` 上的 `M1136Independent` 使用 `m1136usb:/printer` 且无未完成作业，私有 eSCL 套接字 `/run/m1136-independent-airsane/eSCL.sock` 的 `ScannerStatus` 为 Idle 且无非终态作业。重新核对相同开机、USB 连接和空租约。[成对安装与降级回执](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-lifecycle.txt)
 
 ## 一次 eSCL 作业
 
@@ -48,7 +61,7 @@ printf '%s  %s\n' \
 
 ## 可选 EWS 暂停窗口
 
-保留 lab51／lineart7，确认 eSCL 已回退，两个独立服务均为 inactive。复用已在 lab40 实测的管理暂停顺序。保持客户端停止提交，确认旧队列无未完成作业、旧 AirSane 已停止、USB 仍为同一连接且租约为空。执行 `systemctl stop cups.socket cups.path cups.service` 后，核对全部六个相关 unit 均为 inactive、无待处理作业，USB 节点无持有者。管理入口自身还会检查四项旧服务、设备身份和共享租约。 [实测暂停、查询与恢复](../../../toolchain/windows-driver-lab/pi-linux-lab40.P5LAZy/pi-verify-live-retry.log) · [管理入口](../../../tools/management_once.py)
+保留 lab55／lineart8，确认 eSCL 已回退，两个独立服务均为 inactive。复用已在 lab40 实测的管理暂停顺序。保持客户端停止提交，确认旧队列无未完成作业、旧 AirSane 已停止、USB 仍为同一连接且租约为空。执行 `systemctl stop cups.socket cups.path cups.service` 后，核对全部六个相关 unit 均为 inactive、无待处理作业，USB 节点无持有者。管理入口自身还会检查四项旧服务、设备身份和共享租约。[实测暂停、查询与恢复](../../../toolchain/windows-driver-lab/pi-linux-lab40.P5LAZy/pi-verify-live-retry.log) · [管理入口](../../../tools/management_once.py)
 
 以 uid 1000 的 `jamie` 各执行一次 `m1136-management --product-config --address "$address" --output "$ews_config" --execute` 和 `m1136-management --product-usage --address "$address" --output "$ews_usage" --execute`。两个输出路径分别使用私有父目录下尚不存在的子路径。每次核对退出码、计划中的一条固定 GET、私有原始 HTTP 回包、重算值和接口释放。完整 404 或 XML 诊断按设备结果记录。第一条查询结算且共享租约再次确认为空后才执行第二条。查询结束且已提交的请求均结算后，用 `systemctl start cups.socket cups.path cups.service` 恢复原活跃集并核对队列空闲。如出现未结算占用，保留现场并暂停后续查询和服务恢复。 [回执校验](../../../tools/management_verify.py) · [两条固定 GET](../../../driver_reimplementation/management_protocol.py)
 
@@ -57,3 +70,10 @@ printf '%s  %s\n' \
 待独立服务停止、控制回执归档、原活跃集已恢复且 USB 已结算后，还原备份的独立队列与 PPD，执行 `dpkg -i "$old_driver" "$old_escl"`。
 
 最后核对 lab33、lineart5、`dpkg -V`、`dpkg --audit`、原始活跃集、unit 配置和队列摘要。旧 CUPS `HP_M1136` 应空闲、接收作业，打印尝试清单和摘要应与窗口前一致。检查相同 USB 连接和原 lease inode，长度为零。 [切换与回滚语义](../linux-cutover/REPORT.md)
+
+## 高分辨率独立采集
+
+首个静置后采集确认 RELEASE 和原服务恢复后，600 dpi RGB8 整平板与 1200 dpi Gray8 小选区可以各自使用已审查的封存入口。两种准备包在同一个独立构建目录，原打印服务活跃且设备地址仍为 4 时适用。若已切换到候选服务，先完成回退。[本机封存执行程序复核](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/local-physical-program-review.txt)
+
+- 600 dpi 使用整平板包 `20261130-154751-15b71e`。按设备报告宽高核验完整像素、原始帧、协议 RELEASE、原生关闭和旧服务恢复。[600 dpi 准备回执](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-154751-15b71e/ssh.stdout)
+- 1200 dpi 先运行配置包 `20261130-155102-96b268` 的 GET、LOCK、SET 和 RELEASE。取得同一连接的成功配置回执后，以该回执生成单次采集包并复核，再测 START、实际图像和释放。[1200 dpi 配置准备回执](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/builder/analysis/reimplementation/scan-config/preparation/20261130-155102-96b268/ssh.stdout) · [生成单次采集包的命令](../scan-config/REPORT.md#1200-dpi-灰度选区采集资格)

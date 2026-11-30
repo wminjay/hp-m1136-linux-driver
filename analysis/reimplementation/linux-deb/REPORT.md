@@ -11,6 +11,8 @@
 
 在 Pi 私有 CUPS 实际载入 lab55 的两个包内筛选器。21 个布局作业共 26 页，独立 JBIG 解码与输入光栅一致。两种拼版顺序均选到正确源页，其余 19 个作业的整份打印流与旧 PDF 筛选器一致。按权限拒绝、加密可打印文档、下游提前退出和取消也通过。USB 缓存计数保持 86。[包内筛选器验收](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-packaged-layout.txt) · [完整打印流比较](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-layout-wire-compare.txt)
 
+[临时实体窗口清单](PHYSICAL.md)记录静置后的封存采集、后续 eSCL 逐像素核验及成对回退。
+
 ## lab54 扫描对比度候选
 
 `cde92c9` 对应源码在 Pi ARMv6 原生构建为常规 lab54。Pi 原生 `scanimage` 对照六组灰度和彩色交付像素，确认未改动采集进程的请求与原始像素，线稿模式在采集前拒绝对比度。解包后经实际 SANE DLL 加载，公布 `--contrast -100..100% [0]`。验证前后的 USB 传输计数均为 86。[ARMv6 构建及对照](../../../toolchain/windows-driver-lab/pi-sane-contrast54.OpU4iL/pi-contrast.txt) · [SANE 对比度](../linux-sane-backend/REPORT.md#sane-灰度和彩色对比度)
@@ -35,8 +37,6 @@ Pi ARMv6 从 `4d08a51` 的同一源码归档在两个私有目录构建，所得
 
 - 安装包 SHA-256 为 `f2b655b4f2f10dc418819bad250d1b08d6f5b9ce3ca622af32d2126a01d55fd7`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-linux-fixed51.NuFVj8/m1136-independent_0.1.0~lab51_armhf.deb)
 - 源码 SHA-256 为 `df6508f4dad85a65782f7d2538abd22bd7d8850ab6ca229aad0b48e703fa0e71`。[对应源码](../../../toolchain/windows-driver-lab/pi-linux-fixed51.NuFVj8/m1136-independent_0.1.0~lab51_source.tar.gz)
-
-[临时实体窗口清单](LAB51-PHYSICAL.md)记录静置后的封存采集、后续 eSCL 逐像素核验及成对回退。
 
 ## lab50 组合候选
 
