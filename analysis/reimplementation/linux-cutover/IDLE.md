@@ -4,4 +4,4 @@
 
 采样读取 sysfs 缓存字段和单调时钟。Pi 的 usbcore 在向 HCD 提交 URB 时增加设备计数，提交被拒绝时撤销增量。比较工具要求保持同一引导、枚举地址和 inode，两次连接时长与主机时钟相符，计数不变且两条时间线都经过至少五小时。数据验证针对主机侧接纳的 USB 请求，设备内部状态和实际唤醒仍需核对。定时器不查询设备、提交作业或阻止正常打印。[计数入口](https://raw.githubusercontent.com/raspberrypi/linux/rpi-6.12.y/drivers/usb/core/hcd.c) · [sysfs 字段](https://raw.githubusercontent.com/raspberrypi/linux/rpi-6.12.y/drivers/usb/core/sysfs.c) · [采样和比较](../../../tools/m1136_idle_observation.py)
 
-计时器完成后比较 `before.json` 与 `after.json`，从同一 USB 连接取得首个独立打印或扫描结果。计数变化或新枚举会使该段观察失效，应从新的空闲基线开始。当前只有基线与定时任务，五小时观察和随后的独立操作仍在等待验证。
+计时器完成后，使用 `--compare BEFORE AFTER --check-current` 核对两份回执和当前缓存采样，再从同一连接执行已有实体通过记录的 150 dpi 灰度小选区。该次操作可复用测试页，用于验证空闲后能正常采集和释放。保存的观察结论与观察结束后发生的设备操作可分别核对。计数变化或新枚举会中断该段连续空闲。Pi 上已暂存带实时检查的脚本，单次只读采样的地址仍为 4、传输计数仍为 86。五小时观察及随后的实体操作仍在等待验证。[当前只读采样](../../../toolchain/windows-driver-lab/pi-lab40-lifecycle.Q03PMF/idle-current-verification.log)
