@@ -1,5 +1,13 @@
 # 独立 WIA 扫描器安装候选
 
+## 0.2.0.9 测试签名与驱动存储回滚
+
+在隔离 x64 WinPE 中，原生 WDK InfVerif 和 Inf2Cat 均返回 0。Inf2Cat 为 Windows 10 21H2 x86 和 x64 生成目录，无错误或警告。InfVerif 仍报告空 `Scan.Events` 节的 2083 警告。签名沿用完整的原生目录成员表。主机逐项核对 INF 文件摘要和四个 DLL 的 Authenticode 摘要，五个源文件也与 0.2.0.9 构建清单逐字节一致。用 14 天自签测试证书签署目录，未加时间戳。[InfVerif](../../../toolchain/windows-driver-lab/wia-depth-signing.yUbsNW/catalog-export/WiaDepthCat/infverif.log) · [Inf2Cat](../../../toolchain/windows-driver-lab/wia-depth-signing.yUbsNW/catalog-export/WiaDepthCat/inf2cat.log) · [签名目录回执](../../../toolchain/windows-driver-lab/wia-depth-signing.yUbsNW/signed/verified-catalog.json)
+
+临时登记证书后，Windows WinVerifyTrust 核对五项均返回 0。登记前和移除后均返回 `0x800B0109`。x64 微型驱动代码区改动一字节的对照返回 `0x800B0100`。SetupAPI 暂存同一候选并核对存储副本，撤销 `oem0.inf` 后的驱动清单与暂存前逐字节一致。证书已从两个存储移除，隔离来宾已关闭。[原生校验与回滚摘要](../../../toolchain/windows-driver-lab/wia-depth-signing.yUbsNW/native-verification.json) · [驱动存储原始回执](../../../toolchain/windows-driver-lab/wia-depth-signing.yUbsNW/verify-export/WiaDepthTrust/store.log)
+
+双架构签名介质读回 30 个文件。实际验收脚本的 `Read-SignedWia` 预检接受签名目录、INF、两个微型驱动和两个滤镜。安装和证据核验的 26 项主机回归通过。0.2.0.9 在完整 Windows 上的 PnP 绑定、WIA 服务、应用下载和实体扫描仍待验收。[验收介质](../../../toolchain/windows-driver-lab/wia-depth-signing.yUbsNW/signing-media/media-result.json) · [PowerShell 预检](../../../toolchain/windows-driver-lab/wia-depth-signing.yUbsNW/powershell-preflight.json)
+
 ## 测试签名候选在 x86 WinPE 的绑定与回滚
 
 在隔离的 x86 WinPE 19041 来宾中补入原版 `sti.inf`、`usbscan.sys` 和 `wiaservc.dll`。PnPUtil 将与 x64 验收逐字节相同的 0.2.0.8 测试签名包绑定到虚拟 M1136 的 `MI_02`，发布为 `oem0.inf`。设备状态为 Started，注册表服务为 `usbscan`。来宾写入测试证书返回 `0x80070005`，SetupAPI 将签名者列为 Unclassified。签名信任的验证见 x64 的原生 WinVerifyTrust 回执。[安装回执](../../../toolchain/windows-driver-lab/wia-signed-pnp-x86.C6rEU3/export/install.log) · [SetupAPI 回执](../../../toolchain/windows-driver-lab/wia-signed-pnp-x86.C6rEU3/export/setupapi.dev.log) · [签名信任](../print-signing/REPORT.md#wia-0208-原生目录签名与驱动存储)
