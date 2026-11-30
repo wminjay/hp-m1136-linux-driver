@@ -13,6 +13,8 @@ tools/rebuild_m1136_airsane.sh --deb "$upstream"     "$PWD/m1136-independent-air
 
 若使用提前解包的 Debian 开发文件，可在输出路径后传入 `-DLIBXML2_INCLUDE_DIR=…` 和 `-DLIBXML2_LIBRARY=…`。独立服务在运行时仍使用平台的标准共享库和原有的 `m1136-independent` 伴侣包依赖。历史 ARMv6 二进制包随附的[二段式打包脚本](../../../tools/build_m1136_airsane_deb.sh)从已构建的 ELF 生成包，保留包名、版本、最低驱动版本、`dpkg-shlibdeps` 依赖解析、安装路径和 root 所有权。新的源码重建入口复用该脚本。已验收的历史安装包和它携带的脚本可继续用于原始产物审计。[lineart9 功能验收与已验收安装包](TONE.md)
 
+若 `libicu-dev` 同样是解包到独立目录的文件，将其 `usr/include` 加入 `CPLUS_INCLUDE_PATH`，使编译器能找到 `unicode/ucnv.h`。Pi 首次尝试在缺少这一路径时停止。加入路径后先用 C++ 语法检查验证 `libxml/encoding.h` 可完整引用，再启动源代码构建。[Pi 首次尝试](../../../toolchain/windows-driver-lab/pi-lineart9-portable.LgFWSK/pi-portable-first-build.txt) · [补齐头文件路径后的构建](../../../toolchain/windows-driver-lab/pi-lineart9-portable.LgFWSK/pi-portable-first-build-retry.txt)
+
 构建使用归档根目录的 UTC 时间 `2026-11-02T11:59:03Z`，即 `SOURCE_DATE_EPOCH=1793620743`。该值固定 CMake 的版本时间，以及 Debian ar 容器时间和新生成文件的 tar 时间。临时编译路径映射到 `/usr/src/m1136-airsane`，上游版本探测不会读取外层 Git 工作区，构建也不会把临时库搜索路径写入 ELF。包的控制和数据归档都使用 gzip 级别 9。字节级比对要求同一架构、工具链、开发包和构建选项，打包主机时钟须晚于归档日期。新的时间和路径规则会产生自己的摘要，历史安装包继续按原摘要核验。[CMake 时间规则](https://cmake.org/cmake/help/v3.25/command/string.html#timestamp) · [Debian 打包环境](https://manpages.debian.org/bookworm/dpkg/dpkg-deb.1.en.html#ENVIRONMENT)
 
 ## 两个路径的离线比对
