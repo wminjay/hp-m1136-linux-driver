@@ -66,11 +66,13 @@ def run(directory,package_pin,source_kind):
     need(source_kind in ('non-sensitive','empty'),'current non-sensitive source information required')
     reviewed=package.verify(directory,package_pin);p=reviewed['plan'];path=Path(directory)
     capture=p['capture']
+    rgb=package.rgb_qualification_reference(p)
     idle_directory=None
     if 'idle_observation' in p:
         idle_directory=package.idle_observation_path(p['idle_observation'],capture)
         post_idle_receipt(idle_directory,p['address'])
-    roi_1200=full_platen.capture_1200_selected(capture.get('profile'),capture['mode'],capture['resolution_dpi'],capture['rect'])
+    roi_1200=bool(rgb) or full_platen.capture_1200_selected(capture.get('profile'),capture['mode'],
+                                                           capture['resolution_dpi'],capture['rect'])
     need(type(p['address']) is int and 1<=p['address']<=127 and
          p['capture']['mode'] in ('Gray8','RGB8') and type(p['capture']['resolution_dpi']) is int and
          (p['capture']['resolution_dpi'] in (75,150,300,600) or roi_1200) and
@@ -88,10 +90,17 @@ def run(directory,package_pin,source_kind):
             stack.callback(os.close,qualified)
             s=os.fstat(qualified)
             need((s.st_uid,s.st_gid,stat.S_IMODE(s.st_mode))==(0,0,0o700),'root configuration control directory')
-            receipt_fd=os.open(package.QUALIFICATION_FILE,os.O_RDONLY|os.O_NONBLOCK|os.O_NOFOLLOW|os.O_CLOEXEC,dir_fd=qualified)
+            leaf=package.RGB_QUALIFICATION_FILE if rgb else package.QUALIFICATION_FILE
+            receipt_fd=os.open(leaf,os.O_RDONLY|os.O_NONBLOCK|os.O_NOFOLLOW|os.O_CLOEXEC,dir_fd=qualified)
             stack.callback(os.close,receipt_fd)
-            package.require_qualification(receipt_fd,current_boot_id(),p['address'],package.usb_node_identity(p['address']),
-                                          p['library_sha256'],capture)
+            node=package.usb_node_identity(p['address'])
+            if rgb:
+                need(package.RGB_CONSUMPTION_FILE not in os.listdir(qualified),'RGB qualification already consumed')
+                receipt=package.require_rgb_qualification(receipt_fd,rgb[1],current_boot_id(),p['address'],node,
+                                                          p['library_sha256'],capture)
+                port=package.rgb_port_from_proof(qualified,receipt,capture)
+            else:
+                package.require_qualification(receipt_fd,current_boot_id(),p['address'],node,p['library_sha256'],capture)
         fd=os.open(path,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC);stack.callback(os.close,fd)
         # O_EXCL directory creation consumes the package before maintenance.
         os.mkdir('root-control',0o700,dir_fd=fd);os.fsync(fd)
@@ -104,7 +113,7 @@ def run(directory,package_pin,source_kind):
             data=package.encoded(dict(sequence=sequence,event=event,**facts))
             need(len(data)<=32768 and sequence<96 and os.write(logfd,data)==len(data),'root event write')
             os.fsync(logfd);sequence+=1
-        original=None;stopped=set();restored=set();child=None
+        original=None;stopped=set();restored=set();child=None;paused=None
         stop_attempted=False;spawn_attempted=False
         def states(restoring=False):
             rows=window.snapshot()
@@ -165,7 +174,17 @@ def run(directory,package_pin,source_kind):
             lease=Path('/var/lib/m1136-independent/usb.lease')
             if roi_1200 or lease.exists():args.extend(('--device-lock',str(lease)))
             child_fds=()
-            if roi_1200:
+            if rgb:
+                package.require_rgb_qualification(receipt_fd,rgb[1],current_boot_id(),p['address'],paused['node_identity'],
+                                                  p['library_sha256'],capture)
+                need(tuple(paused['scan_port_identity'])==port,'qualified RGB physical USB port changed')
+                consumed_fd=package.consume_rgb_qualification(qualified,rgb[1],package_pin,port)
+                stack.callback(os.close,consumed_fd)
+                args.extend(('--qualification-fd',str(receipt_fd),'--rgb-consumption-fd',str(consumed_fd),
+                             '--rgb-qualification-sha256',rgb[1],'--rgb-capture-package-sha256',package_pin))
+                child_fds=(receipt_fd,consumed_fd)
+                log('rgb-configuration-consumed',qualified_by=rgb[0],qualification_sha256=rgb[1],port_identity=port)
+            elif roi_1200:
                 package.require_qualification(receipt_fd,current_boot_id(),p['address'],paused['node_identity'],
                                               p['library_sha256'],capture)
                 args.extend(('--qualification-fd',str(receipt_fd)))
@@ -176,7 +195,7 @@ def run(directory,package_pin,source_kind):
             out=os.open('child.stdout',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=root);stack.callback(os.close,out)
             err=os.open('child.stderr',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=root);stack.callback(os.close,err)
             boot_id=current_boot_id()
-            if roi_1200:
+            if roi_1200 and not rgb:
                 os.mkdir('scan-1200-capture-consumed',0o700,dir_fd=qualified);os.fsync(qualified)
                 log('configuration-qualified',qualified_by=p['qualified_by'],boot_id=boot_id,node_identity=paused['node_identity'])
             os.fsync(root)
@@ -217,6 +236,13 @@ def run(directory,package_pin,source_kind):
             result.update(error=type(exc).__name__,reason=str(exc)[:256])
             if stop_attempted and not spawn_attempted:
                 try:
+                    if rgb:
+                        rollback=issue.device_holders({'device':{'address':p['address']}},scanner=True)
+                        need(rollback['node_identity'][:3]==tuple(receipt['node_identity'][:3]) and
+                             tuple(rollback['scan_port_identity'])==port and
+                             (paused is None or issue.same_scan_connection(paused,rollback)),
+                             'confirmed qualified RGB connection required before pre-spawn restore')
+                        log('pre-spawn-rgb-cleanup-census',**rollback)
                     final=restore_services(before_spawn=True)
                     result['services_restored']=True
                     log('pre-spawn-services-restored',units=final)

@@ -19,16 +19,24 @@ from tools.print_pi_first_page_prepare import ROOT,exchange,save
 ROOT_MODULES=('driver_reimplementation.scanner_capture_profile',
               'tools.m1136_idle_observation','tools.scan_capture_package','tools.scan_capture_verify','tools.scan_capture_root')
 MODEL_TEST_COUNT=48
+MODEL_MODULES=('test_scanner_capture','test_scanner_capture_run','test_scan_capture_verify')
 MODEL_SOURCES=('test_scanner_capture.py','test_scanner_capture_run.py','test_scan_capture_verify.py',
     'driver_reimplementation/scanner_transport_simulation.py','tools/scan_capture_package.py','tools/scan_capture_verify.py')
+
+
+def model_suite(profile):
+    if profile==full_platen.RGB_1200.capture:
+        return MODEL_MODULES+('test_scan_capture_rgb_qualified',),MODEL_TEST_COUNT+5
+    return MODEL_MODULES,MODEL_TEST_COUNT
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--native-build',type=Path,required=True)
     parser.add_argument('--mode',choices=tuple(PROFILES),default='Gray8')
     parser.add_argument('--dpi',type=int,choices=(*RESOLUTIONS,1200),default=150)
-    parser.add_argument('--profile',choices=(full_platen.NAME,full_platen.CAPTURE_1200))
+    parser.add_argument('--profile',choices=(full_platen.NAME,full_platen.CAPTURE_1200,full_platen.RGB_1200.capture))
     parser.add_argument('--qualified-by',help='exact configuration package whose receipt is required at execution')
+    parser.add_argument('--qualification-sha256',help='independently reviewed configuration receipt SHA-256 for RGB 1200 dpi')
     parser.add_argument('--after-idle',metavar='PI_OBSERVATION_DIR',help='verify a five-hour USB idle receipt before starting')
     parser.add_argument('--roi',type=int,nargs=4,metavar=('TOP','LEFT','BOTTOM','RIGHT'),default=(0,0,1169,826))
     parser.add_argument('--address',type=int,choices=range(1,128),metavar='USB_ADDRESS')
@@ -55,13 +63,18 @@ def main():
                   library_sha256=native['library_sha256'],library_bytes=native['library_bytes'],output_name='scan-capture-run-'+stamp)
     if args.after_idle is not None:
         prepared['idle_observation']=str(package.idle_observation_path(args.after_idle,prepared['capture']))
-    if args.profile==full_platen.CAPTURE_1200:
+    if args.profile in (full_platen.CAPTURE_1200,full_platen.RGB_1200.capture):
         prepared['qualified_by']=package.configuration_reference(args.qualified_by)
     else:
         package.need(args.qualified_by is None,'configuration receipt belongs to the 1200 dpi capture profile')
+    if args.qualification_sha256 is not None:
+        prepared['rgb_qualification_sha256']=args.qualification_sha256
+    package.rgb_qualification_reference(prepared)
     for name,data in files.items():
         target=work/'package'/name;target.parent.mkdir(mode=0o700,parents=True,exist_ok=True);target.write_bytes(data)
-    models={name:(ROOT/name).read_bytes() for name in MODEL_SOURCES}
+    modules,expected_tests=model_suite(args.profile)
+    extra=('test_scan_capture_rgb_qualified.py',) if args.profile==full_platen.RGB_1200.capture else ()
+    models={name:(ROOT/name).read_bytes() for name in MODEL_SOURCES+extra}
     save(work,'plan.json',prepared);save(work,'native-build-reference.json',dict(evidence=str(built),**native))
     save(work,'source-pins.json',{name:hashlib.sha256(data).hexdigest() for name,data in {**files,**models}.items()})
     program=('FILES='+repr({n:base64.b64encode(d).decode() for n,d in files.items()})+
@@ -69,7 +82,7 @@ def main():
         '\nRUN_NAME='+repr('scan-capture-package-'+stamp)+'\nMODEL_NAME='+repr('scan-capture-model-entry-'+stamp)+
         '\nNATIVE_DIRECTORY='+repr(native['directory'])+'\nNATIVE_PIN='+repr(native['library_sha256'])+
         '\nNATIVE_BYTES='+str(native['library_bytes'])+'\nPLAN='+repr(prepared)+
-        '\nMODEL_TEST_COUNT='+str(MODEL_TEST_COUNT)+'\n').encode()
+        '\nMODEL_MODULES='+repr(modules)+'\nMODEL_TEST_COUNT='+str(expected_tests)+'\n').encode()
     program+=(ROOT/'tools/scan_capture_prepare_remote.py').read_bytes()
     return 0 if exchange(work,program,scope='uid1000 capture package copy, synthetic entry/file/receipt cases, CLI plan only, sysfs cache; no native library load/root/services/scan')==0 else 1
 

@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import zlib
 
 from tools import scan_configure_package as package
 from tools import print_first_page_root_client as client
@@ -51,7 +52,8 @@ def prepare_execution(prepared):
     ready,payload,roots=review_prepared(prepared)
     bootstrap=client.bootstrap(len(payload),hashlib.sha256(payload).hexdigest(),'0'*64)
     sentinel='\nsys.stdout.buffer.write(';package.need(bootstrap.count(sentinel)==1,'known source loader boundary')
-    program=bootstrap.split(sentinel)[0]+'\nsources='+repr(roots)+'\n'
+    compressed=base64.b64encode(zlib.compress(package.encoded(roots),9))
+    program=bootstrap.split(sentinel)[0]+'\nimport base64,zlib\nsources=json.loads(zlib.decompress(base64.b64decode('+repr(compressed)+',validate=True)))\n'
     program+='for name in '+repr(ROOT_MODULES)+':\n'
     program+=' parent,leaf=name.rsplit(".",1);source=bytes.fromhex(sources[name]);m=types.ModuleType(name);m.__package__=parent;m.__file__="<sealed:"+name+">"\n'
     program+=' sys.modules[name]=m;setattr(sys.modules[parent],leaf,m);exec(compile(source,m.__file__,"exec"),m.__dict__)\n'

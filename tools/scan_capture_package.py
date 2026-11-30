@@ -15,6 +15,8 @@ SOURCES=tuple('driver_reimplementation/'+name+'.py' for name in DRIVER_MODULES)+
     'tools/scan_capture_once.py','tools/print_first_page_issue.py','tools/scan_capture_package.py')
 FILES=SOURCES+('root-payload.json','root-sources.json','template.bin','libscan_usb_linux.so')
 QUALIFICATION_FILE='scan-1200-qualified.json'
+RGB_QUALIFICATION_FILE='scan-rgb-1200-configured.json'
+RGB_CONSUMPTION_FILE='scan-rgb-1200-capture-consumed.json'
 CAPTURE_UID=1000
 
 
@@ -65,6 +67,117 @@ def require_qualification(fd,boot,address,node,library_sha256,capture):
          '1200 dpi configuration receipt must match this boot, USB node and exact settings')
 
 
+def sha256_pin(value):
+    return type(value) is str and re.fullmatch('[0-9a-f]{64}',value)
+
+
+def rgb_qualification_reference(plan):
+    from driver_reimplementation.scanner_capture_profile import RGB_1200
+    capture=plan['capture']
+    pin=plan.get('rgb_qualification_sha256')
+    if capture.get('profile')!=RGB_1200.capture:
+        need('rgb_qualification_sha256' not in plan,'RGB receipt belongs to the RGB 1200 dpi capture profile')
+        return None
+    RGB_1200.check(capture['mode'],capture['resolution_dpi'],capture['rect'])
+    need(capture['schema']=='m1136-one-rgb-scan-v1' and capture['source']=='Flatbed' and
+         capture['settings_sha256']==RGB_1200.set_sha256 and
+         capture['expected_width'] is None and capture['expected_rows'] is None and
+         sha256_pin(pin),'fixed RGB 1200 dpi capture and independently pinned receipt required')
+    return configuration_reference(plan.get('qualified_by')),pin
+
+
+def root_record(fd):
+    before=os.fstat(fd)
+    need(stat.S_ISREG(before.st_mode) and (before.st_uid,before.st_gid,stat.S_IMODE(before.st_mode),before.st_nlink)==
+         (0,0,0o400,1) and 0<before.st_size<=2048,'root-owned RGB qualification record')
+    raw=os.pread(fd,2049,0)
+    after=os.fstat(fd)
+    need((before.st_dev,before.st_ino,before.st_mode,before.st_uid,before.st_gid,before.st_nlink,before.st_size,
+          before.st_mtime_ns,before.st_ctime_ns)==
+         (after.st_dev,after.st_ino,after.st_mode,after.st_uid,after.st_gid,after.st_nlink,after.st_size,
+          after.st_mtime_ns,after.st_ctime_ns) and len(raw)==after.st_size,
+         'RGB qualification record changed')
+    row=json.loads(raw)
+    need(type(row) is dict and encoded(row)==raw,'canonical RGB qualification record')
+    return raw,row
+
+
+def require_rgb_qualification(fd,pin,boot,address,node,library_pin,capture):
+    from driver_reimplementation.scanner_capture_profile import RGB_1200
+    raw,row=root_record(fd)
+    need(sha256_pin(pin) and hashlib.sha256(raw).hexdigest()==pin,'RGB qualification receipt pin')
+    RGB_1200.check(capture['mode'],capture['resolution_dpi'],capture['rect'])
+    need(capture.get('profile')==RGB_1200.capture and capture['settings_sha256']==RGB_1200.set_sha256,
+         'exact RGB capture profile and SET')
+    qualified_node=row.get('node_identity')
+    need(type(qualified_node) is list and len(qualified_node)==4 and all(type(v) is int for v in qualified_node) and
+         qualified_node[:3]==list(node[:3]),'qualified RGB USB node changed')
+    need(sha256_pin(row.get('package_sha256')) and sha256_pin(row.get('manifest_sha256')),'RGB qualification evidence pins')
+    expected=dict(schema='m1136-rgb-1200-configured-v1',boot_id=boot,address=address,node_identity=qualified_node,
+                  library_sha256=library_pin,profile=RGB_1200.configuration,mode=RGB_1200.mode,resolution_dpi=1200,
+                  rect=list(RGB_1200.rect),template_sha256=capture['template_sha256'],
+                  settings_sha256=RGB_1200.set_sha256,package_sha256=row['package_sha256'],manifest_sha256=row['manifest_sha256'])
+    need(raw==encoded(expected),'RGB qualification must match this boot, USB address, library and reviewed settings')
+    return row
+
+
+def rgb_port_from_proof(directory,receipt,capture):
+    lines=read(directory,'events.jsonl',256*1024,0o600,owner=0).splitlines()
+    rows=[json.loads(line) for line in lines]
+    need(0<len(rows)<=96 and all(row['sequence']==index for index,row in enumerate(rows)),'RGB root evidence sequence')
+    def event(name):
+        matches=[row for row in rows if row['event']==name]
+        need(len(matches)==1,'RGB configuration event '+name)
+        return matches[0]
+    begin=event('window-begin'); paused=event('paused-census'); child=event('child-wait-return')
+    checked=event('known-child-cleanup'); cleanup=event('cleanup-census'); final=event('window-finished')
+    need(rows[-1]==final and begin['package_sha256']==receipt['package_sha256'] and begin['configuration_only'] is True and
+         begin['sequence']<paused['sequence']<child['sequence']<checked['sequence']<cleanup['sequence']<final['sequence'],
+         'finished RGB configuration window')
+    proof={name:value for name,value in checked.items() if name not in ('sequence','event')}
+    need(proof==final['verification'] and proof['classification']=='known-settings-acknowledged-released-without-start' and
+         proof['set_acknowledged'] is True and proof['start_sent'] is False and proof['protocol_released'] is True and
+         proof['manifest_sha256']==receipt['manifest_sha256'],'independent RGB SET/RELEASE/no-START proof')
+    raw=read(directory,'child.stdout',65536,0o600,owner=0)
+    need(child['returncode']==130 and child['stdout_bytes']==len(raw) and child['stderr_bytes']==0 and
+         read(directory,'child.stderr',0,0o600,owner=0)==b'','known configuration child exit')
+    observed=json.loads(raw); configured=dict(capture,profile=receipt['profile'])
+    need(observed['plan']==configured and observed['manifest_sha256']==receipt['manifest_sha256'] and
+         observed['configuration_only'] is True and observed['configuration_complete'] is True and
+         observed['scan_may_have_started'] is False and
+         observed['guarded_segment_counts']==[1,4] and observed['protocol_ownership']=='none' and
+         observed['native_pending'] is False and observed['local_closed'] is True and observed['query_local_closed'] is True,
+         'exact qualified RGB child behavior')
+    port=cleanup['scan_port_identity']
+    need(type(port) is list and len(port)==2 and all(type(v) is int for v in port) and
+         port==paused['scan_port_identity'] and cleanup['node_identity']==receipt['node_identity'] and
+         paused['node_identity'][:3]==receipt['node_identity'][:3] and
+         paused['scan_interface_identity']==cleanup['scan_interface_identity'],'same qualified USB physical port')
+    return tuple(port)
+
+
+def rgb_consumption(pin,package_pin,port):
+    need(sha256_pin(pin) and sha256_pin(package_pin),'RGB qualification and prepared capture pins')
+    return encoded(dict(schema='m1136-rgb-1200-capture-consumption-v1',qualification_sha256=pin,
+                        capture_package_sha256=package_pin,port_identity=list(port)))
+
+
+def consume_rgb_qualification(directory,pin,package_pin,port):
+    raw=rgb_consumption(pin,package_pin,port)
+    fd=os.open(RGB_CONSUMPTION_FILE,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o400,dir_fd=directory)
+    try:
+        need(os.write(fd,raw)==len(raw),'durable RGB qualification consumption')
+        os.fsync(fd)
+        os.fsync(directory)
+    finally:os.close(fd)
+    return os.open(RGB_CONSUMPTION_FILE,os.O_RDONLY|os.O_NONBLOCK|os.O_NOFOLLOW|os.O_CLOEXEC,dir_fd=directory)
+
+
+def require_rgb_consumption(fd,pin,package_pin,port):
+    raw,_=root_record(fd)
+    need(raw==rgb_consumption(pin,package_pin,port),'RGB qualification consumption and physical port binding')
+
+
 def manifest(files,plan):
     from driver_reimplementation.scanner_capture_profile import capture_1200_selected
     need(set(files)==set(FILES),'fixed capture package inventory')
@@ -72,10 +185,11 @@ def manifest(files,plan):
     capture=plan['capture']
     if 'idle_observation' in plan:
         idle_observation_path(plan['idle_observation'],capture)
-    if capture_1200_selected(capture.get('profile'),capture['mode'],capture['resolution_dpi'],capture['rect']):
+    rgb=rgb_qualification_reference(plan)
+    if not rgb and capture_1200_selected(capture.get('profile'),capture['mode'],capture['resolution_dpi'],capture['rect']):
         configuration_reference(plan.get('qualified_by'))
         need(capture['expected_width'] is None and capture['expected_rows'] is None,'measure 1200 dpi dimensions')
-    else:
+    elif not rgb:
         need('qualified_by' not in plan,'configuration receipt belongs to the 1200 dpi capture profile')
     return encoded(dict(schema='m1136-capture-package-v1',plan=plan,
         files={name:dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),mode=0o500 if name.endswith('.so') else 0o400)

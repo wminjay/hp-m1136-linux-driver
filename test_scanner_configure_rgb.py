@@ -115,9 +115,9 @@ class ConfigureRGB(unittest.TestCase):
                        {'resolution_dpi': 600}, {'profile': RGB.capture}, {'expected_rows': 1200}):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 scan_configure_package.configuration_arguments(dict(prepared, **change))
-        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as rejected:
-            scan_capture_once.main([*self.args[:-1], RGB.capture, '--mode', 'RGB8', '--dpi', '1200'])
-        self.assertEqual(rejected.exception.code, 2)
+        with self.assertRaisesRegex(ValueError, 'inherited qualification receipt'):
+            scan_capture_once.main([*self.args[:-1], RGB.capture, '--mode', 'RGB8', '--dpi', '1200',
+                                    '--execute', '--source-kind', 'empty'])
 
     def test_rgb_proof_is_distinct_and_binds_independent_evidence(self):
         prepared = plan(model.OBSERVED, model.ROI_1200, profile=RGB.configuration)

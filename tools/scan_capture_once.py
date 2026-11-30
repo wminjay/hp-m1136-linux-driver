@@ -95,6 +95,18 @@ def qualified_start(receipt_fd,address,library_pin,capture):
     return authorize
 
 
+def rgb_qualified_start(receipt_fd,consumption_fd,receipt_pin,package_pin,address,library_pin,capture):
+    def authorize():
+        require_scanner_identity(address)
+        node=package.usb_node_identity(address)
+        info=os.stat('/sys/bus/usb/devices/1-1.3')
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid!=0:
+            raise ValueError('Fixed scanner port identity changed')
+        package.require_rgb_qualification(receipt_fd,receipt_pin,package.kernel_boot_id(),address,node,library_pin,capture)
+        package.require_rgb_consumption(consumption_fd,receipt_pin,package_pin,(info.st_dev,info.st_ino))
+    return authorize
+
+
 @contextmanager
 def capture_cancellation():
     stopped=False
@@ -109,18 +121,29 @@ def capture_cancellation():
 
 
 def execute_capture(output, data, rect, address, library_path, library_pin, device_lock, *,
-                    mode, dpi, expected_width=None, expected_rows=None, admit=None, profile=None,qualification_fd=None):
+                    mode, dpi, expected_width=None, expected_rows=None, admit=None, profile=None,qualification_fd=None,
+                    rgb_consumption_fd=None,rgb_qualification_pin=None,rgb_capture_package_pin=None):
     edges=(rect.top,rect.left,rect.bottom,rect.right)
-    roi_1200=full_platen.capture_1200_selected(profile,mode,dpi,edges)
+    rgb=profile==full_platen.RGB_1200.capture
+    roi_1200=full_platen.reviewed_1200(full_platen.CAPTURES_1200,profile,mode,dpi,edges)
     candidate=not roi_1200 and full_platen.selected(profile,mode,dpi,edges)
     if qualification_fd is not None and not roi_1200:
         raise ValueError('Qualification receipt requires the 1200 dpi capture profile')
+    if not rgb and any(value is not None for value in (rgb_consumption_fd,rgb_qualification_pin,rgb_capture_package_pin)):
+        raise ValueError('RGB qualification fields require the RGB 1200 dpi capture profile')
     authorize_start=None
     if roi_1200:
         if type(qualification_fd) is not int or qualification_fd<3 or device_lock is None or not device_lock.is_absolute():
             raise ValueError('1200 dpi capture requires the inherited qualification receipt and shared lease')
         preview=plan(data,rect,expected_rows,expected_width,mode=mode,dpi=dpi,profile=profile)
-        authorize_start=qualified_start(qualification_fd,address,library_pin,preview)
+        if rgb:
+            if (type(rgb_consumption_fd) is not int or rgb_consumption_fd<3 or rgb_consumption_fd==qualification_fd or
+                    not package.sha256_pin(rgb_qualification_pin) or not package.sha256_pin(rgb_capture_package_pin)):
+                raise ValueError('RGB 1200 dpi capture requires the inherited consumption record and exact receipt pins')
+            authorize_start=rgb_qualified_start(qualification_fd,rgb_consumption_fd,rgb_qualification_pin,
+                                               rgb_capture_package_pin,address,library_pin,preview)
+        else:
+            authorize_start=qualified_start(qualification_fd,address,library_pin,preview)
     elif candidate:
         plan(data,rect,expected_rows,expected_width,mode=mode,dpi=dpi,profile=profile)
     resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.umask(0o077)
@@ -140,8 +163,8 @@ def execute_capture(output, data, rect, address, library_path, library_pin, devi
             if roi_1200:
                 query_backend_factory=lambda:LinuxBackend(library,address,byte_budget=full_platen.CONFIGURE_1200_NATIVE_BYTES,
                                                           call_budget=full_platen.CONFIGURE_1200_NATIVE_CALLS)
-                capture_backend_factory=lambda:LinuxBackend(library,address,byte_budget=full_platen.CAPTURE_1200_NATIVE_BYTES,
-                                                            call_budget=full_platen.CAPTURE_1200_NATIVE_CALLS)
+                capture_backend_factory=lambda:LinuxBackend(library,address,byte_budget=roi_1200.native_bytes,
+                                                            call_budget=roi_1200.native_calls)
             lease.begin('scan-query')
             result=run(output,data,rect,query_backend_factory,expected_rows=expected_rows,expected_width=expected_width,
                        stop=stopped,mode=mode,dpi=dpi,before_lock=lambda:lease.begin('scan'),profile=profile,
@@ -163,8 +186,11 @@ def main(argv=None):
     parser.add_argument('--roi',type=int,nargs=4,metavar=('TOP','LEFT','BOTTOM','RIGHT'),required=True)
     parser.add_argument('--mode',choices=tuple(PROFILES),default='Gray8')
     parser.add_argument('--dpi',type=int,choices=(*RESOLUTIONS,1200),default=150)
-    parser.add_argument('--profile',choices=(full_platen.NAME,full_platen.CAPTURE_1200))
+    parser.add_argument('--profile',choices=(full_platen.NAME,full_platen.CAPTURE_1200,full_platen.RGB_1200.capture))
     parser.add_argument('--qualification-fd',type=int,help=argparse.SUPPRESS)
+    parser.add_argument('--rgb-consumption-fd',type=int,help=argparse.SUPPRESS)
+    parser.add_argument('--rgb-qualification-sha256',help=argparse.SUPPRESS)
+    parser.add_argument('--rgb-capture-package-sha256',help=argparse.SUPPRESS)
     parser.add_argument('--expected-width',type=int);parser.add_argument('--expected-rows',type=int)
     parser.add_argument('--source-kind',choices=('non-sensitive','empty'))
     parser.add_argument('--execute',action='store_true')
@@ -178,7 +204,9 @@ def main(argv=None):
     if args.source_kind is None:raise ValueError('Non-sensitive original/empty-glass information required')
     result=execute_capture(args.output,data,rect,args.address,args.library,args.library_sha256,args.device_lock,
                            mode=args.mode,dpi=args.dpi,expected_width=args.expected_width,expected_rows=args.expected_rows,
-                           profile=args.profile,qualification_fd=args.qualification_fd)
+                           profile=args.profile,qualification_fd=args.qualification_fd,
+                           rgb_consumption_fd=args.rgb_consumption_fd,rgb_qualification_pin=args.rgb_qualification_sha256,
+                           rgb_capture_package_pin=args.rgb_capture_package_sha256)
     # Image and wire bytes remain in the private directory. The caller receives
     # only metadata after the writer has closed its known files and directory.
     print(json.dumps(dict(result,source_kind_declared=args.source_kind),sort_keys=True),flush=True)

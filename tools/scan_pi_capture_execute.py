@@ -13,10 +13,11 @@ import json
 import os
 from pathlib import Path
 import secrets
+import zlib
 
 from tools import scan_capture_package as package
 from tools import print_first_page_root_client as client
-from tools.scan_pi_capture_prepare import MODEL_TEST_COUNT,ROOT_MODULES
+from tools.scan_pi_capture_prepare import ROOT_MODULES,model_suite
 from tools.print_pi_first_page_prepare import ROOT,exchange,save
 
 
@@ -28,7 +29,9 @@ def review_prepared(prepared):
                  receipt['ssh.stdout']==dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()),'completed preparation receipt')
     rows=[json.loads(line) for line in raw.splitlines()]
     package.need(len(rows)==2 and rows[0]['stage']=='capture-entry-model-tests' and rows[0]['returncode']==0,'actual model tests')
-    ready=rows[1];package.need(ready['stage']=='capture-entry-prepared' and ready['model_tests']==dict(tests=MODEL_TEST_COUNT,success=True,skips=0) and
+    ready=rows[1];p=ready['plan'];package.rgb_qualification_reference(p)
+    _,expected_tests=model_suite(p['capture'].get('profile'))
+    package.need(ready['stage']=='capture-entry-prepared' and ready['model_tests']==dict(tests=expected_tests,success=True,skips=0) and
         ready['execution_consumed'] is False and ready['root_invocations']==0 and ready['scan_started'] is False,'reviewed capture entry')
     files={name:(prepared/'package'/name).read_bytes() for name in package.FILES if name!='libscan_usb_linux.so'}
     for name in package.SOURCES:package.need((ROOT/name).read_bytes()==files[name],'source differs from prepared capture')
@@ -39,7 +42,7 @@ def review_prepared(prepared):
     expected_payload=client.payload_from_sources({name:(ROOT/(name.replace('.','/')+'.py')).read_bytes() for name in client.MODULES})
     package.need(payload==expected_payload,'sealed status/control sources changed')
     facts={name:dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),mode=0o400) for name,data in files.items()}
-    p=ready['plan'];facts['libscan_usb_linux.so']=dict(bytes=p['library_bytes'],sha256=p['library_sha256'],mode=0o500)
+    facts['libscan_usb_linux.so']=dict(bytes=p['library_bytes'],sha256=p['library_sha256'],mode=0o500)
     expected=package.encoded(dict(schema='m1136-capture-package-v1',plan=p,files=facts))
     package.need(hashlib.sha256(expected).hexdigest()==ready['package_sha256'],'package pin and local reviewed files')
     return ready,payload,roots
@@ -50,7 +53,8 @@ def prepare_execution(prepared,source_kind):
     ready,payload,roots=review_prepared(prepared)
     bootstrap=client.bootstrap(len(payload),hashlib.sha256(payload).hexdigest(),'0'*64)
     sentinel='\nsys.stdout.buffer.write(';package.need(bootstrap.count(sentinel)==1,'known source loader boundary')
-    program=bootstrap.split(sentinel)[0]+'\nsources='+repr(roots)+'\n'
+    compressed=base64.b64encode(zlib.compress(package.encoded(roots),9))
+    program=bootstrap.split(sentinel)[0]+'\nimport base64,zlib\nsources=json.loads(zlib.decompress(base64.b64decode('+repr(compressed)+',validate=True)))\n'
     program+='for name in '+repr(ROOT_MODULES)+':\n'
     program+=' parent,leaf=name.rsplit(".",1);source=bytes.fromhex(sources[name]);m=types.ModuleType(name);m.__package__=parent;m.__file__="<sealed:"+name+">"\n'
     program+=' sys.modules[name]=m;setattr(sys.modules[parent],leaf,m);exec(compile(source,m.__file__,"exec"),m.__dict__)\n'
