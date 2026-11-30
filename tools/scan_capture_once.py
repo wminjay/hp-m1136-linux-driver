@@ -5,6 +5,7 @@ must establish the maintenance window and a non-sensitive source first. A new
 output directory is mandatory, even for failures; this tool never retries.
 """
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -94,6 +95,19 @@ def qualified_start(receipt_fd,address,library_pin,capture):
     return authorize
 
 
+@contextmanager
+def capture_cancellation():
+    stopped=False
+    def stop(signum,frame):
+        nonlocal stopped
+        stopped=True
+    previous={number:signal.signal(number,stop) for number in (signal.SIGINT,signal.SIGTERM)}
+    try:
+        yield lambda:stopped
+    finally:
+        for number,handler in previous.items():signal.signal(number,handler)
+
+
 def execute_capture(output, data, rect, address, library_path, library_pin, device_lock, *,
                     mode, dpi, expected_width=None, expected_rows=None, admit=None, profile=None,qualification_fd=None):
     edges=(rect.top,rect.left,rect.bottom,rect.right)
@@ -110,12 +124,7 @@ def execute_capture(output, data, rect, address, library_path, library_pin, devi
     elif candidate:
         plan(data,rect,expected_rows,expected_width,mode=mode,dpi=dpi,profile=profile)
     resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.umask(0o077)
-    stopped=False
-    def stop(signum,frame):
-        nonlocal stopped
-        stopped=True
-    previous={number:signal.signal(number,stop) for number in (signal.SIGINT,signal.SIGTERM)}
-    try:
+    with capture_cancellation() as stopped:
         with usb_lease(device_lock) as lease:
             (require_paused if admit is None else admit)(address)
             if authorize_start is not None:authorize_start()
@@ -135,15 +144,13 @@ def execute_capture(output, data, rect, address, library_path, library_pin, devi
                                                             call_budget=full_platen.CAPTURE_1200_NATIVE_CALLS)
             lease.begin('scan-query')
             result=run(output,data,rect,query_backend_factory,expected_rows=expected_rows,expected_width=expected_width,
-                       stop=lambda:stopped,mode=mode,dpi=dpi,before_lock=lambda:lease.begin('scan'),profile=profile,
+                       stop=stopped,mode=mode,dpi=dpi,before_lock=lambda:lease.begin('scan'),profile=profile,
                        capture_backend_factory=capture_backend_factory,authorize_start=authorize_start)
             if (result['result'] in (*CANCELLED, 'scan-complete-and-closed',
                                      'settings-changed-before-lock','scan-rejected-and-closed') and
                     result['protocol_ownership']=='none' and result['local_closed'] and result['query_local_closed'] and
                     not result['native_pending']):
                 lease.settle()
-    finally:
-        for number,handler in previous.items():signal.signal(number,handler)
     return result
 
 

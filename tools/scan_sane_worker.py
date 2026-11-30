@@ -72,8 +72,13 @@ def send_pixels(path, receipt, mode, stream, *, profile=None):
         allowed=width*height<=9*1024*1024
     else:
         plan=receipt['plan']
-        allowed=profile==plan.get('profile') and full_platen.selected(
-            profile,mode,plan['resolution_dpi'],plan['rect']) and full_platen.geometry_ok(width,height)
+        allowed = profile == plan.get('profile')
+        if profile == full_platen.CAPTURE_1200:
+            allowed = allowed and full_platen.capture_1200_selected(
+                profile, mode, plan['resolution_dpi'], plan['rect']) and max(width,height) <= full_platen.CAPTURE_1200_MAX_SIDE
+        else:
+            allowed = allowed and full_platen.selected(
+                profile, mode, plan['resolution_dpi'], plan['rect']) and full_platen.geometry_ok(width,height)
     if not allowed:
         raise OSError('Captured image exceeds the worker limit')
     pixel_bytes = width * height * components
@@ -114,17 +119,22 @@ def send_pixels(path, receipt, mode, stream, *, profile=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=tuple(PROFILES))
-    parser.add_argument('dpi', type=int, choices=RESOLUTIONS)
+    parser.add_argument('dpi', type=int, choices=(*RESOLUTIONS, 1200))
     parser.add_argument('roi', type=int, nargs=4)
-    parser.add_argument('--profile', choices=tuple(full_platen.MODES))
+    parser.add_argument('--profile', choices=(*full_platen.MODES, full_platen.SERVICE_1200))
     parser.add_argument('--library', type=Path, required=True)
     parser.add_argument('--library-sha256', required=True)
     parser.add_argument('--device-lock', type=Path, required=True)
     args = parser.parse_args(argv)
+    live_1200 = args.profile == full_platen.SERVICE_1200
     try:
         data = read_template(CONFIG / 'sane-template.bin', configured_pin(CONFIG))
         rect = ScanRect(*args.roi)
-        plan(data, rect, mode=args.mode, dpi=args.dpi, profile=args.profile)
+        if live_1200:
+            from tools import scan_sane_1200
+            scan_sane_1200.reviewed_plan(data, rect, args.mode, args.dpi)
+        else:
+            plan(data, rect, mode=args.mode, dpi=args.dpi, profile=args.profile)
     except (FileNotFoundError, PermissionError):
         return ACCESS
     except ValueError:
@@ -133,6 +143,8 @@ def main(argv=None):
         return IO_ERROR
     try:
         service = os.geteuid() != MAINTENANCE_UID
+        if live_1200 and not service:
+            return ACCESS
         if service:
             require_scan_service()
         state = SERVICE_STATE if service else STATE
@@ -141,13 +153,20 @@ def main(argv=None):
             return ACCESS
         address = device_address()
         output = state / f'capture-{token_hex(16)}'
-        receipt = execute_capture(output, data, rect, address, args.library, args.library_sha256, args.device_lock,
-                                  mode=args.mode, dpi=args.dpi, admit=admit_service if service else None, profile=args.profile)
+        if live_1200:
+            receipt = scan_sane_1200.execute(output, data, rect, address, args.library, args.library_sha256,
+                                             args.device_lock, admit=admit_service)
+            pixels, profile = output / 'capture', full_platen.CAPTURE_1200
+        else:
+            receipt = execute_capture(output, data, rect, address, args.library, args.library_sha256, args.device_lock,
+                                      mode=args.mode, dpi=args.dpi, admit=admit_service if service else None,
+                                      profile=args.profile)
+            pixels, profile = output, args.profile
         if receipt['result'] in CANCELLED:
             return CANCEL
         if receipt['result'] != 'scan-complete-and-closed':
             return IO_ERROR
-        send_pixels(output, receipt, args.mode, sys.stdout.buffer, profile=args.profile)
+        send_pixels(pixels, receipt, args.mode, sys.stdout.buffer, profile=profile)
         return 0
     except (FileNotFoundError, PermissionError):
         return ACCESS

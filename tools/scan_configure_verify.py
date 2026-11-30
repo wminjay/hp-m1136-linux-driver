@@ -4,18 +4,28 @@ from contextlib import ExitStack
 from driver_reimplementation.scanner_capture_profile import CONFIGURE_1200
 from tools.scan_capture_package import read,need
 from tools.scan_capture_verify import verify as verify_capture
+from tools.scan_capture_verify import verify_evidence as verify_capture_evidence
 
 
 def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
     checked=verify_capture(output,stdout,stderr,wait,plan,expected_ids=expected_ids,configuration_only=True)
-    external=json.loads(stdout)
+    return _verify_configuration(output,json.loads(stdout),plan,checked,expected_ids)
+
+
+def verify_evidence(output,result,plan,*,expected_ids):
+    checked=verify_capture_evidence(output,result,plan,expected_ids=expected_ids,configuration_only=True)
+    return _verify_configuration(output,result,plan,checked,expected_ids)
+
+
+def _verify_configuration(output,external,plan,checked,expected_ids):
     changed=checked['classification']=='known-settings-changed-before-lock'
     exact=plan.get('profile')==CONFIGURE_1200
     if changed:
         need(external.get('configuration_only') is True and external.get('configuration_complete') is False and
              external.get('guarded_segment_counts')==[1],'configuration stopped before LOCK')
     else:
-        need(wait==130 and external.get('configuration_only') is True and external.get('configuration_complete') is True and
+        need(checked['classification']=='known-scan-cancelled' and
+             external.get('configuration_only') is True and external.get('configuration_complete') is True and
              external.get('scan_may_have_started') is False and external.get('guarded_segment_counts')==[1,4],
              'configuration-only cancelled process')
     with ExitStack() as stack:

@@ -125,6 +125,16 @@ class Artifacts:
 def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000),configuration_only=False):
     need(type(wait) is int and wait in (0,2,130) and type(stdout) is bytes and len(stdout)<=65536 and stderr==b'','owned scan process receipts')
     external=json.loads(stdout)
+    completed=external['result']
+    if completed=='scan-complete-and-closed': expected=0
+    elif completed in ('scan-cancelled-and-closed','cancelled-before-open','cancelled-after-settings'): expected=130
+    else: expected=2
+    need(wait==expected,'known scan completion or cleanup result')
+    return verify_evidence(output,external,plan,expected_ids=expected_ids,configuration_only=configuration_only)
+
+
+def verify_evidence(output,external,plan,*,expected_ids,configuration_only=False):
+    """Validate owned results and raw artifacts without claiming a process wait."""
     color = plan['mode'] == 'RGB8'
     dpi = plan['resolution_dpi']
     configure=full_platen.configure_1200_selected(plan.get('profile'),plan['mode'],dpi,plan['rect'])
@@ -155,7 +165,7 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000),configurati
         need(inventory['schema']=='m1136-scan-artifacts-v1' and len(inventory['files'])<=entry_limit,'artifact inventory')
         del manifest
         files=Artifacts(fd,inventory['files'],expected_ids,image_limit,total_limit,full_platen_gray=candidate and not color)
-        checked=verify_artifacts(files,external,wait,plan,color,dpi,pixel_limit,candidate,entry_limit)
+        checked=verify_artifacts(files,external,plan,color,dpi,pixel_limit,candidate,entry_limit)
         files.check_inventory()
         return checked
     finally:
@@ -214,7 +224,7 @@ def verify_pixels(files,parsed,result,layout,components,extension,magic,pixel_li
     return width,height
 
 
-def verify_artifacts(files,external,wait,plan,color,dpi,pixel_limit,candidate,entry_limit):
+def verify_artifacts(files,external,plan,color,dpi,pixel_limit,candidate,entry_limit):
     roi_1200=plan.get('profile')==full_platen.CAPTURE_1200
     result=json.loads(files.read_small('result.json',65536,'closed scan result binding'))
     need(all(external.get(k)==v for k,v in result.items()) and result['plan']==plan and
@@ -225,8 +235,7 @@ def verify_artifacts(files,external,wait,plan,color,dpi,pixel_limit,candidate,en
     cancelled = cancelled_after_settings or result['result'] in ('scan-cancelled-and-closed','cancelled-before-open')
     changed=result['result']=='settings-changed-before-lock'
     rejected=result['result']=='scan-rejected-and-closed'
-    need((normal and wait==0) or (cancelled and wait==130) or ((changed or rejected) and wait==2),
-         'known scan completion or cleanup result')
+    need(normal or cancelled or changed or rejected,'known scan completion or cleanup result')
     if color:
         need(plan['schema'] == 'm1136-one-rgb-scan-v1','RGB8 capture plan')
         components, layout, extension, magic = 3, 10, 'ppm', 'P6'
