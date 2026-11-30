@@ -8,6 +8,8 @@
 
 实机配置验证可在受支持的旧服务维护窗口内，由 `tools.scan_pi_configure_prepare --native-build <fresh-build> --profile gray-1200-roi-configure-v1` 准备并审查当次包，再由 `tools.scan_pi_configure_execute --prepared <prepared-dir>` 执行一次。两者通过 `python -m` 调用。该封存窗口当前要求旧 CUPS 服务活动。1200 dpi 图像采集仍需独立验证 START、像素布局、实际宽高和字节数、本机及协议释放。SANE 和 eSCL 公开分辨率继续以 600 dpi 为上限。[准备入口](../../../tools/scan_pi_configure_prepare.py) · [执行入口](../../../tools/scan_pi_configure_execute.py)
 
+Pi ARMv6 已对 USB 地址 4 暂存一次配置探测。62 项密封入口测试及实际 CLI 预览通过，SET 摘要与历史模板的预期一致。生成并复核了 92,047 字节的封存执行程序。准备阶段未装载原生 USB 库，实际配置执行仍未消费，等待空闲观察结束。[Pi 准备回执](../../../toolchain/windows-driver-lab/pi-linux-printquality47.cDOhUx/builder/analysis/reimplementation/scan-config/preparation/20261130-152738-097d9b/ssh.stdout)
+
 ## lab32 启动后取消与下一作业
 
 在 Pi 上通过已安装的独立采集命令发起 150 dpi A4 灰度扫描。验证程序持有实际采集子进程的 pidfd，观察 START 意图后向该进程发送一次 SIGTERM。原始 USB 帧给出 START 应答，设备收到 CANCEL3 后回 ABORT4，再确认 RELEASE1。父进程实测退出码为 130，协议所有权和共享 USB 占用归零。保留 1,004,400 个部分像素供核验，完整 PGM 未生成。[实体取消回执](../../../toolchain/windows-driver-lab/pi-scan-active-cancel.G8H8Dh/pi-cancel.txt) · [信号及复核](../../../toolchain/windows-driver-lab/pi-scan-active-cancel.G8H8Dh/pi-reverify.txt)
