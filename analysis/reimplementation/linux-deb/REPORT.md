@@ -4,6 +4,8 @@
 
 当前组合包含常规 lab57、可选 lab60 整平板及 1200 dpi 选区变体、lineart10 和对应源码。lab57 和 lab60 分别在 Pi ARMv6 的两个隔离 dpkg 根与 lineart10 成对通过升级、回退、再安装、卸载和依赖保护。开机接管标记阻止了降级，清除隔离标记后可回退。USB 租约及打印记录在隔离根保留原 inode 和内容。生产软件包、USB 计数、队列摘要和服务调用 ID 前后一致。
 
+lab60 另从对应源码在不同的 Pi 构建目录重编，得到逐字节一致的 Debian 包。[ARMv6 独立重建](../../../toolchain/windows-driver-lab/pi-lab60-gray1200.j4crKa/pi-reproducible-build.txt)
+
 归档按同一构建期和成员顺序装配两次，逐字节一致。新目录解包验证七个交付文件。归档 SHA-256 为 `bcbb36c5d4d08caf2b6cf4c65956e5d5f4dd8228c4429b82e1d1045d542ad52c`。实际 ARMv6 路径包括 lab57 的标准打印质量、lineart10 的长扫描作业状态和 lab60 的 1200 dpi SANE。现场配套配置、回退指令和构建开关见随包说明。[新验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab60-candidate.LFWg1c/m1136-independent-armhf-lab57-lab60-lineart10-candidate.tar.gz) · [解包回执](../../../toolchain/windows-driver-lab/linux-armhf-lab60-candidate.LFWg1c/readback.txt) · [Pi 成对生命周期](../../../toolchain/windows-driver-lab/pi-lab60-gray1200.j4crKa/pi-paired-lifecycle.txt) · [归档源码归属](LICENSES.md#lab57-lab60-and-lineart10-candidate)
 
 ## 历史 lab56 验收组合
