@@ -101,3 +101,9 @@ Pi ARMv6 已用 lab55 的对应源码和 `--full-platen-600-rgb-candidate` 构�
 在 Pi 上用候选对应源码编译的 SANE 模块和解包后的 lineart8 完成交付。5100 × 7014 的高熵合成 PNG 在 253.386 秒内取得，16 次 HTTP 102 后返回 200。独立 C 解码器核对全部 107,314,200 个 RGB 字节，像素与 PNG 摘要均和先前的参考一致。候选与 lineart8 通过隔离升级、回退及卸载，USB 缓存计数为 86。首轮夹具缺少独立 PNG 解码器的源文件，补齐后从新目录复跑通过。实体 600 dpi 整幅采集仍待验收。[隔离复验](../../../toolchain/windows-driver-lab/pi-lab55-fullplaten.jeJ1T4/pi-fullsize-retry.txt)
 
 用解包后的 lineart9 与同一候选 SANE 源码复验，默认亮度和对比度下的 RGB 摘要和 PNG 摘要仍与参考一致。取图耗时 258.851 秒，16 次 HTTP 102 后返回 200。实际候选驱动与 lineart9 也通过隔离升级、回退及卸载，传输计数仍为 86。[lineart9 联合复验](../../../toolchain/windows-driver-lab/pi-lab55-lineart9-combined.lHzlvX/pi-pair-and-600.txt)
+
+### lab56 安装包内模块的整幅取图
+
+Pi 使用实际从 lab56 整平板包解出的 SANE 共享库 `81426ead…` 和 lineart9 包内程序 `51dbd35f…`。夹具在提交作业前验证 AirSane 进程载入的共享库路径及摘要。独立挂载和网络命名空间遮蔽 USB 节点，固定 worker 路径仅在该命名空间指向只读合成程序。夹具以 UID 1000 运行。[隔离预检](../../../toolchain/windows-driver-lab/pi-lab56-exact-fullscan.wrC9tV/pi-isolation-proof.txt) · [包内文件校验](../../../toolchain/windows-driver-lab/pi-lab56-exact-fullscan.wrC9tV/pi-package-pin.txt)
+
+5100 × 7014 的 RGB PNG 在 257.630 秒内完成，先发送 16 次 HTTP 102，再用 HTTP 200 返回 107,517,133 字节。单独的 PNG 解码器按行核对了 107,314,200 个 RGB 字节。像素及 PNG 摘要分别为 `b3957fa8…6093f2` 与 `4238f114…a25cc1f`，均与参考读回一致。作业为 Completed／1 张，第二次取图返回 404。Pi 同时运行独立的 AirSane 构建，中途将夹具进程优先级调整到与构建相同。测试结束核对生产服务、真实 worker 文件、开机与 USB 连接，传输计数仍为 86。[完整交付回执](../../../toolchain/windows-driver-lab/pi-lab56-exact-fullscan.wrC9tV/pi-exact-fullscan.txt)
