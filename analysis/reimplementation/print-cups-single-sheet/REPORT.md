@@ -12,3 +12,7 @@ Pi 通过包内 PPD 和 `cupsfilter`，使用 `pdftopdf`、`gstoraster` 和包�
 | 文件端口 PJL/ZJS，3079 字节 | `9838d32c97c3a51e88a5105c884e0d6215bd80c7a16d09af5358d959e25243a0` |
 | CUPS Raster | `3ec4a5581df89321f8ae27fec76d8adb3811d45b43581319bbd5d8ae475a2ea1` |
 | 解码后的二值像素 | `09e475749ef6823e1aee0a3334866cbbf0c0cad648c16a63a7ff4ff916cd73f2` |
+
+## 从 lab56 安装包重放已出纸样张
+
+用户确认 Mac IPP 的这一 A4 样张出一张且标记完整。将其原始 PDF 和已归档的 CUPS Raster 在 Pi 上分别经常规 lab56 包内滤镜重放，PDF、Raster 各走文件和标准输入。四份输出均为 3079 字节，与已发送至设备的 ZJS 逐字节一致。PDF 两条路径使用包内 PPD、`pdftopdf`、系统 Ghostscript 和包内 `rastertom1136`。本轮只写隔离文件，实体 USB 缓存计数为 86。[实体出纸证据](GEOMETRY.md) · [四路逐字节比对](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/pi-lab56-a4-replay.txt)
