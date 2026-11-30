@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+x86 和 x64 WinPE 补齐系统打印模块后，已用签名包内相同的监视器 DLL 原生验收 MONITOR2 端口打开、双向请求转发和关闭清理。下层端口由探针提供。x64 WinPE 的 Spooler 在列举本地监视器和队列时退出，完整 Windows 上的安装和实际队列仍待验收。[原生端口与 Spooler 诊断](analysis/reimplementation/language-monitor-factory/REPORT.md#winpe-原生端口与-spooler-诊断)
+
 新版 Windows 验收介质提供启用双向支持的文件端口作业。模拟 Spooler 中，生产 MONITOR2 写出了 PJL 启动和结束记录，核验器独立解码并确认六页顺序和像素。验收拒绝缺少监视器数据或两次队列观察不一致的回执。完整 Windows 队列和 USB 双向通信仍待实测。[双向文件端口验收](analysis/reimplementation/print-installation/REPORT.md#启用双向支持的文件端口验收)
 
 打印候选 0.1.1.0 已将语言监视器和状态程序接入双架构 INF 与测试签名目录。原生 InfVerif、Inf2Cat、12 个成员的 WinVerifyTrust 和驱动存储回滚均通过。完整 Windows 的 Spooler 安装、启用双向支持后的作业和实体输出仍待验收。[打印安装候选](analysis/reimplementation/print-installation/REPORT.md#0110-语言监视器与状态程序随包安装)

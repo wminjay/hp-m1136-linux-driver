@@ -1,5 +1,11 @@
 # Original monitor entry names and standard native lifecycle
 
+## WinPE 原生端口与 Spooler 诊断
+
+x64 隔离来宾补入同一 Windows 10 LTSC 安装镜像中的 Spooler 组件和本地打印配置。服务可以进入 Running。在安装任何复刻打印包之前，使用默认参数调用 `EnumPrintersW` 或 `EnumMonitorsW` 都返回 1726，服务随后变为 Stopped，SCM 报告 1067。进程退出状态为 0。补入镜像的提供程序注册及 `inetpp.dll`，再用安装镜像的同版本 `winspool.drv` 分别复试，监视器枚举结果相同。独立 `LoadLibrary` 已确认 `spoolss.dll`、`localspl.dll`、`win32spl.dll` 与 `inetpp.dll` 可加载。此实验尚未取得可用的 Windows 打印队列。[队列枚举](../../../toolchain/windows-driver-lab/print-spooler-service.G0rkvL/receipt/trace-printer.log) · [同版本客户端对照](../../../toolchain/windows-driver-lab/print-spooler-service.G0rkvL/receipt/trace-matching.log) · [模块加载](../../../toolchain/windows-driver-lab/print-spooler-service.G0rkvL/receipt/loader.log) · [Windows 打印提供程序](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/introduction-to-print-providers)
+
+在 Spooler 停止时，x86 和 x64 WinPE 分别使用原版 `spoolss.dll` 与签名包 0.1.1.0 中逐字节相同的复刻监视器 DLL，通过了两轮 MONITOR2 原生打开、双向请求转发和关闭。下层探针核对监视器实例、端口、访问权限、请求与响应指针。每次关闭后，端口、后台代理和持有的资源均归零，DLL 成功卸载。原版 x86 WinPE 也用同一个新探针复验了缺少 `spoolss.dll` 时的失败清理。探针没有提交打印作业。完整 Windows 的注册、作业和实体 USB 仍待验收。[探针源码](../../../test_language_monitor_factory_windows.c) · [x64 回执](../../../toolchain/windows-driver-lab/print-spooler-service.G0rkvL/receipt/native-monitor.log) · [x86 成功回执](../../../toolchain/windows-driver-lab/print-spooler-service.G0rkvL/x86-native-result.png) · [x86 缺依赖对照](../../../toolchain/windows-driver-lab/print-spooler-service.G0rkvL/x86-absent.png)
+
 ## 当前 Windows 的 MONITOR2 入口
 
 基线为 `f0de219`。新增 `InitializePrintMonitor2`，为每个语言监视器实例分配句柄，Shutdown 释放实例。OpenPortEx 核对下层回调表声明的长度，使用 Spooler 给出的下层实例调用 OpenPort。后续作业使用下层打开的端口句柄。双向请求由下层支持时直接转发，下层缺少该回调时返回 50。既有两个入口的名称和序号保持兼容。[监视器实现](../../../driver_reimplementation/native/language_monitor_factory.c) · [微软初始化契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/winsplp/nf-winsplp-initializeprintmonitor2) · [微软 OpenPortEx 契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/language-and-port-monitor-interaction)

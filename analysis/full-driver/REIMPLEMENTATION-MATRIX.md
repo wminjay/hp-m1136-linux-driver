@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P04 新增 x86 和 x64 WinPE 的 MONITOR2 原生端口回执。同签名 DLL 使用探针提供的下层回调，通过打开、双向请求转发、关闭和资源清理。隔离 x64 WinPE 的 Spooler 能启动，普通队列与监视器枚举触发退出。完整 Windows 的安装、队列回调和实体 USB 仍待验收。[原生端口与 Spooler 诊断](../reimplementation/language-monitor-factory/REPORT.md#winpe-原生端口与-spooler-诊断)
+
 P04 的 Windows 文件端口验收增加启用双向支持的队列模式。模拟端口执行生产 MONITOR2 作业回调，外层 PJL 和内层六页 ZJS 均有独立核验。完整 Windows 的实际回调与 USB 双向状态仍待验收。[双向文件端口验收](../reimplementation/print-installation/REPORT.md#启用双向支持的文件端口验收)
 
 P04/W02 的打印候选 0.1.1.0 将语言监视器和状态程序加入双架构安装与签名。WinVerifyTrust 核对 12 个成员，测试签名包通过 x64 WinPE 驱动存储暂存、成员核对及回滚。完整 Windows 的 Spooler 注册、启用双向支持的队列作业及实体输出仍待验收。[打印安装候选](../reimplementation/print-installation/REPORT.md#0110-语言监视器与状态程序随包安装)
