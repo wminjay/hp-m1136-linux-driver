@@ -73,9 +73,10 @@ def send_pixels(path, receipt, mode, stream, *, profile=None):
     else:
         plan=receipt['plan']
         allowed = profile == plan.get('profile')
-        if profile == full_platen.CAPTURE_1200:
-            allowed = allowed and full_platen.capture_1200_selected(
-                profile, mode, plan['resolution_dpi'], plan['rect']) and max(width,height) <= full_platen.CAPTURE_1200_MAX_SIDE
+        roi_1200 = full_platen.reviewed_1200(
+            full_platen.CAPTURES_1200, profile, mode, plan['resolution_dpi'], plan['rect'])
+        if roi_1200:
+            allowed = allowed and width <= roi_1200.max_width and height <= roi_1200.max_rows
         else:
             allowed = allowed and full_platen.selected(
                 profile, mode, plan['resolution_dpi'], plan['rect']) and full_platen.geometry_ok(width,height)

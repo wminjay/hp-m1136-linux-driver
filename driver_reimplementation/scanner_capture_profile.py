@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Fixed requests and provisional budgets for opt-in scan qualifications."""
 import os
+from dataclasses import dataclass
 
 
 MIB = 1024 * 1024
@@ -38,6 +39,53 @@ CAPTURE_1200_PIXELS = CAPTURE_1200_MAX_SIDE ** 2
 CAPTURE_1200_WIRE_BYTES = 4 * MIB
 CAPTURE_1200_NATIVE_BYTES = 8 * MIB
 CAPTURE_1200_NATIVE_CALLS = 2048
+
+
+@dataclass(frozen=True)
+class Reviewed1200:
+    configuration: str
+    capture: str
+    mode: str
+    rect: tuple[int, int, int, int]
+    set_sha256: str
+    max_width: int
+    max_rows: int
+    max_stride: int
+    wire_bytes: int
+    native_bytes: int
+    native_calls: int
+    legacy_template_policy: bool = False
+
+    @property
+    def pixels(self):
+        return self.max_width * self.max_rows
+
+    def check(self, mode, dpi, rect):
+        if mode != self.mode or type(dpi) is not int or dpi != 1200 or tuple(rect) != self.rect:
+            raise ValueError(f'1200 dpi profile requires the fixed {self.mode} one-inch ROI')
+        return self
+
+
+# The sealed Gray8 path checks its own reviewed template in the caller.
+GRAY_1200 = Reviewed1200(
+    CONFIGURE_1200, CAPTURE_1200, 'Gray8', CONFIGURE_1200_RECT,
+    '0f39c347283ea86c02564aac6139fc00e2178d07f35984a53bd45c3f841d961d',
+    CAPTURE_1200_MAX_SIDE, CAPTURE_1200_MAX_SIDE, CAPTURE_1200_MAX_STRIDE,
+    CAPTURE_1200_WIRE_BYTES, CAPTURE_1200_NATIVE_BYTES, CAPTURE_1200_NATIVE_CALLS,
+    legacy_template_policy=True,
+)
+RGB_1200 = Reviewed1200(
+    'rgb-1200-roi-configure-v1', 'rgb-1200-roi-capture-v1', 'RGB8', CONFIGURE_1200_RECT,
+    '39471b238dc6facbfcb1c69b690491abadb041c43d9a3704b4b87a5c4dee0962',
+    1280, 1280, 1536, 8 * MIB, 16 * MIB, 2048,
+)
+CONFIGURATIONS_1200 = {item.configuration: item for item in (GRAY_1200, RGB_1200)}
+CAPTURES_1200 = {item.capture: item for item in (GRAY_1200, RGB_1200)}
+
+
+def reviewed_1200(profiles, name, mode, dpi, rect):
+    candidate = profiles.get(name) if isinstance(name, str) else None
+    return candidate.check(mode, dpi, rect) if candidate else None
 
 
 def configure_1200_selected(profile, mode, dpi, rect):

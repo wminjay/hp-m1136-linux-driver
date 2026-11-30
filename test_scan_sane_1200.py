@@ -1,5 +1,6 @@
 """The installed service worker qualifies each 1200 roi job under one modeled USB lease."""
 from contextlib import ExitStack, contextmanager, nullcontext
+import hashlib
 from io import BytesIO
 import json
 import os
@@ -12,14 +13,16 @@ from unittest.mock import Mock, call, patch
 
 from driver_reimplementation import scanner_capture_profile as profile, scanner_linux
 from driver_reimplementation.scanner_capture import flatbed_settings
-from driver_reimplementation.scanner_configure import header
-from driver_reimplementation.scanner_settings import ScanJobSettings
+from driver_reimplementation.scanner_capture_run import plan, run as capture_run
+from driver_reimplementation.scanner_configure import header, run as configure
+from driver_reimplementation.scanner_settings import ScanJobSettings, ScanRect
 from driver_reimplementation.scanner_transport_simulation import ManualClock
 from driver_reimplementation.scanner_wire import ImageDataHeader
 from test_scan_capture_verify import RecordedBackend
 from test_scanner_capture import frame, stream
 from test_scanner_configure import OBSERVED, ROI_1200
 from tools import scan_capture_once, scan_sane_1200 as candidate, scan_sane_worker as worker
+from tools.scan_configure_package import configuration_arguments
 
 
 class Service1200Test(unittest.TestCase):
@@ -52,7 +55,7 @@ class Service1200Test(unittest.TestCase):
         return [event[1] for event in self.backends[index].events if event[0] == 'write']
 
     def run_worker(self, *, maintenance=False, identity=None, stopped=lambda:False, config_release=True, fresh=None,
-                   replacements=()):
+                   replacements=(), selected_profile=profile.GRAY_1200):
         @contextmanager
         def lease(path):
             self.assertFalse(self.active)
@@ -66,11 +69,21 @@ class Service1200Test(unittest.TestCase):
         configuration = header(0) + header(7)
         if config_release:
             configuration += header(1)
-        fresh = self.requested if fresh is None else fresh
+        requested = flatbed_settings(ScanJobSettings.from_wire(OBSERVED), ROI_1200, selected_profile.mode,
+                                     dpi=1200, profile=selected_profile.capture).to_wire()
+        fresh = requested if fresh is None else fresh
         events = stream(())
-        events[3] = frame(9, self.requested)
-        raw = (self.pixels[:1200] + bytes(16)) * 1200
-        image = ImageDataHeader((6, 99, 77, 1, 1200, 1216)).to_wire()
+        events[3] = frame(9, requested)
+        if selected_profile is profile.RGB_1200:
+            raw_row = (bytes([99]) * 1200 + bytes([4]) * 16 +
+                       self.pixels[:1200] + bytes([5]) * 16 +
+                       bytes([61]) * 1200 + bytes([6]) * 16)
+            layout = 10
+        else:
+            raw_row = self.pixels[:1200] + bytes(16)
+            layout = 6
+        raw = raw_row * 1200
+        image = ImageDataHeader((layout, 99, 77, 1, 1200, 1216)).to_wire()
         events[6:6] = [frame(5, image + raw[i:i+65009]) for i in range(0,len(raw),65009)]
         if identity is not None:
             # An identity loss test runs only through the pre-START RELEASE.
@@ -112,7 +125,16 @@ class Service1200Test(unittest.TestCase):
                 *replacements,
             ):
                 scope.enter_context(patch.object(owner, name, value))
-            code = worker.main(self.args)
+            if selected_profile is profile.GRAY_1200:
+                code = worker.main(self.args)
+            else:
+                receipt = candidate._execute_reviewed(selected_profile, self.out, OBSERVED, ROI_1200, 4,
+                    self.state / 'library.so', '0' * 64, self.lock, admit=self.service_admission)
+                if receipt['result'] == 'scan-complete-and-closed':
+                    worker.send_pixels(self.out / 'capture', receipt, selected_profile.mode, opaque, profile=selected_profile.capture)
+                    code = 0
+                else:
+                    code = 2
         return code, opaque.getvalue()
 
     def test_full_service_flow_and_raw_wire_receipts(self):
@@ -133,6 +155,58 @@ class Service1200Test(unittest.TestCase):
         self.assertTrue(proof['verification']['protocol_released'])
         self.assertEqual(proof['verification']['manifest_sha256'], result['qualification_manifest_sha256'])
         self.assertEqual(result['verification']['classification'], 'known-scan-normal')
+
+    def test_rgb_reviewed_profile_full_ppm_and_guarded_wire_flow(self):
+        status, data = self.run_worker(selected_profile=profile.RGB_1200)
+        pixels = b''.join(bytes((sample, 61, 99)) for sample in self.pixels[:1200]) * 1200
+        expected_set = bytearray(self.requested)
+        struct.pack_into('>I', expected_set, 0x3c, 10)
+        struct.pack_into('>I', expected_set, 0x60, 1)
+        self.assertEqual(status, 0)
+        self.assertEqual(data, struct.pack('>4sIII', b'M113', 1200, 1200, 3) + pixels)
+        self.assertEqual((self.out / 'capture/image.ppm').read_bytes(), b'P6\n1200 1200\n255\n' + pixels)
+        self.assertEqual(hashlib.sha256(expected_set).hexdigest(), profile.RGB_1200.set_sha256)
+        self.assertEqual(self.writes(0), [header(6)])
+        self.assertEqual(self.writes(1), [header(0), header(7,100), bytes(expected_set), header(1)])
+        self.assertEqual(self.writes(2), [header(6)])
+        self.assertEqual(self.writes(3), [header(0), header(7,100), bytes(expected_set), header(2), header(1)])
+        self.assertEqual(self.arguments, [dict(byte_budget=128*1024, call_budget=256)]*3 +
+                         [dict(byte_budget=16*1024*1024, call_budget=2048)])
+        proof = json.loads((self.out / 'qualification.json').read_bytes())
+        result = json.loads((self.out / 'capture.json').read_bytes())
+        self.assertTrue(proof['verification']['protocol_released'])
+        self.assertFalse(proof['verification']['start_sent'])
+        self.assertEqual(proof['verification']['manifest_sha256'], result['qualification_manifest_sha256'])
+        self.assertEqual(result['verification']['classification'], 'known-scan-normal')
+        self.assertEqual(self.lease.method_calls,
+                         [call.begin('scan-settings'), call.begin('scan-query'), call.begin('scan'), call.settle()])
+
+    def test_rgb_unconfirmed_configuration_cannot_start(self):
+        with self.assertRaises(ValueError):
+            self.run_worker(selected_profile=profile.RGB_1200, config_release=False)
+        self.assertEqual(len(self.backends), 2)
+        self.assertNotIn(header(2), self.writes(1))
+        self.lease.settle.assert_not_called()
+
+    def test_rgb_plan_cannot_reach_usb_without_exact_opt_in(self):
+        selected_profile = profile.RGB_1200
+        link = Mock(side_effect=AssertionError('Invalid plan reached USB'))
+        invalid_template = ScanJobSettings.from_wire(OBSERVED).with_words({0x04: 0}).to_wire()
+        for template, rect in ((invalid_template, ROI_1200), (OBSERVED, ScanRect(0, 0, 100, 100))):
+            with self.subTest(rect=rect), self.assertRaises(ValueError):
+                configure(self.out, template, rect, link, profile=selected_profile.configuration)
+        with self.assertRaisesRegex(ValueError, 'requires an independent configuration receipt'):
+            capture_run(self.out, OBSERVED, ROI_1200, link, mode='RGB8', dpi=1200, profile=selected_profile.capture)
+        with self.assertRaisesRegex(ValueError, 'only through configuration'):
+            capture_run(self.out, OBSERVED, ROI_1200, link, mode='RGB8', dpi=1200, profile=selected_profile.configuration)
+        with self.assertRaises(ValueError):
+            flatbed_settings(ScanJobSettings.from_wire(OBSERVED), ROI_1200, 'Gray8', dpi=1200,
+                             profile=selected_profile.capture)
+        config_plan = plan(OBSERVED, ROI_1200, mode='RGB8', dpi=1200, profile=selected_profile.configuration)
+        with self.assertRaises(ValueError):
+            configuration_arguments(config_plan)
+        link.assert_not_called()
+        self.assertFalse(self.out.exists())
 
     def check_maintenance_scan(self):
         status, data = self.run_worker(maintenance=True)

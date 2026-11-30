@@ -6,6 +6,7 @@ defaults/reset, resubmission, implicit cancellation, crop, padding or guessed
 height. The caller must coordinate the device and preserve failed evidence.
 """
 from dataclasses import dataclass, replace
+import hashlib
 from .scanner_bridge import ScanBridge,BridgeFault
 from .scanner_session import Limits,Phase,Outcome,Operation
 from .scanner_transport import Policy,Lease
@@ -37,14 +38,21 @@ def flatbed_settings(template, rect, mode='Gray8', *, dpi=150, profile=None):
         not 0<=rect.left<rect.right<=min(b.right,850) or rect.top<b.top or rect.left<b.left):
         raise ValueError('Rectangle/source outside the initial flatbed profile')
     edges=(rect.top,rect.left,rect.bottom,rect.right)
-    qualified=(full_platen.configure_1200_selected(profile,mode,dpi,edges)
-               or full_platen.capture_1200_selected(profile,mode,dpi,edges))
+    qualified=(full_platen.reviewed_1200(full_platen.CONFIGURATIONS_1200,profile,mode,dpi,edges)
+               or full_platen.reviewed_1200(full_platen.CAPTURES_1200,profile,mode,dpi,edges))
     if type(dpi) is not int or (dpi not in RESOLUTIONS and not qualified):
         raise ValueError('Supported flatbed resolutions are 75, 150, 300 and 600 dpi')
     full = not qualified and full_platen.selected(profile,mode,dpi,edges)
-    _check_pixel_budget(rect, dpi, full_platen.PIXELS if full else _pixel_limit(dpi))
-    return template.with_words({0x0c:dpi,0x3c:layout_code,0x40:rect.top,0x44:rect.left,0x48:rect.bottom,
-                                0x4c:rect.right,0x60:color})
+    pixel_limit = full_platen.PIXELS if full else _pixel_limit(dpi)
+    if qualified:
+        pixel_limit = qualified.pixels
+    _check_pixel_budget(rect, dpi, pixel_limit)
+    settings = template.with_words({0x0c:dpi,0x3c:layout_code,0x40:rect.top,0x44:rect.left,0x48:rect.bottom,
+                                    0x4c:rect.right,0x60:color})
+    if qualified and not qualified.legacy_template_policy:
+        if hashlib.sha256(settings.to_wire()).hexdigest() != qualified.set_sha256:
+            raise ValueError('Template does not produce the reviewed 1200 dpi SET')
+    return settings
 
 
 def _pixel_limit(dpi):
@@ -120,8 +128,13 @@ class SinglePageCapture:
         mode='RGB8' if color else 'Gray8'
         edges=(rect.top,rect.left,rect.bottom,rect.right)
         dpi=settings.resolution_dpi
-        self.configuration_only=full_platen.configure_1200_selected(profile,mode,dpi,edges)
-        self.roi_1200=full_platen.capture_1200_selected(profile,mode,dpi,edges)
+        configuration=full_platen.reviewed_1200(full_platen.CONFIGURATIONS_1200,profile,mode,dpi,edges)
+        self.configuration_only=configuration is not None
+        self.roi_1200=full_platen.reviewed_1200(full_platen.CAPTURES_1200,profile,mode,dpi,edges)
+        reviewed=configuration or self.roi_1200
+        if reviewed and not reviewed.legacy_template_policy:
+            if hashlib.sha256(settings.to_wire()).hexdigest() != reviewed.set_sha256:
+                raise ValueError('Settings differ from the reviewed 1200 dpi SET')
         self._authorize_start=authorize_start
         self._start_authorized=False
         if dpi not in RESOLUTIONS and not (self.configuration_only or self.roi_1200):
@@ -135,9 +148,9 @@ class SinglePageCapture:
         if self.roi_1200:
             if expected_rows is not None or expected_width is not None:
                 raise ValueError('Measure actual dimensions for the 1200 dpi candidate')
-            self._pixel_limit=full_platen.CAPTURE_1200_PIXELS
-            self._wire_limit=full_platen.CAPTURE_1200_WIRE_BYTES
-            self._max_rows=full_platen.CAPTURE_1200_MAX_SIDE
+            self._pixel_limit=self.roi_1200.pixels
+            self._wire_limit=self.roi_1200.wire_bytes
+            self._max_rows=self.roi_1200.max_rows
         if self.full_platen:
             if frame_sink is None or row_sink is None:
                 raise ValueError('Full platen candidate requires spooled frames and pixels')
@@ -221,7 +234,7 @@ class SinglePageCapture:
                 stride=block.header.observed_plane_stride()
                 if self.full_platen and (not full_platen.MIN_WIDTH<=width<=full_platen.MAX_WIDTH or stride>full_platen.MAX_STRIDE):
                     raise CaptureFault('Reported image width or stride outside full platen candidate bounds')
-                if self.roi_1200 and (width>full_platen.CAPTURE_1200_MAX_SIDE or stride>full_platen.CAPTURE_1200_MAX_STRIDE):
+                if self.roi_1200 and (width>self.roi_1200.max_width or stride>self.roi_1200.max_stride):
                     raise CaptureFault('Reported image width or stride outside the 1200 dpi ROI bounds')
                 self.assembler=RowAssembler(RowSpec(self.layout,width,stride),max_rows=self._max_rows)
             self.assembler.push_frame(frame)

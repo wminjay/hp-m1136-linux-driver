@@ -137,8 +137,11 @@ def verify_evidence(output,external,plan,*,expected_ids,configuration_only=False
     """Validate owned results and raw artifacts without claiming a process wait."""
     color = plan['mode'] == 'RGB8'
     dpi = plan['resolution_dpi']
-    configure=full_platen.configure_1200_selected(plan.get('profile'),plan['mode'],dpi,plan['rect'])
-    roi_1200=full_platen.capture_1200_selected(plan.get('profile'),plan['mode'],dpi,plan['rect'])
+    configure=full_platen.reviewed_1200(full_platen.CONFIGURATIONS_1200,plan.get('profile'),plan['mode'],dpi,plan['rect'])
+    roi_1200=full_platen.reviewed_1200(full_platen.CAPTURES_1200,plan.get('profile'),plan['mode'],dpi,plan['rect'])
+    reviewed=configure or roi_1200
+    if reviewed and not reviewed.legacy_template_policy:
+        need(plan['settings_sha256']==reviewed.set_sha256,'reviewed 1200 dpi SET')
     need(type(dpi) is int and (dpi in (75,150,300,600) or configure and configuration_only or roi_1200 and not configuration_only),
          'capture plan resolution')
     if configure:
@@ -155,7 +158,7 @@ def verify_evidence(output,external,plan,*,expected_ids,configuration_only=False
     manifest_limit = full_platen.MANIFEST_BYTES if candidate else 4*MiB
     entry_limit = full_platen.ARTIFACTS if candidate else 20000
     pixel_limit = full_platen.PIXELS if candidate else (9 if dpi >= 300 else 4)*MiB
-    if roi_1200:pixel_limit=full_platen.CAPTURE_1200_PIXELS
+    if roi_1200:pixel_limit=roi_1200.pixels
     fd=os.open(output,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
     try:
         s=os.fstat(fd);need((s.st_uid,s.st_gid,stat.S_IMODE(s.st_mode))==(*expected_ids,0o700),'private scan output')
@@ -165,7 +168,7 @@ def verify_evidence(output,external,plan,*,expected_ids,configuration_only=False
         need(inventory['schema']=='m1136-scan-artifacts-v1' and len(inventory['files'])<=entry_limit,'artifact inventory')
         del manifest
         files=Artifacts(fd,inventory['files'],expected_ids,image_limit,total_limit,full_platen_gray=candidate and not color)
-        checked=verify_artifacts(files,external,plan,color,dpi,pixel_limit,candidate,entry_limit)
+        checked=verify_artifacts(files,external,plan,color,dpi,pixel_limit,candidate,entry_limit,roi_1200,configure)
         files.check_inventory()
         return checked
     finally:
@@ -176,7 +179,7 @@ def verify_pixels(files,parsed,result,layout,components,extension,magic,pixel_li
     width=result['width'];height=result['height']
     need(type(width) is int and type(height) is int and width>0 and height>0,'pixel geometry')
     need(not candidate or full_platen.geometry_ok(width,height),'full platen candidate pixel geometry')
-    need(not roi_1200 or max(width,height)<=full_platen.CAPTURE_1200_MAX_SIDE,'1200 dpi ROI pixel geometry')
+    need(not roi_1200 or (width<=roi_1200.max_width and height<=roi_1200.max_rows),'1200 dpi ROI pixel geometry')
     raster=[];stride=None;source_bytes=0
     for operation,payload_size,name in parsed:
         if operation!=5:continue
@@ -185,7 +188,7 @@ def verify_pixels(files,parsed,result,layout,components,extension,magic,pixel_li
             source.seek(32)
             h=struct.unpack('>6I',source.read(24))
         stride_limit=full_platen.MAX_STRIDE if candidate else 65536
-        if roi_1200:stride_limit=full_platen.CAPTURE_1200_MAX_STRIDE
+        if roi_1200:stride_limit=roi_1200.max_stride
         need(h[0]==layout and h[3]==1 and h[4]==width and width<=h[5]<=stride_limit,'8-bit image layout')
         if stride is None:stride=h[5]
         need(h[5]==stride,'stable row stride')
@@ -224,8 +227,7 @@ def verify_pixels(files,parsed,result,layout,components,extension,magic,pixel_li
     return width,height
 
 
-def verify_artifacts(files,external,plan,color,dpi,pixel_limit,candidate,entry_limit):
-    roi_1200=plan.get('profile')==full_platen.CAPTURE_1200
+def verify_artifacts(files,external,plan,color,dpi,pixel_limit,candidate,entry_limit,roi_1200,configure):
     result=json.loads(files.read_small('result.json',65536,'closed scan result binding'))
     need(all(external.get(k)==v for k,v in result.items()) and result['plan']==plan and
          result['native_pending'] is False and result['local_closed'] is True and result['query_local_closed'] is True and
@@ -274,10 +276,10 @@ def verify_artifacts(files,external,plan,color,dpi,pixel_limit,candidate,entry_l
             elif kind=='cancel-request-return':cancellations.append(event['accepted'])
     for key,items in contexts.items():
         need(items[0]=='open' and items[-1]=='close' and items.count('open')==items.count('close')==1,'one context lifecycle')
-        if plan.get('profile')==full_platen.CONFIGURE_1200 or roi_1200:
+        if configure or roi_1200:
             image_context=roi_1200 and key=='capture'
-            max_calls=full_platen.CAPTURE_1200_NATIVE_CALLS if image_context else full_platen.CONFIGURE_1200_NATIVE_CALLS
-            max_bytes=full_platen.CAPTURE_1200_NATIVE_BYTES if image_context else full_platen.CONFIGURE_1200_NATIVE_BYTES
+            max_calls=roi_1200.native_calls if image_context else full_platen.CONFIGURE_1200_NATIVE_CALLS
+            max_bytes=roi_1200.native_bytes if image_context else full_platen.CONFIGURE_1200_NATIVE_BYTES
             need(len(items)<=max_calls+1 and
                  sum(writes.get(key,[]))+sum(files.size(name) for name in received.get(key,[]))<=max_bytes,
                  '1200 dpi native call and byte budget')
@@ -331,7 +333,7 @@ def verify_artifacts(files,external,plan,color,dpi,pixel_limit,candidate,entry_l
                  all(files.size(name)<=32+full_platen.FRAME_PAYLOAD for name in frames),
                  'full platen candidate evidence budget')
         if roi_1200:
-            need(sum(files.size(name) for name in frames)<=full_platen.CAPTURE_1200_WIRE_BYTES,'1200 dpi ROI wire budget')
+            need(sum(files.size(name) for name in frames)<=roi_1200.wire_bytes,'1200 dpi ROI wire budget')
         need(stream_digest(files.blocks(received.get('capture',[])))==stream_digest(files.blocks(frames)),
              'native IN and parsed frames differ')
         counts=[];operations=[]

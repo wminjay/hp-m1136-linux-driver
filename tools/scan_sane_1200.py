@@ -16,12 +16,9 @@ from tools.scan_capture_verify import verify_evidence as verify_scan
 from tools.scan_configure_verify import verify_evidence as verify_configuration
 
 
-REVIEWED_SET_SHA256 = '0f39c347283ea86c02564aac6139fc00e2178d07f35984a53bd45c3f841d961d'
-
-
-def reviewed_plan(template, rect, mode, dpi):
-    prepared = plan(template, rect, mode=mode, dpi=dpi, profile=profile.CAPTURE_1200)
-    if prepared['settings_sha256'] != REVIEWED_SET_SHA256:
+def reviewed_plan(template, rect, mode, dpi, *, candidate=profile.GRAY_1200):
+    prepared = plan(template, rect, mode=mode, dpi=dpi, profile=candidate.capture)
+    if prepared['settings_sha256'] != candidate.set_sha256:
         raise ValueError('Installed template does not produce the reviewed 1200 dpi SET')
     return prepared
 
@@ -48,8 +45,15 @@ def save_receipt(output, result):
 
 
 def execute(output, template, rect, address, library_path, library_pin, device_lock, *, admit):
-    prepared = reviewed_plan(template, rect, 'Gray8', 1200)
-    config_plan = plan(template, rect, mode='Gray8', dpi=1200, profile=profile.CONFIGURE_1200)
+    return _execute_reviewed(profile.GRAY_1200, output, template, rect, address, library_path,
+                             library_pin, device_lock, admit=admit)
+
+
+def _execute_reviewed(candidate, output, template, rect, address, library_path, library_pin, device_lock, *, admit):
+    if profile.CAPTURES_1200.get(candidate.capture) is not candidate:
+        raise ValueError('Built-in reviewed 1200 dpi profile required')
+    prepared = reviewed_plan(template, rect, candidate.mode, 1200, candidate=candidate)
+    config_plan = plan(template, rect, mode=candidate.mode, dpi=1200, profile=candidate.configuration)
     if config_plan['settings_sha256'] != prepared['settings_sha256']:
         raise ValueError('Configuration and acquisition must use the same 1200 dpi SET')
     if device_lock is None or not Path(device_lock).is_absolute():
@@ -84,8 +88,8 @@ def execute(output, template, rect, address, library_path, library_pin, device_l
                                 call_budget=profile.CONFIGURE_1200_NATIVE_CALLS)
 
         def capture_backend():
-            return LinuxBackend(library, address, byte_budget=profile.CAPTURE_1200_NATIVE_BYTES,
-                                call_budget=profile.CAPTURE_1200_NATIVE_CALLS)
+            return LinuxBackend(library, address, byte_budget=candidate.native_bytes,
+                                call_budget=candidate.native_calls)
 
         output.mkdir(mode=0o700)
         require_connection()
@@ -94,7 +98,7 @@ def execute(output, template, rect, address, library_path, library_pin, device_l
         # The no-START guard already owns this operation. Latch cancellation
         # while it reaches a known RELEASE, then omit the second transaction.
         qualification = configure(configuration, template, rect, configuration_backend,
-                                  profile=profile.CONFIGURE_1200)
+                                  profile=candidate.configuration)
         proof = verify_configuration(configuration, qualification, config_plan, expected_ids=expected_ids)
         save_receipt(output / 'qualification.json', dict(result=qualification, verification=proof,
                      library_sha256=library_pin, connection=identity, address=address))
@@ -107,8 +111,8 @@ def execute(output, template, rect, address, library_path, library_pin, device_l
         require_connection()
         lease.begin('scan-query')
         capture = output / 'capture'
-        result = run(capture, template, rect, configuration_backend, mode='Gray8', dpi=1200,
-                     profile=profile.CAPTURE_1200, stop=stopped, before_lock=begin_capture,
+        result = run(capture, template, rect, configuration_backend, mode=candidate.mode, dpi=1200,
+                     profile=candidate.capture, stop=stopped, before_lock=begin_capture,
                      capture_backend_factory=capture_backend, authorize_start=authorize_start)
         checked = verify_scan(capture, result, prepared, expected_ids=expected_ids)
         save_receipt(output / 'capture.json', dict(result=result, verification=checked,

@@ -1,7 +1,7 @@
 """Require exact GET/LOCK/SET/RELEASE evidence before restoring services."""
 import json,os,struct
 from contextlib import ExitStack
-from driver_reimplementation.scanner_capture_profile import CONFIGURE_1200
+from driver_reimplementation.scanner_capture_profile import CONFIGURATIONS_1200
 from tools.scan_capture_package import read,need
 from tools.scan_capture_verify import verify as verify_capture
 from tools.scan_capture_verify import verify_evidence as verify_capture_evidence
@@ -19,7 +19,7 @@ def verify_evidence(output,result,plan,*,expected_ids):
 
 def _verify_configuration(output,external,plan,checked,expected_ids):
     changed=checked['classification']=='known-settings-changed-before-lock'
-    exact=plan.get('profile')==CONFIGURE_1200
+    exact=plan.get('profile') in CONFIGURATIONS_1200
     if changed:
         need(external.get('configuration_only') is True and external.get('configuration_complete') is False and
              external.get('guarded_segment_counts')==[1],'configuration stopped before LOCK')
