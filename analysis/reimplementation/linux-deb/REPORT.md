@@ -7,6 +7,8 @@ Pi ARMv6 从 `4d08a51` 的同一源码归档在两个私有目录构建，所得
 - 安装包 SHA-256 为 `f2b655b4f2f10dc418819bad250d1b08d6f5b9ce3ca622af32d2126a01d55fd7`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-linux-fixed51.NuFVj8/m1136-independent_0.1.0~lab51_armhf.deb)
 - 源码 SHA-256 为 `df6508f4dad85a65782f7d2538abd22bd7d8850ab6ca229aad0b48e703fa0e71`。[对应源码](../../../toolchain/windows-driver-lab/pi-linux-fixed51.NuFVj8/m1136-independent_0.1.0~lab51_source.tar.gz)
 
+[临时实体窗口清单](LAB51-PHYSICAL.md)记录静置后的封存采集、后续 eSCL 逐像素核验及成对回退。
+
 ## lab50 组合候选
 
 Pi ARMv6 从 `9ef584d` 的对应源码构建 lab50。解包后真实 `scanimage` 公布预览及 −100% 至 +100% 亮度，管理入口列出产品配置和总印次选项。Pi 隔离 CUPS 对五种信封、Envelope 介质及手动进纸的 ZJS 流逐行核对，A4、Letter 和 Legal 默认作业与 lab49 逐字节一致。候选留在暂存目录，USB 传输计数保持 86。主机的 219 项相关回归通过。[构建和入口](../../../toolchain/windows-driver-lab/pi-linux-combined50.vXK5ic/pi-build.txt) · [信封核验](../../../toolchain/windows-driver-lab/pi-linux-combined50.vXK5ic/pi-envelopes.txt)
