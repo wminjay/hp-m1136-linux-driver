@@ -44,3 +44,7 @@ Debian Bookworm ARM64 的无网络、无 USB 容器中，两次独立编译的 E
 真实 AirSane、C SANE 后端与 Python 采集工作进程通过私有 Unix socket 和合成协议传输完成取图。PNG 的全部 1,440,000 个灰度样本与预期一致，状态为 `Completed / 1`，再次取图返回 404。工作进程确认两次服务准入、第一次匹配设置后释放、第二次新设置后采集并释放，以及两份回执的摘要关联。28 种无效票据，以及功能关闭、严格交付关闭和缺少 SANE 按钮三种组合，均观察到零次工作进程启动。75、150、300、600 dpi 普通灰度请求、真实 `scanimage` 的 eSCL 色调回归及 12 项固定区域工作进程测试通过。既有区域夹具也通过了 13 个无效区域、普通取图与 5100×7014 的 600 dpi RGB 整幅取图。[票据夹具](verify_escl_1200.py) · [既有区域夹具](../linux-full-platen-600/verify_escl_regions.py)
 
 ARMhf 打包层离线复用了已验收的 lineart10 包作为输入夹具，两个临时目录重封的输出逐字节一致，SHA-256 为 `9822682f5ed23bc40321e65c2e76d13577ee507d388d7fcf3c2ab73b0524240b`。包架构、依赖、11 个补丁、内置复建说明和 `md5sums` 已核对。此回执验证的是打包层。lineart11 的 ARMv6 原生构建与固定票据实体取图仍待验证。
+
+## Pi 的服务激活和原生驱动包
+
+lab61 的 AirSane 启动器在启动时读取管理员所有的 `/etc/m1136-independent/airsane-fixed-gray-1200`。文件内容为 `1` 和一个换行时，显式 1200 dpi 请求得到启用。此入口保留现有 systemd 服务文件、私有套接字和 LAN 访问配置。43 项服务、切换与工作进程测试分别通过了常规和优化 Python。Pi 已从对应源码原生构建 `0.1.0~lab61+roi1200`，安装包 SHA-256 为 `57bdf7d51722095900fe9fbabb41c171f997144647aabce81eb3846191a82cd8`。与实体 SANE 通过的 lab60 比较，87 个常规文件中仅 AirSane 启动器和同内容的 Python 模块副本变化。lineart11 伴随包已在 Pi 开始原生构建，实体网络请求验收尚未执行。[Pi 构建](../../../toolchain/windows-driver-lab/pi-lab61-escl1200.Y2DupY/pi-native-build.txt) · [包内文件对照](../../../toolchain/windows-driver-lab/pi-lab61-escl1200.Y2DupY/payload-delta.txt) · [管理员设置](../linux-deb/BUILD.md)
