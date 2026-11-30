@@ -2,6 +2,12 @@
 
 ## 当前 Pi 验收组合
 
+当前组合包含常规 lab57、可选高分辨率 lab61、lineart11、对应源码及实测的固定 1200 dpi eSCL 票据。两份驱动分别与 lineart11 通过 Pi ARMv6 隔离升级、回退、再安装、卸载、依赖及开机接管标记核对。实际打印服务、USB 计数、队列摘要、服务调用 ID 和租约经首尾对照。lab61／lineart11 临时启用后完成实体 1200 dpi Gray8 eSCL 取图，随后回退原服务并清除临时标志。
+
+归档两次装配逐字节一致。从新目录解包，八个交付文件均通过校验。归档 SHA-256 为 `8e5627ece0f3f5c745b2cfc12e2bcc4b03aa40bccdc0d3eaad06187779cde202`。[新版验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab61-candidate.XhmtmU/m1136-independent-armhf-lab57-lab61-lineart11-candidate.tar.gz) · [归档校验](../../../toolchain/windows-driver-lab/linux-armhf-lab61-candidate.XhmtmU/readback.txt) · [Pi 成对验收](../../../toolchain/windows-driver-lab/pi-lineart11-native.7v6zja/pi-paired-lifecycle.txt) · [1200 dpi 实机](../linux-airsane-service/FIXED-1200.md#pi-上的-1200-dpi-固定选区实机-escl)
+
+## 历史 lab60 与 lineart10 组合
+
 当前组合包含常规 lab57、可选 lab60 整平板及 1200 dpi 选区变体、lineart10 和对应源码。lab57 和 lab60 分别在 Pi ARMv6 的两个隔离 dpkg 根与 lineart10 成对通过升级、回退、再安装、卸载和依赖保护。开机接管标记阻止了降级，清除隔离标记后可回退。USB 租约及打印记录在隔离根保留原 inode 和内容。生产软件包、USB 计数、队列摘要和服务调用 ID 前后一致。
 
 lab60 另从对应源码在不同的 Pi 构建目录重编，得到逐字节一致的 Debian 包。[ARMv6 独立重建](../../../toolchain/windows-driver-lab/pi-lab60-gray1200.j4crKa/pi-reproducible-build.txt)
