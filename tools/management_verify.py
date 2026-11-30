@@ -7,6 +7,16 @@ import stat
 from tools.scan_capture_package import need,read
 
 
+PRODUCT_EWS_PATHS = {
+    'PRODUCT_CONFIG': b'/DevMgmt/ProductConfigDyn.xml',
+    'PRODUCT_USAGE': b'/DevMgmt/ProductUsageDyn.xml',
+}
+PRODUCT_EWS_HEADERS = (
+    b' HTTP/1.1\r\nHost: localhost:3910\r\nContent-Length: 0\r\n'
+    b'User-Agent: m1136-readonly-research/1.0\r\nConnection: close\r\n\r\n'
+)
+
+
 def verify(output,stdout,stderr,wait,expected_plan,*,expected_ids=(1000,1000)):
     need(type(wait) is int and wait in (0,2) and stderr==b'' and len(stdout)<=65536,'owned management wait and receipt')
     external=json.loads(stdout)
@@ -42,6 +52,9 @@ def verify(output,stdout,stderr,wait,expected_plan,*,expected_ids=(1000,1000)):
                 need(current is not None and len(writes)<len(queries) and channel==queries[len(writes)]['channel'],
                      'ordered write channel')
                 request=files[current+'.request'];need(len(request)==queries[len(writes)]['request_bytes'],'request size')
+                if current in PRODUCT_EWS_PATHS:
+                    expected = b'GET ' + PRODUCT_EWS_PATHS[current] + PRODUCT_EWS_HEADERS
+                    need(request == expected, 'fixed EWS request')
                 writes.append(current)
                 if complete:need(event['result']==0 and facts['native_rc']==0 and facts['count_known']==1 and
                                  facts['raw_count']==len(request),'complete confirmed OUT')

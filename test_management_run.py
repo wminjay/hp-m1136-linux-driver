@@ -170,6 +170,21 @@ class Runner(unittest.TestCase):
         checked = verify(self.output, encoded(result), b'', 0, selected, expected_ids=(os.getuid(), os.getgid()))
         self.assertEqual(checked['classification'], 'management-normal')
 
+    def test_management_verifier_rejects_a_same_length_request_to_the_other_ews_path(self):
+        config_request = PRODUCT_CONFIG_QUERIES[0][2]
+        status_request = PRODUCT_STATUS_QUERIES[0][2]
+        self.assertNotEqual(config_request, status_request)
+        self.assertEqual(len(config_request), len(status_request))
+        reply = self.product_config_response(b'<dd:MakeAndModel>Fixture</dd:MakeAndModel>')
+        wrong = (('PRODUCT_CONFIG', 1, status_request),)
+        backend = Fake(1, queries=wrong, replies=(reply,))
+        with patch('driver_reimplementation.management_run.PRODUCT_CONFIG_QUERIES', wrong):
+            result = run(self.output, lambda channel: backend, clock=lambda: 0, product_config=True)
+        self.assertTrue(result['usb_settled'])
+        with self.assertRaisesRegex(ValueError, 'fixed EWS request'):
+            verify(self.output, encoded(result), b'', 0, plan(product_config=True),
+                   expected_ids=(os.getuid(), os.getgid()))
+
     def test_product_usage_distinguishes_zero_missing_unknown_and_bad_responses(self):
         def read(field):
             return product_usage_reply(self.product_usage_response(field))

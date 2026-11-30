@@ -16,6 +16,8 @@
 
 Pi ARMv6 在隔离 Python 进程通过其中 57 项运行、驱动协议和设备协议测试。两个新 CLI 选项在库路径不存在时仍正确返回计划，未生成采集目录。USB 传输计数前后均为 86。[ARMv6 管理核验](../../../toolchain/windows-driver-lab/pi-ews-management.aOKczZ/pi-ews-verified.txt)
 
+在 Pi 上直接解包运行 lab56 的管理入口。两份预览分别列出 EWS 通道上的一条 147 和 146 字节 GET，无重发，未创建采集目录，缓存传输计数仍为 86。独立回执校验现逐字节检查这两个固定请求。将产品配置的请求换成等长的产品状态 GET，即使模拟设备成功回复且已释放，校验仍会拒绝。67 项管理、设备协议及原生封装回归通过。[lab56 包内入口预览](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/pi-lab56-ews-plan.txt) · [独立核验器](../../../tools/management_verify.py)
+
 实体比较可在同一空闲窗口和相同 USB 地址下，先执行一次 `m1136-management --product-usage --address <current> --output <new-private-ews-dir> --execute`，再执行一次默认管理计划 `m1136-management --address <current> --output <new-private-pjl-dir> --execute` 取得其中的 PJL PAGECOUNT。保留两个输出、进程退出状态、接口释放回执以及前后队列和共享 USB 占用。按 `PRODUCT_USAGE.response` 与 `PAGECOUNT.response` 独立重算两个结果，记录是否相等及有效值之差。一次空闲窗口内的相等读数只证明当次观察一致，缺失、诊断和不相等均原样记录。
 
 ## Linux 单次打印机状态查询
