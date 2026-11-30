@@ -6,6 +6,8 @@
 
 x64 WinPE 安装了新签名包并绑定虚拟 `MI_02`。System32 中的微型驱动和滤镜与签名包逐字节一致，两个 COM 类均能激活。新版采集探针经 USBSCAN 完成取消、BMP、彩色 RAW、线稿 RAW 和灰度 RAW，随后卸载并核对注册和文件清理。完整 Windows 的 WIA 服务和实体扫描仍待验收。[绑定与回滚](../../../toolchain/windows-driver-lab/usbscan-guard.D7chVy/binding-retry-export/Contend/result.txt) · [WIA 与 TWAIN 竞争](../twain-production-winpe/REPORT.md#拦截-wia-与-twain-的并发扫描)
 
+x86 WinPE 也安装了同一 0.2.0.10 包。虚拟 `MI_02` 显示 Started，System32 中的两个 DLL 与签名包逐字节一致。COM 激活、USBSCAN 取消后重试、四种图像及卸载回滚均通过。x86 WinPE 登记证书返回 `0x80070005`，目录签名信任沿用 x64 原生核验。[x86 绑定核验](../../../toolchain/windows-driver-lab/wia-guard-x86.ZCQ5mW/verification.json) · [PnP 设备记录](../../../toolchain/windows-driver-lab/wia-guard-x86.ZCQ5mW/export/Contend/image.log)
+
 ## 0.2.0.9 对应源码与隔离重建
 
 打包器新增 `--include-source`，从经核对的两种架构构建回执收录微型驱动、USB 采集、图像滤镜、资源、探针和构建脚本，并把源码清单与候选 `PACKAGE.json` 的摘要绑定。缺少资源脚本和额外输入的回执均在创建输出目录前被拒绝。旧参数仍生成逐字节相同的二进制候选 ZIP。27 项相关主机回归通过。[打包器](../../../tools/package_wia_scanner.py) · [重建说明](SOURCE.md)

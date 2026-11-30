@@ -4,7 +4,7 @@ S07 的 WIA RAW 采集按扫描项的位深属性区分线稿和灰度。x86 和
 
 S07 的 Windows 应用验收已增加 1 位和 8 位 RAW，主机按指定深度验证单通道图像及 USBSCAN 绑定。合成导出和拒绝对照通过，完整 WIA 服务仍待验收。[单通道 RAW 验收](../reimplementation/wia-acquire/REPORT.md#从-windows-应用验收单通道-raw)
 
-W02 的完整 Windows 合并介质已纳入当前打印与 WIA 候选及原生 USBSCAN 验证过的 TWAIN 包。ISO 已核对 91 个文件，来宾实测仍开放。[合并验收介质](../reimplementation/windows-lab-external/REPORT.md#打印-0111-与-wia-0209-合并验收介质)
+W02 的完整 Windows 合并介质含打印 0.1.1.1、WIA 0.2.0.10 及原生 USBSCAN 验证过的 TWAIN 包。ISO 已核对 91 个文件，WIA 新版通过 x86/x64 WinPE 绑定和回滚，完整来宾实测仍开放。[合并验收介质](../reimplementation/windows-lab-external/REPORT.md#加入-wia-02010-和新版-twain-的合并验收介质)
 
 G04 新增打印 0.1.1.1 对应源码归档，102 份输入及说明全部核对，隔离重建的 12 个驱动文件与签名包相同。完整组合发行仍待验收。[打印对应源码](../reimplementation/print-installation/REPORT.md#0111-对应源码与隔离重建)
 
@@ -17,6 +17,8 @@ U01/U02 的 x64 WinPE 已在同一虚拟复合设备验证 USBPRINT、EWS 和 WI
 S06/S07 已验证 x86/x64 WinPE 同一 USBSCAN 绑定上交替采集。WIA 探针及 TWAIN FILE、MEMORY、NATIVE 均完成，每架构 23 次 RELEASE，包及数据源已回滚。[交替采集](../reimplementation/twain-production-winpe/REPORT.md#wia-与-twain-交替使用同一-usbscan-绑定)
 
 S04/S06/S07 的双架构 WinPE 使用共享占用保护后，TWAIN 在 WIA START 后被判忙，未发出扫描命令。WIA 确认取消并释放后，TWAIN 重试图像与参考一致。完整 Windows 的 WIA 服务与桌面客户端联动和实体设备恢复仍待验收。[扫描占用与恢复](../reimplementation/twain-production-winpe/REPORT.md#拦截-wia-与-twain-的并发扫描)
+
+S04/S06/S07 的双架构 WinPE 另用 LocalService 和 LocalSystem 双向核对忙与释放后重试。两种进程均使用生产占用代码，临时服务清理通过。普通桌面账户与完整 WIA 服务的跨会话路径仍待验收。[账户交接](../reimplementation/twain-production-winpe/REPORT.md#localservice-与-localsystem-的占用交接)
 
 P02/P04 的 Windows 队列验收已加入 RAW 和 IMF 的 `GetPrinterDataW` 查询以及提交前和完成后的回执比较。本机 P/Invoke 替身、队列回滚与主机证据核验通过。完整 Windows 上的实际 Spooler 调用仍待验收。[队列能力查询](../reimplementation/print-installation/REPORT.md#从实际队列查询打印处理器能力)
 
