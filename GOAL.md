@@ -22,6 +22,8 @@ Mac 经独立 CUPS／USB 提交单面 A4 样张，用户确认一张成品和标
 
 独立 CUPS 的 PPD 0.7 提供标准 IPP Draft 和 Normal，Draft 保持 600 dpi 并启用省墨。隔离 Bookworm 通过 22 项实际 IPP 作业，覆盖 PDF、PNG、PWG Raster 和 Apple Raster，默认输出和显式省墨兼容，RET 独立。旧布局的 21 项回放输出逐字节一致。Pi 原生 lab57 包又经私有 CUPS 完成 10 项 PDF 作业，确认普通、草稿、手动省墨和 RET，USB 计数一致。实体省墨效果继续验收。[打印质量](analysis/reimplementation/linux-print-quality/REPORT.md#标准-ipp-打印质量)
 
+Pi 已在同一个 lab60／lineart10 窗口完成扫描、打印、扫描。两个实体 150 dpi 灰度选区的 PNG 与各次 USB 原始数据一致，中间只提交一个单面 A4 PDF，USB 后端只启动一次。三个作业均结算，原打印队列恢复。本次样张的目视结果仍待记录。[交替实机验收](analysis/reimplementation/linux-cups-service/REPORT.md#同一-usb-上的扫描打印扫描)
+
 Pi ARMv6 的 lab43 用实体 SANE 验证 25% 和 75% 线稿阈值，位图与各次 Gray8 原图逐位一致。SANE 回传已分块校验和输出。600 dpi 整幅与 1200 dpi 的采集内存及实机范围仍需验证。[SANE 实扫与预算](analysis/reimplementation/linux-sane-backend/REPORT.md)
 
 lab44 已在 Pi 实体重启后自动接管独立 CUPS 和 AirSane，Mac 连通新 IPP 队列，重启后实体 eSCL 与原始像素一致。回退恢复原服务及 AirSane 单元文件。自然空闲 5 小时 1 分 2 秒后，首个实际 USB 事务完成 144 × 150 的 150 dpi 灰度实扫，独立核验了图像、释放与关闭。USB 节点时间变化触发恢复保护，经核对原有设备身份与空租约后恢复旧队列。纸面尺寸及高分辨率尚未覆盖的模式继续验收。[跨重启](analysis/reimplementation/linux-cutover/REPORT.md#实体-pi-跨重启验收) · [空闲与实扫](analysis/reimplementation/linux-cutover/IDLE.md)

@@ -54,3 +54,11 @@ lab17 已从对应源码归档在 Pi 构建并安装，安装包 SHA-256 为 `c6
 Pi 用两项临时 systemd 服务同时运行 CUPS 和 AirSane，启用私有临时目录与只读系统目录配置。第一次演练把测试根放在私有临时挂载覆盖的目录下，两个服务未能启动。将测试根移至独立的持久目录后，CUPS 使用包内初始化程序和实际后端执行 PDF 作业，AirSane 使用模拟图像进程。扫描进程持锁时，`M1136Independent-1` 被无限期暂挂。扫描返回一份灰度 PNG 后释放锁。CUPS 重启，暂挂作业仍在且未自动再次启动。AirSane 在这次重启期间保持运行。测试作业随后取消。[Pi 联合演练](../../../toolchain/windows-driver-lab/linux-cups-service.5Bt2uK/pi-coexistence-v2.txt)
 
 在反向争用中，`lp` 身份持有同一测试锁并记录 `print`，AirSane 取图返回 HTTP 503、响应体为空，打印占用保持到模拟持有者确认释放。两服务均已退出。演练移除了测试副本的两个 USB 库。隔离安装及包内文件校验通过，两项服务均未启用。生产队列、服务、USB 地址和占用摘要前后相同，仍为 lab9 和故障前 USB 地址 6。这一轮没有实体打印、扫描或使用纸张。真实 USB 流程和 Mac 网络发现仍待验收。[隔离安装](../../../toolchain/windows-driver-lab/linux-cups-service.5Bt2uK/pi-isolated-install.txt)
+
+## 同一 USB 上的扫描、打印、扫描
+
+Pi 临时启用 `lab60+roi1200` 与 lineart10。在同一个独立 CUPS／AirSane 活跃窗口内顺次执行 150 dpi Gray8 选区扫描、一次 A4 PDF 提交、相同选区的第二次扫描。两次采集各取得 296 × 300 的 8 位 PNG，逐样本核对各自的 USB 帧和 PGM，并确认 RELEASE 和原生关闭。两次 HTTP 作业均正常完成，使用不同的原始采集目录与独立回执。
+
+中间的私有 IPP 任务 6 使用 application/pdf、A4、单面、1 份及无横幅页。CUPS 日志确认一次 USB 后端启动并进入 Completed，唯一新的尝试记录为 3,079 字节和 SHA-256 `9838d32c97c3a51e88a5105c884e0d6215bd80c7a16d09af5358d959e25243a0`，与之前已确认出纸的同一 PDF 作业一致。状态不足以替代本次纸面观察，本次样张张数、标记和尺寸由实体反馈独立确认。
+
+四个作业边界均核对原租约 inode、空租约、无 USB 持有者及空闲队列。USB 传输计数依次为 30123、30238、30243、30358。窗口退出码为 0，自动恢复 lab33／lineart5 和原 CUPS 活跃集，`HP_M1136` 空闲并接收作业。[实体交替与回退](../../../toolchain/windows-driver-lab/pi-lab60-alternation.UH23mJ/pi-physical-window.txt)
