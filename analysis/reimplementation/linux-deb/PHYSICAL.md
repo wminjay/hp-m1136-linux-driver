@@ -87,6 +87,8 @@ sudo -n /bin/sh -eu -c '
 
 静置中的本机复核从各自封存目录重新生成四个管理员程序，逐一核对准备包摘要、源代码绑定、程序摘要和参数体积。实际窗口仍使用这些封存副本。[四个入口的本机复核回执](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/sealed-intent-recheck-20261130.txt)
 
+Pi 随后按封存摘要逐项复查四个准备包的规范路径、所有权、模式、文件内容及配置和采集的输出路径。四个包均未消费，输出路径均为空缺，600 dpi 所在分区余量为 8,874,594,304 字节和 739,493 个 inode。静置计时器在等待，USB 缓存计数为 86。[Pi 四包复核](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-four-sealed-fresh-preflight.txt)
+
 - 600 dpi 使用整平板包 `20261130-154751-15b71e`。Pi 上的实际输出目录通过 576 MiB 和 34,000 个 inode 的预检。按设备报告宽高核验完整像素、原始帧、协议 RELEASE、原生关闭和旧服务恢复。[600 dpi 准备回执](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-154751-15b71e/ssh.stdout) · [空间预检](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-600-storage.txt)
 - 1200 dpi 先运行配置包 `20261130-155102-96b268` 的 GET、LOCK、SET 和 RELEASE。待服务恢复并确认 `qualified_by` 为 `scan-config-package-20261130-155102-96b268`，执行预置的采集包 `20261130-174942-9940c0`。实际启动前还会复核同一配置回执和 USB 连接。两个包的原生库和完整 SET 摘要相同，采集包通过 48 项模型。Pi 上两个包均尚无 `root-control`。[配置准备回执](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/builder/analysis/reimplementation/scan-config/preparation/20261130-155102-96b268/ssh.stdout) · [采集准备回执](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-174942-9940c0/ssh.stdout) · [两份计划的绑定检查](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/local-1200-sealed-review.txt) · [Pi 未消费状态](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/pi-1200-unspent.txt)
 
