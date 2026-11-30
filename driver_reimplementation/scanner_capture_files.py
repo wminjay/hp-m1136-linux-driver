@@ -47,6 +47,7 @@ class CaptureFiles:
         self.entry_limit=20000
         self.event_limit=4*1024*1024
         self.manifest_limit=4*1024*1024
+        self.full_platen_gray=full_platen_candidate and not full_color
         if full_platen_candidate:
             self.image_limit=full_platen.IMAGE_BYTES
             self.total_limit=full_platen.ARTIFACT_BYTES
@@ -125,7 +126,8 @@ class CaptureFiles:
 
     def put_chunks(self,name,size,chunks):
         if self.failed or self.sealed or self.fd is None:raise RuntimeError('Artifact writer unavailable')
-        limit=self.image_limit if name in ('image.ppm','pixels.partial') else (
+        large_image=name in ('image.ppm','pixels.partial') or (self.full_platen_gray and name=='image.pgm')
+        limit=self.image_limit if large_image else (
             self.manifest_limit if name=='manifest.json' else 16*1024*1024)
         if (type(name) is not str or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,100}',name) or
             name=='events.jsonl' or type(size) is not int or len(self.files)>=self.entry_limit or

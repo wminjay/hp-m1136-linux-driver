@@ -22,6 +22,9 @@
 #ifndef M1136_SANE_FULL_PLATEN_600
 #define M1136_SANE_FULL_PLATEN_600 0
 #endif
+#ifndef M1136_SANE_FULL_PLATEN_600_GRAY
+#define M1136_SANE_FULL_PLATEN_600_GRAY 0
+#endif
 
 /* Keep these bounds in sync with scanner_capture_profile.py. The package
  * builds this separate candidate only when explicitly requested. */
@@ -201,7 +204,7 @@ SANE_Status API(control_option)(SANE_Handle handle, SANE_Int index, SANE_Action 
         s->edges[axis] = ticks;
         SANE_Word exact = fixed_mm(ticks);
         int inexact = exact != *word;
-        if (M1136_SANE_FULL_PLATEN_600) {
+        if (M1136_SANE_FULL_PLATEN_600 || M1136_SANE_FULL_PLATEN_600_GRAY) {
             /* Retain whether these ticks came from the exact fixed word. */
             s->inexact_edges &= ~(1u << axis);
             s->inexact_edges |= (unsigned)inexact << axis;
@@ -390,9 +393,13 @@ static SANE_Status acquire(struct scanner *s, int resolution, size_t limit, int 
     int spool = -1;
     if (full_platen) {
         args[7] = "--profile";
-        args[8] = "full-platen-600-rgb-v1";
+        args[8] = M1136_SANE_FULL_PLATEN_600_GRAY && components == 1 ?
+            "full-platen-600-gray-v1" : "full-platen-600-rgb-v1";
+        /* Lineart travels from the worker as Gray8, using the same envelope. */
+        size_t spool_bytes = M1136_SANE_FULL_PLATEN_600_GRAY && components == 1 ?
+            FULL_PIXEL_LIMIT : FULL_SPOOL_BYTES;
         spool = open_spool();
-        if (spool < 0 || posix_fallocate(spool, 0, FULL_SPOOL_BYTES) != 0) {
+        if (spool < 0 || posix_fallocate(spool, 0, spool_bytes) != 0) {
             if (spool >= 0) close(spool);
             return SANE_STATUS_IO_ERROR;
         }
@@ -481,7 +488,8 @@ SANE_Status API(start)(SANE_Handle handle) {
     SANE_Parameters plan;
     API(get_parameters)(s, &plan);
     int dpi = scan_dpi(s);
-    int full_platen = M1136_SANE_FULL_PLATEN_600 && s->mode == MODE_COLOR && dpi == 600 && !s->inexact_edges &&
+    int full_platen = ((M1136_SANE_FULL_PLATEN_600 && s->mode == MODE_COLOR) ||
+                      (M1136_SANE_FULL_PLATEN_600_GRAY && s->mode != MODE_COLOR)) && dpi == 600 && !s->inexact_edges &&
                       s->edges[0] == 0 && s->edges[1] == 0 && s->edges[2] == 850 && s->edges[3] == 1169;
     size_t limit = full_platen ? FULL_PIXEL_LIMIT : (dpi >= 300 ? 9u : 4u) * 1024u * 1024u;
     if (!plan.pixels_per_line || !plan.lines || (size_t)plan.pixels_per_line > limit / (unsigned)plan.lines)

@@ -31,14 +31,19 @@ FIXTURE_SCAN_TIMEOUT = profile.TOTAL_MS // 1000 + 300
 ROOT = Path(__file__).resolve().parents[3]
 
 
-def captured_frames(requested):
+def captured_frames(requested, mode):
     for operation in (0, 7, 2, 9, 10, 11):
         yield frame(operation, requested if operation == 9 else b'').to_wire()
-    header = ImageDataHeader((10, 99, 77, 1, WIDTH, STRIDE)).to_wire()
+    color = mode == 'RGB8'
+    header = ImageDataHeader((10 if color else 6, 99, 77, 1, WIDTH, STRIDE)).to_wire()
     pending = bytearray()
     for row in range(ROWS):
-        for value in (row, 2 * row + 31, 3 * row + 47):
-            pending.extend(bytes((value % 251,)) * WIDTH + b'X' * (STRIDE - WIDTH))
+        if color:
+            for value in (row, 2 * row + 31, 3 * row + 47):
+                pending.extend(bytes((value % 251,)) * WIDTH + b'X' * (STRIDE - WIDTH))
+        else:
+            pattern = bytes((row + 29 * column) % 251 for column in range(8))
+            pending.extend((pattern * ((WIDTH + 7) // 8))[:WIDTH] + b'X' * (STRIDE - WIDTH))
         if len(pending) >= 327073:
             yield frame(5, header + pending[:327073]).to_wire()
             del pending[:327073]
@@ -108,11 +113,15 @@ class SimulatedNative:
 
 def run_worker(stage):
     template = settings()
-    requested = flatbed_settings(template, ScanRect(*profile.RECT), 'RGB8', dpi=600, profile=profile.NAME)
+    mode = sys.argv[1]
+    profile_name = profile.NAME if mode == 'RGB8' else profile.GRAY_NAME
+    if sys.argv[1:] != [mode, '600', '0', '0', '1169', '850', '--profile', profile_name]:
+        raise RuntimeError('Unexpected full-platen worker arguments')
+    requested = flatbed_settings(template, ScanRect(*profile.RECT), mode, dpi=600, profile=profile_name)
     calls = []
     lease_events = []
     query = SimulatedNative((frame(6, template.to_wire()).to_wire(),), scanner_linux.MAX_BYTES, scanner_linux.MAX_CALLS)
-    capture = SimulatedNative(captured_frames(requested.to_wire()), profile.NATIVE_BYTES, profile.NATIVE_CALLS)
+    capture = SimulatedNative(captured_frames(requested.to_wire(), mode), profile.NATIVE_BYTES, profile.NATIVE_CALLS)
 
     def native_factory(_library, address, **kwargs):
         if address != 7 or kwargs != ({'byte_budget':profile.NATIVE_BYTES,'call_budget':profile.NATIVE_CALLS} if calls else {}):
@@ -153,7 +162,8 @@ def run_worker(stage):
         verified = time.monotonic()
         if (checked['classification'] != 'known-scan-normal' or capture.pending or
                 lease_events != ['scan-query', 'scan', 'settled'] or len(calls) != 2 or
-                capture.reserved <= scanner_linux.MAX_BYTES or
+                capture.reserved <= (scanner_linux.MAX_BYTES if mode == 'RGB8' else 16 * profile.MIB) or
+                result['plan']['profile'] != profile_name or
                 capture.calls != result['native_context_records']['capture']):
             raise RuntimeError('Incomplete synthetic scan receipt')
         (stage / 'receipt.json').write_text(json.dumps(dict(
@@ -181,8 +191,8 @@ def run_worker(stage):
         return status
 
 
-def run_probe(stage):
-    command = [stage / 'candidate', 'scan']
+def run_probe(stage, binary, scenario):
+    command = [stage / binary, scenario]
     started = time.monotonic()
     try:
         with subprocess.Popen(command, start_new_session=True) as process:
@@ -198,7 +208,9 @@ def run_probe(stage):
                 raise
             if status:
                 raise subprocess.CalledProcessError(status, command)
-        print((stage / 'receipt.json').read_text(), flush=True)
+        receipt = json.loads((stage / 'receipt.json').read_text())
+        print(json.dumps(receipt), flush=True)
+        return receipt
     except BaseException as exc:
         summary = stage / 'capture-summary.json'
         try:
@@ -229,25 +241,35 @@ raise SystemExit(runpy.run_path({__file__!r})['run_worker'](Path({directory!r}))
 """)
         worker.chmod(0o500)
         source = Path(__file__).with_name('probe.c')
-        for name in ('default', 'candidate'):
+        for name in ('default', 'candidate', 'gray-candidate'):
             binary = stage / name
             command = ['cc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2',
                        '-I', args.sane_include, '-I', ROOT/'driver_reimplementation/native',
                        f'-DM1136_SANE_WORKER="{worker}"']
             if name == 'candidate':
                 command.append('-DM1136_SANE_FULL_PLATEN_600=1')
+            if name == 'gray-candidate':
+                command.append('-DM1136_SANE_FULL_PLATEN_600_GRAY=1')
             subprocess.run([*command, source, ROOT/'driver_reimplementation/native/scan_contrast.c', '-o', binary],
                            check=True, timeout=FIXTURE_SETUP_TIMEOUT)
-        for name, argument in (('default', 'limited'), ('candidate', 'gray'), ('candidate', 'crop')):
+        for name, argument in (('default', 'limited'), ('default', 'gray'), ('default', 'lineart'),
+                               ('candidate', 'gray'), ('candidate', 'lineart'), ('candidate', 'crop'),
+                               ('gray-candidate', 'limited'), ('gray-candidate', 'gray-rounded-right'),
+                               ('gray-candidate', 'lineart-clipped-origin')):
             subprocess.run([stage/name, argument], check=True, timeout=FIXTURE_SETUP_TIMEOUT)
         for argument in ('clipped-right', 'clipped-origin', 'rounded-right', 'rounded-bottom'):
             subprocess.run([stage/'candidate', argument], check=True, timeout=FIXTURE_SETUP_TIMEOUT)
         (stage / 'no-space').touch()
         subprocess.run([stage/'candidate', 'no-space'], check=True, timeout=FIXTURE_SETUP_TIMEOUT)
+        subprocess.run([stage/'gray-candidate', 'gray-no-space'], check=True, timeout=FIXTURE_SETUP_TIMEOUT)
         (stage / 'no-space').unlink()
         if list(stage.glob('capture-*')):
             raise RuntimeError('Rejected request started a synthetic capture')
-        run_probe(stage)
+        run_probe(stage, 'candidate', 'scan')
+        gray = run_probe(stage, 'gray-candidate', 'scan-gray')
+        lineart = run_probe(stage, 'gray-candidate', 'scan-lineart')
+        if gray['pgm_sha256'] != lineart['pgm_sha256']:
+            raise RuntimeError('Lineart altered the worker-side Gray8 capture')
 
 
 if __name__ == '__main__':

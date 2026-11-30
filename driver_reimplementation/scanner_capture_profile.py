@@ -5,6 +5,8 @@ import os
 
 MIB = 1024 * 1024
 NAME = 'full-platen-600-rgb-v1'
+GRAY_NAME = 'full-platen-600-gray-v1'
+MODES = {NAME: 'RGB8', GRAY_NAME: 'Gray8'}
 RECT = (0, 0, 1169, 850)
 MIN_WIDTH, MAX_WIDTH = 5000, 5200
 MIN_ROWS, MAX_ROWS = 6900, 7100
@@ -56,8 +58,8 @@ def _gray_1200_selected(name, profile, mode, dpi, rect):
 def selected(profile, mode, dpi, rect):
     if profile is None:
         return False
-    if profile != NAME or mode != 'RGB8' or dpi != 600 or tuple(rect) != RECT:
-        raise ValueError('Full platen candidate requires the exact 600 dpi RGB8 flatbed request')
+    if not isinstance(profile, str) or profile not in MODES or mode != MODES[profile] or dpi != 600 or tuple(rect) != RECT:
+        raise ValueError('Full platen candidate requires the exact 600 dpi flatbed request in its profile mode')
     return True
 
 

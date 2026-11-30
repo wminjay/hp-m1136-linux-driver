@@ -116,7 +116,7 @@ def main(argv=None):
     parser.add_argument('mode', choices=tuple(PROFILES))
     parser.add_argument('dpi', type=int, choices=RESOLUTIONS)
     parser.add_argument('roi', type=int, nargs=4)
-    parser.add_argument('--profile', choices=(full_platen.NAME,))
+    parser.add_argument('--profile', choices=tuple(full_platen.MODES))
     parser.add_argument('--library', type=Path, required=True)
     parser.add_argument('--library-sha256', required=True)
     parser.add_argument('--device-lock', type=Path, required=True)

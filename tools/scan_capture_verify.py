@@ -53,7 +53,7 @@ def identity(info):
 
 class Artifacts:
     """Hash the inventory once, then read only the same private file versions."""
-    def __init__(self, directory, inventory, expected_ids, image_limit, total_limit):
+    def __init__(self, directory, inventory, expected_ids, image_limit, total_limit, *, full_platen_gray=False):
         self.directory = directory
         self.inventory = inventory
         self.expected_ids = expected_ids
@@ -61,7 +61,8 @@ class Artifacts:
         self.check_inventory()
         total = 0
         for name,fact in inventory.items():
-            limit = image_limit if name in ('image.ppm','pixels.partial') else 16*MiB
+            large_image=name in ('image.ppm','pixels.partial') or (full_platen_gray and name=='image.pgm')
+            limit = image_limit if large_image else 16*MiB
             need('/' not in name and type(fact['bytes']) is int and 0<=fact['bytes']<=limit and
                  total+fact['bytes']<=total_limit,'bounded flat artifact')
             with self.open(name, maximum=limit, initial=True) as (source,before):
@@ -153,7 +154,7 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000),configurati
         inventory=json.loads(manifest)
         need(inventory['schema']=='m1136-scan-artifacts-v1' and len(inventory['files'])<=entry_limit,'artifact inventory')
         del manifest
-        files=Artifacts(fd,inventory['files'],expected_ids,image_limit,total_limit)
+        files=Artifacts(fd,inventory['files'],expected_ids,image_limit,total_limit,full_platen_gray=candidate and not color)
         checked=verify_artifacts(files,external,wait,plan,color,dpi,pixel_limit,candidate,entry_limit)
         files.check_inventory()
         return checked
