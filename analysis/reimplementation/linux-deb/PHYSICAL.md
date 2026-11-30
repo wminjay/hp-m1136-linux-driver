@@ -26,6 +26,8 @@
    )
    ```
 
+   已用与 Pi 暂存脚本 SHA-256 一致的观察器运行命令行边界对照。恰好五小时通过。传输计数、连接、开机改变，早一毫秒及缺结束回执均未产生通过结果。[观察器命令行回执](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/post-idle-check-cli-validation.txt)
+
 2. 为候选窗口重新运行同一观察工具，不传比较参数。开机、端口 inode 和 USB 地址应一致，允许既有封存扫描产生的 URB 增量。记录新值并确认整个候选窗口使用同一连接。历史基线为开机 `df164355-ad65-47a6-82a0-f043ba28e8c0`、inode 17661、地址 4、86 次 URB。固定端口 `1-1.3` 应为 VID:PID `03f0:042a`、序列号 `000000000QHDAGR6PR1a`，描述符 SHA-256 为 `e4969af455a2367264e76ae2a3ca9d45928224fadd4c54938ffeb212585b1f20`。此处 eSCL 是后续采集。 [缓存观察器](../../../tools/m1136_idle_observation.py)
 3. 暂停客户端提交。旧 `cups.socket`、`cups.path`、`cups.service` 应为 active，旧 `airsaned.service` 和两个独立服务应为 inactive，六个 unit 无待处理作业。核对 `HP_M1136` 空闲并接收作业、无未完成作业，独立 CUPS spool 无输入文档。核对 `/var/lib/m1136-independent/usb.lease` 为常规文件、持有独占 `flock -n` 时为空，随即释放锁。USB 字符节点的 `fuser` 应退出 1 且无输出。确认 print 状态无 `device.pending`，cutover 无 `current.json`、`boot.json`、`boot-restoring.json`，且没有独立 `lan.conf`。
 4. 核对当前安装 lab33 和 lineart5，且 `dpkg --audit` 与 `dpkg -V m1136-independent m1136-independent-airsane-lineart` 均为空。保存旧队列、unit 活跃集和静态配置、USB 与租约 inode、打印尝试清单及摘要。以 `cp -p` 在 root 私有目录备份 `/var/lib/m1136-independent-cups/config/printers.conf` 和同目录的 `ppd/M1136Independent.ppd`。预先核对两份回滚包、两个候选包、已知非敏感原稿或空玻璃台，以及原始帧核验所需的 Pillow 和脚本。 [实测临时切换与回退](../../../toolchain/windows-driver-lab/pi-linux-lab40.P5LAZy/pi-verify-live-retry.log)
@@ -33,6 +35,8 @@
 ## 安装并切换
 
 静置期间的只读预检已核对四个包、已安装的 `libqpdf29`、旧软件包完整性、服务活跃集、队列、空租约和无 USB 持有者。地址仍为 4，URB 计数仍为 86。切换前按同样检查取得窗口时点的新快照。[Pi 预检回执](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-physical-readiness-root.txt)
+
+常规 lab56 和 lineart9 的额外现场预检同样通过。它使用这组候选和原有两份回退包，生产队列为空闲，空租约及 USB 连接复核通过。该结果为另行安排的实际 eSCL 亮度与对比度窗口确认包及现场准备。[lab56／lineart9 预检回执](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/pi-physical-readiness-new-pair.txt)
 
 ```sh
 old_driver=/var/tmp/m1136-airsane-cancel.PUjhVa/m1136-independent_0.1.0~lab33_armhf.deb
