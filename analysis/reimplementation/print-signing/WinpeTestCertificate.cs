@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System;
 using System.IO;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
@@ -29,12 +30,28 @@ internal static class WinpeTestCertificate
         }
     }
 
+    private static bool ExpectedCertificate(X509Certificate2 certificate, string[] args)
+    {
+        if (certificate.HasPrivateKey || certificate.Subject != certificate.Issuer)
+            return false;
+        if (args.Length == 2)
+            return Regex.IsMatch(certificate.Subject, @"\ACN=M1136 EWS WinPE Lab [0-9a-f]{32}\z");
+        if (certificate.Subject != "CN=M1136 Print Catalog Lab" ||
+            !Regex.IsMatch(args[2], @"\A[0-9a-fA-F]{64}\z"))
+            return false;
+        using (var hash = SHA256.Create())
+        {
+            string actual = BitConverter.ToString(hash.ComputeHash(certificate.RawData)).Replace("-", "");
+            return actual.Equals(args[2], StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     private static int Main(string[] args)
     {
         try
         {
-            if (args.Length != 2 || (args[0] != "add" && args[0] != "remove"))
-                throw new ArgumentException("Usage: WinpeTestCertificate add|remove public.cer");
+            if ((args.Length != 2 && args.Length != 3) || (args[0] != "add" && args[0] != "remove"))
+                throw new ArgumentException("Usage: WinpeTestCertificate add|remove public.cer [print-certificate-sha256]");
             using (var miniNt = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\MiniNT"))
                 if (miniNt == null ||
                     !new DriveInfo(Environment.GetEnvironmentVariable("SystemDrive")).VolumeLabel.Equals(
@@ -44,8 +61,7 @@ internal static class WinpeTestCertificate
             bool add = args[0] == "add";
             using (var certificate = new X509Certificate2(File.ReadAllBytes(args[1])))
             {
-                if (certificate.HasPrivateKey || certificate.Subject != certificate.Issuer ||
-                    !Regex.IsMatch(certificate.Subject, @"\ACN=M1136 EWS WinPE Lab [0-9a-f]{32}\z"))
+                if (!ExpectedCertificate(certificate, args))
                     throw new InvalidOperationException("Expected the public M1136 WinPE test certificate.");
                 try
                 {

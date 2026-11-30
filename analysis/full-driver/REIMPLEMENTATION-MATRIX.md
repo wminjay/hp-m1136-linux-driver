@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+W02 的打印候选已在 x64 WinPE 逐项通过原生目录签名校验，覆盖 INF、SDD 和双架构六个 DLL。未信任证书和篡改 DLL 各自被 WinVerifyTrust 拒绝。SetupAPI 暂存和回滚已单独核验，完整 Windows 的打印机注册和实际作业仍待验收。[Windows 签名信任与驱动存储](../reimplementation/print-signing/REPORT.md#windows-签名信任与驱动存储)
+
 W02 的双架构打印候选通过原生 InfVerif 和 Inf2Cat。测试签名、六个 DLL 的 Authenticode 摘要、INF 和 SDD 的文件摘要均核对通过。完整 Windows 的签名信任、驱动注册、队列及卸载仍待验收。[打印目录与签名](../reimplementation/print-signing/REPORT.md#打印候选的原生目录与测试签名)
 
 P01/P02 的 IMF 处理器核对生效的 DEVMODE 与页尾记录。原厂记录中 10 个起始设置、2 个流内重置与 46 页匹配，合成作业仍验证跨页纸型、介质、分辨率与方向。完整 Windows 应用与实际队列仍待验收。[跨页设置验收](../reimplementation/print-zimf-job/REPORT.md#核对跨页-devmode)

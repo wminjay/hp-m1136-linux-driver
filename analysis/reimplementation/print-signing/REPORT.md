@@ -1,5 +1,13 @@
 # Windows 打印候选的目录签名介质
 
+## Windows 签名信任与驱动存储
+
+基线为 `549c9e6`。隔离 x64 WinPE 19041 中，用原生 WinVerifyTrust 检查前一轮的测试签名目录。证书工具按公开证书的 SHA-256 核对输入，仅在指定 WinPE 磁盘上临时登记 Root 和 TrustedPublisher，指纹错误的调用退出 1。驱动文件与上一轮的签名候选逐字节一致。[证书工具](WinpeTestCertificate.cs) · [Windows 原生验证探针](WinpeCatalogMember.cs) · [Windows 目录成员 API](https://learn.microsoft.com/en-us/windows/win32/api/wintrust/ns-wintrust-wintrust_catalog_info)
+
+在信任登记前，原始处理器 DLL 的目录校验返回 `0x800B0109`。登记后 INF、SDD 和 x86/x64 的六个 DLL 均返回 0。代码区改动一字节的处理器 DLL 返回 `0x800B0100`。核对两个证书存储均已移除该临时证书。[控制台](../../../toolchain/windows-driver-lab/print-signed-store.T5De8j/verify-result.png) · [结果摘要](../../../toolchain/windows-driver-lab/print-signed-store.T5De8j/verification.json) · [原生回执](../../../toolchain/windows-driver-lab/print-signed-store.T5De8j/export/verification/result.txt)
+
+同一来宾通过 SetupCopyOEMInfW 暂存并比较 INF、CAT、SDD 与三个 amd64 DLL。卸载后发布的 `oem0.inf` 和存储副本消失，暂存前后的驱动清单逐字节一致。未信任和篡改对照也能暂存及回滚。SetupAPI 明确记录 WinPE 忽略篡改错误，签名结论来自单独的 WinVerifyTrust 检查。完整 Windows 上的打印驱动注册、队列作业及卸载仍待验收。[驱动存储控制台](../../../toolchain/windows-driver-lab/print-signed-store.T5De8j/store-result.png) · [SetupAPI 记录](../../../toolchain/windows-driver-lab/print-signed-store.T5De8j/export/setupapi.dev.log)
+
 ## 打印候选的原生目录与测试签名
 
 基线为 `c62f11d`。从当前候选清单校验后复制全部八个成员。在具备 WMI 和 .NET 的 Windows 10 19041 x64 WinPE 磁盘副本中，使用 WDK 10.0.26100.6584 的 InfVerif `/h /v` 检查 INF。Inf2Cat 使用 `/os:10_VB_X86,10_VB_X64 /verbose` 检查 Windows 10 21H2 两架构并生成 4,004 字节的 `m1136print.cat`。InfVerif 显示 `INF is VALID`，Inf2Cat 的错误和警告均为零。批处理在两条成功分支后显示目录文件。批处理重定向紧挨数字，单独的退出码文件为空。已取回原生工具日志和目录文件。[InfVerif 日志](../../../toolchain/windows-driver-lab/print-native-catalog.DQKu6J/export/infverif.log) · [Inf2Cat 日志](../../../toolchain/windows-driver-lab/print-native-catalog.DQKu6J/export/inf2cat.log) · [控制台](../../../toolchain/windows-driver-lab/print-native-catalog.DQKu6J/result.png) · [微软 Inf2Cat 目标列表](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/inf2cat)
