@@ -8,6 +8,12 @@ Mac 的优化版和 ASan/UBSan 版各通过 118 个采集场景与 54 份独立�
 
 x86 和 x64 WinPE 用实际 USBSCAN 和应用 IStream 接收虚拟设备的 150 dpi、3×2 灰度帧。探针向线稿传入旧的 8 位上下文，向灰度传入旧的 1 位上下文，两份流仍各按当前项属性生成 88 字节，并核对头、通道、每个像素和填充。两架构也通过跳过、取消、BMP 和彩色 RAW 回归，各确认五次 RELEASE。x64 初试在普通 WinPE 未发现扫描接口，在一次性平面 WinPE 快照中启用测试签名并重启后通过。两个来宾使用探针提供的 WIA 属性服务替身，两次测试退出码均为 0。[x86 回执](../../../toolchain/windows-driver-lab/wia-raw-depth.uwc8xe/result-x86.png) · [x64 回执](../../../toolchain/windows-driver-lab/wia-raw-depth.uwc8xe/flat-result.png) · [x86 USB 记录](../../../toolchain/windows-driver-lab/wia-raw-depth.uwc8xe/fixture-x86.log) · [x64 USB 记录](../../../toolchain/windows-driver-lab/wia-raw-depth.uwc8xe/fixture-x64-flat.log)
 
+## 从 Windows 应用验收单通道 RAW
+
+完整 Windows 验收脚本新增 `-CaptureRaw -RawDepth 1` 和 `-CaptureRaw -RawDepth 8`。两种模式通过 WIA 2 先读取 RAW 的 RGB 默认状态，再选择灰度类型和实际位深，回读通道向量并下载到 IStream。75×75 像素的线稿和灰度分别应有 12 和 76 字节的行跨度，应用核对 RAW 头、行填充和线稿末字节的空位，并恢复 BMP 属性。主机 `--wia-raw-depth` 核对请求位深、像素变化、USBSCAN 绑定和回滚。[来宾验收命令](../print-signing/WINDOWS-LAB.md) · [WIA 2 客户端](../print-signing/WiaRawProbe.cs) · [主机核验](../../../tools/verify_windows_evidence.py)
+
+Mac PowerShell 用 ISO 读回脚本分别调度两种合成采集，拒绝和滤镜调色、取消或跳过重试混用。用实际 C# 校验器和 PowerShell 导出路径核验 980 字节和 5,780 字节两份合成 RAW，主机拒绝位深错配、无变化像素、非零填充及线稿未用位。40 项相关主机回归通过。合并介质重新读回 91 个文件，完整 Windows 的 WIA 服务和实体扫描仍待验收。[调度回执](../../../toolchain/windows-driver-lab/wia-raw-depth-acceptance.MiY2Tw/dispatch-model.txt) · [1 位核验](../../../toolchain/windows-driver-lab/wia-raw-depth-acceptance.MiY2Tw/verify-depth1.json) · [8 位核验](../../../toolchain/windows-driver-lab/wia-raw-depth-acceptance.MiY2Tw/verify-depth8.json) · [新版验收 ISO](../../../toolchain/windows-driver-lab/wia-raw-depth-acceptance.MiY2Tw/full-acceptance/m1136-windows-acceptance.iso)
+
 ## WinPE 经 USBSCAN 的 WIA BMP 与 RAW 流
 
 x86 和 x64 WinPE 均加载同架构 Microsoft USBSCAN，x64 沿用隔离快照中已验证的测试签名包。探针核对唯一在场的扫描接口属于虚拟 USB 夹具，然后将实际重叠文件和事件句柄交给复刻的 WIA 采集层。WinPE 缺少 WIA 服务，探针提供五个属性 API 和应用侧回调。真实 Windows BSTR、PROPVARIANT 清理及 `CreateStreamOnHGlobal` 创建的 IStream 通过复刻 Win32 适配器使用。[原生探针](../../../test_wia_usb_win32.c) · [USBSCAN 装载](../scan-win32/REPORT.md)

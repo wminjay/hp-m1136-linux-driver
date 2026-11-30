@@ -250,6 +250,38 @@ class WiaImageTests(unittest.TestCase):
 
 
 class WiaRawTests(unittest.TestCase):
+    def test_single_channel_raw_validates_samples_unused_bits_and_declared_depth(self):
+        for depth, stride, samples in ((1, 12, b'\x80' + bytes(9)), (8, 76, bytes(range(75)))):
+            with self.subTest(depth=depth), TemporaryDirectory() as folder:
+                path = Path(folder) / 'wia-scan.raw'
+                header = struct.pack('<20I', 0x57415257, 0x10000, 80, 75, 75, 75, 75, stride,
+                                     depth, 1, 2, depth, 0, 0, 0, 1, 80, stride * 75, 0, 0)
+                page = header + samples.ljust(stride, b'\0') * 75
+                probe = dict(capture_profile=f'one-inch-raw-gray-{depth}', x_dpi=75, y_dpi=75,
+                             width=75, height=75, depth=depth, data_type=2,
+                             raw_negotiation=dict(format_order=['BMP', 'RAW'], raw_default_type=6,
+                                                  raw_selected_type=2, raw_channel_bits=[depth], raw_row_bytes=stride,
+                                                  raw_item_size=0, raw_extension='', bmp_restored=True))
+                for data, rejection in ((page, None), (page[:-1] + b'\1', 'row padding'),
+                                        (header + bytes(stride * 75), 'no spatial'),
+                                        (page[:32] + b'\x18' + page[33:], 'RAW header')):
+                    path.write_bytes(data)
+                    probe['image'] = dict(format='RAW', width=75, height=75, bytes=len(data),
+                                          sha256=hashlib.sha256(data).hexdigest())
+                    if rejection is None:
+                        self.assertEqual(verify_wia_raw_image(path, probe)['bits_per_pixel'], depth)
+                        with self.assertRaisesRegex(ValueError, 'transfer receipt'):
+                            verify_wia_raw_image(path, probe | dict(capture_profile='one-inch-raw-bgr'))
+                    else:
+                        with self.assertRaisesRegex(ValueError, rejection):
+                            verify_wia_raw_image(path, probe)
+                if depth == 1:
+                    data = page[:89] + b'\x01' + page[90:]
+                    path.write_bytes(data)
+                    probe['image']['sha256'] = hashlib.sha256(data).hexdigest()
+                    with self.assertRaisesRegex(ValueError, 'row padding'):
+                        verify_wia_raw_image(path, probe)
+
     def test_filter_tone_requires_pixels_and_buffered_callbacks(self):
         with TemporaryDirectory() as folder:
             path = Path(folder) / 'wia-scan.raw'

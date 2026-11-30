@@ -15,7 +15,8 @@ param(
     [switch] $CaptureRaw,
     [switch] $CaptureFilterTone,
     [switch] $CaptureCancelRecovery,
-    [switch] $CaptureSkipRecovery
+    [switch] $CaptureSkipRecovery,
+    [ValidateSet(1, 8, 24)][int] $RawDepth = 24
 )
 
 Set-StrictMode -Version 3.0
@@ -39,9 +40,12 @@ function Set-WiaProperty($Item, [int] $Id, [int] $Value) {
 }
 
 function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath, [bool] $Asymmetric = $false,
-    [bool] $Raw = $false, [bool] $FilterTone = $false, [bool] $CancelRecovery = $false, [bool] $SkipRecovery = $false) {
+    [bool] $Raw = $false, [bool] $FilterTone = $false, [bool] $CancelRecovery = $false, [bool] $SkipRecovery = $false, [int] $Depth = 24) {
     if (($Asymmetric -or $Raw) -and -not $CapturePath) { throw 'The selected profile requires a capture output path.' }
     if ($Asymmetric -and $Raw) { throw 'Choose one WIA capture profile.' }
+    if ($Depth -ne 24 -and (-not $Raw -or $FilterTone -or $CancelRecovery -or $SkipRecovery)) {
+        throw 'Single-channel RAW depth requires its own RAW capture profile.'
+    }
     if ($FilterTone -and -not $Raw) { throw 'The filter tone profile requires RAW capture.' }
     if ($CancelRecovery -and (-not $Raw -or $FilterTone)) { throw 'Cancel recovery requires its own RAW capture profile.' }
     if ($SkipRecovery -and (-not $Raw -or $FilterTone -or $CancelRecovery)) { throw 'Skip recovery requires its own RAW capture profile.' }
@@ -53,9 +57,14 @@ function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath
     if ($Raw) {
         if (Test-Path -LiteralPath $CapturePath) { throw 'Choose a fresh WIA RAW output path.' }
         if (-not ('WiaRawProbe' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'WiaRawProbe.cs') }
+        $datatype = if ($Depth -eq 24) { 7 } else { 2 }
+        $channels = @(if ($Depth -eq 24) { 8; 8; 8 } else { $Depth })
+        $rowBytes = 4 * [int][Math]::Ceiling(75 * $Depth / 32)
         $tone = $null
         $recovery = $null
-        if ($FilterTone) {
+        if ($Depth -ne 24) {
+            [byte[]] $page = [WiaRawProbe]::CaptureGray([string]$matches[0].DeviceID, $Depth)
+        } elseif ($FilterTone) {
             $tone = [WiaRawProbe]::CaptureTone([string]$matches[0].DeviceID)
             [byte[]] $page = $tone.Page
         } elseif ($CancelRecovery) {
@@ -71,10 +80,10 @@ function Get-FlatbedProperties($Manager, [string] $Target, [string] $CapturePath
         try { $output.Write($page, 0, $page.Length) } finally { $output.Dispose() }
         $result = [ordered]@{
             device_id = $matches[0].DeviceID
-            x_dpi = 75; y_dpi = 75; width = 75; height = 75; data_type = 7; depth = 24
-            capture_profile = 'one-inch-raw-bgr'
-            raw_negotiation = [ordered]@{ format_order = @('BMP', 'RAW'); raw_default_type = 6; raw_selected_type = 7
-                raw_channel_bits = @(8, 8, 8); raw_row_bytes = 228; raw_item_size = 0; raw_extension = ''; bmp_restored = $true }
+            x_dpi = 75; y_dpi = 75; width = 75; height = 75; data_type = $datatype; depth = $Depth
+            capture_profile = if ($Depth -eq 24) { 'one-inch-raw-bgr' } else { "one-inch-raw-gray-$Depth" }
+            raw_negotiation = [ordered]@{ format_order = @('BMP', 'RAW'); raw_default_type = 6; raw_selected_type = $datatype
+                raw_channel_bits = $channels; raw_row_bytes = $rowBytes; raw_item_size = 0; raw_extension = ''; bmp_restored = $true }
             image = [ordered]@{ format = 'RAW'; width = 75; height = 75; bytes = $page.Length
                 sha256 = (Get-FileHash -LiteralPath $CapturePath).Hash.ToLowerInvariant() }
         }
@@ -234,7 +243,7 @@ if ($MyInvocation.InvocationName -ne '.') {
     }
     $manager = New-Object -ComObject 'WIA.DeviceManager'
     $properties = Get-FlatbedProperties $manager $InstanceId $CaptureTestPagePath $CaptureAsymmetricDpi.IsPresent $CaptureRaw.IsPresent `
-        $CaptureFilterTone.IsPresent $CaptureCancelRecovery.IsPresent $CaptureSkipRecovery.IsPresent
+        $CaptureFilterTone.IsPresent $CaptureCancelRecovery.IsPresent $CaptureSkipRecovery.IsPresent $RawDepth
     $properties['instance_id'] = $InstanceId
     $properties['published_inf'] = $PublishedInf
     foreach ($key in $binding.Keys) { $properties[$key] = $binding[$key] }

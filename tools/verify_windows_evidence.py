@@ -16,6 +16,7 @@ NAME = re.compile(r'[a-z0-9][a-z0-9_-]{0,47}\.(?:json|log|txt|zjs)|test-signing\
 MAX_BYTES = 96 * 1024 * 1024
 MAX_SCAN_IMAGE = 16 * 1024 * 1024
 WIA_RAW_SIZE = 80 + 228 * 75
+WIA_RAW_SIZES = {80 + stride * 75 for stride in (12, 76, 228)}
 TWAIN_PASS = b'PASS Independent M1136 capture, CAP_XFERCOUNT=-1, source and DSM closed'
 TWAIN_IMAGE_PASS = b'PASS Independent M1136 native BMP transfer, source and DSM closed'
 
@@ -42,7 +43,7 @@ def verify(directory, token):
         if (type(expected) is not int or expected < 0 or total + expected > MAX_BYTES
                 or (path.name == 'test-signing.cer' and not 1 <= expected <= 16 * 1024)
                 or (path.suffix == '.bmp' and not 54 <= expected <= MAX_SCAN_IMAGE)
-                or (path.name == 'wia-scan.raw' and expected != WIA_RAW_SIZE)
+                or (path.name == 'wia-scan.raw' and expected not in WIA_RAW_SIZES)
                 or path.is_symlink() or not path.is_file() or path.stat().st_size != expected):
             raise ValueError(f'Unexpected file type or size: {path.name}')
         total += expected
@@ -227,30 +228,44 @@ def verify_wia_image(path, native_probe):
 
 def verify_wia_raw_image(path, probe):
     image = probe['image']
+    profile = probe.get('capture_profile')
+    depths = {'one-inch-raw-bgr': 24, 'one-inch-raw-bgr-filter-tone': 24,
+              'one-inch-raw-bgr-cancel-recovery': 24, 'one-inch-raw-bgr-skip-recovery': 24,
+              'one-inch-raw-gray-1': 1, 'one-inch-raw-gray-8': 8}
+    if profile not in depths:
+        raise ValueError('WIA RAW format negotiation differs from the requested profile')
+    depth = depths[profile]
+    stride = (75 * depth + 31) // 32 * 4
+    used = (75 * depth + 7) // 8
+    size = 80 + stride * 75
+    datatype = 7 if depth == 24 else 2
+    channels = [8, 8, 8] if depth == 24 else [depth]
     raw = gdi.read_bounded(path, WIA_RAW_SIZE)
     digest = hashlib.sha256(raw).hexdigest()
-    if (len(raw) != WIA_RAW_SIZE or image != dict(format='RAW', width=75, height=75,
-                                                 bytes=WIA_RAW_SIZE, sha256=digest)):
+    if len(raw) != size or image != dict(format='RAW', width=75, height=75, bytes=size, sha256=digest):
         raise ValueError('WIA RAW image does not match the transfer receipt')
     negotiation = probe['raw_negotiation']
-    expected = dict(format_order=['BMP', 'RAW'], raw_default_type=6, raw_selected_type=7,
-                    raw_channel_bits=[8, 8, 8], raw_row_bytes=228, raw_item_size=0,
+    expected = dict(format_order=['BMP', 'RAW'], raw_default_type=6, raw_selected_type=datatype,
+                    raw_channel_bits=channels, raw_row_bytes=stride, raw_item_size=0,
                     raw_extension='', bmp_restored=True)
-    profile = probe.get('capture_profile')
-    if (profile not in ('one-inch-raw-bgr', 'one-inch-raw-bgr-filter-tone', 'one-inch-raw-bgr-cancel-recovery',
-                        'one-inch-raw-bgr-skip-recovery')
-            or tuple(probe[k] for k in ('x_dpi', 'y_dpi', 'width', 'height', 'depth', 'data_type'))
-            != (75, 75, 75, 75, 24, 7) or negotiation != expected
+    if (tuple(probe[k] for k in ('x_dpi', 'y_dpi', 'width', 'height', 'depth', 'data_type'))
+            != (75, 75, 75, 75, depth, datatype) or type(probe['depth']) is not int
+            or negotiation != expected or any(type(bit) is not int for bit in negotiation['raw_channel_bits'])
             or type(negotiation['raw_item_size']) is not int or negotiation['bmp_restored'] is not True):
         raise ValueError('WIA RAW format negotiation differs from the requested profile')
-    header = (0x57415257, 0x10000, 80, 75, 75, 75, 75, 228, 24, 3, 7,
-              0x00080808, 0, 0, 0, 1, 80, 228 * 75, 0, 0)
+    header = (0x57415257, 0x10000, 80, 75, 75, 75, 75, stride, depth, len(channels), datatype,
+              0x00080808 if depth == 24 else depth, 0, 0, 0, 1, 80, stride * 75, 0, 0)
     if struct.unpack_from('<20I', raw) != header:
         raise ValueError('Unexpected WIA RAW header or pixel layout')
-    rows = [raw[start:start + 228] for start in range(80, len(raw), 228)]
-    if any(row[225:] != b'\0\0\0' for row in rows):
+    rows = [raw[start:start + stride] for start in range(80, len(raw), stride)]
+    if any(any(row[used:]) or (depth == 1 and row[used - 1] & 0x1f) for row in rows):
         raise ValueError('Unexpected WIA RAW row padding')
-    result = dict(format='RAW', width=75, height=75, bits_per_pixel=24, data_type=7, row_bytes=228, sha256=digest)
+    if depth == 1:
+        uniform_row = b'\xff' * 9 + b'\xe0' if rows[0][0] & 0x80 else bytes(used)
+    else:
+        uniform_row = rows[0][:len(channels)] * 75
+    result = dict(format='RAW', width=75, height=75, bits_per_pixel=depth, data_type=datatype,
+                  row_bytes=stride, sha256=digest)
     if profile == 'one-inch-raw-bgr-filter-tone':
         tone = probe.get('filter_tone')
         fields = dict(brightness=0, contrast=-1000, max_encoding_bytes=0,
@@ -265,7 +280,7 @@ def verify_wia_raw_image(path, probe):
         if not 126 <= levels[0] <= levels[1] <= 129:
             raise ValueError('WIA RAW samples outside the expected filter tone range')
         result['filter_tone'] = dict(**tone, sample_range=levels)
-    elif all(row[:225] == rows[0][:3] * 75 for row in rows):
+    elif all(row[:used] == uniform_row for row in rows):
         raise ValueError('WIA RAW image has no spatial pixel variation')
     if profile == 'one-inch-raw-bgr-cancel-recovery':
         recovery = probe.get('cancel_recovery')
@@ -362,7 +377,7 @@ def verify_wia_com_abi(directory, export, probe_manifest):
 
 
 def verify_wia(directory, export, source_manifest, *, require_image=False, require_filter_tone=False,
-               require_usbscan=False, require_cancel_recovery=False, require_skip_recovery=False):
+               require_usbscan=False, require_cancel_recovery=False, require_skip_recovery=False, require_raw_depth=None):
     """Check binding/rollback receipts and both application clients on x64."""
     required = {'wia-acceptance.json', 'wia-signing.json', 'test-signing.cer',
                 'wia-pnp-add.log', 'wia-pnp-delete.log'}
@@ -404,7 +419,7 @@ def verify_wia(directory, export, source_manifest, *, require_image=False, requi
     if rescan:
         result['rollback_rescan'] = True
     usbscan_fields = {'usbscan', 'previous_parent', 'restored_parent', 'previous_service', 'restored_service'}
-    if require_usbscan or rescan or usbscan_fields.intersection(acceptance):
+    if require_usbscan or require_raw_depth or rescan or usbscan_fields.intersection(acceptance):
         result['usbscan'] = verify_wia_usbscan(acceptance)
     if 'filter_DLLs' in manifest:
         filter_hash = manifest['files'][f'{architecture}/m1136_image_filter_partial.dll']['sha256'].lower()
@@ -413,12 +428,14 @@ def verify_wia(directory, export, source_manifest, *, require_image=False, requi
         result['native_filter_dll_sha256'] = filter_hash
     captures = [probe for probe in probes if 'image' in probe]
     media = names & {'wia-scan.bmp', 'wia-scan.raw'}
-    if require_image or require_filter_tone or require_cancel_recovery or require_skip_recovery or captures or media:
+    if require_image or require_filter_tone or require_cancel_recovery or require_skip_recovery or require_raw_depth or captures or media:
         if captures != [probes[0]] or len(media) != 1:
             raise ValueError('Expected one native WIA image receipt and its exported image')
         name = next(iter(media))
         verify_image = verify_wia_raw_image if name == 'wia-scan.raw' else verify_wia_image
         result['image'] = verify_image(directory / name, probes[0])
+        if require_raw_depth and (name != 'wia-scan.raw' or result['image']['bits_per_pixel'] != require_raw_depth):
+            raise ValueError(f'Expected verified WIA RAW depth {require_raw_depth}')
         if 'filter_tone' in result['image'] and 'native_filter_dll_sha256' not in result:
             raise ValueError('WIA filter tone evidence requires the installed image filter')
         if require_filter_tone and 'filter_tone' not in result['image']:
@@ -507,6 +524,7 @@ def main():
     parser.add_argument('--wia-manifest', type=Path, help='check WIA binding and rollback with the original WIA driver manifest')
     parser.add_argument('--wia-com-manifest', type=Path, help='check the standalone WIA COM ABI run with the original probe manifest')
     parser.add_argument('--wia-image', action='store_true', help='require a verified WIA image in addition to the binding')
+    parser.add_argument('--wia-raw-depth', type=int, choices=(1, 8), help='require the given WIA single-channel RAW depth and USBScan binding')
     parser.add_argument('--wia-filter-tone', action='store_true', help='require a verified filtered WIA RAW tone capture')
     parser.add_argument('--wia-cancel-recovery', action='store_true', help='require a WIA cancellation followed by a verified RAW retry')
     parser.add_argument('--wia-skip-recovery', action='store_true', help='require a skipped WIA item followed by a verified RAW retry')
@@ -518,7 +536,8 @@ def main():
         parser.error('--gdi-decoder and --print-manifest must be used together')
     if (args.print_binding or args.print_processor or args.print_bidi or args.print_processor_caps) and not args.print_manifest:
         parser.error('Print verification options require --gdi-decoder and --print-manifest')
-    if (args.wia_image or args.wia_filter_tone or args.wia_usbscan or args.wia_cancel_recovery or args.wia_skip_recovery) and not args.wia_manifest:
+    if (args.wia_image or args.wia_filter_tone or args.wia_usbscan or args.wia_cancel_recovery
+            or args.wia_skip_recovery or args.wia_raw_depth) and not args.wia_manifest:
         parser.error('WIA verification options require --wia-manifest')
     if args.twain_image and not args.twain_manifest:
         parser.error('--twain-image requires --twain-manifest')
@@ -532,9 +551,11 @@ def main():
                                                      require_processor_caps=args.print_processor_caps)
         if args.wia_manifest:
             result['wia_binding'] = verify_wia(args.directory, result, args.wia_manifest, require_image=args.wia_image,
-                                               require_filter_tone=args.wia_filter_tone, require_usbscan=args.wia_usbscan,
+                                               require_filter_tone=args.wia_filter_tone,
+                                               require_usbscan=args.wia_usbscan,
                                                require_cancel_recovery=args.wia_cancel_recovery,
-                                               require_skip_recovery=args.wia_skip_recovery)
+                                               require_skip_recovery=args.wia_skip_recovery,
+                                               require_raw_depth=args.wia_raw_depth)
         if args.wia_com_manifest:
             result['wia_com_abi'] = verify_wia_com_abi(args.directory, result, args.wia_com_manifest)
         if args.twain_manifest:

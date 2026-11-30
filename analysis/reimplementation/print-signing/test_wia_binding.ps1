@@ -10,7 +10,8 @@ param(
     [switch] $CaptureRaw,
     [switch] $CaptureFilterTone,
     [switch] $CaptureCancelRecovery,
-    [switch] $CaptureSkipRecovery
+    [switch] $CaptureSkipRecovery,
+    [ValidateSet(1, 8, 24)][int] $RawDepth = 24
 )
 
 Set-StrictMode -Version 3.0
@@ -123,12 +124,12 @@ function Test-WiaRemnants {
 }
 
 function Invoke-WiaProbe([string] $Media, [string] $Target, [string] $Inf, [string] $CapturePath, [bool] $Asymmetric,
-    [bool] $Raw = $false, [bool] $FilterTone = $false, [bool] $CancelRecovery = $false, [bool] $SkipRecovery = $false) {
+    [bool] $Raw = $false, [bool] $FilterTone = $false, [bool] $CancelRecovery = $false, [bool] $SkipRecovery = $false, [int] $Depth = 24) {
     $scriptPath = Join-Path $Media 'probe_wia.ps1'
     $arguments = @{ InstanceId = $Target; PublishedInf = $Inf }
     if ($CapturePath) { $arguments.CaptureTestPagePath = $CapturePath }
     if ($Asymmetric) { $arguments.CaptureAsymmetricDpi = $true }
-    if ($Raw) { $arguments.CaptureRaw = $true }
+    if ($Raw) { $arguments.CaptureRaw = $true; $arguments.RawDepth = $Depth }
     if ($FilterTone) { $arguments.CaptureFilterTone = $true }
     if ($CancelRecovery) { $arguments.CaptureCancelRecovery = $true }
     if ($SkipRecovery) { $arguments.CaptureSkipRecovery = $true }
@@ -158,9 +159,12 @@ function Invoke-WiaProbe([string] $Media, [string] $Target, [string] $Inf, [stri
 
 function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Output, [string] $Media, [bool] $Capture = $false,
     [bool] $Asymmetric = $false, [bool] $Raw = $false, [bool] $FilterTone = $false, [bool] $CancelRecovery = $false,
-    [bool] $SkipRecovery = $false) {
+    [bool] $SkipRecovery = $false, [int] $Depth = 24) {
     if (($Asymmetric -or $Raw) -and -not $Capture) { throw 'The selected profile requires -CaptureTestPage.' }
     if ($Asymmetric -and $Raw) { throw 'Choose one WIA capture profile.' }
+    if ($Depth -ne 24 -and (-not $Raw -or $FilterTone -or $CancelRecovery -or $SkipRecovery)) {
+        throw 'Single-channel RAW depth requires its own RAW capture profile.'
+    }
     if ($FilterTone -and -not $Raw) { throw 'The filter tone profile requires -CaptureRaw.' }
     if ($CancelRecovery -and (-not $Raw -or $FilterTone)) { throw 'Cancel recovery requires its own RAW capture profile.' }
     if ($SkipRecovery -and (-not $Raw -or $FilterTone -or $CancelRecovery)) { throw 'Skip recovery requires its own RAW capture profile.' }
@@ -214,7 +218,7 @@ function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Outp
         $capturePath = if ($Capture) {
             if ($Raw) { Join-Path $Output 'wia-scan.raw' } else { Join-Path $Output 'wia-scan.bmp' }
         } else { '' }
-        $row.probes = @(Invoke-WiaProbe $Media $Target $published $capturePath $Asymmetric $Raw $FilterTone $CancelRecovery $SkipRecovery)
+        $row.probes = @(Invoke-WiaProbe $Media $Target $published $capturePath $Asymmetric $Raw $FilterTone $CancelRecovery $SkipRecovery $Depth)
         $row.usbscan.after = Get-WiaUsbscanEvidence (Wait-M1136Bindings $Target) $before.scan.Parent $published $peerBaseline
         if ($Capture -and ($null -eq $row.probes[0].PSObject.Properties['image'])) {
             throw 'The native WIA probe did not record an image transfer.'
@@ -224,11 +228,12 @@ function Invoke-WiaAcceptance([string] $Target, [string] $Signed, [string] $Outp
             throw 'The native WIA probe did not record the asymmetric DPI profile.'
         }
         if ($Raw) {
-            $profile = if ($FilterTone) { 'one-inch-raw-bgr-filter-tone' }
+            $profile = if ($Depth -ne 24) { "one-inch-raw-gray-$Depth" }
+                elseif ($FilterTone) { 'one-inch-raw-bgr-filter-tone' }
                 elseif ($CancelRecovery) { 'one-inch-raw-bgr-cancel-recovery' }
                 elseif ($SkipRecovery) { 'one-inch-raw-bgr-skip-recovery' } else { 'one-inch-raw-bgr' }
             if ($null -eq $row.probes[0].PSObject.Properties['capture_profile'] -or $row.probes[0].capture_profile -cne $profile) {
-                throw 'The native WIA probe did not record the requested RAW BGR profile.'
+                throw 'The native WIA probe did not record the requested RAW profile.'
             }
             if ($SkipRecovery -and $null -eq $row.probes[0].PSObject.Properties['skip_recovery']) {
                 throw 'The native WIA probe did not record the skipped item and retry.'
@@ -292,5 +297,5 @@ if ($MyInvocation.InvocationName -ne '.') {
     if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'Run from native Windows PowerShell.' }
     Invoke-WiaAcceptance $InstanceId $SignedDirectory $OutputDirectory $PSScriptRoot $CaptureTestPage.IsPresent `
         $CaptureAsymmetricDpi.IsPresent $CaptureRaw.IsPresent $CaptureFilterTone.IsPresent $CaptureCancelRecovery.IsPresent `
-        $CaptureSkipRecovery.IsPresent
+        $CaptureSkipRecovery.IsPresent $RawDepth
 }

@@ -8,6 +8,8 @@ public static class WiaRawProbe
 {
     const int ToneContrast = -1000;
     const int PageBytes = 80 + 228 * 75;
+    static int RowBytes(int depth) { return ((75 * depth + 31) / 32) * 4; }
+
     static readonly Guid ManagerClass = new Guid("B6C292BC-7C88-41EE-8B54-8EC92617E599");
     static readonly Guid Flatbed = new Guid("FB607B1F-43F3-488B-855B-FB703EC342A6");
     static readonly Guid Bmp = new Guid("B96B3CAB-0728-11D3-9D7B-0000F81EF32E");
@@ -180,10 +182,12 @@ public static class WiaRawProbe
                 ReportedBytes = MaxReportedBytes, EncodingStatuses = EncodingStatuses, EndOfTransfers = EndOfTransfers };
         }
 
-        public byte[] ReadPage()
+        public byte[] ReadPage() { return ReadPage(PageBytes); }
+
+        public byte[] ReadPage(int expectedBytes)
         {
-            Require(StreamLength() == PageBytes, "Unexpected RAW stream length");
-            byte[] page = new byte[PageBytes];
+            Require(StreamLength() == expectedBytes, "Unexpected RAW stream length");
+            byte[] page = new byte[expectedBytes];
             IntPtr count = Marshal.AllocCoTaskMem(4);
             try
             {
@@ -268,11 +272,12 @@ public static class WiaRawProbe
         Check(properties.WriteMultiple((uint)ids.Length, specs, variants, 2), "Set WIA scan properties");
     }
 
-    static void VerifyProperties(IProperties properties, Guid format, int datatype, int? contrast = null)
+    static void VerifyProperties(IProperties properties, Guid format, int datatype, int? contrast = null, int depth = 24)
     {
         int[] ids = {0x100a, 0x1007, 0x1008, 0x100d, 0x1011, 0x1014, 0x101b, 0x1020,
             0x1803, 0x1804, 0x1805, 0x1806, 0x1807, 0x1808, 0x180d, 0x100b};
-        int[] expected = {0, datatype, 24, 3, 228, 0, 0, 0, 75, 75, 0, 0, 75, 75, 0, 0};
+        int channels = depth == 24 ? 3 : 1;
+        int[] expected = {0, datatype, depth, channels, RowBytes(depth), 0, 0, 0, 75, 75, 0, 0, 75, 75, 0, 0};
         if (contrast.HasValue)
         {
             Array.Resize(ref ids, 18);
@@ -296,9 +301,10 @@ public static class WiaRawProbe
             }
             Require(values[6].Type == 8 && values[6].Value != IntPtr.Zero &&
                 Marshal.PtrToStringBSTR(values[6].Value) == (format == Raw ? "" : "BMP"), "Wrong WIA extension");
-            Require(values[7].Type == 0x1011 && unchecked((uint)values[7].Value.ToInt64()) == 3 &&
+            Require(values[7].Type == 0x1011 && unchecked((uint)values[7].Value.ToInt64()) == channels &&
                 values[7].ArrayData != IntPtr.Zero, "Wrong WIA channel vector");
-            for (int i = 0; i < 3; i++) Require(Marshal.ReadByte(values[7].ArrayData, i) == 8, "Wrong WIA channel depth");
+            for (int i = 0; i < channels; i++)
+                Require(Marshal.ReadByte(values[7].ArrayData, i) == depth / channels, "Wrong WIA channel depth");
         }
         finally
         {
@@ -326,16 +332,26 @@ public static class WiaRawProbe
         finally { Release(formats); }
     }
 
-    public static void VerifyPage(byte[] page)
+    public static void VerifyPage(byte[] page) { VerifyPage(page, 24); }
+
+    public static void VerifyPage(byte[] page, int depth)
     {
-        Require(page != null && page.Length == PageBytes, "Wrong RAW page length");
-        uint[] header = {0x57415257, 0x10000, 80, 75, 75, 75, 75, 228, 24, 3, 7,
-            0x00080808, 0, 0, 0, 1, 80, 228 * 75, 0, 0};
+        Require(depth == 1 || depth == 8 || depth == 24, "Unsupported RAW depth");
+        int stride = RowBytes(depth), samples = (75 * depth + 7) / 8;
+        bool color = depth == 24;
+        Require(page != null && page.Length == 80 + stride * 75, "Wrong RAW page length");
+        uint[] header = {0x57415257, 0x10000, 80, 75, 75, 75, 75, (uint)stride, (uint)depth,
+            color ? 3u : 1u, color ? 7u : 2u, color ? 0x00080808u : (uint)depth,
+            0, 0, 0, 1, 80, (uint)(stride * 75), 0, 0};
         for (int i = 0; i < header.Length; i++)
             Require(BitConverter.ToUInt32(page, i * 4) == header[i], "Unexpected RAW header field " + i);
         for (int y = 0; y < 75; y++)
-            for (int pad = 225; pad < 228; pad++)
-                Require(page[80 + y * 228 + pad] == 0, "Nonzero RAW row padding");
+        {
+            int offset = 80 + y * stride;
+            if (depth == 1) Require((page[offset + samples - 1] & 0x1f) == 0, "Nonzero RAW unused bits");
+            for (int pad = samples; pad < stride; pad++)
+                Require(page[offset + pad] == 0, "Nonzero RAW row padding");
+        }
     }
 
     public static void VerifyTone(byte[] page, int encodingStatuses, long maxEncodingBytes, int endOfStreams, long endOfStreamBytes)
@@ -362,7 +378,13 @@ public static class WiaRawProbe
     public static ToneCapture CaptureAfterCancellation(string deviceId) { return CaptureCore(deviceId, false, true); }
     public static ToneCapture CaptureAfterSkip(string deviceId) { return CaptureCore(deviceId, false, false, true); }
 
-    static ToneCapture CaptureCore(string deviceId, bool tone, bool cancel, bool skip = false)
+    public static byte[] CaptureGray(string deviceId, int depth)
+    {
+        Require(depth == 1 || depth == 8, "Expected a grayscale RAW depth of 1 or 8");
+        return CaptureCore(deviceId, false, false, false, depth).Page;
+    }
+
+    static ToneCapture CaptureCore(string deviceId, bool tone, bool cancel, bool skip = false, int depth = 24)
     {
         Require(!String.IsNullOrEmpty(deviceId), "Missing WIA device ID");
         Require(Marshal.SizeOf(typeof(Spec)) == IntPtr.Size * 2 &&
@@ -390,9 +412,15 @@ public static class WiaRawProbe
             VerifyProperties(properties, Bmp, 3);
             WriteFormat(properties, Raw);
             VerifyProperties(properties, Raw, 6);
+            int datatype = depth == 24 ? 7 : 2;
             if (tone) WriteLongs(properties, new[] {0x1007, 0x180a, 0x180b}, new[] {7, 0, ToneContrast});
-            else WriteLongs(properties, new[] {0x1007}, new[] {7});
-            VerifyProperties(properties, Raw, 7, tone ? (int?)ToneContrast : null);
+            else WriteLongs(properties, new[] {0x1007}, new[] {datatype});
+            if (depth == 1)
+            {
+                VerifyProperties(properties, Raw, datatype, null, 8);
+                WriteLongs(properties, new[] {0x1008}, new[] {1});
+            }
+            VerifyProperties(properties, Raw, datatype, tone ? (int?)ToneContrast : null, depth);
             CancelCapture cancellation = null;
             SkipCapture skipped = null;
             if (cancel)
@@ -412,14 +440,14 @@ public static class WiaRawProbe
             {
                 Check(transfer.Download(0, callback), "Download WIA RAW page");
                 capture = new ToneCapture {
-                    Page = callback.ReadPage(), EncodingStatuses = callback.EncodingStatuses,
+                    Page = callback.ReadPage(80 + RowBytes(depth) * 75), EncodingStatuses = callback.EncodingStatuses,
                     MaxEncodingBytes = callback.MaxEncodingBytes, EndOfStreams = callback.EndOfStreams,
                     EndOfStreamBytes = callback.EndOfStreamBytes, EndOfTransfers = callback.EndOfTransfers,
                     Cancellation = cancellation, Skipped = skipped
                 };
                 if (tone) VerifyTone(capture.Page, capture.EncodingStatuses, capture.MaxEncodingBytes,
                     capture.EndOfStreams, capture.EndOfStreamBytes);
-                else VerifyPage(capture.Page);
+                else VerifyPage(capture.Page, depth);
                 if (cancel || skip)
                 {
                     VerifyBufferedTransfer(capture.EncodingStatuses, capture.MaxEncodingBytes,
@@ -428,6 +456,11 @@ public static class WiaRawProbe
                 }
             }
             WriteFormat(properties, Bmp);
+            if (depth != 24)
+            {
+                VerifyProperties(properties, Bmp, depth == 1 ? 0 : 2, null, depth);
+                WriteLongs(properties, new[] {0x1007, 0x1008}, new[] {3, 24});
+            }
             if (tone) WriteLongs(properties, new[] {0x180b}, new[] {0});
             VerifyProperties(properties, Bmp, 3, tone ? (int?)0 : null);
             return capture;

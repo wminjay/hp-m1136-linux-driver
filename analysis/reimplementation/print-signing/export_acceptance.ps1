@@ -36,7 +36,7 @@ function Export-LabEvidence([string] $Root, [guid] $ExpectedToken, [string] $Run
         if ($name -cin @('wia-scan.bmp', 'twain-scan.bmp') -and ($file.Length -lt 54 -or $file.Length -gt 16MB)) {
             throw 'Unexpected scan bitmap size.'
         }
-        if ($name -ceq 'wia-scan.raw' -and $file.Length -ne (80 + 228 * 75)) { throw 'Unexpected WIA RAW size.' }
+        if ($name -ceq 'wia-scan.raw' -and $file.Length -notin @((80 + 12 * 75), (80 + 76 * 75), (80 + 228 * 75))) { throw 'Unexpected WIA RAW size.' }
         if ($name -ceq 'test-signing.cer' -and ($file.Length -gt 16KB -or
             [Security.Cryptography.X509Certificates.X509Certificate2]::GetCertContentType($file.FullName) -ne
             [Security.Cryptography.X509Certificates.X509ContentType]::Cert)) {

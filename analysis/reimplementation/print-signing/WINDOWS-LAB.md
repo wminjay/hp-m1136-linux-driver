@@ -82,6 +82,15 @@ For the RAW test, keep test markings within the first inch of the platen. The na
 & D:\wia\test_wia_binding.ps1 -InstanceId $instanceId -SignedDirectory C:\M1136-SignedWia -OutputDirectory C:\M1136-Wia-Raw -CaptureTestPage -CaptureRaw
 ```
 
+For 1-bit line art and 8-bit grayscale RAW, use the same test page with a high-contrast mark in the first inch. Run each depth in its own evidence directory. The WIA client reads back the selected depth and single-channel layout before downloading, checks padding and unused line-art bits, then restores the BMP properties.
+
+```powershell
+& D:\wia\test_wia_binding.ps1 -InstanceId $instanceId -SignedDirectory C:\M1136-SignedWia -OutputDirectory C:\M1136-Wia-Raw1 -CaptureTestPage -CaptureRaw -RawDepth 1
+& D:\wia\test_wia_binding.ps1 -InstanceId $instanceId -SignedDirectory C:\M1136-SignedWia -OutputDirectory C:\M1136-Wia-Raw8 -CaptureTestPage -CaptureRaw -RawDepth 8
+```
+
+Export each run's WIA receipt, operation logs and `wia-scan.raw` as a separate evidence bundle. Pass the corresponding `--wia-raw-depth 1` or `--wia-raw-depth 8` with `--wia-manifest` to verify the signed binding, rollback, depth and pixels.
+
 To verify that the 0.2.0.1 image filter participates in the download, run the RAW tone profile on the same sheet. It sets brightness to 0 and contrast to −1000, validates every BGR sample against the near-mid-gray range, and checks that encoded bytes reach the app at the stream's end. It also reads back the restored contrast and BMP format. The host's `--wia-filter-tone` flag requires both the matching installed-filter hash and this capture evidence. [Microsoft WIA filter transfer callbacks](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wia_lh/nf-wia_lh-iwiatransfercallback-transfercallback)
 
 ```powershell

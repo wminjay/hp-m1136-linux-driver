@@ -2,6 +2,8 @@
 
 S07 的 WIA RAW 采集按扫描项的位深属性区分线稿和灰度。x86 和 x64 WinPE 经原生 USBSCAN 验证两种输出和释放，WIA 属性由探针提供。W02 的 0.2.0.9 测试签名候选已通过原生目录成员校验、SetupAPI 回滚、x86 和 x64 WinPE 虚拟设备绑定和卸载。完整 Windows 应用、服务和实体采集仍待验收。[RAW 位深修复](../reimplementation/wia-acquire/REPORT.md#raw-线稿与灰度的位深选择) · [测试签名](../reimplementation/wia-installation/REPORT.md#0209-测试签名与驱动存储回滚)
 
+S07 的 Windows 应用验收已增加 1 位和 8 位 RAW，主机按指定深度验证单通道图像及 USBSCAN 绑定。合成导出和拒绝对照通过，完整 WIA 服务仍待验收。[单通道 RAW 验收](../reimplementation/wia-acquire/REPORT.md#从-windows-应用验收单通道-raw)
+
 W02 的完整 Windows 合并介质已纳入当前打印与 WIA 候选及原生 USBSCAN 验证过的 TWAIN 包。ISO 已核对 91 个文件，来宾实测仍开放。[合并验收介质](../reimplementation/windows-lab-external/REPORT.md#打印-0111-与-wia-0209-合并验收介质)
 
 P02/P04 的 Windows 队列验收已加入 RAW 和 IMF 的 `GetPrinterDataW` 查询以及提交前和完成后的回执比较。本机 P/Invoke 替身、队列回滚与主机证据核验通过。完整 Windows 上的实际 Spooler 调用仍待验收。[队列能力查询](../reimplementation/print-installation/REPORT.md#从实际队列查询打印处理器能力)
