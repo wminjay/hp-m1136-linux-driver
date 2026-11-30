@@ -31,6 +31,10 @@ The package installs `print_pdf_ranges.cc` in its private CUPS `ServerBin` as `f
 
 The independent filter produces the exact preselected hashes for source 2–3 and for the disjoint ranges 2 and 4 on cropped and rotated pages. The 19 unaffected PDF jobs produce complete ZJS identical to the stock run. All 21 original test jobs produce identical ZJS whether the scheduler delivers the PDF by filename or stdin. Default PDF auto-rotation retains the behavior measured in the stock run.
 
+The stock path on the ARMv6 Pi reproduced all layout results from the container across 21 IPP jobs and 26 impressions. JBIG-KIT decoded every result to the captured raster. The Pi built source SHA-256 `4cf08340710176c23b637d41b03fe2042b1eeac48d3db350610660a80ea9ee1f` with QPDF 11.3.0. Both the resulting filter's file and pipe inputs produced the exact full ZJS of the independently preselected pages through the Pi's `gstoraster` and packaged raster filter. The isolated survey kept the production queue, service invocations, and USB transfer count identical. [Pi stock replay](../../../toolchain/windows-driver-lab/pi-pdf-layout.CfLgg3/pi-layout-audit.txt) · [ARMv6 compiler and ELF evidence](../../../toolchain/windows-driver-lab/pi-pdf-layout.CfLgg3/pi-provisional-build.txt) · [ARMv6 file and pipe comparison](../../../toolchain/windows-driver-lab/pi-pdf-layout.CfLgg3/pi-provisional-direct.txt)
+
+The orientation attribute can have format-specific support under IPP. The measured automatic rotation remains a limitation for PDF jobs requesting four distinct orientations on the tested CUPS stack. [RFC 8011 section 5.2.10](https://www.rfc-editor.org/rfc/rfc8011.html#section-5.2.10)
+
 ## Replay
 
 From the repository root on a host with the Lima `default` VM and the Bookworm lab image installed:
