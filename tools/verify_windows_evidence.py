@@ -66,19 +66,19 @@ def verify_signing(directory, receipt, catalog, manifest_bytes, members):
     return signing
 
 
-def verify_print_binding(acceptance, signing, names, monitor=None):
+def verify_print_binding(acceptance, signing, names, monitor=None, *, bidi=False):
     expected = dict(queue=acceptance['queue'], driver='M1136 Independent Print', port=acceptance['port'],
                     processor='M1136Imf', datatype='IMF', local=True, shared=False, keep_printed_jobs=True,
                     published_inf=acceptance['published_inf'].lower(), catalog_sha256=signing['catalog_sha256'].lower())
     if monitor is not None:
-        expected.update(language_monitor=monitor, bidi_enabled=False)
+        expected.update(language_monitor=monitor, bidi_enabled=bidi)
     if not {'print-pnp-add.log', 'print-pnp-delete.log'}.issubset(names):
         raise ValueError('Missing print driver store operation logs')
     for phase in ('binding_before', 'binding_after'):
         binding = acceptance.get(phase)
         if (binding != expected or any(type(binding[key]) is not bool for key in
                                        ('local', 'shared', 'keep_printed_jobs'))
-                or (monitor is not None and binding['bidi_enabled'] is not False)):
+                or (monitor is not None and binding['bidi_enabled'] is not bidi)):
             raise ValueError('Print queue binding does not match the signed local IMF file-port candidate')
     return expected
 
@@ -107,7 +107,8 @@ def verify_print_monitor(acceptance, manifest, processor):
                 rollback_complete=True)
 
 
-def verify_print(directory, export, decoder, source_manifest, *, require_binding=False, require_processor=False):
+def verify_print(directory, export, decoder, source_manifest, *, require_binding=False,
+                 require_processor=False, require_bidi=False):
     """Bind the exported file-port result to its signing receipt and known media."""
     required = {'print-capture.zjs', 'print-trace.log', 'print-acceptance.json',
                 'print-signing.json', 'test-signing.cer'}
@@ -120,6 +121,11 @@ def verify_print(directory, export, decoder, source_manifest, *, require_binding
         raise ValueError('Expected the print candidate source manifest')
     signing = verify_signing(directory, 'print-signing.json', 'm1136print.cat', manifest_bytes, manifest['files'])
     acceptance = json.loads(gdi.read_bounded(directory / 'print-acceptance.json', 65536))
+    bidi = acceptance.get('bidi_enabled', False)
+    if type(bidi) is not bool or (bidi and 'language_monitor' not in manifest):
+        raise ValueError('Invalid bidirectional print evidence')
+    if require_bidi and not bidi:
+        raise ValueError('The requested bidirectional capture is missing')
     status = acceptance['job_status']
     if re.fullmatch(r'[0-9]{1,10}', status):
         flags = int(status)
@@ -147,8 +153,10 @@ def verify_print(directory, export, decoder, source_manifest, *, require_binding
     if 'language_monitor' in manifest:
         monitor = verify_print_monitor(acceptance, manifest, processor)
     if require_binding or processor is not None or {'binding_before', 'binding_after'}.intersection(acceptance):
-        binding = verify_print_binding(acceptance, signing, hashes.keys(), monitor['name'] if monitor else None)
-    result = gdi.verify(gdi.read_bounded(directory / 'print-capture.zjs', MAX_STREAM), trace, decoder.resolve())
+        binding = verify_print_binding(acceptance, signing, hashes.keys(),
+                                       monitor['name'] if monitor else None, bidi=bidi)
+    result = gdi.verify(gdi.read_bounded(directory / 'print-capture.zjs', MAX_STREAM),
+                        trace, decoder.resolve(), monitor=bidi)
     if binding is not None:
         result['queue_binding'] = binding
     if processor is not None:
@@ -477,6 +485,7 @@ def main():
     parser.add_argument('--print-manifest', type=Path, help='original print/driver-manifest.json from the acceptance ISO')
     parser.add_argument('--print-binding', action='store_true', help='require verified Spooler queue and signed driver store binding')
     parser.add_argument('--print-processor', action='store_true', help='require proof of the installed processor DLL and registration cleanup')
+    parser.add_argument('--print-bidi', action='store_true', help='require enabled bidirectional printing and captured monitor framing')
     parser.add_argument('--wia-manifest', type=Path, help='check WIA binding and rollback with the original WIA driver manifest')
     parser.add_argument('--wia-com-manifest', type=Path, help='check the standalone WIA COM ABI run with the original probe manifest')
     parser.add_argument('--wia-image', action='store_true', help='require a verified WIA image in addition to the binding')
@@ -489,8 +498,8 @@ def main():
     args = parser.parse_args()
     if bool(args.gdi_decoder) != bool(args.print_manifest):
         parser.error('--gdi-decoder and --print-manifest must be used together')
-    if (args.print_binding or args.print_processor) and not args.print_manifest:
-        parser.error('--print-binding and --print-processor require --gdi-decoder and --print-manifest')
+    if (args.print_binding or args.print_processor or args.print_bidi) and not args.print_manifest:
+        parser.error('Print verification options require --gdi-decoder and --print-manifest')
     if (args.wia_image or args.wia_filter_tone or args.wia_usbscan or args.wia_cancel_recovery or args.wia_skip_recovery) and not args.wia_manifest:
         parser.error('WIA verification options require --wia-manifest')
     if args.twain_image and not args.twain_manifest:
@@ -500,7 +509,8 @@ def main():
         if args.gdi_decoder:
             result['print_file_port'] = verify_print(args.directory, result, args.gdi_decoder, args.print_manifest,
                                                      require_binding=args.print_binding,
-                                                     require_processor=args.print_processor)
+                                                     require_processor=args.print_processor,
+                                                     require_bidi=args.print_bidi)
         if args.wia_manifest:
             result['wia_binding'] = verify_wia(args.directory, result, args.wia_manifest, require_image=args.wia_image,
                                                require_filter_tone=args.wia_filter_tone, require_usbscan=args.wia_usbscan,

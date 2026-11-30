@@ -23,7 +23,15 @@ The GDI script checks the staged catalog against the signed input before registe
 
 The script checks that `M1136Imf` starts unregistered and validates the native processor DLL against the signed package. If driver installation leaves the processor unregistered, the script registers the verified DLL through the Spooler. If driver removal leaves the registration in place, the script verifies the same DLL before removing the registration through the Spooler. The receipt records the DLL architecture, digest and registration state after rollback. [Print processor installation and removal APIs](https://learn.microsoft.com/en-us/windows/win32/printdocs/printer-driver-installation-reference)
 
-Print package 0.1.1.0 also associates the driver with M1136 Independent Language Monitor. The script checks the installed monitor and its status executable against the signed files and reads the queue's monitor association before and after the job. It disables bidirectional printing on the validation queue so the file port captures the processor's ZJS for independent decoding. It verifies removal of the monitor registration and both installed files after the test. The monitor's active print callbacks need a separate queue run with bidirectional printing enabled. [Printer INF monitor entries](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/printer-inf-file-entries) · [Bidirectional printing](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/language-monitors)
+Print package 0.1.1.0 associates the driver with M1136 Independent Language Monitor. The script checks the installed monitor and its status executable against the signed files and reads the queue's monitor association before and after the job. The default run disables bidirectional printing on the validation queue so the file port captures the processor's ZJS. The script checks removal of the monitor registration and both installed files after the test. [Printer INF monitor entries](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/printer-inf-file-entries) · [Bidirectional printing](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/language-monitors)
+
+Run the bidirectional variant in a fresh guest snapshot or after exporting and moving the previous run's output directory. Both variants use the same fixed queue and file port.
+
+~~~powershell
+& D:\print\test_gdi_queue.ps1 -SignedDirectory C:\M1136-SignedPrint -EnableBidi
+~~~
+
+Export the usual print evidence files and add --print-bidi to the host verifier. This requires the enabled setting in both queue observations, the signed monitor and status program, verified rollback, and the default local file port's PJL startup and completion around the independently decoded ZJS. The file port does not exercise status replies from a USB printer.
 
 ## WIA
 

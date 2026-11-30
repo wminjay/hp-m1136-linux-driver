@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Stage the signed candidate, run the file-port GDI test, then remove the test resources.
 [CmdletBinding()]
-param([Parameter(Mandatory = $true)][string] $SignedDirectory)
+param([Parameter(Mandatory = $true)][string] $SignedDirectory, [switch] $EnableBidi)
 
 Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
@@ -116,7 +116,7 @@ function Confirm-M1136Processor([string] $Path, [string] $ExpectedHash, [string]
     return $hash
 }
 
-function Get-PrintQueueEvidence([string] $Queue, [string] $Driver, [string] $Port, [string] $PublishedInf, $InputFiles) {
+function Get-PrintQueueEvidence([string] $Queue, [string] $Driver, [string] $Port, [string] $PublishedInf, $InputFiles, [bool] $BidiEnabled) {
     $packages = @(Get-PublishedPrintPackage $InputFiles.hash)
     if ($packages.Count -ne 1 -or $packages[0].Driver -ne $PublishedInf) {
         throw 'The driver store no longer reports the staged M1136 INF.'
@@ -136,11 +136,12 @@ function Get-PrintQueueEvidence([string] $Queue, [string] $Driver, [string] $Por
         catalog_sha256 = $catalogHash }
     if ($null -ne $InputFiles.monitor) {
         $monitor = [M1136PrintProcessorProbe]::GetQueueLanguageMonitor($Queue)
-        if ($monitor -cne $InputFiles.monitor.name -or ($actual.Attributes -band 0x800)) {
-            throw 'The file-port queue did not retain its driver monitor association and disabled bidi setting.'
+        $actualBidi = [bool]($actual.Attributes -band 0x800)
+        if ($monitor -cne $InputFiles.monitor.name -or $actualBidi -ne $BidiEnabled) {
+            throw 'The file-port queue did not retain its driver monitor association and requested bidi setting.'
         }
         $binding['language_monitor'] = $monitor
-        $binding['bidi_enabled'] = $false
+        $binding['bidi_enabled'] = $actualBidi
     }
     $binding
 }
@@ -183,7 +184,7 @@ function Wait-TestJob([string] $Queue, [uint32] $Id, [string] $Capture) {
     throw 'The GDI job did not reach a captured terminal state.'
 }
 
-function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
+function Invoke-PrintAcceptance([string] $Directory, [string] $Media, [bool] $BidiEnabled = $false) {
     $queue = 'M1136 GDI Validation'
     $name = 'M1136 Independent Print'
     $output = 'C:\M1136-GDI-Lab'
@@ -195,6 +196,9 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
         throw 'The Spooler and the native GDI test executable are required.'
     }
     $inputFiles = Confirm-SignedInput $Directory $Media $arch
+    if ($BidiEnabled -and $null -eq $inputFiles.monitor) {
+        throw 'Bidirectional capture requires the signed language monitor candidate.'
+    }
     $monitorPaths = if ($null -ne $inputFiles.monitor) { Get-M1136MonitorPaths }
     if ((Test-Path -LiteralPath $output) -or
         @(Get-Printer | Where-Object Name -eq $queue).Count -or
@@ -210,7 +214,10 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
     New-Item -Path $output -ItemType Directory | Out-Null
     $row = [ordered]@{result = 'print-acceptance-incomplete'; queue = $queue; port = $port; rollback_complete = $false;
         processor_before_install = $false}
-    if ($null -ne $inputFiles.monitor) { $row['monitor_before_install'] = $false }
+    if ($null -ne $inputFiles.monitor) {
+        $row['monitor_before_install'] = $false
+        $row['bidi_enabled'] = $BidiEnabled
+    }
     $queueAdded = $portAdded = $driverAdded = $false
     $package = $null
     try {
@@ -249,9 +256,9 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
         $queueAdded = $true
         Add-Printer -Name $queue -DriverName $name -PortName $port -PrintProcessor M1136Imf -Datatype IMF -KeepPrintedJobs
         if ($null -ne $inputFiles.monitor) {
-            [M1136PrintProcessorProbe]::DisableQueueBidi($queue)
+            [M1136PrintProcessorProbe]::SetQueueBidi($queue, $BidiEnabled)
         }
-        $row['binding_before'] = Get-PrintQueueEvidence $queue $name $port $package.Driver $inputFiles
+        $row['binding_before'] = Get-PrintQueueEvidence $queue $name $port $package.Driver $inputFiles $BidiEnabled
         $process = Start-Process -FilePath $probe -PassThru -RedirectStandardOutput $trace `
             -RedirectStandardError (Join-Path $output 'gdi.stderr')
         if (-not $process.WaitForExit(120000)) {
@@ -265,7 +272,7 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
         $registration = Get-M1136ProcessorRegistration
         if (-not $registration) { throw 'The M1136 print processor registration disappeared during the job.' }
         $null = Confirm-M1136Processor $processorPath $inputFiles.processorHash $registration
-        $row['binding_after'] = Get-PrintQueueEvidence $queue $name $port $package.Driver $inputFiles
+        $row['binding_after'] = Get-PrintQueueEvidence $queue $name $port $package.Driver $inputFiles $BidiEnabled
         $row['job_id'] = $id
         $row['job_status'] = [string]$job.JobStatus
         $row['capture_sha256'] = (Get-FileHash -LiteralPath $port -Algorithm SHA256).Hash
@@ -329,5 +336,5 @@ function Invoke-PrintAcceptance([string] $Directory, [string] $Media) {
 if ($MyInvocation.InvocationName -ne '.') {
     if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'Run from native Windows PowerShell.' }
     if (-not ('M1136PrintProcessorProbe' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'PrintProcessorProbe.cs') }
-    Invoke-PrintAcceptance $SignedDirectory $PSScriptRoot
+    Invoke-PrintAcceptance $SignedDirectory $PSScriptRoot ([bool]$EnableBidi)
 }

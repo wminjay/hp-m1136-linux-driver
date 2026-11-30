@@ -1,5 +1,15 @@
 # Windows M1136 独立打印安装候选
 
+## 启用双向支持的文件端口验收
+
+来宾脚本增加 `-EnableBidi`。启用模式要求签名包包含语言监视器，并用 Spooler 设置队列属性。在提交和完成时分别读取实际双向属性、驱动的监视器关联、发布 INF 与目录摘要。两个已安装文件和监视器注册均进入回滚核验。主机的 `--print-bidi` 要求同一次回执中的启用属性和完整 PJL 记录。[操作步骤](../print-signing/WINDOWS-LAB.md) · [来宾脚本](../print-signing/test_gdi_queue.ps1) · [主机核验](../../../tools/verify_windows_evidence.py)
+
+生产 MONITOR2 在模拟 Spooler 的本地文件端口完成 OpenPortEx、StartDoc、WritePort、EndDoc 和 ClosePort。复刻监视器给 2,483 字节的 ZJS 加入 197 字节的 PJL 启动、EOJ 和同步记录。JBIG 参考解码器确认六页顺序为 1、2、3、1、2、3，三张逻辑页的 4800 × 6827 像素均匹配。导出模型拒绝缺少封装的作业、关闭双向支持的回读及将原始捕获申报为双向验收的情况。启用与关闭模式的队列模型各通过 13 个场景，证据回归通过 18 项。[监视器捕获核验](../../../toolchain/windows-driver-lab/print-bidi-capture.JFE2C9/verified-pixels.json) · [完整回执模型](../../../toolchain/windows-driver-lab/print-bidi-capture.JFE2C9/synthetic-bidi-receipt.json) · [双向队列模型](../../../toolchain/windows-driver-lab/print-bidi-capture.JFE2C9/bidi-queue-model.log)
+
+Pi ARMv6 用当前源码完成同一模拟作业并通过像素核验。直接比较捕获时，两套 C 运行库产生了不同长度的 SYNCEND 随机令牌。按字段核对后，其余捕获字节以及内层 ZJS 完全一致。实体设备仍为上次故障时的 USB 地址，本轮未清除扫描占用或启动打印。[ARMv6 核验](../../../toolchain/windows-driver-lab/print-bidi-capture.JFE2C9/armv6-verified-pixels.json) · [Pi 状态](../../../toolchain/windows-driver-lab/print-bidi-capture.JFE2C9/pi-state.log)
+
+重新构建了签名和全套验收 ISO，读回 39 和 85 个文件。现有 0.1.1.0 驱动文件继续使用相同的签名材料。完整 Windows 的实际 Spooler 作业、USB 双向状态和实体打印仍待验收。[验收 ISO 清单](../../../toolchain/windows-driver-lab/print-bidi-capture.JFE2C9/acceptance-final/media-result.json)
+
 ## 0.1.1.0 语言监视器与状态程序随包安装
 
 打印 INF 用独立名称关联 `m1136_print_monitor.dll`，按 x86 或 amd64 将监视器与同目录启动的 `m1136-status.exe` 一并复制到打印目录 66002。打包器从对应生产源码构建并验证十个 PE，构建清单和签名脚本收录全部 12 个驱动文件。旧八成员清单仍通过签名流程模型。[INF](../../../driver_reimplementation/native/m1136print.inf) · [打包器](../../../tools/build_print_package_win32.py) · [打印目录 ID](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/printer-dirids)

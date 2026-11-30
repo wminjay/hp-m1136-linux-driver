@@ -638,7 +638,7 @@ static uint32_t LM_CALL monitor2_lower_bidi(void *port, uint32_t access,
   return 0;
 }
 
-static void monitor2_scenario(void) {
+static void monitor2_scenario(const char *job_file) {
   struct lmf_monitor_init init = {.bytes = sizeof(init)};
   void *instance = &f;
   assert(!InitializePrintMonitor2(NULL, &instance) && !instance && GetLastError() == 87);
@@ -665,7 +665,8 @@ static void monitor2_scenario(void) {
   assert(table->close(handle));
 
   lower.bytes = sizeof(lower);
-  assert(table->open_ex(instance, &f, port_name, printer_name, &handle, &lower));
+  const uint16_t *job_port = job_file ? u"C:\\M1136-GDI-Lab\\collated.zjs" : port_name;
+  assert(table->open_ex(instance, &f, job_port, printer_name, &handle, &lower));
   lower.data = NULL;
   lower.bidi = NULL;
   assert(table->bidi(handle, 7, printer_name, &f, &response) == 0 && response == &h);
@@ -673,17 +674,32 @@ static void monitor2_scenario(void) {
   assert(table->data(handle, 42, NULL, NULL, 0, &out, sizeof(out), &done) && out == 123);
   struct lm_doc1 doc = {doc_name, NULL, NULL};
   f.read_mode = 1;
-  assert(table->start(handle, printer_name, 9, 1, &doc));
-  assert(table->write(handle, "modern-job", 10, &done) && done == 10);
-  assert(table->end(handle) && f.ends == 1 && strstr(f.output, "modern-job"));
+  assert(table->start(handle, printer_name, job_file ? 42 : 9, 1, &doc));
+  if (job_file) {
+    static unsigned char job[sizeof(f.output) - 1024];
+    FILE *source = fopen(job_file, "rb");
+    assert(source);
+    size_t bytes = fread(job, 1, sizeof(job), source);
+    assert(bytes && fgetc(source) == EOF && !ferror(source));
+    assert(!fclose(source));
+    assert(table->write(handle, job, (uint32_t)bytes, &done) && done == bytes);
+  } else {
+    assert(table->write(handle, "modern-job", 10, &done) && done == 10);
+  }
+  assert(table->end(handle) && f.ends == 1);
   assert(table->close(handle));
   assert(table->bidi(handle, 7, printer_name, &f, &response) == 6 && !response);
   table->shutdown(instance);
   check_empty();
+  if (job_file) {
+    assert(fwrite(f.output, 1, f.bytes, stdout) == f.bytes && !fflush(stdout));
+  } else {
+    assert(strstr(f.output, "modern-job"));
+  }
 }
 
 int main(int argc, char **argv) {
-  assert(argc == 2);
+  assert(argc == 2 || (argc == 3 && !strcmp(argv[1], "monitor2")));
   const char *which = argv[1];
   assert(!pthread_mutex_init(&h.mutex, NULL) &&
          !pthread_cond_init(&h.cv, NULL));
@@ -696,7 +712,7 @@ int main(int argc, char **argv) {
     f.timeout_fail = !strcmp(which, "timeout-fail");
   }
   if (!strcmp(which, "monitor2")) {
-    monitor2_scenario();
+    monitor2_scenario(argc == 3 ? argv[2] : NULL);
   } else if (!strcmp(which, "legacy")) {
     struct lm_monitor_legacy legacy;
     void *handle = NULL;
@@ -860,6 +876,8 @@ int main(int argc, char **argv) {
     }
   }
   force_synthetic_shutdown();
+  if (argc == 3)
+    return 0;
   printf("%s language monitor factory passed; synthetic spooler only\n", which);
   return 0;
 }

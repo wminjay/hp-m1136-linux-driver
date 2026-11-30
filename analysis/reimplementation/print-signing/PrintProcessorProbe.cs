@@ -122,7 +122,7 @@ public static class M1136PrintProcessorProbe
         finally { ClosePrinter(handle); }
     }
 
-    public static void DisableQueueBidi(string queue)
+    public static void SetQueueBidi(string queue, bool enabled)
     {
         IntPtr handle;
         PrinterDefaults defaults = new PrinterDefaults { Access = 12 };
@@ -146,9 +146,10 @@ public static class M1136PrintProcessorProbe
                     throw new InvalidOperationException("Truncated printer queue information.");
                 const int enableBidi = 0x800;
                 int attributes = Marshal.ReadInt32(buffer, offset);
-                if ((attributes & enableBidi) == 0)
+                int requested = enabled ? attributes | enableBidi : attributes & ~enableBidi;
+                if (attributes == requested)
                     return;
-                Marshal.WriteInt32(buffer, offset, attributes & ~enableBidi);
+                Marshal.WriteInt32(buffer, offset, requested);
                 // A null security descriptor leaves the queue ACL alone.
                 Marshal.WriteIntPtr(buffer, 12 * IntPtr.Size, IntPtr.Zero);
                 if (!SetPrinterW(handle, 2, buffer, 0))

@@ -8,6 +8,17 @@ import subprocess
 from driver_reimplementation import print_zjs as zjs
 from driver_reimplementation.print_job import PROLOGUE
 
+UEL = b'\x1b%-12345X'
+MONITOR_START = re.compile(
+    re.escape(UEL) + rb'\n@PJL JOB\n@PJL SET DENSITY=(?:0|-?[1-8])\n'
+    rb'@PJL SET JAMRECOVERY=(?:OFF|ON)\n@PJL SET JOBATTR="JobAttr4=[0-9]{14}"\n')
+MONITOR_EOJ = UEL + b'\n@PJL EOJ\n' + UEL
+MONITOR_END = re.compile(
+    re.escape(MONITOR_EOJ + UEL) + rb'\n@PJL SET LANG='
+    rb'(?:ENGLISH|FRENCH|ITALIAN|GERMAN|SPANISH|DANISH|DUTCH|FINNISH|NORWEGIAN|SWEDISH|'
+    rb'RUSSIAN|TURKISH|POLISH|CZECH|HUNGARIAN|PORTUGUESE)\n'
+    rb'@PJL ECHO SYNCEND(?:0|[1-9A-F][0-9A-F]{0,7})\n' + re.escape(UEL))
+
 
 def read_bounded(path, limit):
     with path.open('rb') as source:
@@ -78,10 +89,22 @@ def expected_bitmap(width, height, raster_width, marks):
     return bytes(start * stride) + bytes(row) * start + bytes((height - 2 * start) * stride)
 
 
-def verify(capture, trace, decoder):
+def unwrap_monitor(capture):
+    """Recognize the default language monitor framing on the local file port."""
+    start = MONITOR_START.match(capture)
+    if start is None:
+        raise ValueError('Missing or malformed language monitor startup')
+    end = capture.rfind(MONITOR_EOJ, max(start.end(), len(capture) - 160))
+    if end < 0 or not MONITOR_END.fullmatch(capture, end):
+        raise ValueError('Missing or malformed language monitor completion')
+    return capture[start.end():end]
+
+
+def verify(capture, trace, decoder, *, monitor=False):
     width, height, job = read_trace(trace)
     raster_width = (width + 31) // 32 * 32
-    for marks, page in enumerate(read_pages(capture), 1):
+    document = unwrap_monitor(capture) if monitor else capture
+    for marks, page in enumerate(read_pages(document), 1):
         fields = {item.identifier: item.value for item in page[0].items}
         required = {3: 9, 4: 1, 7: 1, 8: 600, 9: 600, 12: raster_width, 13: height,
                     16: 1, 17: raster_width, 18: height}
@@ -96,8 +119,11 @@ def verify(capture, trace, decoder):
             raise ValueError(f'JBIG decoder rejected logical page {marks}: {decoded.stderr.decode(errors="replace").strip()}')
         if decoded.stdout != expected_bitmap(width, height, raster_width, marks):
             raise ValueError(f'Logical page {marks} does not contain its expected marks')
-    return dict(job_id=job, raster_width=raster_width, height=height, device_copies_per_page=1,
-                page_order=[1, 2, 3, 1, 2, 3], capture_bytes=len(capture))
+    result = dict(job_id=job, raster_width=raster_width, height=height, device_copies_per_page=1,
+                  page_order=[1, 2, 3, 1, 2, 3], capture_bytes=len(capture))
+    if monitor:
+        result['language_monitor_bytes'] = len(capture) - len(document)
+    return result
 
 
 def main():
@@ -105,9 +131,11 @@ def main():
     parser.add_argument('capture', type=Path)
     parser.add_argument('trace', type=Path)
     parser.add_argument('--decoder', type=Path, required=True, help='Executable built from print_jbig_decode_reference.c')
+    parser.add_argument('--monitor', action='store_true', help='require the local file-port language monitor framing')
     args = parser.parse_args()
     try:
-        result = verify(read_bounded(args.capture, zjs.MAX_STREAM), read_bounded(args.trace, 1024), args.decoder.resolve())
+        result = verify(read_bounded(args.capture, zjs.MAX_STREAM), read_bounded(args.trace, 1024),
+                        args.decoder.resolve(), monitor=args.monitor)
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
         parser.exit(1, f'{exc}\n')
     print(json.dumps(result))
