@@ -99,33 +99,24 @@ sudo -n /bin/sh -eu -c '
 
 ## 高分辨率独立采集
 
-首个静置后采集确认 RELEASE 和原服务恢复后，600 dpi RGB8 整平板与 1200 dpi Gray8 小选区可以各自使用已审查的封存入口。两种准备包在同一个独立构建目录，原打印服务活跃且设备地址仍为 4 时适用。若已切换到候选服务，先完成回退。Pi 核对了三份准备包的目录均为 uid 1000 所有、权限 0700，尚无 `root-control` 记录，独立像素核验所需的 Pillow 已可加载。[本机封存执行程序复核](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/local-physical-program-review.txt) · [Pi 目录及依赖复核](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-sealed-unspent.txt)
+静置后的采集释放 USB 并恢复原服务后，重新封存了 600 dpi 整平板、1200 dpi 配置和 1200 dpi 采集。三个入口采用 `b08d775` 的扫描接口及跨传输身份检查。Pi 对准备程序运行 48、66 和 48 项模型。执行前核对同一开机、设备地址 4、原打印服务及空租约。600 dpi 输出目录须有至少 576 MiB 和 34,000 个空闲 inode。[工作区和 USB 状态](../../../toolchain/windows-driver-lab/pi-post-idle-driver-binding.FZgyn4/pi-before-highres-captures.txt)
 
-静置中的本机复核从各自封存目录重新生成四个管理员程序，逐一核对准备包摘要、源代码绑定、程序摘要和参数体积。实际窗口仍使用这些封存副本。[四个入口的本机复核回执](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/sealed-intent-recheck-20261130.txt)
+600 dpi RGB8 使用 `20261130-200052-87890b`。已完成一次实体整平板采集，输出 5072 × 7013 RGB8 PPM，独立核验了全部原始档案，协议释放及原生关闭均获确认，原 CUPS 活跃集已自动恢复。[600 dpi 准备回执](../../../toolchain/windows-driver-lab/pi-post-idle-driver-binding.FZgyn4/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-200052-87890b/ssh.stdout) · [实体扫描](../linux-full-platen-600/REPORT.md#实体-600-dpi-rgb8-整平板)
 
-Pi 随后按封存摘要逐项复查四个准备包的规范路径、所有权、模式、文件内容及配置和采集的输出路径。四个包均未消费，输出路径均为空缺，600 dpi 所在分区余量为 8,874,594,304 字节和 739,493 个 inode。静置计时器在等待，USB 缓存计数为 86。[Pi 四包复核](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-four-sealed-fresh-preflight.txt)
+1200 dpi 配置包为 `20261130-200307-a08107`，采集包为 `20261130-200406-9576e4`。两包的原生库及完整 SET 摘要相同，采集包通过 `qualified_by` 精确绑定配置包。配置先验证 GET、LOCK、SET 和 RELEASE，恢复旧服务后复核资格回执和设备，再运行采集。[配置准备](../../../toolchain/windows-driver-lab/pi-post-idle-driver-binding.FZgyn4/builder/analysis/reimplementation/scan-config/preparation/20261130-200307-a08107/ssh.stdout) · [采集准备](../../../toolchain/windows-driver-lab/pi-post-idle-driver-binding.FZgyn4/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-200406-9576e4/ssh.stdout) · [配对和程序摘要](../../../toolchain/windows-driver-lab/pi-post-idle-driver-binding.FZgyn4/local-1200-new-pair-review.txt)
 
-- 600 dpi 使用整平板包 `20261130-154751-15b71e`。Pi 上的实际输出目录通过 576 MiB 和 34,000 个 inode 的预检。按设备报告宽高核验完整像素、原始帧、协议 RELEASE、原生关闭和旧服务恢复。[600 dpi 准备回执](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-154751-15b71e/ssh.stdout) · [空间预检](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-600-storage.txt)
-- 1200 dpi 先运行配置包 `20261130-155102-96b268` 的 GET、LOCK、SET 和 RELEASE。待服务恢复并确认 `qualified_by` 为 `scan-config-package-20261130-155102-96b268`，执行预置的采集包 `20261130-174942-9940c0`。实际启动前还会复核同一配置回执和 USB 连接。两个包的原生库和完整 SET 摘要相同，采集包通过 48 项模型。Pi 上两个包均尚无 `root-control`。[配置准备回执](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/builder/analysis/reimplementation/scan-config/preparation/20261130-155102-96b268/ssh.stdout) · [采集准备回执](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-174942-9940c0/ssh.stdout) · [两份计划的绑定检查](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/local-1200-sealed-review.txt) · [Pi 未消费状态](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/pi-1200-unspent.txt)
-
-以下命令在本机的 `toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/builder` 目录运行。先执行 600 dpi 或 1200 dpi 配置入口，然后分别核对各自回执。
-
-```sh
-PYTHONPATH=. python3 -B -m tools.scan_pi_capture_execute \
-  --prepared analysis/reimplementation/scan-usb/capture-entry-prep/20261130-154751-15b71e \
-  --source-kind non-sensitive
-```
+以下命令在 `toolchain/windows-driver-lab/pi-post-idle-driver-binding.FZgyn4/builder` 执行。
 
 ```sh
 PYTHONPATH=. python3 -B -m tools.scan_pi_configure_execute \
-  --prepared analysis/reimplementation/scan-config/preparation/20261130-155102-96b268
+  --prepared analysis/reimplementation/scan-config/preparation/20261130-200307-a08107
 ```
 
-1200 dpi 配置成功并核对上述回执后运行采集入口。
+配置成功且服务恢复后执行采集入口。
 
 ```sh
 PYTHONPATH=. python3 -B -m tools.scan_pi_capture_execute \
-  --prepared analysis/reimplementation/scan-usb/capture-entry-prep/20261130-174942-9940c0 \
+  --prepared analysis/reimplementation/scan-usb/capture-entry-prep/20261130-200406-9576e4 \
   --source-kind non-sensitive
 ```
 
