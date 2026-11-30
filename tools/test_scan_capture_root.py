@@ -39,10 +39,13 @@ class ScanWindowTests(unittest.TestCase):
         def fstat(fd):
             return SimpleNamespace(st_uid=0, st_gid=0, st_mode=os.fstat(fd).st_mode)
 
-        def holders(scope):
+        def holders(scope, *, scanner):
+            self.assertEqual(scope, {'device': {'address': 6}})
+            self.assertIs(scanner, True)
             if fail == 'holder census':
                 raise transient
-            return {'node_identity':(1,2,3,4)}
+            return {'node_identity': (1, 2, 3, 4), 'scan_port_identity': (1, 7),
+                    'scan_interface_identity': (8, 9, 10)}
 
         prepared = {'plan': dict(address=6, output_name='scan-capture-run-20261129-074609-9cf38a',
                                  library_sha256='0'*64,
