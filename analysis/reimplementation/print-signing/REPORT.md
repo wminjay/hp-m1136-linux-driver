@@ -1,5 +1,11 @@
 # Windows 打印候选的目录签名介质
 
+## WIA 0.2.0.8 原生目录签名与驱动存储
+
+基线为 `956f480`。主机核对 WIA 0.2.0.8 两架构构建收据的源码摘要，以及 INF 和四个 DLL 的候选文件摘要。隔离 x64 WinPE 19041 的 InfVerif 和 Inf2Cat 均退出 0，后者为 Windows 10 21H2 x86/x64 生成 2,708 字节的 `m1136wia.cat`。Inf2Cat 无错误或警告，InfVerif 保留空 `Scan.Events` 节的 2083 警告。主机安装包模型通过 7 项。[WDK 退出码](../../../toolchain/windows-driver-lab/wia-native-catalog.pEEdiz/export/result.txt) · [InfVerif 日志](../../../toolchain/windows-driver-lab/wia-native-catalog.pEEdiz/export/infverif.log) · [Inf2Cat 日志](../../../toolchain/windows-driver-lab/wia-native-catalog.pEEdiz/export/inf2cat.log)
+
+使用一次性 WIA 测试证书签名后，主机核对五个目录成员及签名前后相同的成员表。Windows WinVerifyTrust 在临时信任登记后验证 INF、两架构 WIA 微型驱动和两个图像滤镜，五项均返回 0。未建立信任和修改一个 DLL 字节的对照分别返回 `0x800B0109`、`0x800B0100`。SetupAPI 暂存 x64 驱动与滤镜，逐字节校验后撤销 `oem0.inf` 和存储副本。暂存前后驱动清单一致，临时证书从两个存储移除。完整 Windows 上的 PnP 绑定、WIA 服务和应用扫描仍待验收。[签名与成员摘要](../../../toolchain/windows-driver-lab/wia-native-catalog.pEEdiz/catalog-verification.json) · [来宾回执](../../../toolchain/windows-driver-lab/wia-native-catalog.pEEdiz/verify-export/result.txt) · [暂存和回滚](../../../toolchain/windows-driver-lab/wia-native-catalog.pEEdiz/verify-export/store.log)
+
 ## Windows 签名信任与驱动存储
 
 基线为 `549c9e6`。隔离 x64 WinPE 19041 中，用原生 WinVerifyTrust 检查前一轮的测试签名目录。证书工具按公开证书的 SHA-256 核对输入，仅在指定 WinPE 磁盘上临时登记 Root 和 TrustedPublisher，指纹错误的调用退出 1。驱动文件与上一轮的签名候选逐字节一致。[证书工具](WinpeTestCertificate.cs) · [Windows 原生验证探针](WinpeCatalogMember.cs) · [Windows 目录成员 API](https://learn.microsoft.com/en-us/windows/win32/api/wintrust/ns-wintrust-wintrust_catalog_info)

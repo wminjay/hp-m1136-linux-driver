@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+WIA 0.2.0.8 已通过原生 InfVerif 与 Inf2Cat。双架构目录签名的全部五个成员通过 Windows WinVerifyTrust，未信任和 DLL 篡改对照被拒绝。x64 驱动存储暂存与回滚通过。InfVerif 保留空 `Scan.Events` 节警告。完整 Windows 的 WIA 服务、客户端安装与采集仍待验收。[WIA 签名与暂存](analysis/reimplementation/print-signing/REPORT.md#wia-0208-原生目录签名与驱动存储)
+
 打印测试签名包已在 x64 WinPE 通过原生 WinVerifyTrust。证书受信任后八个成员全部通过，未信任证书和篡改 DLL 对照均被拒绝。SetupAPI 驱动存储暂存及回滚也通过。SetupAPI 日志确认 WinPE 会忽略篡改错误，因此签名结果以 WinVerifyTrust 为准。完整 Windows 的注册和队列仍待验收。[Windows 签名信任与驱动存储](analysis/reimplementation/print-signing/REPORT.md#windows-签名信任与驱动存储)
 
 独立打印候选已在 x64 WinPE 通过原生 InfVerif。Inf2Cat 为 Windows 10 21H2 x86/x64 生成目录，无错误或警告。主机使用临时测试证书签名并核对八个目录成员，篡改 DLL 对照被拒绝。完整 Windows 的信任、安装和队列验收仍待完成。[打印目录与签名](analysis/reimplementation/print-signing/REPORT.md#打印候选的原生目录与测试签名)

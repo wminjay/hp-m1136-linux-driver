@@ -36,7 +36,8 @@ internal static class WinpeTestCertificate
             return false;
         if (args.Length == 2)
             return Regex.IsMatch(certificate.Subject, @"\ACN=M1136 EWS WinPE Lab [0-9a-f]{32}\z");
-        if (certificate.Subject != "CN=M1136 Print Catalog Lab" ||
+        if ((certificate.Subject != "CN=M1136 Print Catalog Lab" &&
+             certificate.Subject != "CN=M1136 WIA Catalog Lab") ||
             !Regex.IsMatch(args[2], @"\A[0-9a-fA-F]{64}\z"))
             return false;
         using (var hash = SHA256.Create())
@@ -51,7 +52,7 @@ internal static class WinpeTestCertificate
         try
         {
             if ((args.Length != 2 && args.Length != 3) || (args[0] != "add" && args[0] != "remove"))
-                throw new ArgumentException("Usage: WinpeTestCertificate add|remove public.cer [print-certificate-sha256]");
+                throw new ArgumentException("Usage: WinpeTestCertificate add|remove public.cer [certificate-sha256]");
             using (var miniNt = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\MiniNT"))
                 if (miniNt == null ||
                     !new DriveInfo(Environment.GetEnvironmentVariable("SystemDrive")).VolumeLabel.Equals(

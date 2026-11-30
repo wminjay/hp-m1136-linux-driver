@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+S07/W02 的 WIA 0.2.0.8 候选通过 x64 WinPE 原生目录生成及签名验证，覆盖 INF、两架构微型驱动与滤镜。x64 SetupAPI 暂存和回滚成功。完整 Windows 的 WIA 绑定、服务加载与应用采集仍待验收。[WIA 签名与暂存](../reimplementation/print-signing/REPORT.md#wia-0208-原生目录签名与驱动存储)
+
 W02 的打印候选已在 x64 WinPE 逐项通过原生目录签名校验，覆盖 INF、SDD 和双架构六个 DLL。未信任证书和篡改 DLL 各自被 WinVerifyTrust 拒绝。SetupAPI 暂存和回滚已单独核验，完整 Windows 的打印机注册和实际作业仍待验收。[Windows 签名信任与驱动存储](../reimplementation/print-signing/REPORT.md#windows-签名信任与驱动存储)
 
 W02 的双架构打印候选通过原生 InfVerif 和 Inf2Cat。测试签名、六个 DLL 的 Authenticode 摘要、INF 和 SDD 的文件摘要均核对通过。完整 Windows 的签名信任、驱动注册、队列及卸载仍待验收。[打印目录与签名](../reimplementation/print-signing/REPORT.md#打印候选的原生目录与测试签名)
