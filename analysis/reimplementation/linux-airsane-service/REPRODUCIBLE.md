@@ -2,6 +2,8 @@
 
 [重建脚本](../../../tools/rebuild_m1136_airsane.sh)校验 AirSane v0.4.16 上游归档及 lineart9 的九个补丁，然后在临时目录解包和构建。脚本使用 GNU/Linux 工具、CMake、GCC 或支持 `-ffile-prefix-map` 的 Clang，以及 SANE、Avahi、libusb、JPEG、PNG 和 libxml2 开发包。Bookworm 的 `libxml2-dev` 依赖 `libicu-dev`。Debian 包模式另需 `dpkg-dev` 和原生 ARMv6 armhf 环境。
 
+独立源码归档包含上游原件、九个补丁、两份构建脚本、许可和使用说明。两次装配的字节一致，另在空目录解包复核 14 项校验。归档 SHA-256 为 `3f2eabe3e722129551208f195247e58c94b675b373dfdaa2d9ce356ff0a76eec`。[下载源码归档](../../../toolchain/windows-driver-lab/pi-lineart9-portable.LgFWSK/m1136-airsane-lineart9-source.tar.gz) · [解包回执](../../../toolchain/windows-driver-lab/pi-lineart9-portable.LgFWSK/source-readback.txt)
+
 将 `upstream` 设为已固定的 `AirSane-v0.4.16.tar.gz` 路径。上游归档的 SHA-256 为 `0cc662c39978daefa8cfcaa6627054afcb17de166614a0119be4230ad10f1f86`。运行时使用现有目录内的新输出文件名。默认单路编译。可用 `CMAKE_BUILD_PARALLEL_LEVEL` 设定并行度。
 
 ```sh
