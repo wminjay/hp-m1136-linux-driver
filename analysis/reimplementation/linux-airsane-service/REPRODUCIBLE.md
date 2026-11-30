@@ -29,13 +29,13 @@ cmp "$scratch/first/airsaned" "$scratch/second prefix/airsaned"
 
 在禁用网络且没有打印机设备挂载的 Debian Bookworm ARM64 容器中，GCC 12.2.0、CMake 3.25.1 和同一套开发包进行了两次独立构建。测试分别采用四路和两路编译。第二个临时路径含空格，位于另一 Git 仓库内，并注入了该仓库的 Git 环境变量和不同的构建时间环境变量。两个 AArch64 ELF 完全一致，SHA-256 为 `2a37f6ad6523a4395a88a7f505a49fdf0d477af82870ff39bec6873e724d426a`。ELF 字符串核对了 UTC 时间和映射路径，两条临时路径均未出现在 ELF。ARM64 上尝试生成 `--deb` 被拒绝。重复使用已有输出文件名也被拒绝。
 
-在同一容器中，把已验收的 ARMhf 安装包解开到两个不同目录，为两份副本分别设置不同的文件时间，再用同一个固定时间、gzip 级别和 root 所有权选项重封。两份输出逐字节一致，SHA-256 为 `7c6779e2a1a64d1ebb29f7aa5c13f0db65b85cb0c909229ac63c116481b15b65`。检查了包名、版本、架构、依赖字段和 `md5sums`，并核对 ar 时间和 gzip 头。这项检查使用已验收的 ARMhf 文件树，验证归档序列化。原生 ARMv6 上从源码连续两次生成 Debian 包尚待验证。
+在同一容器中，把已验收的 ARMhf 安装包解开到两个不同目录，为两份副本分别设置不同的文件时间，再用同一个固定时间、gzip 级别和 root 所有权选项重封。两份输出逐字节一致，SHA-256 为 `7c6779e2a1a64d1ebb29f7aa5c13f0db65b85cb0c909229ac63c116481b15b65`。检查了包名、版本、架构、依赖字段和 `md5sums`，并核对 ar 时间和 gzip 头。这项检查使用已验收的 ARMhf 文件树，验证归档序列化。完整源码重建另在原生 Pi 完成。
 
 第三次源码构建得到相同 ELF 摘要，并通过 Bookworm 的真实 `scanimage -d escl:…` 夹具。六次网络扫描逐字节匹配预期，十二次成功调用的采集参数与原始像素摘要均一致，九种无效票据均在启动工作进程前失败。[eSCL 验收脚本](verify_escl_tone.py)
 
 ## Pi 原生可复现包
 
-在 Pi 上用固定归档、九份补丁和已解包的 libxml2／ICU 头文件完成首个源码至 ARMhf Debian 包的可复现入口。ELF SHA-256 为 `f418a5143d66b321c9cd9b84e17a85272bbd9935048e52a1b8a795df9aafb53c`，Debian 包为 `54fe78c5e3bc1c2ff19e7a788f910b9d0504206c5cd54603b97beb55008ee0c4`。首次输出位于含空格的目录。第二次在不同目录开始独立编译，最终逐字节比较尚待结算。[首个 Pi 源码构建](../../../toolchain/windows-driver-lab/pi-lineart9-portable.LgFWSK/pi-portable-first-build-retry.txt) · [第二个 Pi 源码构建](../../../toolchain/windows-driver-lab/pi-lineart9-portable.LgFWSK/pi-portable-second-build.txt)
+在 Pi 上用固定归档、九份补丁和已解包的 libxml2／ICU 头文件，分别从两个临时目录完成 ARMv6 源码至 Debian 包的构建。首个目录含空格，第二个目录路径不同。两份 ELF SHA-256 均为 `f418a5143d66b321c9cd9b84e17a85272bbd9935048e52a1b8a795df9aafb53c`，两份 Debian 包均为 `54fe78c5e3bc1c2ff19e7a788f910b9d0504206c5cd54603b97beb55008ee0c4`，整包逐字节比较通过。ELF 核对了 ARMv6 硬浮点、固定源码前缀和动态链接，USB 缓存计数为 86。[首个 Pi 源码构建](../../../toolchain/windows-driver-lab/pi-lineart9-portable.LgFWSK/pi-portable-first-build-retry.txt) · [第二个 Pi 构建与整包对比](../../../toolchain/windows-driver-lab/pi-lineart9-portable.LgFWSK/pi-portable-second-build.txt)
 
 首包的控制字段与已验收的 lineart9 一致。直接解包验证 ELF 动态链接，并在隔离网络和 USB 节点的命名空间运行 Pi 的实际 `scanimage`。六个 eSCL 色调结果各与 16,875 字节参考匹配，12 个采集进程输入摘要均一致，九种无效票据均在采集前拒绝。测试前后实体 USB 缓存计数为 86。[Pi 新包色调回归](../../../toolchain/windows-driver-lab/pi-lineart9-portable.LgFWSK/pi-portable-packaged-tone.txt)
 
