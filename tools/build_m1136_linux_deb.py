@@ -111,7 +111,7 @@ exec /usr/bin/python3 -I -B -c {shlex.quote(program)} "$base" {arguments}
 
 
 def build(stage, output, version, arch, cc, cups_headers, epoch, *, cxx='c++', qpdf_headers=(),
-          full_platen_candidate=False, full_platen_gray_candidate=False):
+          full_platen_candidate=False, full_platen_gray_candidate=False, gray_1200_roi_candidate=False):
     runtime = stage / RUNTIME.lstrip('/')
     for name in MODULES:
         copy(ROOT / 'driver_reimplementation' / f'{name}.py', runtime / 'driver_reimplementation' / f'{name}.py')
@@ -148,6 +148,8 @@ exec /usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv.pop(1));
     sane_flags = ['-DM1136_SANE_FULL_PLATEN_600=1'] if full_platen_candidate else []
     if full_platen_gray_candidate:
         sane_flags.append('-DM1136_SANE_FULL_PLATEN_600_GRAY=1')
+    if gray_1200_roi_candidate:
+        sane_flags.append('-DM1136_SANE_1200_GRAY_ROI=1')
     command(*flags, *sane_flags, '-fPIC', '-shared', NATIVE / 'sane_m1136.c', NATIVE / 'scan_contrast.c',
             '-Wl,-soname,libsane-m1136.so.1', '-Wl,-z,relro,-z,now', '-o', sane_path, env=env)
     sane_path.chmod(0o555)
@@ -291,6 +293,8 @@ def main():
                         help='build the opt-in SANE candidate for a 600 dpi full-platen RGB8 scan')
     parser.add_argument('--full-platen-600-gray-candidate', action='store_true',
                         help='enable experimental 600 dpi full-platen Gray8 and Gray8-derived Lineart in SANE')
+    parser.add_argument('--gray-1200-roi-candidate', action='store_true',
+                        help='enable the experimental exact one-inch 1200 dpi Gray8 SANE request')
     args = parser.parse_args()
     output = args.source_output if args.source_output is not None else args.output
     if output.exists() or output.is_symlink() or args.epoch < 0 or not re.fullmatch(r'[0-9][A-Za-z0-9.+~:-]*', args.version):
@@ -299,7 +303,8 @@ def main():
         if args.epoch > 0xffffffff:
             parser.error('the source archive epoch must fit in the gzip header')
         if (args.cc != 'cc' or args.cxx != 'c++' or args.cups_include is not None or
-                args.qpdf_include is not None or args.full_platen_600_rgb_candidate or args.full_platen_600_gray_candidate):
+                args.qpdf_include is not None or args.full_platen_600_rgb_candidate or
+                args.full_platen_600_gray_candidate or args.gray_1200_roi_candidate):
             parser.error('compiler, include paths and build variants apply to binary package builds')
         source_archive(output, args.version, args.epoch)
         return
@@ -314,7 +319,8 @@ def main():
         build(data, args.output.resolve(), args.version, arch, args.cc, cups_headers, args.epoch,
               cxx=args.cxx, qpdf_headers=qpdf_headers,
               full_platen_candidate=args.full_platen_600_rgb_candidate,
-              full_platen_gray_candidate=args.full_platen_600_gray_candidate)
+              full_platen_gray_candidate=args.full_platen_600_gray_candidate,
+              gray_1200_roi_candidate=args.gray_1200_roi_candidate)
 
 
 if __name__ == '__main__':

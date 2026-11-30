@@ -25,6 +25,9 @@
 #ifndef M1136_SANE_FULL_PLATEN_600_GRAY
 #define M1136_SANE_FULL_PLATEN_600_GRAY 0
 #endif
+#ifndef M1136_SANE_1200_GRAY_ROI
+#define M1136_SANE_1200_GRAY_ROI 0
+#endif
 
 /* Keep these bounds in sync with scanner_capture_profile.py. The package
  * builds this separate candidate only when explicitly requested. */
@@ -32,7 +35,11 @@ enum { FULL_WIDTH_MIN = 5000, FULL_WIDTH_MAX = 5200, FULL_ROWS_MIN = 6900, FULL_
        FULL_PIXEL_LIMIT = 36u * 1024u * 1024u, FULL_SPOOL_BYTES = 112u * 1024u * 1024u };
 
 #define API(name) sane_m1136_##name
-enum { COUNT, MODE, RESOLUTION, LEFT, TOP, RIGHT, BOTTOM, SOURCE, THRESHOLD, PREVIEW, BRIGHTNESS, CONTRAST, OPTION_COUNT };
+enum { COUNT, MODE, RESOLUTION, LEFT, TOP, RIGHT, BOTTOM, SOURCE, THRESHOLD, PREVIEW, BRIGHTNESS, CONTRAST,
+#if M1136_SANE_1200_GRAY_ROI
+       PREPARE_1200,
+#endif
+       OPTION_COUNT };
 enum { PREVIEW_MAX_DPI = 150 };
 enum scan_mode { MODE_GRAY, MODE_COLOR, MODE_LINEART };
 _Static_assert(ATOMIC_INT_LOCK_FREE == 2, "SANE cancellation requires a signal-safe flag");
@@ -58,6 +65,13 @@ static const SANE_Range tone_range = {SANE_FIX(-100), SANE_FIX(100), 0};
 #define IMAGE_TONE(name, title, description, capabilities) \
     {name, title, description, SANE_TYPE_FIXED, SANE_UNIT_PERCENT, sizeof(SANE_Word), capabilities, \
      SANE_CONSTRAINT_RANGE, {.range = &tone_range}}
+#if M1136_SANE_1200_GRAY_ROI
+#define PREPARE_1200_OPTION(capabilities) \
+    {"gray-1200-roi", "Set the fixed 1200 dpi Gray8 scan area", \
+     "Set the one-inch square at x=25.4 mm, y=25.4 mm. Choose the resolution separately.", \
+     SANE_TYPE_BUTTON, SANE_UNIT_NONE, 0, capabilities, SANE_CONSTRAINT_NONE, {0}}
+#define PREPARE_1200_CAPABILITIES (OPTIONS | SANE_CAP_ADVANCED)
+#endif
 static const SANE_Option_Descriptor options[] = {
     {"", "Number of options", "Number of options", SANE_TYPE_INT, SANE_UNIT_NONE, sizeof(SANE_Word), SANE_CAP_SOFT_DETECT, SANE_CONSTRAINT_NONE, {0}},
     {SANE_NAME_SCAN_MODE, SANE_TITLE_SCAN_MODE, SANE_DESC_SCAN_MODE, SANE_TYPE_STRING, SANE_UNIT_NONE, sizeof(SANE_VALUE_SCAN_MODE_LINEART), OPTIONS, SANE_CONSTRAINT_STRING_LIST, {.string_list = modes}},
@@ -72,24 +86,54 @@ static const SANE_Option_Descriptor options[] = {
      sizeof(SANE_Word), OPTIONS, SANE_CONSTRAINT_NONE, {0}},
     IMAGE_TONE(SANE_NAME_BRIGHTNESS, SANE_TITLE_BRIGHTNESS, SANE_DESC_BRIGHTNESS, OPTIONS),
     IMAGE_TONE(SANE_NAME_CONTRAST, SANE_TITLE_CONTRAST, SANE_DESC_CONTRAST, OPTIONS),
+#if M1136_SANE_1200_GRAY_ROI
+    PREPARE_1200_OPTION(PREPARE_1200_CAPABILITIES),
+#endif
 };
 static const SANE_Option_Descriptor inactive_threshold = LINEART_THRESHOLD(OPTIONS | SANE_CAP_INACTIVE);
 static const SANE_Option_Descriptor inactive_brightness =
     IMAGE_TONE(SANE_NAME_BRIGHTNESS, SANE_TITLE_BRIGHTNESS, SANE_DESC_BRIGHTNESS, OPTIONS | SANE_CAP_INACTIVE);
 static const SANE_Option_Descriptor inactive_contrast =
     IMAGE_TONE(SANE_NAME_CONTRAST, SANE_TITLE_CONTRAST, SANE_DESC_CONTRAST, OPTIONS | SANE_CAP_INACTIVE);
+#if M1136_SANE_1200_GRAY_ROI
+static const SANE_Option_Descriptor inactive_prepare_1200 =
+    PREPARE_1200_OPTION(PREPARE_1200_CAPABILITIES | SANE_CAP_INACTIVE);
+static const SANE_Word resolutions_1200[] = {5, 75, 150, 300, 600, 1200};
+static const SANE_Option_Descriptor resolution_1200 = {
+    SANE_NAME_SCAN_RESOLUTION, SANE_TITLE_SCAN_RESOLUTION, SANE_DESC_SCAN_RESOLUTION, SANE_TYPE_INT,
+    SANE_UNIT_DPI, sizeof(SANE_Word), OPTIONS, SANE_CONSTRAINT_WORD_LIST, {.word_list = resolutions_1200},
+};
+/* Keep the returned image bounds in sync with scanner_capture_profile.py. */
+enum { ROI_1200_MIN_EDGE = 100, ROI_1200_MAX_EDGE = 200, ROI_1200_MAX_SIDE = 1280,
+       ROI_1200_PIXEL_LIMIT = ROI_1200_MAX_SIDE * ROI_1200_MAX_SIDE };
+#endif
 
 struct scanner {
     enum scan_mode mode;
     int dpi, edges[4], threshold;
     unsigned inexact_edges;
     SANE_Bool preview;
+#if M1136_SANE_1200_GRAY_ROI
+    SANE_Bool selected_1200;
+#endif
     SANE_Word brightness, contrast;
     atomic_int cancelled;
     SANE_Parameters parameters;
     int image_fd;
     size_t bytes, offset;
 };
+
+#if M1136_SANE_1200_GRAY_ROI
+static int can_prepare_1200(const struct scanner *s) {
+    return s->mode == MODE_GRAY && !s->preview;
+}
+
+static int qualifies_1200(const struct scanner *s) {
+    return s->selected_1200 && can_prepare_1200(s) && !s->inexact_edges &&
+        s->edges[0] == ROI_1200_MIN_EDGE && s->edges[1] == ROI_1200_MIN_EDGE &&
+        s->edges[2] == ROI_1200_MAX_EDGE && s->edges[3] == ROI_1200_MAX_EDGE;
+}
+#endif
 
 static void discard(struct scanner *s) {
     if (s->image_fd >= 0) close(s->image_fd);
@@ -141,6 +185,10 @@ const SANE_Option_Descriptor *API(get_option_descriptor)(SANE_Handle handle, SAN
     if (option == THRESHOLD && s->mode != MODE_LINEART) return &inactive_threshold;
     if (option == BRIGHTNESS && s->mode == MODE_LINEART) return &inactive_brightness;
     if (option == CONTRAST && s->mode == MODE_LINEART) return &inactive_contrast;
+#if M1136_SANE_1200_GRAY_ROI
+    if (option == RESOLUTION && qualifies_1200(s)) return &resolution_1200;
+    if (option == PREPARE_1200 && !can_prepare_1200(s)) return &inactive_prepare_1200;
+#endif
     return &options[option];
 }
 
@@ -152,6 +200,19 @@ SANE_Status API(control_option)(SANE_Handle handle, SANE_Int index, SANE_Action 
     struct scanner *s = handle;
     const SANE_Option_Descriptor *option = API(get_option_descriptor)(s, index);
     if (info) *info = 0;
+#if M1136_SANE_1200_GRAY_ROI
+    if (index == PREPARE_1200 && option) {
+        if (action != SANE_ACTION_SET_VALUE || (option->cap & SANE_CAP_INACTIVE)) return SANE_STATUS_INVAL;
+        if (s->image_fd >= 0 && s->offset < s->bytes && !s->cancelled) return SANE_STATUS_DEVICE_BUSY;
+        s->edges[0] = s->edges[1] = ROI_1200_MIN_EDGE;
+        s->edges[2] = s->edges[3] = ROI_1200_MAX_EDGE;
+        s->inexact_edges = 0;
+        s->selected_1200 = SANE_TRUE;
+        discard(s);
+        if (info) *info = SANE_INFO_RELOAD_OPTIONS | SANE_INFO_RELOAD_PARAMS;
+        return SANE_STATUS_GOOD;
+    }
+#endif
     if (!option || !value || (option->cap & SANE_CAP_INACTIVE)) return SANE_STATUS_INVAL;
     SANE_Word *word = value;
     if (action == SANE_ACTION_GET_VALUE) {
@@ -178,9 +239,16 @@ SANE_Status API(control_option)(SANE_Handle handle, SANE_Int index, SANE_Action 
         else s->contrast = *word;
         return SANE_STATUS_GOOD;
     }
+#if M1136_SANE_1200_GRAY_ROI
+    int was_qualified = qualifies_1200(s);
+    int could_prepare_1200 = can_prepare_1200(s);
+#endif
     if (index == SOURCE || index == MODE) {
         if (!memchr(value, 0, option->size)) return SANE_STATUS_INVAL;
         if (index == SOURCE) return strcmp(value, sources[0]) ? SANE_STATUS_INVAL : SANE_STATUS_GOOD;
+#if M1136_SANE_1200_GRAY_ROI
+        if (s->dpi == 1200 && strcmp(value, modes[MODE_GRAY])) return SANE_STATUS_INVAL;
+#endif
         int was_lineart = s->mode == MODE_LINEART;
         if (!strcmp(value, modes[MODE_GRAY])) s->mode = MODE_GRAY;
         else if (!strcmp(value, modes[MODE_COLOR])) s->mode = MODE_COLOR;
@@ -189,11 +257,19 @@ SANE_Status API(control_option)(SANE_Handle handle, SANE_Int index, SANE_Action 
         if (info && was_lineart != (s->mode == MODE_LINEART)) *info |= SANE_INFO_RELOAD_OPTIONS;
     } else if (index == RESOLUTION) {
         int supported = 0;
+#if M1136_SANE_1200_GRAY_ROI
+        const SANE_Word *allowed = option->constraint.word_list;
+        for (SANE_Word i = 1; i <= allowed[0]; ++i) supported |= *word == allowed[i];
+#else
         for (SANE_Word i = 1; i <= resolutions[0]; ++i) supported |= *word == resolutions[i];
+#endif
         if (!supported) return SANE_STATUS_INVAL;
         s->dpi = *word;
     } else if (index == PREVIEW) {
         if (*word != SANE_FALSE && *word != SANE_TRUE) return SANE_STATUS_INVAL;
+#if M1136_SANE_1200_GRAY_ROI
+        if (s->dpi == 1200 && *word) return SANE_STATUS_INVAL;
+#endif
         s->preview = *word;
     } else {
         const SANE_Range *range = option->constraint.range;
@@ -201,10 +277,13 @@ SANE_Status API(control_option)(SANE_Handle handle, SANE_Int index, SANE_Action 
         int64_t quantum = (int64_t)254 * 65536;
         int ticks = ((int64_t)constrained * 1000 + quantum / 2) / quantum;
         unsigned axis = (unsigned)(index - LEFT);
+#if M1136_SANE_1200_GRAY_ROI
+        if (s->dpi == 1200 && *word != fixed_mm(s->edges[axis])) return SANE_STATUS_INVAL;
+#endif
         s->edges[axis] = ticks;
         SANE_Word exact = fixed_mm(ticks);
         int inexact = exact != *word;
-        if (M1136_SANE_FULL_PLATEN_600 || M1136_SANE_FULL_PLATEN_600_GRAY) {
+        if (M1136_SANE_FULL_PLATEN_600 || M1136_SANE_FULL_PLATEN_600_GRAY || M1136_SANE_1200_GRAY_ROI) {
             /* Retain whether these ticks came from the exact fixed word. */
             s->inexact_edges &= ~(1u << axis);
             s->inexact_edges |= (unsigned)inexact << axis;
@@ -214,6 +293,10 @@ SANE_Status API(control_option)(SANE_Handle handle, SANE_Int index, SANE_Action 
     }
     discard(s);
     if (info) *info |= SANE_INFO_RELOAD_PARAMS;
+#if M1136_SANE_1200_GRAY_ROI
+    if (info && (was_qualified != qualifies_1200(s) || could_prepare_1200 != can_prepare_1200(s)))
+        *info |= SANE_INFO_RELOAD_OPTIONS;
+#endif
     return SANE_STATUS_GOOD;
 }
 
@@ -389,6 +472,12 @@ static SANE_Status acquire(struct scanner *s, int resolution, size_t limit, int 
     unsigned components = s->mode == MODE_COLOR ? 3 : 1;
     char *args[] = {M1136_SANE_WORKER, components == 3 ? "RGB8" : "Gray8", dpi, edges[1], edges[0], edges[3], edges[2],
                     NULL, NULL, NULL};
+#if M1136_SANE_1200_GRAY_ROI
+    if (resolution == 1200) {
+        args[7] = "--profile";
+        args[8] = "gray-1200-roi-service-v1";
+    }
+#endif
     char *env[] = {"PATH=/usr/bin:/bin", "LANG=C", "LC_ALL=C", NULL};
     int spool = -1;
     if (full_platen) {
@@ -436,6 +525,9 @@ static SANE_Status acquire(struct scanner *s, int resolution, size_t limit, int 
         int candidate_geometry = width >= FULL_WIDTH_MIN && width <= FULL_WIDTH_MAX &&
                                  height >= FULL_ROWS_MIN && height <= FULL_ROWS_MAX;
         if (width && width <= 65536 && height && height <= 10000 && width <= limit / height &&
+#if M1136_SANE_1200_GRAY_ROI
+            (resolution != 1200 || (width <= ROI_1200_MAX_SIDE && height <= ROI_1200_MAX_SIDE)) &&
+#endif
             (!full_platen || candidate_geometry)) {
             size_t size = (size_t)width * height * components;
             if (spool < 0) spool = open_spool();
@@ -492,6 +584,12 @@ SANE_Status API(start)(SANE_Handle handle) {
                       (M1136_SANE_FULL_PLATEN_600_GRAY && s->mode != MODE_COLOR)) && dpi == 600 && !s->inexact_edges &&
                       s->edges[0] == 0 && s->edges[1] == 0 && s->edges[2] == 850 && s->edges[3] == 1169;
     size_t limit = full_platen ? FULL_PIXEL_LIMIT : (dpi >= 300 ? 9u : 4u) * 1024u * 1024u;
+#if M1136_SANE_1200_GRAY_ROI
+    if (s->dpi == 1200) {
+        if (!qualifies_1200(s)) return SANE_STATUS_INVAL;
+        limit = ROI_1200_PIXEL_LIMIT;
+    }
+#endif
     if (!plan.pixels_per_line || !plan.lines || (size_t)plan.pixels_per_line > limit / (unsigned)plan.lines)
         return SANE_STATUS_INVAL;
     return acquire(s, dpi, limit, full_platen);
