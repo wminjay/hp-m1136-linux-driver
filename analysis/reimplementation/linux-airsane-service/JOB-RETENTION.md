@@ -31,3 +31,9 @@ lineart10 的 AArch64 ELF 摘要为 `9388ca8300407b507faf0440ecc3a5b37ae0c70985e
 ## Pi ARMv6 原生候选
 
 固定上游归档与十个补丁在 Pi 原生构建了 `0.4.16+lineart10`。Debian 包的 SHA-256 为 `7f513c86d1804e4e88c230502d21d7d90b92bfc940ebee39ce56266b4c6704d6`，包内 AirSane ELF 为 `6ffee1735ec9ab0c71a58348e2386091714fc02efd42508db45f8acfa0c82877`。17 个常规文件通过安装包内校验表核对。ELF 标记 ARMv6、VFPv2 和硬浮点约定。打包工具对 C++ ARM ABI 的 `__aeabi_atexit` 给出警告，Pi 上从实际解包文件运行 `ldd -r` 未报告缺失库或未定义符号。此阶段未安装候选，原队列可继续接单。[原生构建及依赖核对](../../../toolchain/windows-driver-lab/pi-lab56-escl-full-physical.k2FfMx/pi-lineart10-native-build.txt) · [ARM 安装包](../../../toolchain/windows-driver-lab/pi-lab56-escl-full-physical.k2FfMx/m1136-independent-airsane-lineart_0.4.16+lineart10_armhf.deb)
+
+## 600 dpi 整幅实体复验
+
+Pi 临时启用相同的 `lab56+fullplaten` 驱动和新构建的 lineart10。一次 RGB24 整平板取图在旧过期时限之后仍保留同一作业。ScannerStatus 在作业年龄 **133 秒**时显示 Processing／0 张，完整 HTTP 200 之后显示 Completed／1 张，扫描器为 Idle。取图经过 28 个 HTTP 102，427 秒后交付 39,122,913 字节 PNG。
+
+首次验收脚本使用了错误的 XML 命名空间读取 `ImagesCompleted`，因此窗口脚本返回 1。保存的活动状态有正确的 PWG 字段。独立的只读观察器在原请求完成后取得终态，并在收到完整 Content-Length 时再次确认。随后复核了 7,987 项采集文件、正常 RELEASE 和关闭，以及 PNG 的全部 106,709,808 个 RGB 字节。设备实报尺寸为 5072 × 7013。原 CUPS 活跃集、lab33／lineart5 和空租约均已恢复，整个复验只取图一次。[实时活动及终态](../../../toolchain/windows-driver-lab/pi-lineart10-escl-full-physical.w7Deag/pi-terminal-observer.txt) · [独立实机回执](../../../toolchain/windows-driver-lab/pi-lineart10-escl-full-physical.w7Deag/pi-physical-after-harness.txt)

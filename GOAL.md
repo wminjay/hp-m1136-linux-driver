@@ -2,9 +2,9 @@
 
 当前交付为 HP M1136 的独立 Linux 驱动，以 Raspberry Pi Model B Rev2／ARMv6 为验收平台。原厂 Windows CAB 和既有 Windows 试验用于确定协议及功能行为。历史开发记录保留此前的 Windows 候选及其测试结果。[当前交付与验收](#1-交付范围)
 
-已为现用 Pi 组装 lab56 与 lineart9 验收包，包含驱动对应源码和可选整平板构建，两种组合通过隔离升级、回退和卸载。整平板包的 SANE 模块及 lineart9 程序交付 5100 × 7014 合成彩色 PNG，解码后的 107,314,200 字节与源数据一致。独立 USB 整平板配置又完成实体 600 dpi RGB8，设备实报 5072 × 7013，PPM 与全部原始帧核对通过，原服务自动恢复。整幅 eSCL 实机已交付 5072 × 7013 RGB PNG，全部像素与 USB 原始数据一致。lineart9 提前丢弃活跃作业，缺少 Completed 状态，已回退原服务。lineart10 已在隔离 Bookworm 复现并修复长作业状态丢失，覆盖 HTTP/1.0、HTTP/1.1、晚到取消和慢速取图。lineart10 已在 Pi 构建并核对 ARMv6 安装包。修正版实体状态、物理尺寸和发行许可继续验收。[作业状态修复](analysis/reimplementation/linux-airsane-service/JOB-RETENTION.md) · [安装候选](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [600 dpi 整平板验证](analysis/reimplementation/linux-full-platen-600/REPORT.md) · [源码与许可清单](analysis/reimplementation/linux-deb/LICENSES.md)
+已为现用 Pi 组装 lab56 与 lineart9 验收包，包含驱动对应源码和可选整平板构建，两种组合通过隔离升级、回退和卸载。整平板包的 SANE 模块及 lineart9 程序交付 5100 × 7014 合成彩色 PNG，解码后的 107,314,200 字节与源数据一致。独立 USB 整平板配置又完成实体 600 dpi RGB8，设备实报 5072 × 7013，PPM 与全部原始帧核对通过，原服务自动恢复。整幅 eSCL 实机已交付 5072 × 7013 RGB PNG，全部像素与 USB 原始数据一致。lineart9 提前丢弃活跃作业，缺少 Completed 状态，已回退原服务。lineart10 已在隔离 Bookworm 复现并修复长作业状态丢失，覆盖 HTTP/1.0、HTTP/1.1、晚到取消和慢速取图。lineart10 的 ARMv6 安装包已实体复验。相同作业在 133 秒时仍为 Processing，取图完整后为 Completed／1 张，全部图像字节与原始帧一致，原打印队列已恢复。物理尺寸和发行许可继续验收。[作业状态修复](analysis/reimplementation/linux-airsane-service/JOB-RETENTION.md) · [安装候选](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [600 dpi 整平板验证](analysis/reimplementation/linux-full-platen-600/REPORT.md) · [源码与许可清单](analysis/reimplementation/linux-deb/LICENSES.md)
 
-600 dpi 整幅新增可选 Gray8 和线稿实现。Bookworm 上实际 C SANE 入口经模拟 USB 帧交付 5100 × 7014 图像，逐字节核对 35,771,400 个灰度字节及 4,474,932 个线稿字节。ARMv6 对应源码归档已在 Pi 通过摘要核对，实体灰度和线稿继续验收。[灰度及线稿候选](analysis/reimplementation/linux-full-platen-600/GRAY.md)
+600 dpi 整幅新增可选 Gray8 和线稿实现。Bookworm 上实际 C SANE 入口经模拟 USB 帧交付 5100 × 7014 图像，逐字节核对 35,771,400 个灰度字节及 4,474,932 个线稿字节。Pi 已从对应源码构建 ARMv6 lab58 整平板包，包含 RGB 和 Gray 两个开关。实体灰度和线稿继续验收。[灰度及线稿候选](analysis/reimplementation/linux-full-platen-600/GRAY.md)
 
 lab55 的独立 CUPS 修复了 PDF 页码范围与多页合一组合时的源页选择。在 ARMv6 上，文件和管道输入的完整打印数据与独立预选源页一致。新版和 lineart8 的隔离成对升级、回退及卸载通过。Bookworm 的默认 PDF 自动旋转及相关实体布局仍待验收。[PDF 布局](analysis/reimplementation/linux-print-layout/REPORT.md) · [安装候选](analysis/reimplementation/linux-deb/REPORT.md#lab55-的-pdf-源页选择)
 
@@ -28,7 +28,7 @@ lab45 将 USB 归档、像素暂存、SANE 交付和独立核验改为分块。P
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
-1200 dpi 固定灰度选区的配置入口已接到一次性执行和独立回执核验。配置模型确认 GET、LOCK、SET 和 RELEASE，配置入口禁止 START。独立采集入口须取得同引导、同设备和同设置的一次性配置回执。在合成验证中，1200 dpi Gray8 已核对原始像素、行跨度和释放。独立 CUPS 同时新增省墨和边缘增强选项，四种组合通过 macOS 和 Pi ARMv6 原生 CUPS 离线验收，默认 ZJS 与旧版逐字节一致。1200 dpi 配置和固定选区采集已在实体设备通过，取得 1200 × 1200 PGM。服务工作进程离线验证了在同一 USB 租约内重新确认配置、恢复新采集并核对原始像素。SANE／eSCL 分辨率协商、实体服务复验及打印质量的纸面效果仍待验收。[1200 dpi 工作进程](analysis/reimplementation/scan-config/SERVICE-1200.md)[1200 dpi 实机资格与采集](analysis/reimplementation/scan-config/REPORT.md#1200-dpi-实机资格与采集) · [打印质量选项](analysis/reimplementation/linux-print-quality/REPORT.md)
+1200 dpi 固定灰度选区的配置入口已接到一次性执行和独立回执核验。配置模型确认 GET、LOCK、SET 和 RELEASE，配置入口禁止 START。独立采集入口须取得同引导、同设备和同设置的一次性配置回执。在合成验证中，1200 dpi Gray8 已核对原始像素、行跨度和释放。独立 CUPS 同时新增省墨和边缘增强选项，四种组合通过 macOS 和 Pi ARMv6 原生 CUPS 离线验收，默认 ZJS 与旧版逐字节一致。1200 dpi 配置和固定选区采集已在实体设备通过，取得 1200 × 1200 PGM。服务工作进程离线验证了在同一 USB 租约内重新确认配置、恢复新采集并核对原始像素。可选 SANE 灰度预设已在真实 Bookworm scanimage 中协商 1200 dpi 并复现全部合成像素。eSCL 协商、实体服务复验及打印质量的纸面效果仍待验收。[1200 dpi 工作进程](analysis/reimplementation/scan-config/SERVICE-1200.md)[1200 dpi 实机资格与采集](analysis/reimplementation/scan-config/REPORT.md#1200-dpi-实机资格与采集) · [打印质量选项](analysis/reimplementation/linux-print-quality/REPORT.md)
 
 AirSane lineart7 已在 Pi ARMv6 原生构建并通过隔离 eSCL 验收。完整 RGB 和一位线稿 PNG 与源像素一致，五种短、长或无进展输入返回空的 HTTP 503，延迟输入先返回 102 再交付完整图像。另用真实候选 SANE 与 AirSane 校验 600 dpi 整幅合成 PNG，分行解码的 107,314,200 个像素字节与源摘要一致。候选留在暂存目录，实体链路仍待验收。[严格 eSCL 验收](analysis/reimplementation/linux-airsane-service/REPORT.md#平板图像核对后再发送-nextdocument)
 

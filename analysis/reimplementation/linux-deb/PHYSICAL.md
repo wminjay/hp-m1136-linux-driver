@@ -126,7 +126,7 @@ PYTHONPATH=. python3 -B -m tools.scan_pi_capture_execute \
 
 ## 600 dpi 彩色整平板 eSCL 窗口
 
-`lab56+fullplaten` 与 lineart9 从实际安装包临时启用。以零偏移、宽 2550、高 3507、双轴 600 dpi 的 RGB24 票据获取一次 PNG。HTTP 200 交付后，作业已不在 ScannerStatus 列表，流程退出 1。随后核对空租约，自动回退 lab33／lineart5 和原打印队列。回退后独立读取既有证据，复核全部图像字节和 USB 释放。修正版验收需保留处理中状态以及取图后的 Completed／1 张回执。[取图、失效及回退](../linux-full-platen-600/REPORT.md#实体-600-dpi-rgb8-经-escl-完整交付)
+`lab56+fullplaten` 与 lineart9 从实际安装包临时启用。以零偏移、宽 2550、高 3507、双轴 600 dpi 的 RGB24 票据获取一次 PNG。HTTP 200 交付后，作业已不在 ScannerStatus 列表，流程退出 1。随后核对空租约，自动回退 lab33／lineart5 和原打印队列。回退后独立读取既有证据，复核全部图像字节和 USB 释放。修正版 lineart10 复验核对了 133 秒时的 Processing／0 张和完整取图后的 Completed／1 张，以及 5072 × 7013 的实际像素。独立的只读状态观察器补齐了首个脚本的 XML 命名空间错误。两轮均已恢复原队列。[修正版实体复验](../linux-airsane-service/JOB-RETENTION.md#600-dpi-整幅实体复验)[取图、失效及回退](../linux-full-platen-600/REPORT.md#实体-600-dpi-rgb8-经-escl-完整交付)
 
 ## 采集结果不确定时
 
