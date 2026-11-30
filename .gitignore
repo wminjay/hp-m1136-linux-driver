@@ -15,6 +15,7 @@
 !/driver_reimplementation/*.md
 !/driver_reimplementation/native/
 !/driver_reimplementation/native/*.c
+!/driver_reimplementation/native/print_pdf_ranges.cc
 !/driver_reimplementation/native/*.h
 !/driver_reimplementation/native/*.def
 !/driver_reimplementation/native/*.rc

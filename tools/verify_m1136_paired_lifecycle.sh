@@ -31,7 +31,7 @@ mkdir -p "$root/etc" "$admin/info"
 getent passwd root lp > "$root/etc/passwd"
 getent group root lp > "$root/etc/group"
 for dependency in cups cups-filters curl libavahi-client3 libavahi-common3 libc6 libcups2 libgcc-s1 \
-    libjpeg62-turbo libpng16-16 libsane1 libstdc++6 libusb-1.0-0 psmisc python3 systemd; do
+    libjpeg62-turbo libpng16-16 libqpdf29 libsane1 libstdc++6 libusb-1.0-0 psmisc python3 systemd; do
     dpkg-query -s "$dependency" >> "$admin/status"
     printf '\n' >> "$admin/status"
     dependency_id=$(dpkg-query -W -f='${binary:Package}' "$dependency")
