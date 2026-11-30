@@ -80,3 +80,5 @@ python3 -u analysis/reimplementation/linux-full-platen-600/verify_escl_regions.p
 
 - ARM 安装包 SHA-256 为 `f5da173a03fd09b8d344fad080b3baa931b118cde9516cb7508c6d058233282c`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/m1136-independent_0.1.0~lab52+fullplaten_armhf.deb)
 - 对应源码 SHA-256 为 `8ff816bdebacbfd7df68f4236b7d71815119125f0237b4d53266be62d12b8d8a`。[对应源码](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/m1136-independent_0.1.0~lab52+fullplaten_source.tar.gz) · [Pi 构建](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-lab52-build.txt)
+
+用 `669c6fc` 的精确几何 SANE 源码复编成私有模块后，Pi ARMv6 上同一个 lineart7 程序再次正确投影显式整幅请求。解码像素摘要及 107,517,133 字节 PNG 的文件摘要与原试验完全一致。并行编译期间，HTTP 在 350.131 秒的取图过程中发出 21 次 102，再以准确长度交付完整文档。USB 传输计数仍为 86。lineart8 的 ARMv6 编译及组合复验正在独立目录运行。[兼容复验回执](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-lineart7-new-sane.txt)
