@@ -18,7 +18,7 @@ Mac 经独立 CUPS／USB 提交单面 A4 样张，用户确认一张成品和标
 
 Pi ARMv6 的 lab43 用实体 SANE 验证 25% 和 75% 线稿阈值，位图与各次 Gray8 原图逐位一致。SANE 回传已分块校验和输出。600 dpi 整幅与 1200 dpi 的采集内存及实机范围仍需验证。[SANE 实扫与预算](analysis/reimplementation/linux-sane-backend/REPORT.md)
 
-lab44 已在 Pi 实体重启后自动接管独立 CUPS 和 AirSane，Mac 连通新 IPP 队列，重启后实体 eSCL 与原始像素一致。回退恢复原服务及 AirSane 单元文件。五小时自然空闲观察已启动，纸面尺寸和高分辨率采集仍待验证。[跨重启](analysis/reimplementation/linux-cutover/REPORT.md#实体-pi-跨重启验收) · [空闲观察](analysis/reimplementation/linux-cutover/IDLE.md)
+lab44 已在 Pi 实体重启后自动接管独立 CUPS 和 AirSane，Mac 连通新 IPP 队列，重启后实体 eSCL 与原始像素一致。回退恢复原服务及 AirSane 单元文件。自然空闲 5 小时 1 分 2 秒后，首个实际 USB 事务完成 144 × 150 的 150 dpi 灰度实扫，独立核验了图像、释放与关闭。USB 节点时间变化触发恢复保护，经核对原有设备身份与空租约后恢复旧队列。纸面尺寸和高分辨率实机采集仍待验证。[跨重启](analysis/reimplementation/linux-cutover/REPORT.md#实体-pi-跨重启验收) · [空闲与实扫](analysis/reimplementation/linux-cutover/IDLE.md)
 
 lab45 将 USB 归档、像素暂存、SANE 交付和独立核验改为分块。Pi ARMv6 用同一份 3600 × 2592 彩色合成输入复验，采集峰值 RSS 从约 121 MiB 降到约 15 MiB，输出图像与原始帧摘要一致。单独启用的 600 dpi RGB 整幅候选在 lab46 的 ARMv6 合成采集达到 180 秒期限后停止。lab48 使用较长的独立会话期限，在 Pi 的完整合成链路核对了 107,314,200 字节和 EOF，采集峰值约 26 MiB。默认像素预算继续生效，整幅实扫仍开放。原厂证据和现有模板已确定首个 1200 dpi 灰度小选区的设置探测参数。[分块链路基准](analysis/reimplementation/linux-sane-backend/REPORT.md#分块采集在-armv6-的验证) · [lab48 构建与合成验收](analysis/reimplementation/linux-full-platen-600/REPORT.md) · [1200 dpi 探测范围](analysis/reimplementation/linux-sane-backend/REPORT.md#1200-dpi-原厂证据与实体探测范围)
 
