@@ -2,7 +2,7 @@
 
 当前交付为 HP M1136 的独立 Linux 驱动，以 Raspberry Pi Model B Rev2／ARMv6 为验收平台。原厂 Windows CAB 和既有 Windows 试验用于确定协议及功能行为。历史开发记录保留此前的 Windows 候选及其测试结果。[当前交付与验收](#1-交付范围)
 
-已为现用 Pi 组装 lab56 与 lineart9 验收包，包含驱动对应源码和可选整平板构建。两种组合通过隔离升级、回退和卸载。从整平板包直接解出的 SANE 模块及 lineart9 程序在 Pi 交付 5100 × 7014 合成彩色 PNG，解码后的 107,314,200 字节与源数据一致。实体整幅彩扫和发行许可仍待验收。[安装候选](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [实际包内程序取图](analysis/reimplementation/linux-full-platen-600/REPORT.md#lab56-安装包内模块的整幅取图) · [源码与许可清单](analysis/reimplementation/linux-deb/LICENSES.md)
+已为现用 Pi 组装 lab56 与 lineart9 验收包，包含驱动对应源码和可选整平板构建，两种组合通过隔离升级、回退和卸载。整平板包的 SANE 模块及 lineart9 程序交付 5100 × 7014 合成彩色 PNG，解码后的 107,314,200 字节与源数据一致。独立 USB 整平板配置又完成实体 600 dpi RGB8，设备实报 5072 × 7013，PPM 与全部原始帧核对通过，原服务自动恢复。整幅 eSCL 实机交付、物理尺寸和发行许可继续验收。[安装候选](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [600 dpi 整平板验证](analysis/reimplementation/linux-full-platen-600/REPORT.md) · [源码与许可清单](analysis/reimplementation/linux-deb/LICENSES.md)
 
 lab55 的独立 CUPS 修复了 PDF 页码范围与多页合一组合时的源页选择。在 ARMv6 上，文件和管道输入的完整打印数据与独立预选源页一致。新版和 lineart8 的隔离成对升级、回退及卸载通过。Bookworm 的默认 PDF 自动旋转及相关实体布局仍待验收。[PDF 布局](analysis/reimplementation/linux-print-layout/REPORT.md) · [安装候选](analysis/reimplementation/linux-deb/REPORT.md#lab55-的-pdf-源页选择)
 
