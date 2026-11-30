@@ -1,5 +1,13 @@
 # KMDF 版本、驱动名与目录
 
+## x86 WinPE 设备绑定与卸载探针
+
+`ews-binding-x86.exe` 只在原生 x86 WinPE 运行。它为固定名称的测试根设备配置 M1136 EWS 的 `MI_01` 硬件 ID，在驱动存储暂存候选后按设备选择兼容驱动，再将所选项交给 `DiInstallDevice`。探针读取发布 INF、服务名、PnP 问题代码及可用的 NTSTATUS，使用 `DIF_REMOVE` 清理设备与本次暂存的驱动包，并核对 Windows 的服务删除状态。[探针源码](../../../test_ews_binding_win32.c) · [安装 API](https://learn.microsoft.com/en-us/windows/win32/api/newdev/nf-newdev-diinstalldevice) · [卸载 API](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/using-setupapi-to-uninstall-devices-and-driver-packages)
+
+首轮使用 `DIF_INSTALLDEVICE` 返回 `0xE0000217`。第二轮使用 `DiInstallDevice`，同一未经修改的 INF 和 SYS 已绑定到测试根设备，发布 INF 和 `m1136ews` 服务回读一致。根设备启动返回 Code 10，底层为 `0xC0000010`。这个实例没有 USB 总线，尚需用实体 USB 验证启动和传输。移除设备和驱动包后，已确认服务禁用，镜像路径匹配，并保留 Windows 的两个删除标记。[首轮控制台](../../../toolchain/windows-driver-lab/ews-binding.rWDPHx/observed-r1.txt) · [第二轮控制台和服务回读](../../../toolchain/windows-driver-lab/ews-binding.rWDPHx/observed-r2.txt) · [微软 Code 10 说明](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/cm-prob-failed-start)
+
+最终版在 x86 WinPE 10.0.19041.1288 复现绑定，确认测试节点、发布 INF 和驱动镜像消失。探针读到禁用服务和匹配的删除标记后报告 3010，进程退出码为 3，表示绑定已完成且服务清理仍待系统处理。安装 API 本身报告无需重启，3010 来自卸载后的独立核对。来宾已关机并恢复原数据盘。完整 Windows 上服务跨重启的清理和签名候选仍待验收。78 项主机回归通过，最终 ISO 四个文件读回一致。[最终控制台](../../../toolchain/windows-driver-lab/ews-binding.rWDPHx/observed-r3.txt) · [介质摘要](../../../toolchain/windows-driver-lab/ews-binding.rWDPHx/iso-r3.sha256) · [数据盘恢复](../../../toolchain/windows-driver-lab/ews-binding.rWDPHx/vm-restored.json) · [主机测试](../../../toolchain/windows-driver-lab/ews-binding.rWDPHx/host-tests.txt)
+
 ## 指定设备实例的 EWS 匹配
 
 设备级入口在调用者的临时 SetupAPI 设备信息集中，将兼容驱动搜索限制到单个 INF。入口要求唯一兼容项，调用现有的所选驱动 KMDF 检查，并在版本不满足时清理兼容驱动列表。成功时，所选驱动留在指定设备元素上，供后续安装步骤使用。[独立实现](../../../driver_reimplementation/native/wdf_selected_win32.c) · [兼容驱动列表 API](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdibuilddriverinfolist) · [列表清理 API](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdidestroydriverinfolist)

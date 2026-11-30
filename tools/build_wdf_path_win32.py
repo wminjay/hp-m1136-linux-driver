@@ -1,4 +1,4 @@
-"""Build x86/x64 KMDF path probes for a read-only Windows test."""
+"""Build Windows probes for KMDF, Driver Store and isolated EWS binding."""
 import argparse
 import hashlib
 import json
@@ -21,8 +21,9 @@ def main():
     sources = [native / name for name in ('wdf_path.c', 'wdf_path_win32.c', 'wdf_version.c', 'wdf_version_win32.c',
                                          'wdf_preinstall.c', 'wdf_preinstall_win32.c', 'wdf_inf_win32.c',
                                          'wdf_selected_win32.c')]
-    sources.extend(ROOT / name for name in ('test_wdf_path_win32.c', 'test_wdf_selected_win32.c'))
+    path_tests = [ROOT / name for name in ('test_wdf_path_win32.c', 'test_wdf_selected_win32.c')]
     store_source = native / 'wdf_store_win32.c'
+    binding_source = ROOT / 'test_ews_binding_win32.c'
     include_flags = [part for path in (args.sdk_include / 'um', args.sdk_include / 'shared',
                                       args.crt_include, args.sdk_include / 'ucrt') for part in ('-isystem', path)]
     rc = args.resource_compiler or args.clang.with_name('llvm-rc')
@@ -38,9 +39,12 @@ def main():
                                'FindResourceW': 12, 'SizeofResource': 8, 'LoadResource': 8, 'LockResource': 4,
                                'CompareStringOrdinal': 20, 'VerSetConditionMask': 16, 'VerifyVersionInfoW': 16,
                                'CreateFileW': 28, 'ReadFile': 20, 'CloseHandle': 4, 'GetFileAttributesW': 4,
-                               'GetCommandLineW': 0, 'LocalFree': 4, 'WideCharToMultiByte': 32},
+                               'GetCommandLineW': 0, 'LocalFree': 4, 'WideCharToMultiByte': 32,
+                               'IsWow64Process': 8, 'GetCurrentProcess': 0},
                    'user32': {'LoadStringW': 16},
                    'shell32': {'CommandLineToArgvW': 8},
+                   'cfgmgr32': {'CM_Locate_DevNodeW': 12, 'CM_Get_DevNode_Status': 16},
+                   'newdev': {'DiInstallDevice': 24},
                    'advapi32': {'OpenSCManagerW': 12, 'OpenServiceW': 12, 'QueryServiceStatusEx': 20,
                                 'CloseServiceHandle': 4, 'RegGetValueW': 28, 'RegOpenKeyExW': 20, 'RegCloseKey': 4},
                    'setupapi': {'SetupOpenInfFileW': 16, 'SetupCloseInfFile': 4,
@@ -53,7 +57,9 @@ def main():
                                 'SetupDiBuildDriverInfoList': 12, 'SetupDiDestroyDriverInfoList': 12,
                                 'SetupDiEnumDriverInfoW': 20,
                                 'SetupDiSetSelectedDriverW': 12, 'SetupCopyOEMInfW': 32,
-                                'SetupGetInfDriverStoreLocationW': 24, 'SetupUninstallOEMInfW': 12}}
+                                'SetupGetInfDriverStoreLocationW': 24, 'SetupUninstallOEMInfW': 12,
+                                'SetupDiGetDevicePropertyW': 32, 'SetupDiGetDeviceRegistryPropertyW': 28,
+                                'SetupDiSetClassInstallParamsW': 16, 'SetupDiCallClassInstaller': 12}}
         commands, libraries = [], []
         for dll, exports in imports.items():
             definitions = output / (dll + '.def')
@@ -63,29 +69,34 @@ def main():
             library = output / (dll + '.lib')
             libraries.append(library)
             commands.append([args.dlltool, '-m', machine, '-k', '-d', definitions, '-l', library])
-        objects = []
-        for source in [*sources, store_source]:
-            obj = output / (source.stem + '.obj')
-            if source != store_source:
-                objects.append(obj)
+        binding_tests = [binding_source] if arch == 'x86' else []
+        objects = {source: output / (source.stem + '.obj')
+                   for source in [*sources, *path_tests, store_source, *binding_tests]}
+        for source, obj in objects.items():
             commands.append([args.clang, f'--target={target}-pc-windows-msvc', '-std=c11', '-O2',
                              '-Wall', '-Wextra', '-Werror', '-ffreestanding', '-fno-builtin',
                              '-fno-stack-protector', '-I', native, *include_flags, '-c', source, '-o', obj])
         probe = output / f'wdf-path-{arch}.exe'
         store = output / f'wdf-store-{arch}.exe'
-        commands.append([args.linker, f'/machine:{arch}', '/subsystem:console', '/entry:mainCRTStartup',
-                         '/nodefaultlib', '/Brepro', f'/out:{probe}', *objects, *libraries])
-        commands.append([args.linker, f'/machine:{arch}', '/subsystem:console', '/entry:wdfStoreMain',
-                         '/nodefaultlib', '/Brepro', f'/out:{store}', output / 'wdf_store_win32.obj',
-                         output / 'wdf_path.obj', *libraries])
+        binaries = [(probe, 'mainCRTStartup', [*sources, *path_tests]),
+                    (store, 'wdfStoreMain', [store_source, native / 'wdf_path.c'])]
+        binding = output / 'ews-binding-x86.exe'
+        if binding_tests:
+            binaries.append((binding, 'ewsBindingMain', [*sources, *binding_tests]))
+        links = [[args.linker, f'/machine:{arch}', '/subsystem:console', f'/entry:{entry}',
+                  '/nodefaultlib', '/Brepro', f'/out:{exe}', *(objects[source] for source in inputs), *libraries]
+                 for exe, entry, inputs in binaries]
         commands = [list(map(str, command)) for command in commands]
-        (output / 'commands.json').write_text(json.dumps(commands, indent=2) + '\n')
-        for command in commands[:-2]:
+        links = [list(map(str, command)) for command in links]
+        (output / 'commands.json').write_text(json.dumps([*commands, *links], indent=2) + '\n')
+        for command in commands:
             subprocess.run(command, check=True, timeout=60)
-        for command in commands[-2:]:
+        for command in links:
             subprocess.run(command, check=True, timeout=60, env=environment)
         receipt[arch] = {'probe': probe.name, 'sha256': hashlib.sha256(probe.read_bytes()).hexdigest(),
                          'store_probe': store.name, 'store_sha256': hashlib.sha256(store.read_bytes()).hexdigest()}
+        if binding_tests:
+            receipt[arch].update(binding_probe=binding.name, binding_sha256=hashlib.sha256(binding.read_bytes()).hexdigest())
     fixtures = (args.output / 'fixtures').resolve()
     fixtures.mkdir()
     receipt['fixtures'] = {}
@@ -119,7 +130,8 @@ def main():
         path.write_bytes((base_inf + sections).replace('\n', '\r\n').encode('ascii'))
         receipt['fixtures'][path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
     receipt['sources'] = {source.name: hashlib.sha256(source.read_bytes()).hexdigest()
-                          for source in [*sources, store_source, native / 'wdf_path.h', native / 'wdf_version.h',
+                          for source in [*sources, *path_tests, store_source, binding_source,
+                                         native / 'wdf_path.h', native / 'wdf_version.h',
                                          native / 'wdf_preinstall.h']}
     (args.output / 'build-result.json').write_text(json.dumps(receipt, indent=2) + '\n')
 

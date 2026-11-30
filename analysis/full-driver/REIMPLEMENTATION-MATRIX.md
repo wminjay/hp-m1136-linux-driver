@@ -510,7 +510,7 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 | L03 | LEADTOOLS图像、文件格式及其他SDK函数 | 1603项绑定只是接口索引，**函数算法未复刻** | 逐组还原契约并采用独立实现或许可合适的开源替代，验证输出和错误 |
 | L04 | 包外SDK依赖 | 38个被引用DLL中16个在当前提取包内，22个未找到 | 单列缺失材料/可选能力；不把引用名称当成已有实现 |
 | W01 | WDF版本号、驱动名、目录/文件路径构造 | 独立 Python 与 C 实现，x86/x64 WinPE 调用实际 Win32 目录 API 并检查容量边界，两架构探针均返回 0。[原生验收](../reimplementation/wdf-native/REPORT.md) | 原厂运行差分、无效指针、SEH 及 cookie 边界待单独验证 |
-| W02 | INF、SetupAPI、框架安装/升级/卸载 | x86/x64 WinPE 从所选 EWS INF 读取 KMDF 1.9 和 1.15，通过安装前版本门槛和同版本复用检查。两架构均在临时设备实例上选中 `MI_01`，排除 `MI_00`。原版签名包在两架构均通过驱动存储暂存、成员核对和回滚。无 CAT 独立包在 x86 暂存后回滚，x64 拒绝暂存。五套独立 EWS 签名介质已读回核对。[设备实例匹配](../reimplementation/wdf-native/REPORT.md#指定设备实例的-ews-匹配) · [驱动存储验收](../reimplementation/wdf-native/REPORT.md#驱动存储暂存与回滚) | 独立包原生目录生成与签名、旧系统原生验证、实体设备绑定、服务调整、设备级回滚、卸载与重启 |
+| W02 | INF、SetupAPI、框架安装/升级/卸载 | x86/x64 WinPE 通过 EWS 的 KMDF 门槛、同版本复用、`MI_01` 选择及原版包暂存回滚。x86 用 `DiInstallDevice` 将独立包绑定到临时根设备，读取发布 INF 与服务，移除节点和驱动包后记录服务待清理。x64 拒绝暂存无 CAT 候选。五套签名介质已核对。[x86 绑定和卸载](../reimplementation/wdf-native/REPORT.md#x86-winpe-设备绑定与卸载探针) · [驱动存储验收](../reimplementation/wdf-native/REPORT.md#驱动存储暂存与回滚) | 独立包原生目录生成与签名、旧系统原生验证、实体设备绑定和启动、完整 Windows 的卸载与重启后服务清理 |
 
 ## UI、共享代码及整体交付
 
