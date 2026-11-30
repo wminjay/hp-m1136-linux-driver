@@ -82,6 +82,12 @@ WinPE 缺少 Print Spooler，探针只为 `OpenPrinterW`、`GetPrinterW` 和 `Cl
 
 x86 与 x64 各执行两次端口查找。未登记的 `USB999` 返回 1168，无设备读写。输入 `USB001` 后，生产代码只找到一个匹配接口，返回路径与夹具接口一致。夹具分别记录一次 114 字节写和 280 字节读。HTTP 200、耗材序列号 `11360001` 和通道关闭均通过。完整 Windows 的 Winspool 队列查询和实体 USB 待验收。[x86 回执](../../../toolchain/windows-driver-lab/ews-topology-native/probe-x86.png) · [x64 回执](../../../toolchain/windows-driver-lab/ews-topology-native/probe-x64.png) · [x86 USB 日志](../../../toolchain/windows-driver-lab/ews-topology-native/usb-x86.log) · [x64 USB 日志](../../../toolchain/windows-driver-lab/ews-topology-native/usb-x64.log)
 
+## WinPE 两台同型号设备的 EWS 端口分流
+
+在 x86 和 x64 WinPE 先加载第一台虚拟 M1136 的两个功能，再接入第二台。夹具的 `--second-unit` 只改变合成 USB 序列号和耗材序列号。Windows 给两个 USBPRINT 子节点分别登记 `USB001` 和 `USB002`。双机探针核对两条 EWS 路径各自归属哪个复合父节点，随后由原生状态通道进行匹配。探针仍模拟 Winspool 的队列返回值。[x86 回执](../../../toolchain/windows-driver-lab/ews-topology-two/probe-x86.png) · [x64 回执](../../../toolchain/windows-driver-lab/ews-topology-two/probe-x64.png)
+
+两架构中，每个端口只在对应夹具产生一次耗材 GET，分别返回 `11360001` 和 `11360002`。未登记的 `USB999` 返回 1168 且无读写。在一次性 x64 来宾中将第二台的 `PortName` 临时改为 `USB001` 后，查找确认两个匹配并返回 183。两个 USB 套接字均无新增传输。将登记恢复为 `USB002` 后，两个端口重新读到对应设备的耗材。完整 Windows 队列和实体多机行为仍待验收。[冲突回执](../../../toolchain/windows-driver-lab/ews-topology-two/duplicate.png) · [恢复回执](../../../toolchain/windows-driver-lab/ews-topology-two/recovered-x64.png) · [冲突后第一台日志](../../../toolchain/windows-driver-lab/ews-topology-two/usb1-after-conflict.log) · [冲突后第二台日志](../../../toolchain/windows-driver-lab/ews-topology-two/usb2-after-conflict.log)
+
 ## 复现
 
 在私有临时目录中准备两个只读 ISO，分别为 x86 Windows 10 LTSC 安装介质和包含候选 `driver/m1136ews.inf`、`driver/m1136_ews_candidate.sys` 的数据盘。先启动夹具，然后从另一终端启动 QEMU。
@@ -120,3 +126,5 @@ qemu-system-i386 -machine pc -cpu max -accel tcg -m 2048 -smp 2 -nic none \
 x64 安装介质对应的目录为 `usbprint.inf_amd64_86cdf3e1f512cca1`。在可丢弃的平面 WinPE 启用测试签名，加载实验 USBPRINT 和匹配架构的复刻 EWS，再重复相同三个步骤。用 `reg query HKLM\SYSTEM\CurrentControlSet\Enum\USBPRINT /s /v PortName` 读取 USBPRINT 子节点的端口值。
 
 复现打印端口查找时，在启动夹具时同时使用 `--usb-print` 和 `--ews-http`。将两个对应架构的功能驱动加载到虚拟设备，再执行 `ews-usb-<架构>.exe --queue-topology`。
+
+复现双机分流时，确认第一台完成驱动加载后，在另一套接字以 `--usb-print --ews-http --second-unit` 启动第二台夹具，通过 QMP 接到同一 xHCI 控制器的另一端口。在 WinPE 执行 `ews-usb-<架构>.exe --two-queue-topology`。

@@ -27,8 +27,13 @@ class FixtureWireTest(unittest.TestCase):
     def test_printer_class_identity_and_status(self):
         self.exercise_peer(CAPABILITIES, LONG_HEADER, "<BBHIH", (0, 0), usb_print=True)
 
+    def test_second_unit_serials(self):
+        self.exercise_peer(CAPABILITIES, LONG_HEADER, "<BBHIH", (0, 0),
+                           ews_http=True, second_unit=True)
+
     def exercise_peer(self, capabilities, header, bulk_format, bulk_extra,
-                      ews_http=False, ews_interrupt=False, hold_first_read=False, usb_print=False):
+                      ews_http=False, ews_interrupt=False, hold_first_read=False, usb_print=False,
+                      second_unit=False):
         server, client = socket.socketpair()
         with server, client:
             errors = []
@@ -37,7 +42,7 @@ class FixtureWireTest(unittest.TestCase):
                 try:
                     with server:
                         Fixture(server, ews_http, ews_interrupt, hold_first_read,
-                                usb_print=usb_print).run()
+                                usb_print=usb_print, second_unit=second_unit).run()
                 except Exception as error:
                     errors.append(error)
 
@@ -80,6 +85,8 @@ class FixtureWireTest(unittest.TestCase):
                     return payload
 
                 send(3, 0)
+                serial = ("M1136LAB0002" if second_unit else "M1136LAB0001").encode("utf-16le")
+                self.assertEqual(control(0x80, 6, 0x0303, 0x0409, 26), b"\x1a\x03" + serial)
                 self.assertEqual(control(0x80, 6, 0x0200, 0, 85), bytes.fromhex(
                     "09 02 55 00 03 01 00 c0 31 09 04 00 00 02 07 01 02 04 "
                     "07 05 01 02 00 02 00 07 05 81 02 00 02 00 "
@@ -111,6 +118,8 @@ class FixtureWireTest(unittest.TestCase):
                 self.assertEqual(receive(), (101, packet_id,
                                              struct.pack(bulk_format, 0x82, 4, 0, *bulk_extra)))
                 if ews_http or ews_interrupt or hold_first_read:
+                    response = (EWS_RESPONSE.replace(b">11360001<", b">11360002<")
+                                if second_unit else EWS_RESPONSE)
                     def bulk(endpoint, length, outgoing=b"", status=0, actual=0, incoming=b""):
                         send(101, packet_id, struct.pack(
                             bulk_format, endpoint, 0, length, *bulk_extra) + outgoing)
@@ -130,19 +139,19 @@ class FixtureWireTest(unittest.TestCase):
                         bulk(0x82, 512, status=4)
                     bulk(0x02, len(EWS_GET), EWS_GET, actual=len(EWS_GET))
                     bulk(0x02, len(EWS_GET), EWS_GET, status=4)
-                    bulk(0x82, 64, actual=64, incoming=EWS_RESPONSE[:64])
-                    tail = EWS_RESPONSE[64:]
+                    bulk(0x82, 64, actual=64, incoming=response[:64])
+                    tail = response[64:]
                     bulk(0x82, 512, actual=len(tail), incoming=tail)
                     if ews_interrupt:
                         self.assertEqual(receive(), (103, 0, b"\x83\0\x08\0EWSLAB\0\0"))
                         send(16, packet_id, b"\x83")
                         self.assertEqual(receive(), (17, packet_id, b"\0\x83"))
                         bulk(0x02, len(EWS_GET), EWS_GET, actual=len(EWS_GET))
-                        bulk(0x82, 512, actual=len(EWS_RESPONSE), incoming=EWS_RESPONSE)
+                        bulk(0x82, 512, actual=len(response), incoming=response)
                         send(15, packet_id, b"\x83")
                         self.assertEqual(receive(), (17, packet_id, b"\0\x83"))
                         bulk(0x02, len(EWS_GET), EWS_GET, actual=len(EWS_GET))
-                        bulk(0x82, 512, actual=len(EWS_RESPONSE), incoming=EWS_RESPONSE)
+                        bulk(0x82, 512, actual=len(response), incoming=response)
                         self.assertEqual(receive(), (103, 1, b"\x83\0\x08\0EWSLAB\x01\0"))
                     bulk(0x82, 512, status=4)
                     bulk(0x02, len(EWS_GET), EWS_GET, actual=len(EWS_GET))

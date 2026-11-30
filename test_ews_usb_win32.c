@@ -23,15 +23,20 @@ __declspec(dllimport) PWSTR *WINAPI CommandLineToArgvW(PCWSTR, int *);
 
 static const GUID ews_guid = {0x4cf4b43d, 0x4834, 0x4595,
     {0x9d, 0x59, 0x9f, 0x1f, 0xeb, 0x68, 0xb4, 0xd1}};
-static const WCHAR parent_id[] = L"USB\\VID_03F0&PID_042A\\M1136LAB0001";
+static const WCHAR *const parent_ids[] = {
+    L"USB\\VID_03F0&PID_042A\\M1136LAB0001",
+    L"USB\\VID_03F0&PID_042A\\M1136LAB0002",
+};
 static struct nse_exchange exchanges[2];
 
 enum probe_mode {
     BULK, INTERRUPT, INTERRUPT_IDLE, DISCONNECT, WRITE_TIMEOUT_ZERO, READ_TIMEOUT,
-    DESCRIPTORS, DESCRIPTORS_REFERENCE, PIPE_MAINTENANCE, PORT_RESET, PRINTER_CLASS, QUEUE_TOPOLOGY
+    DESCRIPTORS, DESCRIPTORS_REFERENCE, PIPE_MAINTENANCE, PORT_RESET, PRINTER_CLASS,
+    QUEUE_TOPOLOGY, TWO_QUEUE_TOPOLOGY
 };
 
-uint32_t exercise_queue_topology(const uint16_t *, void (*)(const char *, uint32_t));
+uint32_t exercise_queue_topology(const uint16_t *, const uint16_t *,
+                                 void (*)(const char *, uint32_t));
 
 struct async_probe {
     HANDLE device;
@@ -60,50 +65,65 @@ static void report(const char *label, uint32_t value)
     WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), line, used, &ignored, NULL);
 }
 
-static DWORD find_fixture_interface(WCHAR path[1024], const GUID *guid, BOOL printer_class)
+static DWORD find_fixture_interfaces(WCHAR *const paths[], unsigned count, const GUID *guid,
+                                     unsigned parent_depth)
 {
     HDEVINFO list = SetupDiGetClassDevsW(guid, NULL, NULL, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE);
     if (list == INVALID_HANDLE_VALUE)
         return GetLastError();
 
-    SP_DEVICE_INTERFACE_DATA data;
-    data.cbSize = sizeof(data);
-    SP_DEVINFO_DATA device;
-    device.cbSize = sizeof(device);
-    union {
-        SP_DEVICE_INTERFACE_DETAIL_DATA_W info;
-        WCHAR storage[1030];
-    } detail;
-    detail.info.cbSize = sizeof(detail.info);
-    DWORD status;
-    if (!SetupDiEnumDeviceInterfaces(list, NULL, guid, 0, &data) ||
-        !SetupDiGetDeviceInterfaceDetailW(list, &data, &detail.info, sizeof(detail), NULL, &device)) {
-        status = GetLastError();
-    } else if (SetupDiEnumDeviceInterfaces(list, NULL, guid, 1, &data)) {
-        status = ERROR_ALREADY_EXISTS;
-    } else {
-        status = GetLastError();
-        if (status == ERROR_NO_MORE_ITEMS) {
-            // USBPRINT can publish its interface from the printer child PDO.
-            DEVINST parent = device.DevInst;
-            WCHAR id[MAX_DEVICE_ID_LEN];
-            status = ERROR_NOT_SUPPORTED;
-            unsigned depth = printer_class ? 2 : 1;
-            while (depth--) {
-                if (CM_Get_Parent(&parent, parent, 0) != CR_SUCCESS ||
-                    CM_Get_Device_IDW(parent, id, MAX_DEVICE_ID_LEN, 0) != CR_SUCCESS)
-                    break;
-                if (CompareStringOrdinal(id, -1, parent_id, -1, TRUE) != CSTR_EQUAL)
-                    continue;
-                const WCHAR *name = detail.storage +
-                    offsetof(SP_DEVICE_INTERFACE_DETAIL_DATA_W, DevicePath) / sizeof(WCHAR);
-                unsigned i = 0;
-                while (i < 1024 && (path[i] = name[i]) != 0)
-                    ++i;
-                status = i && i < 1024 ? ERROR_SUCCESS : ERROR_INVALID_DATA;
-                break;
-            }
+    DWORD status = ERROR_SUCCESS;
+    unsigned found = 0;
+    for (unsigned index = 0; index <= count; ++index) {
+        SP_DEVICE_INTERFACE_DATA data;
+        data.cbSize = sizeof(data);
+        if (!SetupDiEnumDeviceInterfaces(list, NULL, guid, index, &data)) {
+            status = GetLastError();
+            if (status == ERROR_NO_MORE_ITEMS && index == count)
+                status = ERROR_SUCCESS;
+            break;
         }
+        if (index == count) {
+            status = ERROR_ALREADY_EXISTS;
+            break;
+        }
+        SP_DEVINFO_DATA device;
+        device.cbSize = sizeof(device);
+        union {
+            SP_DEVICE_INTERFACE_DETAIL_DATA_W info;
+            WCHAR storage[1030];
+        } detail;
+        detail.info.cbSize = sizeof(detail.info);
+        if (!SetupDiGetDeviceInterfaceDetailW(list, &data, &detail.info, sizeof(detail), NULL, &device)) {
+            status = GetLastError();
+            break;
+        }
+        // USBPRINT can publish its interface from the printer child PDO.
+        DEVINST parent = device.DevInst;
+        unsigned target = count;
+        for (unsigned depth = 0; depth < parent_depth && target == count; ++depth) {
+            WCHAR id[MAX_DEVICE_ID_LEN];
+            if (CM_Get_Parent(&parent, parent, 0) != CR_SUCCESS ||
+                CM_Get_Device_IDW(parent, id, MAX_DEVICE_ID_LEN, 0) != CR_SUCCESS)
+                break;
+            for (unsigned i = 0; i < count; ++i)
+                if (CompareStringOrdinal(id, -1, parent_ids[i], -1, TRUE) == CSTR_EQUAL)
+                    target = i;
+        }
+        if (target == count || (found & (1u << target))) {
+            status = ERROR_NOT_SUPPORTED;
+            break;
+        }
+        const WCHAR *name = detail.storage +
+            offsetof(SP_DEVICE_INTERFACE_DETAIL_DATA_W, DevicePath) / sizeof(WCHAR);
+        unsigned i = 0;
+        while (i < 1024 && (paths[target][i] = name[i]) != 0)
+            ++i;
+        if (!i || i == 1024) {
+            status = ERROR_INVALID_DATA;
+            break;
+        }
+        found |= 1u << target;
     }
     if (!SetupDiDestroyDeviceInfoList(list) && !status)
         status = GetLastError();
@@ -112,7 +132,7 @@ static DWORD find_fixture_interface(WCHAR path[1024], const GUID *guid, BOOL pri
 
 static DWORD fixture_interface(WCHAR path[1024])
 {
-    return find_fixture_interface(path, &ews_guid, FALSE);
+    return find_fixture_interfaces(&path, 1, &ews_guid, 1);
 }
 
 static DWORD exercise_printer_class(HANDLE handle)
@@ -651,14 +671,22 @@ static DWORD run(enum probe_mode mode)
     RegCloseKey(key);
 
     static WCHAR path[1024];
+    if (mode == TWO_QUEUE_TOPOLOGY) {
+        static WCHAR second_path[1024];
+        WCHAR *paths[] = {path, second_path};
+        status = find_fixture_interfaces(paths, 2, &ews_guid, 1);
+        report("Two fixture interfaces ", status);
+        return status ? status : exercise_queue_topology(path, second_path, report);
+    }
+    WCHAR *printer_path = path;
     status = mode == PRINTER_CLASS
-        ? find_fixture_interface(path, &GUID_DEVINTERFACE_USBPRINT, TRUE)
+        ? find_fixture_interfaces(&printer_path, 1, &GUID_DEVINTERFACE_USBPRINT, 2)
         : fixture_interface(path);
     report("Unique fixture interface ", status);
     if (status)
         return status;
     if (mode == QUEUE_TOPOLOGY)
-        return exercise_queue_topology(path, report);
+        return exercise_queue_topology(path, NULL, report);
     HANDLE handle = CreateFileW(path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ,
                                 NULL, OPEN_EXISTING, 0, NULL);
     if (handle == INVALID_HANDLE_VALUE)
@@ -740,6 +768,8 @@ void ewsUsbMain(void)
             status = run(PRINTER_CLASS);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--queue-topology", -1, FALSE) == CSTR_EQUAL)
             status = run(QUEUE_TOPOLOGY);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--two-queue-topology", -1, FALSE) == CSTR_EQUAL)
+            status = run(TWO_QUEUE_TOPOLOGY);
         LocalFree(argv);
     }
     report("EWS USB probe status ", status);

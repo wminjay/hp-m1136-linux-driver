@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+U01/U02/M04 的状态通道已在 x86 和 x64 WinPE 对两台同型号虚拟设备验证端口分流。两个端口分别读回对应设备的合成序列号。x64 的同端口冲突返回 183 且无 EWS 读写，恢复登记后均可查询。[双设备验收](../reimplementation/ews-usb-fixture/REPORT.md#winpe-两台同型号设备的-ews-端口分流)
+
 U01/U02/M04 的状态通道在 x86 和 x64 WinPE 中使用实际 SetupAPI、配置管理器和 USBPRINT 注册表完成设备匹配。模拟队列给出 `USB001` 时在同机 EWS 发出一次成功的耗材查询，给出未登记的 `USB999` 时返回 1168。完整 Windows 的 Winspool 队列调用与实体链路仍待验收。[原生拓扑验收](../reimplementation/ews-usb-fixture/REPORT.md#winpe-打印端口到-ews-接口的原生匹配)
 
 P04/U01/U02 的 x86 和 x64 WinPE 已在虚拟复合设备上同时绑定 USBPRINT 与复刻 EWS。EWS 整端口复位前后，重新打开的 USBPRINT 接口均返回相同的 IEEE 1284 身份与打印就绪状态。复刻 EWS 在原查询句柄上完成两次耗材查询。x64 打印子节点的 `Device Parameters` 含 `PortName=USB001`。完整 Windows 队列、扫描联动与实体行为仍待验收。[x86 联动](../reimplementation/ews-usb-fixture/REPORT.md#x86-winpe-打印与-ews-端口复位联动) · [x64 联动](../reimplementation/ews-usb-fixture/REPORT.md#x64-winpe-打印与-ews-端口复位联动)

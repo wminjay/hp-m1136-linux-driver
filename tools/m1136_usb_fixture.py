@@ -55,13 +55,13 @@ def configuration(descriptor_type):
                        len(INTERFACES), 1, 0, 0xc0, 49) + body
 
 
-def descriptor(value, language):
+def descriptor(value, language, serial=STRINGS[3]):
     kind, index = divmod(value, 256)
     if kind == 3:
         if index == 0 and language == 0:
             return bytes.fromhex("04 03 09 04")
         if language == 0x0409 and index in STRINGS:
-            data = STRINGS[index].encode("utf-16le")
+            data = (serial if index == 3 else STRINGS[index]).encode("utf-16le")
             return bytes((len(data) + 2, 3)) + data
     if index == 0 and language == 0:
         if kind in (2, 7):
@@ -92,7 +92,7 @@ def endpoint_info(include_sizes):
 
 class Fixture:
     def __init__(self, connection, ews_http=False, ews_interrupt=False, hold_first_read=False,
-                 *, usb_print=False):
+                 *, usb_print=False, second_unit=False):
         self.connection = connection
         self.header = SHORT_HEADER
         self.capabilities = 0
@@ -100,6 +100,9 @@ class Fixture:
         self.ews_interrupt = ews_interrupt
         self.hold_first_read = hold_first_read
         self.usb_print = usb_print
+        self.serial = "M1136LAB0002" if second_unit else STRINGS[3]
+        self.ews_response = (EWS_RESPONSE.replace(b"11360001", b"11360002")
+                             if second_unit else EWS_RESPONSE)
         self.configure(0)
 
     def configure(self, value):
@@ -155,7 +158,7 @@ class Fixture:
             raise ValueError("invalid control payload length")
         reply = None
         if kind == 0x80 and request == 6:
-            reply = descriptor(value, index)
+            reply = descriptor(value, index, self.serial)
         elif kind == 0x80 and request == 0 and value == index == 0:
             reply = b"\x01\0"
         elif kind == 0x80 and request == 8 and value == index == 0:
@@ -240,7 +243,7 @@ class Fixture:
         incoming = b""
         if self.ews_http and self.config and kind == 101 and not any(extra):
             if endpoint == 0x02 and outgoing == EWS_GET and not self.ews_pending:
-                self.ews_pending = EWS_RESPONSE
+                self.ews_pending = self.ews_response
                 status, completed = 0, length
             elif endpoint == 0x82 and length and self.ews_pending:
                 if self.hold_first_read:
@@ -272,6 +275,8 @@ def main():
                         help="withhold the first EWS bulk reply until cancellation")
     parser.add_argument("--usb-print", action="store_true",
                         help="serve the printer class device ID and ready status")
+    parser.add_argument("--second-unit", action="store_true",
+                        help="use distinct synthetic USB and consumable serial numbers")
     args = parser.parse_args()
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
         listener.bind(str(args.socket))
@@ -283,7 +288,7 @@ def main():
             with connection:
                 try:
                     Fixture(connection, args.ews_http, args.ews_interrupt, args.hold_first_read,
-                            usb_print=args.usb_print).run()
+                            usb_print=args.usb_print, second_unit=args.second_unit).run()
                 except (BrokenPipeError, ConnectionResetError):
                     # QEMU can close its socket while a stop acknowledgement
                     # is in flight during surprise removal.
