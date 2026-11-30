@@ -24,7 +24,7 @@ def check(condition, detail):
 
 
 @contextmanager
-def daemon(binary, root, *, expected_library=None):
+def daemon(binary, root, *, expected_library=None, extra_args=()):
     address = root / 'escl.sock'
     check(len(os.fsencode(address)) < 108, 'Use a shorter Linux Unix socket directory')
     env = dict(PATH='/usr/bin:/bin', LANG='C', LC_ALL='C',
@@ -34,7 +34,7 @@ def daemon(binary, root, *, expected_library=None):
         child = subprocess.Popen((str(binary), f'--unix-socket={address}',
             '--mdns-announce=false', '--local-scanners-only=true', '--web-interface=false',
             '--hotplug=false', '--network-hotplug=false', f'--options-file={root / "options.conf"}',
-            f'--ignore-list={root / "ignore.conf"}'), env=env, cwd=root, stdout=log, stderr=log)
+            f'--ignore-list={root / "ignore.conf"}', *extra_args), env=env, cwd=root, stdout=log, stderr=log)
         try:
             for _ in range(200):
                 if address.is_socket():

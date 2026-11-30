@@ -1,10 +1,15 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Rebuild AirSane lineart9 from the pinned archive and patch stack.
+# Rebuild AirSane from the pinned archive and patch stack.
 set -eu
 
+lineart10=false
+if [ "${1:-}" = --lineart10 ]; then
+    lineart10=true
+    shift
+fi
 if [ "$#" -lt 3 ]; then
-    printf 'Usage: %s --binary|--deb UPSTREAM_ARCHIVE OUTPUT [CMAKE_OPTION ...]\n' "$0" >&2
+    printf 'Usage: %s [--lineart10] --binary|--deb UPSTREAM_ARCHIVE OUTPUT [CMAKE_OPTION ...]\n' "$0" >&2
     exit 2
 fi
 mode=$1
@@ -64,6 +69,11 @@ tar -xzf "$archive" -C "$work"
 for name in lineart geometry processing cancel status implicit-region exact-document explicit-region tone; do
     patch --batch --forward --fuzz=0 -d "$source_dir" -p1 < "$patch_dir/$name-v0.4.16.patch"
 done
+if [ "$lineart10" = true ]; then
+    (cd "$patch_dir" && printf '%s  %s\n' \
+        8bb816eb2685f39ecc10ed4703246fba9f8ba51c2f4234b65388f7a43eeaea33 job-retention-v0.4.16.patch | sha256sum -c -)
+    patch --batch --forward --fuzz=0 -d "$source_dir" -p1 < "$patch_dir/job-retention-v0.4.16.patch"
+fi
 
 # Upstream's version.cmake probes Git. The pinned archive is a release
 # snapshot, even when the scratch directory sits inside another checkout.
@@ -89,7 +99,10 @@ digest=$(sha256sum "$binary" | cut -d ' ' -f 1)
 printf 'AirSane ELF SHA-256 %s\n' "$digest"
 
 publish=$(mktemp -d -- "$output_dir/.m1136-airsane-output.XXXXXX")
-if [ "$mode" = --deb ]; then
+if [ "$mode" = --deb ] && [ "$lineart10" = true ]; then
+    artifact="$publish/airsane.deb"
+    sh "$tool_dir/build_m1136_airsane_lineart10_deb.sh" "$binary" "$digest" "$archive" "$patch_dir" "$artifact"
+elif [ "$mode" = --deb ]; then
     sh "$tool_dir/build_m1136_airsane_deb.sh" "$binary" "$digest" "$archive" \
         "$patch_dir/lineart-v0.4.16.patch" "$patch_dir/geometry-v0.4.16.patch" "$publish/airsane.deb" \
         "$patch_dir/processing-v0.4.16.patch" "$patch_dir/cancel-v0.4.16.patch" \

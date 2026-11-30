@@ -1,0 +1,97 @@
+--- a/server/scanjob.h
++++ b/server/scanjob.h
+@@ -76,6 +76,10 @@
+   void writeJobInfoXml(std::ostream&) const;
+ 
+ private:
++  friend class Scanner;
++  void beginDocumentRequest();
++  void endDocumentRequest();
++
+   struct Private;
+   Private* p;
+ };
+--- a/server/scanjob.cpp
++++ b/server/scanjob.cpp
+@@ -195,6 +195,7 @@
+ 
+   std::string mUuid;
+   std::atomic<::time_t> mCreated, mLastActive;
++  std::atomic<unsigned> mDocumentRequests {0};
+   std::atomic<State> mState;
+   std::atomic<const char*> mStateReason;
+   std::atomic<SANE_Status> mAdfStatus;
+@@ -258,7 +259,22 @@
+ int
+ ScanJob::idleSeconds() const
+ {
+-  return ::time(nullptr) - p->mLastActive;
++  return p->mDocumentRequests ? 0 : ::time(nullptr) - p->mLastActive;
++}
++
++void
++ScanJob::beginDocumentRequest()
++{
++  ++p->mDocumentRequests;
++}
++
++void
++ScanJob::endDocumentRequest()
++{
++  // Refresh the idle timer before permitting the purge thread to erase
++  // the entry. A completed response is still discoverable for the idle period.
++  p->mLastActive = ::time(nullptr);
++  --p->mDocumentRequests;
+ }
+ 
+ int
+--- a/server/scanner.h
++++ b/server/scanner.h
+@@ -88,7 +88,7 @@
+   std::shared_ptr<ScanJob> createJobFromScanSettingsXml(
+     const std::string&,
+     bool autoselectFormat = false, bool esclRequest = false);
+-  std::shared_ptr<ScanJob> getJob(const std::string& uuid);
++  std::shared_ptr<ScanJob> getJob(const std::string& uuid, bool nextDocument = false);
+   bool cancelJob(const std::string&);
+   int purgeJobs(int maxAgeSeconds);
+   typedef std::vector<std::shared_ptr<ScanJob>> JobList;
+--- a/server/scanner.cpp
++++ b/server/scanner.cpp
+@@ -980,11 +980,23 @@
+ }
+ 
+ std::shared_ptr<ScanJob>
+-Scanner::getJob(const std::string& uuid)
++Scanner::getJob(const std::string& uuid, bool nextDocument)
+ {
+   std::lock_guard<std::mutex> lock(p->mJobsMutex);
+   auto i = p->mJobs.find(uuid);
+-  return i == p->mJobs.end() ? nullptr : i->second;
++  if (i == p->mJobs.end())
++    return nullptr;
++  auto job = i->second;
++  if (!nextDocument || job->isFinished())
++    return job;
++
++  // Register the active document request under the same lock as job purge.
++  // Copies of this pointer share the pin until the HTTP handler and its
++  // transfer callback are both done.
++  job->beginDocumentRequest();
++  return std::shared_ptr<ScanJob>(job.get(), [job](ScanJob*) {
++    job->endDocumentRequest();
++  });
+ }
+ 
+ bool
+--- a/server/server.cpp
++++ b/server/server.cpp
+@@ -667,7 +667,7 @@
+     }
+   }
+   if (res.substr(pos) == "/NextDocument" && request.method() == HttpServer::HTTP_GET) {
+-    auto job = entry.pScanner->getJob(res.substr(0, pos));
++    auto job = entry.pScanner->getJob(res.substr(0, pos), /*nextDocument=*/true);
+     if (job) {
+       if (job->isFinished()) {
+         response.setStatus(HttpServer::HTTP_NOT_FOUND);
