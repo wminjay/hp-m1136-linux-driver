@@ -2,6 +2,8 @@
 
 当前交付为 HP M1136 的独立 Linux 驱动，以 Raspberry Pi Model B Rev2／ARMv6 为验收平台。原厂 Windows CAB 和既有 Windows 试验用于确定协议及功能行为。历史开发记录保留此前的 Windows 候选及其测试结果。[当前交付与验收](#1-交付范围)
 
+已为现用 Pi 组装 lab55 与 lineart9 验收包，包含驱动对应源码和可选整平板构建。两个驱动构建分别通过与 lineart9 的原生隔离升级、回退和卸载。整平板组合经真实 AirSane 和候选 SANE 交付 5100 × 7014 合成彩色 PNG，解码后的 107,314,200 字节与源数据一致。实体整幅彩扫和发行许可仍待验收。[安装候选](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [源码与许可清单](analysis/reimplementation/linux-deb/LICENSES.md)
+
 lab55 的独立 CUPS 修复了 PDF 页码范围与多页合一组合时的源页选择。在 ARMv6 上，文件和管道输入的完整打印数据与独立预选源页一致。新版和 lineart8 的隔离成对升级、回退及卸载通过。Bookworm 的默认 PDF 自动旋转及相关实体布局仍待验收。[PDF 布局](analysis/reimplementation/linux-print-layout/REPORT.md) · [安装候选](analysis/reimplementation/linux-deb/REPORT.md#lab55-的-pdf-源页选择)
 
 lab54 的 SANE 灰度和彩色对比度在 Pi ARMv6 经真实 `scanimage` 验证，六组输出与原厂映射的合成对照逐字节一致。lineart8 的隔离 eSCL 整幅合成彩扫完整交付，600 dpi 整幅及对比度仍待实扫。[对比度](analysis/reimplementation/linux-sane-backend/REPORT.md#sane-灰度和彩色对比度) · [整幅候选](analysis/reimplementation/linux-full-platen-600/REPORT.md#lineart8-原生-armv6-候选)
