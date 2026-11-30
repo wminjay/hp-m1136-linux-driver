@@ -6,6 +6,8 @@
 
 首次运行在改动前的预检退出，未留下具体失败项。带命令跟踪复验后，lab40 和 lineart6 安装及文件校验通过，从登录目录运行切换工具成功。独立队列使用 `m1136usb:/printer`，PPD 升级至 0.3，eSCL 返回 `Idle`。工具恢复原 CUPS 三项单元。单次实机查询读到 `10407` 与 `ONLINE=TRUE`，本次无异步通知，USB 接口正常释放。验收结束后恢复 lab33、lineart5 及原 PPD，原打印队列空闲并接收作业，USB 占用为 0 字节。该窗口未提交新打印作业。[安装、切换、查询及回退回执](../../../toolchain/windows-driver-lab/pi-linux-lab40.P5LAZy/pi-verify-live-retry.log)
 
+Pi 隔离 dpkg 根随后完成 lab33／lineart5 到 lab40／lineart6 的成对升级、回退、重新升级和卸载。每组版本核对包文件摘要。只卸载驱动时 dpkg 按配套包声明的依赖拒绝，成对卸载通过。测试中的模拟占用和防重传回执的 inode、权限及摘要保持一致，生产单元调用 ID、已安装版本、设备地址和共享占用的前后快照一致。[隔离包生命周期](../../../toolchain/windows-driver-lab/pi-lab40-lifecycle.Q03PMF/pi-paired-lifecycle.log)
+
 ## lab38 原生重建与维护窗口
 
 Pi ARMv6 用同一份对应源码、CUPS 开发头文件、GCC 12.2.0 和构建时间戳 `1796047628` 重建两次，两个 ARMHF 包逐字节一致。二进制 SHA-256 为 `6519b916ee57203368a7ebd8921d0ef90c87f48601d0b23eefc21e604c494e7a`，源码归档为 `b007e37f61ea15c60020cf5d6eeaa01af076a44f56c9c8ba13c5f8a7e4b08559`。解包后验证 `m1136-cutover`、`m1136-print-recover` 入口和单次状态查询计划。[安装包](../../../toolchain/windows-driver-lab/pi-linux-lab38.zQaNJO/m1136-independent_0.1.0~lab38_armhf.deb) · [源码归档](../../../toolchain/windows-driver-lab/pi-linux-lab38.zQaNJO/m1136-independent_0.1.0~lab38_source.tar.gz) · [构建记录](../../../toolchain/windows-driver-lab/pi-linux-lab38.zQaNJO/pi-build.log)

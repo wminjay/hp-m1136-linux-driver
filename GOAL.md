@@ -2,7 +2,7 @@
 
 当前交付为 HP M1136 的独立 Linux 驱动，以 Raspberry Pi Model B Rev2／ARMv6 为验收平台。原厂 Windows CAB 和既有 Windows 试验用于确定协议及功能行为。历史开发记录保留此前的 Windows 候选及其测试结果。[当前交付与验收](#1-交付范围)
 
-Pi 已在实体 USB 重连后恢复打印，并经独立 eSCL 完成 75 dpi 灰度整幅及 600 dpi 彩色选区。两份 PNG 像素与原始 USB 帧一致，原打印服务已恢复。独立 CUPS 另已增加可继续的打印占用恢复工具，实体断线验收待执行。[实扫与回滚](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md#整机断电后的恢复与-75600-dpi-实扫) · [打印恢复](analysis/reimplementation/linux-print-reconnect/REPORT.md)
+Pi 已在实体 USB 重连后恢复打印，并经独立 eSCL 完成 75 dpi 灰度整幅及 600 dpi 彩色选区。两份 PNG 像素与原始 USB 帧一致，原打印服务已恢复。独立 CUPS 在 Pi 实体端口断开后核对恢复，重连解除测试占用并拦截原作业号。实体活动传输的部分完成仍待验收。[实扫与回滚](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md#整机断电后的恢复与-75600-dpi-实扫) · [打印恢复](analysis/reimplementation/linux-print-reconnect/REPORT.md)
 
 Mac 经独立 CUPS／USB 提交单面 A4 样张，用户确认一张成品和标记完整。lab38 在 Pi 双构建一致，后续 lab40 原生安装候选已通过临时切换、管理状态读取及服务回滚。介质投影已通过 CUPS 原生离线转换，实体介质、纸面量测、长期空闲及重启恢复仍待验收。[网络打印](analysis/reimplementation/linux-lan-profile/REPORT.md#mac-pdf-到实体-usb) · [Pi 安装候选](analysis/reimplementation/linux-deb/REPORT.md#lab40-安装包与对应源码) · [介质投影](analysis/reimplementation/linux-print-media/REPORT.md)
 
