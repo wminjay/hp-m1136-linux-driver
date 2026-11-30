@@ -5,7 +5,7 @@ Each step performs at most one command or framed read, or local close. No
 defaults/reset, resubmission, implicit cancellation, crop, padding or guessed
 height. The caller must coordinate the device and preserve failed evidence.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from .scanner_bridge import ScanBridge,BridgeFault
 from .scanner_session import Limits,Phase,Outcome,Operation
 from .scanner_transport import Policy,Lease
@@ -129,6 +129,7 @@ class SinglePageCapture:
                 raise ValueError('Full platen candidate requires spooled frames and pixels')
             self._wire_limit=full_platen.WIRE_BYTES
             self._max_rows=full_platen.MAX_ROWS
+            limits=replace(limits,total_ms=full_platen.TOTAL_MS)
             policy=Policy(max_payload=full_platen.FRAME_PAYLOAD)
         _check_pixel_budget(rect, settings.resolution_dpi, self._pixel_limit)
         if expected_rows is not None and (type(expected_rows) is not int or not 1<=expected_rows<=10000):

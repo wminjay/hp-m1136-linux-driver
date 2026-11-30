@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import resource
+import signal
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -25,6 +26,8 @@ from tools import scan_capture_once, scan_capture_verify, scan_sane_worker
 
 WIDTH, ROWS, STRIDE = 5100, 7014, 5120
 FIXTURE_SETUP_TIMEOUT = 120
+# The query, post-capture verification and C delivery have separate work.
+FIXTURE_SCAN_TIMEOUT = profile.TOTAL_MS // 1000 + 300
 ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -125,21 +128,37 @@ def run_worker(stage):
         started = time.monotonic()
         result = scan_capture_once.execute_capture(output, *args, **kwargs)
         captured = time.monotonic()
+        manifest = json.loads((output / 'manifest.json').read_bytes())
+        inventory = manifest['files']
+        facts = dict(booked_bytes=capture.reserved, native_calls=capture.calls,
+                     artifact_bytes=sum(item['bytes'] for item in inventory.values()),
+                     capture_seconds=round(captured - started, 3))
+        outcome = dict(
+            result=result['result'], error=result.get('error'),
+            reason=result.get('session_reason', result.get('reason')),
+            transport_reason=result.get('transport_reason'), state=result.get('state'),
+            transport_deadline_ms=result.get('transport_deadline_ms'),
+            transport_fault_at_ms=result.get('transport_fault_at_ms'),
+            manifest_sha256=result['manifest_sha256'], files=len(inventory), lease_events=lease_events,
+            scan_may_have_started=result['scan_may_have_started'], protocol_complete=result['protocol_complete'],
+            protocol_ownership=result['protocol_ownership'], local_closed=result['local_closed'],
+            native_pending=result['native_pending'],
+            partial_pixel_bytes=inventory.get('pixels.partial', {}).get('bytes', 0))
+        (stage / 'capture-summary.json').write_text(json.dumps(facts | outcome))
+        if result['result'] != 'scan-complete-and-closed':
+            return result
+
         checked = scan_capture_verify.verify(output, encoded(result), b'', 0, result['plan'],
                                               expected_ids=(os.geteuid(), os.getegid()))
         verified = time.monotonic()
-        manifest = json.loads((output / 'manifest.json').read_bytes())
         if (checked['classification'] != 'known-scan-normal' or capture.pending or
                 lease_events != ['scan-query', 'scan', 'settled'] or len(calls) != 2 or
                 capture.reserved <= scanner_linux.MAX_BYTES or
                 capture.calls != result['native_context_records']['capture']):
             raise RuntimeError('Incomplete synthetic scan receipt')
-        facts = dict(checked, booked_bytes=capture.reserved, native_calls=capture.calls,
-                     artifact_bytes=sum(item['bytes'] for item in manifest['files'].values()),
-                     peak_rss_KiB=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-                     capture_seconds=round(captured - started, 3),
-                     verification_seconds=round(verified - captured, 3))
-        (stage / 'receipt.json').write_text(json.dumps(facts))
+        (stage / 'receipt.json').write_text(json.dumps(dict(
+            checked, **facts, peak_rss_KiB=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+            verification_seconds=round(verified - captured, 3))))
         return result
 
     with ExitStack() as stack:
@@ -160,6 +179,38 @@ def run_worker(stage):
         if (stage / 'no-space').exists() and (status != scan_sane_worker.IO_ERROR or calls or lease_events):
             raise RuntimeError('Disk admission did not fail before native acquisition')
         return status
+
+
+def run_probe(stage):
+    command = [stage / 'candidate', 'scan']
+    started = time.monotonic()
+    try:
+        with subprocess.Popen(command, start_new_session=True) as process:
+            try:
+                status = process.wait(timeout=FIXTURE_SCAN_TIMEOUT)
+            except BaseException:
+                # Both subprocesses are fixture-only and share a process group.
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                process.wait()
+                raise
+            if status:
+                raise subprocess.CalledProcessError(status, command)
+        print((stage / 'receipt.json').read_text(), flush=True)
+    except BaseException as exc:
+        summary = stage / 'capture-summary.json'
+        try:
+            facts = json.loads(summary.read_text())
+        except (OSError, ValueError):
+            facts = {'capture_directories': sum(1 for _ in stage.glob('capture-*')),
+                     'capture_summary': 'unavailable'}
+        facts.update(probe_error=type(exc).__name__, probe_seconds=round(time.monotonic() - started, 3))
+        if isinstance(exc, subprocess.CalledProcessError):
+            facts['probe_exit_status'] = exc.returncode
+        print(json.dumps(facts), file=sys.stderr, flush=True)
+        raise
 
 
 def main():
@@ -193,10 +244,7 @@ raise SystemExit(runpy.run_path({__file__!r})['run_worker'](Path({directory!r}))
         (stage / 'no-space').unlink()
         if list(stage.glob('capture-*')):
             raise RuntimeError('Rejected request started a synthetic capture')
-        # The fixture also verifies the archive inside the worker, after its
-        # separate capture deadline, before the C frontend checks the pixels.
-        subprocess.run([stage/'candidate', 'scan'], check=True, timeout=600)
-        print((stage/'receipt.json').read_text())
+        run_probe(stage)
 
 
 if __name__ == '__main__':

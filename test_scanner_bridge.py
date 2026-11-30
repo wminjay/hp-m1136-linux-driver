@@ -2,12 +2,15 @@
 import unittest
 from dataclasses import FrozenInstanceError,replace
 from driver_reimplementation.scanner_bridge import ScanBridge,BridgeFault
+from driver_reimplementation.scanner_capture import SinglePageCapture,flatbed_settings
+from driver_reimplementation.scanner_capture_profile import NAME,RECT
 from driver_reimplementation.scanner_session import Phase,Ownership,Outcome,Operation,Limits,ScanSession,SessionError,SendResult
-from driver_reimplementation.scanner_settings import ScanJobSettings
+from driver_reimplementation.scanner_settings import ScanJobSettings,ScanRect
 from driver_reimplementation.scanner_transport import Policy,Lease,WriteResult,ReadResult,CloseResult,ClaimResult,MAX_TIME
 from driver_reimplementation.scanner_transport_simulation import ManualClock,ScriptedBackend,Step
 from driver_reimplementation.scanner_wire import Frame,WireHeader,ImageDataHeader,MAGIC
 from driver_reimplementation.scanner_rows import RowAssembler,RowSpec
+from test_scanner_capture import settings
 
 SETTINGS=ScanJobSettings(tuple(range(25)))
 
@@ -140,6 +143,53 @@ class BoundaryTests(unittest.TestCase):
 
 
 class DeadlineTests(unittest.TestCase):
+    def test_full_platen_extends_only_overall_deadline(self):
+        for profile,total in ((None,180_000),(NAME,600_000)):
+            rect=ScanRect(*(RECT if profile else (0,0,100,100)))
+            selected=flatbed_settings(settings(),rect,'RGB8',dpi=600,profile=profile)
+            with self.subTest(profile=profile,deadline='command'):
+                clock=ManualClock()
+                backend=ScriptedBackend(clock)
+                capture=SinglePageCapture(selected,backend,clock,profile=profile,
+                                          frame_sink=lambda _:None,row_sink=lambda _:None)
+                capture.begin()
+                self.assertEqual(capture.state.deadline_ms,30_000)
+                clock.value=30_000
+                with self.assertRaises(BridgeFault) as failure:
+                    capture.step()
+                self.assertEqual(str(failure.exception.session_error),'Command deadline expired')
+                self.assertEqual([event[0] for event in backend.events],['claim'])
+            for idle in (True,False):
+                with self.subTest(profile=profile,idle=idle):
+                    clock=ManualClock()
+                    events=[frame(0),frame(7),frame(2),frame(9,selected.to_wire()),frame(10),frame(11)]
+                    width,stride=(5100,5120) if profile else (3,4)
+                    pixels=ImageDataHeader((10,99,77,1,width,stride)).to_wire()+b'a'*(3*stride)
+                    events.extend([frame(5,pixels)]*(total//20_000))
+                    backend=ScriptedBackend(clock,incoming=b''.join(f.to_wire() for f in events))
+                    capture=SinglePageCapture(selected,backend,clock,profile=profile,
+                                              frame_sink=lambda _:None,row_sink=lambda _:None)
+                    capture.begin()
+                    for _ in range(9):
+                        capture.step()
+                    self.assertEqual(capture.state.deadline_ms,30_000)
+                    if not idle:
+                        for at in range(20_000,total,20_000):
+                            clock.value=at
+                            capture.step()
+                        self.assertEqual(capture.state.deadline_ms,total)
+                    clock.value=30_000 if idle else total
+                    with self.assertRaises(BridgeFault) as failure:
+                        capture.step()
+                    expected='Event idle deadline expired' if idle else 'Overall deadline expired'
+                    self.assertEqual(str(failure.exception.session_error),expected)
+                    self.assertEqual(capture.state.scanner_ownership,Ownership.HELD)
+                    self.assertEqual(capture.state.cleanup_advice,'external-recovery-required')
+                    self.assertTrue(capture.bridge.close_local(clock.value+5000))
+                    self.assertEqual(capture.state.local_lease,Lease.NONE)
+                    self.assertEqual(capture.state.scanner_ownership,Ownership.HELD)
+                    self.assertEqual([c.frame.header.operation for c in capture.commands],[0,7,2])
+
     def test_claim_uses_minimum_command_total_budget(self):
         h=Host(limits=Limits(command_ms=9,total_ms=4))
         self.assertEqual(h.calls('claim')[0][1],4)

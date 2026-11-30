@@ -61,7 +61,7 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
     prepared=plan(template,rect,expected_rows,expected_width,mode=mode,dpi=dpi,profile=profile)
     settings=flatbed_settings(ScanJobSettings.from_wire(template),rect,mode,dpi=dpi,profile=profile)
     capture=None;query=None;backend=None;query_backend=None;cancel_requested=False
-    frame_cursor=0;native_cursors={};native_discarded={}
+    frame_cursor=0;native_cursors={};native_discarded={};capture_deadline=None
     result=dict(result='scan-not-completed',plan=prepared,scan_may_have_started=False,protocol_complete=False,
                 protocol_ownership='none',local_closed=False,physical_roi_verified=False,safe_to_retry=False,
                 settings_comparison='projected-set-v1')
@@ -69,7 +69,10 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
         files.put('plan.json',encoded(prepared));files.put('reviewed-template.bin',template);files.put('requested-settings.bin',settings.to_wire())
         files.event('attempt-reserved',template_sha256=prepared['template_sha256'],settings_sha256=prepared['settings_sha256'])
         def advance():
-            if capture.state.send_pending:
+            nonlocal capture_deadline
+            state=capture.state
+            capture_deadline=state.deadline_ms
+            if state.send_pending:
                 frame=capture.command_frame();leaf='command-%06d.bin'%len(capture.commands)
                 files.put(leaf,frame.to_wire());files.event('command-intent',operation=frame.header.operation,file=leaf)
                 if frame.header.operation==2:result['scan_may_have_started']=True
@@ -180,6 +183,8 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                         result[f'{extension}_sha256'] = image['sha256']
         except BaseException as exc:
             result.update(error=type(exc).__name__,reason=str(exc)[:256])
+            if profile==full_platen.NAME and isinstance(exc,BridgeFault) and exc.session_error is not None:
+                result['session_reason']=exc.session_error.failure.reason
             if isinstance(exc,SettingsChanged):result['result']='settings-changed-before-lock'
             fault=exc.transport_fault if isinstance(exc,BridgeFault) else None
             # GET does not take the protocol scan lock. Close its known, settled
@@ -228,6 +233,8 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                 received=fault.received[:16*1024*1024]
                 result.update(transport_reason=str(fault)[:256],transport_backend_error=fault.backend_error,
                               transport_evidence_truncated=fault.evidence_truncated or len(received)<len(fault.received))
+                if profile==full_platen.NAME and capture_deadline is not None and fault.at_ms is not None:
+                    result.update(transport_deadline_ms=capture_deadline,transport_fault_at_ms=fault.at_ms)
                 if received:files.put('capture-fault-received.bin',received)
         native('query',query_backend);discard_synced('query',query_backend)
         if capture is not None:
