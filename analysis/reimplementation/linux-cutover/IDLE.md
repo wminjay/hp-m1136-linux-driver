@@ -8,4 +8,10 @@
 
 首次扫描为地址 4 的 150 dpi Gray8、原点起始 1 英寸方形区域。新版一次性包以 `--after-idle /var/tmp/m1136-natural-idle.ev45zH` 固定同一观察目录。root 入口在消费一次性包前读取两份样本和当前 USB 缓存，在暂停服务并确认设备节点无持有者后再取样。后一次核对失败时，恢复已暂停的服务，采集子进程不会启动。成功的第二次核对与子进程启动记录存入同一 root 日志。
 
-新版包在 Pi 通过 48 项封存入口模型及 CLI 预览。本机已核对 102,207 字节的实际封存入口与准备摘要，验证执行尚未消费。此次准备未打开 USB 或切换服务。[新版准备回执](../../../toolchain/windows-driver-lab/pi-post-idle-sealed.bGRmq6/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-163916-faa6ab/ssh.stdout) · [原准备回执](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-154237-a1f435/ssh.stdout)
+新版包在 Pi 通过 48 项封存入口模型及 CLI 预览。本机已核对 102,207 字节的实际封存入口与准备摘要。此次准备未打开 USB 或切换服务。[新版准备回执](../../../toolchain/windows-driver-lab/pi-post-idle-sealed.bGRmq6/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-163916-faa6ab/ssh.stdout) · [原准备回执](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-154237-a1f435/ssh.stdout)
+
+## 五小时回执及首次采集入口
+
+定时器结束样本记录连续 `18,062,250` 毫秒，即 5 小时 1 分 2.250 秒。开机、端口 inode 和 USB 地址 4 一致，URB 计数为 86。正式启动前的独立比较再次通过。[静置最终回执](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-idle-final-receipt-watch.txt) · [启动前现场比较](../../../toolchain/windows-driver-lab/pi-post-idle-sealed.bGRmq6/pi-physical-idle-check.txt)
+
+150 dpi 封存包 `20261130-163916-faa6ab` 在根入口登记后停止于 `interface remains bound`。没有采集进程启动或提交扫描请求。Pi 实查打印接口 1.0 绑定 `usblp` 并公开 `lp0`，两个应用协议接口 1.1 和 1.2 均未绑定驱动。原服务自动恢复，`HP_M1136` 空闲，租约为空。同一观察回执再次通过，URB 计数仍为 86。已消费的入口及记录保留，实体空闲后唤醒继续待验收。[根入口回执](../../../toolchain/windows-driver-lab/pi-post-idle-sealed.bGRmq6/builder/analysis/reimplementation/scan-usb/capture-execution/20261130-194729-3f6ffd/ssh.stdout) · [接口与服务复核](../../../toolchain/windows-driver-lab/pi-post-idle-sealed.bGRmq6/pi-post-idle-bound-interface.txt)
