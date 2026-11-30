@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+x86 WinPE 的原厂与复刻 EWS 驱动均返回相同的 USBCCGP 功能描述符和三个 UTF-16 字符串。复刻版通过恰好足够及短一个字节的缓冲区验收。[描述符契约](analysis/reimplementation/ews-usb-fixture/REPORT.md#x86-winpe-描述符返回契约)
+
 原厂 x86/x64 与复刻 x86 的空闲中断对照通过。选择器 2 的 40 ms 和 120 ms 均读回成功，挂起请求在调用方等待 800 ms 后仍可显式取消。已核对默认的队列等待行为。[空闲中断对照](analysis/reimplementation/ews-usb-fixture/REPORT.md#中断超时选择器的原厂对照)
 
 x86 WinPE 的复刻 EWS 驱动以 1000 ms 超时读虚拟 USB，1015 ms 后返回 121，夹具确认收到相同请求 ID 的取消。夹具清除暂扣的回复后，同句柄完成两次新查询并恢复原超时。实体设备的超时恢复仍待验收。[批量读超时验收](analysis/reimplementation/ews-usb-fixture/REPORT.md#x86-winpe-批量读超时)

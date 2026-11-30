@@ -92,8 +92,11 @@ capacity from a shorter USB packet.
   WinPE. The x86 candidate completed the same GET with a 3000 ms write
   timeout. [WinPE comparison](../../analysis/reimplementation/ews-usb-fixture/REPORT.md#原厂双架构与复刻版的超时对照). Invalid selectors now fail instead of accepting unspecified output or
   pipe pointers. Failed transfers return zero information.
-- String descriptor capacity is measured in UTF-16 bytes correctly; unsafe
-  original byte/character handling is not reproduced. Notification structures
+- Descriptor IOCTLs expose the KMDF view of the EWS function. In x86 WinPE,
+  the candidate and original returned the same function descriptors and
+  UTF-16 bytes. The candidate checked exact and short output buffers.
+  [Descriptor comparison](../../analysis/reimplementation/ews-usb-fixture/REPORT.md#x86-winpe-描述符返回契约).
+  Notification structures
   use initialized native-size storage. Duplicate bulk or interrupt endpoint
   roles fail preparation instead of selecting the last matching endpoint.
 - Event ownership is per device/file, rather than a driver-global pointer.

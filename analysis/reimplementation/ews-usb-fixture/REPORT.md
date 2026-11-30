@@ -46,6 +46,12 @@ PnPUtil 确认已卸载并删除候选包。重新查询同一个 USB 实例显�
 
 两个原厂版本的 `0x226404` 分支均把请求转交等待队列，分支中没有读取选择器 2 的值。对照结果支持当前复刻行为，即保留可读写的选择器值，中断等待由数据到达、调用方取消或设备状态变化结算。完整 Windows 和实体设备上的相关行为仍待验收。[原厂 x86 等待分支](../../full-driver/decompiled/mvusbews.sys-14c-b64244d273/pseudocode.c#L625) · [原厂 x64 等待分支](../../full-driver/decompiled/mvusbews.sys-8664-0e6dfdd66c/pseudocode.c#L902)
 
+## x86 WinPE 描述符返回契约
+
+同一 x86 WinPE 来宾先后加载复刻版和原厂 EWS。两个驱动均返回相同的 18 字节设备描述符、39 字节配置描述符以及三项 UTF-16LE 字符串。USBCCGP 为 `MI_01` 提供仅含接口 1 的配置，保留其三个端点 `02`、`82`、`83`。设备描述符把产品字符串索引设为 6，该索引返回 6 字节的 `EWS`。索引 2 仍返回 34 字节的合成父设备产品名，索引 3 返回 24 字节的合成序列号。夹具在总线上仍提供三接口的 85 字节配置。[微软复合 USB 功能驱动说明](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/how-to-select-a-configuration-for-a-usb-device) · [复刻版回执](../../../toolchain/windows-driver-lab/ews-descriptors/candidate.png) · [原厂回执](../../../toolchain/windows-driver-lab/ews-descriptors/reference.png)
+
+复刻版的五项读取均以恰好足够的缓冲区复跑并逐字节一致。每项将缓冲区缩短一个字节时均返回 122（`ERROR_INSUFFICIENT_BUFFER`），返回长度为 0。原厂对照使用 128 字节缓冲区。两个包均从临时来宾卸载。完整 Windows 和实体设备的描述符验收仍开放。[Win32 探针](../../../test_ews_usb_win32.c) · [夹具控制传输](../../../toolchain/windows-driver-lab/ews-descriptors/usb.log)
+
 ## 复现
 
 在私有临时目录中准备两个只读 ISO，分别为 x86 Windows 10 LTSC 安装介质和包含候选 `driver/m1136ews.inf`、`driver/m1136_ews_candidate.sys` 的数据盘。先启动夹具，然后从另一终端启动 QEMU。
@@ -72,3 +78,5 @@ qemu-system-i386 -machine pc -cpu max -accel tcg -m 2048 -smp 2 -nic none \
 复现批量读超时时，以 `--hold-first-read` 启动新夹具，并运行 `ews-usb-x86.exe --read-timeout`。夹具只暂扣一次读请求。套接字回归同时验证错误 ID 的取消不会丢弃挂起请求。
 
 复现空闲中断对照时，默认启动夹具以保持端点空闲，安装相应驱动后运行 `ews-usb-x86.exe --interrupt-idle` 或同架构 x64 探针。
+
+描述符对照使用默认夹具。对复刻版运行 `ews-usb-x86.exe --descriptors`，对原厂运行 `ews-usb-x86.exe --descriptors-reference`。

@@ -7,7 +7,9 @@
 
 #define EWS_GET_TIMEOUT 0x22600cUL
 #define EWS_SET_TIMEOUT 0x22a008UL
+#define EWS_CONFIGURATION 0x226018UL
 #define EWS_DEVICE_DESCRIPTOR 0x226020UL
+#define EWS_STRING 0x226024UL
 #define EWS_WAIT_INTERRUPT 0x226404UL
 #define EWS_REGISTER_EVENT 0x226408UL
 
@@ -18,7 +20,10 @@ static const GUID ews_guid = {0x4cf4b43d, 0x4834, 0x4595,
 static const WCHAR parent_id[] = L"USB\\VID_03F0&PID_042A\\M1136LAB0001";
 static struct nse_exchange exchanges[2];
 
-enum probe_mode { BULK, INTERRUPT, INTERRUPT_IDLE, DISCONNECT, WRITE_TIMEOUT_ZERO, READ_TIMEOUT };
+enum probe_mode {
+    BULK, INTERRUPT, INTERRUPT_IDLE, DISCONNECT, WRITE_TIMEOUT_ZERO, READ_TIMEOUT,
+    DESCRIPTORS, DESCRIPTORS_REFERENCE
+};
 
 struct interrupt_probe {
     HANDLE device;
@@ -417,6 +422,100 @@ static DWORD exercise_interrupt_idle(HANDLE handle, struct interrupt_probe *prob
     return status ? status : cleanup;
 }
 
+static void report_descriptor(const BYTE *data, DWORD size)
+{
+    static const char hex[] = "0123456789abcdef";
+    for (DWORD offset = 0; offset < size;) {
+        char line[50];
+        unsigned chars = 0;
+        for (unsigned column = 0; column < 16 && offset < size; ++column, ++offset) {
+            line[chars++] = hex[data[offset] >> 4];
+            line[chars++] = hex[data[offset] & 15];
+            line[chars++] = ' ';
+        }
+        line[chars++] = '\r';
+        line[chars++] = '\n';
+        DWORD ignored;
+        WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), line, chars, &ignored, NULL);
+    }
+}
+
+static DWORD check_descriptor(HANDLE handle, DWORD code, BYTE *index,
+                              const void *expected, DWORD size, BOOL check_capacity)
+{
+    BYTE result[128];
+    DWORD bytes = 0;
+    DWORD input_bytes = index ? 1 : 0;
+    BOOL ok = DeviceIoControl(handle, code, index, input_bytes, result, sizeof(result), &bytes, NULL);
+    if (!ok)
+        return GetLastError();
+    report("Descriptor bytes ", bytes);
+    if (bytes > sizeof(result))
+        return ERROR_INVALID_DATA;
+    report_descriptor(result, bytes);
+    DWORD status = bytes == size ? ERROR_SUCCESS : ERROR_INVALID_DATA;
+    const BYTE *known = expected;
+    for (DWORD i = 0; !status && i < size; ++i)
+        if (known[i] != result[i])
+            status = ERROR_INVALID_DATA;
+    if (status || !check_capacity)
+        return status;
+
+    bytes = 0;
+    if (!DeviceIoControl(handle, code, index, input_bytes, result, size, &bytes, NULL))
+        return GetLastError();
+    if (bytes != size)
+        return ERROR_INVALID_DATA;
+    for (DWORD i = 0; i < size; ++i)
+        if (known[i] != result[i])
+            return ERROR_INVALID_DATA;
+
+    bytes = 0;
+    ok = DeviceIoControl(handle, code, index, input_bytes, result, size - 1, &bytes, NULL);
+    DWORD failure = ok ? ERROR_SUCCESS : GetLastError();
+    report("Short descriptor buffer error ", failure);
+    return failure == ERROR_INSUFFICIENT_BUFFER && bytes == 0 ? ERROR_SUCCESS : ERROR_INVALID_DATA;
+}
+
+static DWORD exercise_descriptors(HANDLE handle, BOOL check_capacity)
+{
+    /* USBCCGP provides the EWS function view. The device product index is
+     * the interface string and the configuration contains only MI_01. */
+    static const BYTE device[] = {
+        0x12, 0x01, 0x00, 0x02, 0x00, 0x00, 0x00, 0x40, 0xf0, 0x03, 0x2a, 0x04,
+        0x00, 0x01, 0x01, 0x06, 0x03, 0x01,
+    };
+    static const BYTE config[] = {
+        0x09, 0x02, 0x27, 0x00, 0x01, 0x01, 0x00, 0xc0, 0x31,
+        0x09, 0x04, 0x01, 0x00, 0x03, 0xff, 0x02, 0x10, 0x06,
+        0x07, 0x05, 0x02, 0x02, 0x00, 0x02, 0x00, 0x07, 0x05, 0x82, 0x02, 0x00, 0x02, 0x00,
+        0x07, 0x05, 0x83, 0x03, 0x08, 0x00, 0x0c,
+    };
+    static const WCHAR product[] = L"M1136 USB fixture";
+    static const WCHAR serial[] = L"M1136LAB0001";
+    static const WCHAR function[] = L"EWS";
+    DWORD status = check_descriptor(handle, EWS_DEVICE_DESCRIPTOR, NULL, device, sizeof(device), check_capacity);
+    report("Device descriptor validation ", status);
+    DWORD result = check_descriptor(handle, EWS_CONFIGURATION, NULL, config, sizeof(config), check_capacity);
+    report("Configuration descriptor validation ", result);
+    if (!status)
+        status = result;
+    BYTE index = 2;
+    result = check_descriptor(handle, EWS_STRING, &index, product, sizeof(product) - sizeof(WCHAR), check_capacity);
+    report("Parent product string validation ", result);
+    if (!status)
+        status = result;
+    index = 3;
+    result = check_descriptor(handle, EWS_STRING, &index, serial, sizeof(serial) - sizeof(WCHAR), check_capacity);
+    report("Serial string validation ", result);
+    if (!status)
+        status = result;
+    index = device[15];
+    result = check_descriptor(handle, EWS_STRING, &index, function, sizeof(function) - sizeof(WCHAR), check_capacity);
+    report("EWS function string validation ", result);
+    return status ? status : result;
+}
+
 static DWORD run(enum probe_mode mode)
 {
     HKEY key;
@@ -467,6 +566,8 @@ static DWORD run(enum probe_mode mode)
             if (probe.notification)
                 CloseHandle(probe.notification);
         }
+    } else if (mode == DESCRIPTORS || mode == DESCRIPTORS_REFERENCE) {
+        status = exercise_descriptors(handle, mode == DESCRIPTORS);
     } else {
         status = exercise(handle, NULL, mode);
     }
@@ -493,6 +594,10 @@ void ewsUsbMain(void)
             status = run(WRITE_TIMEOUT_ZERO);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--read-timeout", -1, FALSE) == CSTR_EQUAL)
             status = run(READ_TIMEOUT);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--descriptors", -1, FALSE) == CSTR_EQUAL)
+            status = run(DESCRIPTORS);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--descriptors-reference", -1, FALSE) == CSTR_EQUAL)
+            status = run(DESCRIPTORS_REFERENCE);
         LocalFree(argv);
     }
     report("EWS USB probe status ", status);
