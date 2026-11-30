@@ -8,6 +8,8 @@
 
 ARMv6 原生 SANE 另逐字节验证 27,959,283 字节合成 RGB、跨分块线稿、取消、完整写入后的工作进程失败和短写。测试程序测得前端峰值 RSS 增量为 0 KiB。64 MiB 原生输入合成测试的主机峰值 Python 分配由 69,900,627 降至 177,432 字节。本轮 Pi 验证只使用合成输入，默认分辨率和像素预算保持原有范围。[Pi 前端](../../../toolchain/windows-driver-lab/scan-native-memory.oktOWg/pi-sane-spool.log) · [原生历史基准](../../../toolchain/windows-driver-lab/scan-native-memory.oktOWg/benchmark.jsonl)
 
+Pi 上的两份选区归档各含 455 个文件。454 个内容摘要相同，事件日志因改为按发生顺序归档而变化。固定源码在 ARMv6 上以 Python 优化模式通过 54 项采集、归档核验和原生 USB 替身测试。[归档对照](../../../toolchain/windows-driver-lab/scan-native-memory.oktOWg/pi-profile-parity.log) · [Pi 模型回归](../../../toolchain/windows-driver-lab/scan-native-memory.oktOWg/pi-integrated-models.log)
+
 ## SANE 前端分块暂存图像
 
 SANE 前端以 16 KiB 分块写入 `/var/tmp` 的匿名临时文件。文件系统不支持 `O_TMPFILE` 时，前端先以专有权限创建文件并解除目录链接，再写入像素。前端确认完整帧、管道 EOF 及工作进程正常退出后才发布文件描述符和实际图像参数。取消、截断、尾随数据、工作进程失败和本地写入失败都会丢弃未发布帧。线稿在分块过程中保持每行位序和填充，输出文件只保留转换后的位图。分辨率与像素预算沿用现有范围。
