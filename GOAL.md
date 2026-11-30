@@ -12,6 +12,8 @@ WIA RAW 线稿和灰度现在以扫描项的位深属性为准。x86 和 x64 Win
 
 WIA 0.2.0.9 已提供对应源码 ZIP。隔离重建的四个 DLL 和 INF 与已测试签名包一致，四个探针也逐字节复现。[WIA 对应源码](analysis/reimplementation/wia-installation/REPORT.md#0209-对应源码与隔离重建)
 
+已生成 Windows 10 x86/x64 的打印、WIA、TWAIN 和 EWS 组合验收包，含四组件对应源码。TWAIN 源码重建也逐字节复现已验收的 ZIP。完整 Windows 组合安装及正式签名仍待完成。[组合验收包](analysis/reimplementation/windows-candidates/REPORT.md)
+
 Windows 文件端口验收已接入 RAW 和 IMF 的实际队列能力查询，主机核验打印前后的两版结构及同一签名处理器。替身和回滚模型通过，0.1.1.1 验收介质已重建。完整 Windows 的实际调用仍待执行。[队列能力查询](analysis/reimplementation/print-installation/REPORT.md#从实际队列查询打印处理器能力)
 
 打印候选 0.1.1.1 在 x64 WinPE 通过目录生成、12 项签名成员核验和 SetupAPI 暂存回滚。修改后的处理器 DLL 被拒绝，来宾证书和发布记录已撤销。完整 Windows 的注册、实际队列和实体打印仍待验收。[新版签名与回滚](analysis/reimplementation/print-installation/REPORT.md#0111-测试签名与驱动存储回滚)
