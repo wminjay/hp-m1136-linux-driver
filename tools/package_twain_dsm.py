@@ -17,7 +17,7 @@ CLIENT = 'm1136-twain-dsm-probe.exe'
 IMPORTS = {
     'KERNEL32': ('LoadLibraryExW@12', 'GetProcAddress@8', 'FreeLibrary@4', 'GetConsoleWindow@0',
                  'GlobalAlloc@8', 'GlobalLock@4', 'GlobalUnlock@4', 'GlobalFree@4', 'GlobalSize@4',
-                 'GetStdHandle@4', 'WriteFile@20', 'CreateFileW@28', 'CloseHandle@4', 'DeleteFileW@4',
+                 'GetStdHandle@4', 'WriteFile@20', 'ReadFile@20', 'CreateFileW@28', 'CloseHandle@4', 'DeleteFileW@4',
                  'GetEnvironmentVariableW@12', 'GetFileAttributesW@4', 'GetLastError@0',
                  'GetTickCount@0', 'Sleep@4', 'ExitProcess@4'),
     'USER32': ('CreateWindowExW@48', 'DestroyWindow@4', 'PeekMessageW@20', 'TranslateMessage@4', 'DispatchMessageW@4'),

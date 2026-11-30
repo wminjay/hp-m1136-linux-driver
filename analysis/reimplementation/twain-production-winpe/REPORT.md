@@ -8,7 +8,15 @@
 
 从 x64 来宾磁盘以只读方式导出 BMP，在主机独立核对文件头、3×2 尺寸、24 位色深、每米 5906 像素及全部 24 个像素与填充字节。SHA-256 为 `ded3c404de985079ea4a6268da5c070f0e7ff6cf1596e24cf521aeaf8d96485c`。x86 另复跑普通枚举入口，读回 `CAP_XFERCOUNT=-1`，总线无新增扫描传输。[导出的 x64 BMP](../../../toolchain/windows-driver-lab/twain-usb-fixture/capture-x64.bmp) · [x86 普通枚举回执](../../../toolchain/windows-driver-lab/twain-usb-fixture/enum-x86.png)
 
-复现时用 `--scan-page` 启动 USB 夹具，在 WinPE 启动探针前设置 `M1136_TWAIN_FIXTURE_FRAME=1`，并为 `M1136_TWAIN_CAPTURE_PATH` 指定新文件。该模式使用固定的合成图像。完整 Windows 安装、实际扫描器及应用端 FILE、MEMORY 传输的 USB 路径仍待验收。
+复现时用 `--scan-page` 启动 USB 夹具，在 WinPE 启动探针前设置 `M1136_TWAIN_FIXTURE_FRAME=1`，并为 `M1136_TWAIN_CAPTURE_PATH` 指定新文件。该模式使用固定的合成图像。完整 Windows 安装及实际扫描器仍待验收。
+
+## WinPE 经 USBSCAN 的文件和内存传输
+
+同一生产数据源与官方 DSM 2.5.1 在 x86 和 x64 WinPE 经同一虚拟扫描器分别执行 FILE、MEMORY 和 NATIVE。FILE 由数据源写入 78 字节 BMP，应用重新打开核对文件头、底向上 BGR 像素和零行填充。MEMORY 由应用提供 16 KiB 缓冲区，数据源报告两行、12 字节步幅和 24 字节占用。应用核对 18 个顶向下 RGB 像素字节，逐字节确认行尾、剩余容量及前后保护区仍为 `0xa5`，随后将紧凑 RGB 写入 18 字节文件。NATIVE 使用相同图像与 DIB 校验。三种方式均完成 ENDXFER，关闭及退役数据源成功。[x86 回执](../../../toolchain/windows-driver-lab/twain-usb-transfers/ready-x86.png) · [x64 回执](../../../toolchain/windows-driver-lab/twain-usb-transfers/probe-x64.png) · [双架构验收包](../../../toolchain/windows-driver-lab/twain-usb-transfers/package/m1136-twain-dsm-lab.zip)
+
+x64 的三个实际输出文件经只读导出后在主机独立比对。FILE 与 NATIVE 的 BMP 逐字节一致，从 BMP 解出的 RGB 与 MEMORY 的 18 个输出字节一致。[FILE BMP](../../../toolchain/windows-driver-lab/twain-usb-transfers/readback-x64/m1136-run-file.bmp) · [NATIVE BMP](../../../toolchain/windows-driver-lab/twain-usb-transfers/readback-x64/m1136-run-native.bmp) · [MEMORY RGB](../../../toolchain/windows-driver-lab/twain-usb-transfers/readback-x64/m1136-run-memory.rgb)
+
+x86 首轮批处理查找子程序标签时漏跑 MEMORY，已改为逐项调用后复跑三种传输。x86 记录的最终三次及 x64 的三次 USB 事务均包含完整 GET、LOCK、SET、START、图像和 RELEASE。复现可将 `M1136_TWAIN_FIXTURE_FRAME` 设为 `file` 或 `memory`，分别给出新的 ASCII BMP 路径或 RGB 输出路径。完整 Windows 安装和实体扫描仍待验收。[x86 USB 日志](../../../toolchain/windows-driver-lab/twain-usb-transfers/usb-x86.log) · [x64 USB 日志](../../../toolchain/windows-driver-lab/twain-usb-transfers/usb-x64.log)
 
 ## x64 发现及能力查询
 

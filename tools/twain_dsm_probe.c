@@ -20,6 +20,7 @@ WIN_IMPORT void * __stdcall GlobalFree(void *);
 WIN_IMPORT size_t __stdcall GlobalSize(void *);
 WIN_IMPORT void * __stdcall GetStdHandle(uint32_t);
 WIN_IMPORT int __stdcall WriteFile(void *,const void *,uint32_t,uint32_t *,void *);
+WIN_IMPORT int __stdcall ReadFile(void *,void *,uint32_t,uint32_t *,void *);
 WIN_IMPORT void * __stdcall CreateFileW(const wchar_t *,uint32_t,uint32_t,void *,uint32_t,uint32_t,void *);
 WIN_IMPORT int __stdcall CloseHandle(void *);
 WIN_IMPORT int __stdcall DeleteFileW(const wchar_t *);
@@ -38,6 +39,7 @@ enum { DAT_PARENT=4, MSG_GETFIRST=4, MSG_GETNEXT=5, MSG_OPENDSM=0x301, MSG_CLOSE
        TWRC_ENDOFLIST=7, CAP_XFERCOUNT=1, TWON_ONEVALUE=5, TWTY_INT16=1,
        LOAD_LIBRARY_SEARCH_APPLICATION_DIR=0x200, LOAD_LIBRARY_SEARCH_SYSTEM32=0x800,
        DF_APP2=0x20000000 };
+enum fixture_mode { FIXTURE_OFF, FIXTURE_NATIVE, FIXTURE_FILE, FIXTURE_MEMORY };
 
 void * __cdecl memset(void *target,int value,size_t count) {
     volatile unsigned char *out=target;
@@ -115,15 +117,32 @@ static uint32_t le32(const unsigned char *p) {
 static void put32(unsigned char *p,uint32_t value) {
     for(unsigned i=0;i<4;i++)p[i]=(unsigned char)(value>>(8*i));
 }
+static int fixture_dimensions(const struct tw_image_info *info) {
+    return info->width==3 && info->height==2 && info->bits_per_pixel==24 &&
+           info->x_dpi.whole==150 && info->y_dpi.whole==150 &&
+           !info->x_dpi.fraction && !info->y_dpi.fraction;
+}
+
 static int fixture_pixels(const unsigned char *pixels,const struct tw_image_info *info) {
     static const unsigned char expected[]={
         71,41,11,81,51,21,91,61,31,0,0,0,
         70,40,10,80,50,20,90,60,30,0,0,0
     };
-    if(info->width!=3 || info->height!=2 || info->x_dpi.whole!=150 || info->y_dpi.whole!=150 ||
-       info->x_dpi.fraction || info->y_dpi.fraction)return 0;
+    if(!fixture_dimensions(info))return 0;
     for(unsigned i=0;i<sizeof(expected);i++)if(pixels[i]!=expected[i])return 0;
     return 1;
+}
+
+static int write_new(const wchar_t *path,const void *first,uint32_t first_size,
+                     const void *second,uint32_t second_size) {
+    void *file=CreateFileW(path,0x40000000u,0,NULL,1,0x80,NULL); /* CREATE_NEW */
+    if((intptr_t)file==-1)return 0;
+    uint32_t wrote=0;
+    int valid=WriteFile(file,first,first_size,&wrote,NULL) && wrote==first_size &&
+              (!second_size || (WriteFile(file,second,second_size,&wrote,NULL) && wrote==second_size));
+    if(!CloseHandle(file))valid=0;
+    if(!valid)(void)DeleteFileW(path);
+    return valid;
 }
 
 static int write_bitmap(const wchar_t *path,const unsigned char *dib,size_t capacity,
@@ -135,14 +154,57 @@ static int write_bitmap(const wchar_t *path,const unsigned char *dib,size_t capa
     if(capacity<40u+pixels || le32(dib+20)!=pixels || le32(dib+32)!=0)return 0;
     if(fixture && !fixture_pixels(dib+40,info))return 0;
     unsigned char header[14]={'B','M'};put32(header+2,54+pixels);put32(header+10,54);
-    void *file=CreateFileW(path,0x40000000u,0,NULL,1,0x80,NULL); /* CREATE_NEW */
+    return write_new(path,header,sizeof(header),dib,40+pixels);
+}
+
+static int check_fixture_file(const wchar_t *path,const struct tw_image_info *info) {
+    unsigned char bmp[79];
+    void *file=CreateFileW(path,0x80000000u,1,NULL,3,0x80,NULL);
     if((intptr_t)file==-1)return 0;
-    uint32_t wrote=0;
-    int valid=WriteFile(file,header,sizeof(header),&wrote,NULL) && wrote==sizeof(header) &&
-              WriteFile(file,dib,40+pixels,&wrote,NULL) && wrote==40+pixels;
-    if(!CloseHandle(file))valid=0;
-    if(!valid)(void)DeleteFileW(path);
-    return valid;
+    uint32_t bytes=0;
+    int read=ReadFile(file,bmp,sizeof(bmp),&bytes,NULL);
+    if(!CloseHandle(file) || !read || bytes!=78)return 0;
+    return bmp[0]=='B' && bmp[1]=='M' && le32(bmp+2)==78 && le32(bmp+6)==0 &&
+           le32(bmp+10)==54 && le32(bmp+14)==40 && le32(bmp+18)==3 && le32(bmp+22)==2 &&
+           le32(bmp+26)==0x00180001u && le32(bmp+30)==0 && le32(bmp+34)==24 &&
+           le32(bmp+38)==5906 && le32(bmp+42)==5906 && fixture_pixels(bmp+54,info);
+}
+
+static uint16_t fixture_memory(dsm_entry entry,struct tw_identity *app,struct tw_identity *source,
+                               const wchar_t *path,const struct tw_image_info *info,const char **stage) {
+    static const unsigned char expected[]={10,40,70,20,50,80,30,60,90,11,41,71,21,51,81,31,61,91};
+    enum { GUARD=16, CAPACITY=16384 };
+    static unsigned char buffer[CAPACITY+2*GUARD];
+    struct tw_setup_memory setup={0};
+    *stage="DAT_SETUPMEMXFER";
+    if(entry(app,source,TWC_CONTROL,TWC_SETUP_MEMORY,TWC_GET,&setup)!=TWC_SUCCESS ||
+       setup.minimum>CAPACITY || setup.maximum<CAPACITY)return TWC_FAILURE;
+    memset(buffer,0xa5,sizeof(buffer));
+    struct tw_image_memory transfer={.memory={8,CAPACITY,buffer+GUARD}};
+    *stage="DAT_IMAGEMEMXFER";
+    uint16_t result=entry(app,source,TWC_IMAGE,TWC_IMAGE_MEMORY,TWC_GET,&transfer);
+    if(result!=TWC_XFERDONE)return result;
+    *stage="validate memory rows and guards";
+    if(!fixture_dimensions(info) || transfer.compression || transfer.columns!=3 ||
+       transfer.rows!=2 || transfer.bytes_per_row!=12 || transfer.bytes_written!=24 ||
+       transfer.x_offset || transfer.y_offset)return result;
+    for(unsigned i=0;i<sizeof(buffer);i++) {
+        unsigned char value=0xa5;
+        if(i>=GUARD && i<GUARD+24) {
+            unsigned offset=i-GUARD;
+            if(offset%12<9)value=expected[(offset/12)*9+offset%12];
+        }
+        if(buffer[i]!=value)return result;
+    }
+    unsigned char pixels[18];
+    memcpy(pixels,buffer+GUARD,9);
+    memcpy(pixels+9,buffer+GUARD+12,9);
+    *stage="write verified RGB memory output";
+    if(write_new(path,pixels,sizeof(pixels),NULL,0)) {
+        *stage=NULL;
+        out("PASS USB fixture RGB memory rows, padding and guards match\r\n");
+    }
+    return result;
 }
 
 static int end_transfer(dsm_entry entry,struct tw_identity *app,struct tw_identity *source,
@@ -190,9 +252,11 @@ static int end_transfer(dsm_entry entry,struct tw_identity *app,struct tw_identi
 }
 
 static const char *capture(dsm_entry entry,struct tw_identity *app,struct tw_identity *source,void *window,
-                           const wchar_t *path,int fixture,const char **cleanup) {
+                           const wchar_t *path,enum fixture_mode fixture,const char **cleanup) {
+    unsigned mechanism=fixture==FIXTURE_FILE?1:fixture==FIXTURE_MEMORY?2:0;
     if(!set_one(entry,app,source,CAP_XFERCOUNT,TWTY_INT16,1) ||
-       !set_one(entry,app,source,0x101,4,2) || !set_one(entry,app,source,0x103,4,0))return "configure one native RGB transfer";
+       !set_one(entry,app,source,0x101,4,2) ||
+       !set_one(entry,app,source,0x103,4,mechanism))return "configure one RGB transfer";
     if(fixture) {
         struct tw_image_layout layout={0};
         layout.frame.right.fraction=(200u*65536u+500u)/1000u;
@@ -202,6 +266,16 @@ static const char *capture(dsm_entry entry,struct tw_identity *app,struct tw_ide
            entry(app,source,TWC_IMAGE,TWC_IMAGE_LAYOUT,TWC_SET,&layout)!=TWC_SUCCESS)
             return "configure USB fixture scan frame";
     }
+    if(fixture==FIXTURE_FILE) {
+        struct tw_setup_file setup={.format=2};
+        unsigned i=0;
+        for(;path[i] && i<sizeof(setup.name)-1;i++) {
+            if(path[i]>127)return "configure ASCII fixture BMP path";
+            setup.name[i]=(char)path[i];
+        }
+        if(path[i] || entry(app,source,TWC_CONTROL,TWC_SETUP_FILE,TWC_SET,&setup)!=TWC_SUCCESS)
+            return "DAT_SETUPFILEXFER";
+    }
     struct tw_ui ui={0,0,window};
     if(entry(app,source,TWC_CONTROL,TWC_UI,TWC_ENABLEDS,&ui)!=TWC_SUCCESS)return "MSG_ENABLEDS";
     const char *stage="MSG_XFERREADY";
@@ -210,22 +284,37 @@ static const char *capture(dsm_entry entry,struct tw_identity *app,struct tw_ide
         stage="DAT_IMAGEINFO";
         struct tw_image_info info={0};
         if(entry(app,source,TWC_IMAGE,TWC_IMAGE_INFO,TWC_GET,&info)==TWC_SUCCESS) {
-            stage="DAT_IMAGENATIVEXFER";
-            void *image=NULL;
-            uint16_t result=entry(app,source,TWC_IMAGE,TWC_IMAGE_NATIVE,TWC_GET,&image);
-            if(result==TWC_XFERDONE && image) {
-                stage="write native BMP";
-                size_t bytes=GlobalSize(image);
-                const unsigned char *dib=GlobalLock(image);
-                if(dib) {
-                    if(write_bitmap(path,dib,bytes,&info,fixture)) {
+            uint16_t result;
+            if(fixture==FIXTURE_FILE) {
+                stage="DAT_IMAGEFILEXFER";
+                result=entry(app,source,TWC_IMAGE,TWC_IMAGE_FILE,TWC_GET,NULL);
+                if(result==TWC_XFERDONE) {
+                    stage="verify data source BMP";
+                    if(check_fixture_file(path,&info)) {
                         stage=NULL;
-                        if(fixture)out("PASS USB fixture 3 x 2 RGB, 150 dpi, DIB pixels and padding match\r\n");
+                        out("PASS USB fixture data source BMP header, pixels and padding match\r\n");
                     }
-                    GlobalUnlock(image);
                 }
+            } else if(fixture==FIXTURE_MEMORY) {
+                result=fixture_memory(entry,app,source,path,&info,&stage);
+            } else {
+                stage="DAT_IMAGENATIVEXFER";
+                void *image=NULL;
+                result=entry(app,source,TWC_IMAGE,TWC_IMAGE_NATIVE,TWC_GET,&image);
+                if(result==TWC_XFERDONE && image) {
+                    stage="write native BMP";
+                    size_t bytes=GlobalSize(image);
+                    const unsigned char *dib=GlobalLock(image);
+                    if(dib) {
+                        if(write_bitmap(path,dib,bytes,&info,fixture)) {
+                            stage=NULL;
+                            if(fixture)out("PASS USB fixture 3 x 2 RGB, 150 dpi, DIB pixels and padding match\r\n");
+                        }
+                        GlobalUnlock(image);
+                    }
+                }
+                if(image && GlobalFree(image)!=NULL)*cleanup="free native DIB";
             }
-            if(image && GlobalFree(image)!=NULL)*cleanup="free native DIB";
             if((result==TWC_XFERDONE || result==TWC_CANCEL) && !end_transfer(entry,app,source,&pending)) {
                 struct tw_status status={0};
                 if(entry(app,source,TWC_CONTROL,TWC_STATUS,TWC_GET,&status)==TWC_SUCCESS)
@@ -239,7 +328,7 @@ static const char *capture(dsm_entry entry,struct tw_identity *app,struct tw_ide
     return stage;
 }
 
-static unsigned probe(const wchar_t *path,int fixture) {
+static unsigned probe(const wchar_t *path,enum fixture_mode fixture) {
     void *dsm=NULL,*parent=path?CreateWindowExW(0,L"STATIC",L"M1136 DSM capture",0x80000000u,0,0,1,1,
                                               NULL,NULL,NULL,NULL):GetConsoleWindow();
     struct tw_identity app={0},selected={0},current={0};
@@ -306,6 +395,8 @@ done:
         report_failure(stage ? stage : "DSM teardown",cleanup);
         return 1;
     }
+    if(fixture==FIXTURE_FILE || fixture==FIXTURE_MEMORY)
+        return out("PASS Independent M1136 transfer, source and DSM closed\r\n")?0:2;
     return out(path?"PASS Independent M1136 native BMP transfer, source and DSM closed\r\n":
                     "PASS Independent M1136 capture, CAP_XFERCOUNT=-1, source and DSM closed\r\n") ? 0 : 2;
 }
@@ -319,11 +410,18 @@ void __cdecl m1136_twain_dsm_probe_main(void) {
     if(count && (GetFileAttributesW(path)!=UINT32_MAX || GetLastError()!=2)) {
         report_failure("capture output path is not new",NULL);ExitProcess(1);
     }
-    wchar_t fixture_flag[2];
-    uint32_t fixture_count=GetEnvironmentVariableW(L"M1136_TWAIN_FIXTURE_FRAME",fixture_flag,2);
+    wchar_t fixture_flag[7];
+    uint32_t fixture_count=GetEnvironmentVariableW(L"M1136_TWAIN_FIXTURE_FRAME",fixture_flag,7);
+    enum fixture_mode fixture=FIXTURE_OFF;
+    if(fixture_count==1 && fixture_flag[0]==L'1')fixture=FIXTURE_NATIVE;
+    if(fixture_count==4 && fixture_flag[0]==L'f' && fixture_flag[1]==L'i' &&
+       fixture_flag[2]==L'l' && fixture_flag[3]==L'e')fixture=FIXTURE_FILE;
+    if(fixture_count==6 && fixture_flag[0]==L'm' && fixture_flag[1]==L'e' &&
+       fixture_flag[2]==L'm' && fixture_flag[3]==L'o' && fixture_flag[4]==L'r' &&
+       fixture_flag[5]==L'y')fixture=FIXTURE_MEMORY;
     if((!fixture_count && GetLastError()!=203) ||
-       (fixture_count && (fixture_count!=1 || fixture_flag[0]!=L'1' || !count))) {
+       (fixture_count && (fixture==FIXTURE_OFF || !count))) {
         report_failure("USB fixture mode requires a new capture output path",NULL);ExitProcess(1);
     }
-    ExitProcess(probe(count?path:NULL,fixture_count!=0));
+    ExitProcess(probe(count?path:NULL,fixture));
 }
