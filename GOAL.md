@@ -14,6 +14,8 @@ WIA 0.2.0.9 已提供对应源码 ZIP。隔离重建的四个 DLL 和 INF 与已
 
 已生成 Windows 10 x86/x64 的打印、WIA、TWAIN 和 EWS 组合验收包，含四组件对应源码。TWAIN 源码重建也逐字节复现已验收的 ZIP。完整 Windows 组合安装及正式签名仍待完成。[组合验收包](analysis/reimplementation/windows-candidates/REPORT.md)
 
+同一 x64 WinPE 虚拟 M1136 已同时绑定打印、EWS 和 WIA。整端口复位后，ZJS 作业、WIA 扫描探针与耗材查询通过，三个包已回滚。完整 Windows 服务及实体仍待验收。[三接口联动](analysis/reimplementation/ews-usb-fixture/REPORT.md#x64-winpe-三接口绑定与复位后作业)
+
 Windows 文件端口验收已接入 RAW 和 IMF 的实际队列能力查询，主机核验打印前后的两版结构及同一签名处理器。替身和回滚模型通过，0.1.1.1 验收介质已重建。完整 Windows 的实际调用仍待执行。[队列能力查询](analysis/reimplementation/print-installation/REPORT.md#从实际队列查询打印处理器能力)
 
 打印候选 0.1.1.1 在 x64 WinPE 通过目录生成、12 项签名成员核验和 SetupAPI 暂存回滚。修改后的处理器 DLL 被拒绝，来宾证书和发布记录已撤销。完整 Windows 的注册、实际队列和实体打印仍待验收。[新版签名与回滚](analysis/reimplementation/print-installation/REPORT.md#0111-测试签名与驱动存储回滚)

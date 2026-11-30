@@ -2,6 +2,14 @@
 
 夹具从本地 Unix 套接字接入 QEMU 的 USB 重定向设备。USB 设备和高速配置描述符与 Pi 上实际读取的 M1136 一致，制造商、产品、序列号及接口名称使用合成字符串。配置包含 PRINT、EWS 和 SCAN 三个接口。EWS 使用 `02/82` 两个 512 字节批量端点和 `83` 中断端点。夹具支持标准枚举及中断接收登记。默认批量传输返回 STALL。启用 `--ews-http` 后，EWS 批量端点只处理固定耗材 GET，返回一份含合成序列号的 HTTP/XML。`--ews-interrupt` 在每次完整耗材回复后经 `83` 发送一份包含序号的 8 字节合成中断。默认中断端点保持空闲。[夹具源码](../../../tools/m1136_usb_fixture.py) · [usbredir 协议](https://github.com/SPICEorg/usbredir/blob/master/usb-redirection-protocol.txt) · [QEMU USB 设备文档](https://www.qemu.org/docs/master/system/devices/usb.html)
 
+## x64 WinPE 三接口绑定与复位后作业
+
+在隔离 x64 WinPE 19041 快照，将 WIA 0.2.0.9、复刻 EWS 内核及实验用 Microsoft USBPRINT 分别绑定至同一虚拟 M1136 的 `MI_02`、`MI_01`、`MI_00`。三个接口均为 Started，复位前后实例 ID 和发布 INF 一致。WIA 微型驱动及滤镜的 COM 激活通过，从 System32 取回的 DLL 与已测试签名包逐字节相同。首轮证书工具拒绝 EWS 的带摘要调用，进入清理前未安装驱动。复跑将 EWS 与 USBPRINT 证书纳入固定名称及摘要校验，错误摘要对照被拒绝，然后成功导入实验用证书。[首轮结果](../../../toolchain/windows-driver-lab/windows-composite-fixture.QHgrMQ/initial-export/Composite/result.txt) · [复跑与回滚](../../../toolchain/windows-driver-lab/windows-composite-fixture.QHgrMQ/retry-export/Composite/result.txt) · [证书校验](../print-signing/WinpeTestCertificate.cs)
+
+复位使一条挂起 EWS 读操作返回 995 和 0 字节。原 EWS 句柄随后取得两次 HTTP 200。USBPRINT 在复位前后均返回 137 字节 IEEE 1284 标识和 `0x18`，复位后的 2,711 字节合成 ZJS 作业分 257 和 2,454 字节完整传输，并与独立参考作业的内容和摘要一致。USBSCAN 探针在复位前后各验证跳过、取消、BMP、彩色 RAW、1 位 RAW 和 8 位 RAW，夹具记录共十次 START 与 RELEASE。[端口复位](../../../toolchain/windows-driver-lab/windows-composite-fixture.QHgrMQ/retry-export/Composite/port-reset.log) · [打印作业](../../../toolchain/windows-driver-lab/windows-composite-fixture.QHgrMQ/retry-export/Composite/print-job.log) · [总线原始日志](../../../toolchain/windows-driver-lab/windows-composite-fixture.QHgrMQ/retry-fixture.log)
+
+复位和作业完成后，用探针提供的打印队列信息经真实 SetupAPI 及 USBPRINT 注册表找回同一 EWS 接口，再取得一次 HTTP 200。三个驱动包和证书均已撤销，驱动清单恢复，WIA COM 注册及 DLL 已移除，测试签名启动项已关闭。12 项夹具回归及 2 项 WIA 采集回归通过。完整 Windows 的 Spooler、WIA 服务及真实硬件仍待验收。本次使用虚拟 USB，用纸 0 张。[队列匹配](../../../toolchain/windows-driver-lab/windows-composite-fixture.QHgrMQ/retry-export/Composite/queue-topology.log) · [独立核验](../../../toolchain/windows-driver-lab/windows-composite-fixture.QHgrMQ/verification.json)
+
 ## WinPE 语言监视器短写与 USBPRINT 失败
 
 基线为 `ddf4e86`。x86 和 x64 探针沿用相同的 WinPE、USBPRINT 包与 2,711 字节 ZJS 作业。探针提供已获准作业的内存状态，把复刻的 `lms_write` 与 `lm_base_write` 接到实际 USBPRINT 句柄。下层适配器把首次 `WriteFile` 限为 257 字节，以产生明确的短写。复刻核心的下一次调用仅提交余下的 2,454 字节。两架构均报告确认 2,711 字节，端点 `01` 的全部数据与主机参考作业一致。[x86 输出](../../../toolchain/windows-driver-lab/usbprint-monitor.KYntZh/x86-success.png) · [x64 输出](../../../toolchain/windows-driver-lab/usbprint-monitor.KYntZh/x64-success.png) · [x86 USB 日志](../../../toolchain/windows-driver-lab/usbprint-monitor.KYntZh/x86-success.usb.log) · [x64 USB 日志](../../../toolchain/windows-driver-lab/usbprint-monitor.KYntZh/x64-success.usb.log)
