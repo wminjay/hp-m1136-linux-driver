@@ -12,6 +12,7 @@ User=saned
 Group=saned
 SupplementaryGroups=lp scanner
 Environment=SANE_CONFIG_DIR=/usr/share/m1136-independent/sane
+Environment=M1136_AIRSANE_STRICT_DOCUMENT=1
 Environment=HOME=/var/lib/m1136-independent-airsane
 StateDirectory=m1136-independent-airsane
 StateDirectoryMode=0700

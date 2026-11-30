@@ -3,8 +3,8 @@
 # Package a verified Pi build of the patched AirSane without replacing the shared daemon.
 set -eu
 
-if [ "$#" -lt 6 ] || [ "$#" -gt 10 ]; then
-    printf 'Usage: %s BINARY BINARY_SHA256 UPSTREAM_ARCHIVE LINEART_PATCH GEOMETRY_PATCH OUTPUT_DEB [PROCESSING_PATCH [CANCEL_PATCH [STATUS_PATCH [IMPLICIT_REGION_PATCH]]]]\n' "$0" >&2
+if [ "$#" -lt 6 ] || [ "$#" -gt 11 ]; then
+    printf 'Usage: %s BINARY BINARY_SHA256 UPSTREAM_ARCHIVE LINEART_PATCH GEOMETRY_PATCH OUTPUT_DEB [PROCESSING_PATCH [CANCEL_PATCH [STATUS_PATCH [IMPLICIT_REGION_PATCH [EXACT_DOCUMENT_PATCH]]]]]\n' "$0" >&2
     exit 2
 fi
 binary=$(realpath -e -- "$1")
@@ -32,11 +32,16 @@ if [ "$#" -ge 9 ]; then
     version=0.4.16+lineart5
     description='AirSane with eSCL lineart, fixed-point geometry, scan progress, cancellation and synchronized status'
 fi
-if [ "$#" -eq 10 ]; then
+if [ "$#" -ge 10 ]; then
     implicit_region_patch=$(realpath -e -- "${10}")
     version=0.4.16+lineart6
     minimum_driver=0.1.0~lab36
     description='AirSane with eSCL lineart, scan progress, cancellation and resolution-aware scan regions'
+fi
+if [ "$#" -eq 11 ]; then
+    exact_document_patch=$(realpath -e -- "${11}")
+    version=0.4.16+lineart7
+    description='AirSane with eSCL lineart, scan progress and verified document staging'
 fi
 case "$digest" in *[!0-9a-f]*) exit 2 ;; esac
 test "${#digest}" -eq 64
@@ -68,8 +73,11 @@ fi
 if [ "$#" -ge 9 ]; then
     install -m 644 "$status_patch" "$doc/status-v0.4.16.patch"
 fi
-if [ "$#" -eq 10 ]; then
+if [ "$#" -ge 10 ]; then
     install -m 644 "$implicit_region_patch" "$doc/implicit-region-v0.4.16.patch"
+fi
+if [ "$#" -eq 11 ]; then
+    install -m 644 "$exact_document_patch" "$doc/exact-document-v0.4.16.patch"
 fi
 install -m 644 "$0" "$doc/build_m1136_airsane_deb.sh"
 tar -xOf "$upstream" "$archive_root/LICENSE" > "$doc/LICENSE"
@@ -98,11 +106,15 @@ To rebuild the daemon from the corresponding source:
   if [ -f ../implicit-region-v0.4.16.patch ]; then
     patch -p1 < ../implicit-region-v0.4.16.patch
   fi
+  if [ -f ../exact-document-v0.4.16.patch ]; then
+    patch -p1 < ../exact-document-v0.4.16.patch
+  fi
   cmake -S . -B build -DCMAKE_BUILD_TYPE=MinSizeRel
   cmake --build build --parallel 1
 
 Use the Pi's SANE, Avahi, libusb, JPEG and PNG development packages.
 The resulting build/airsaned can be packaged with the supplied script and its SHA-256.
+Set M1136_AIRSANE_STRICT_DOCUMENT=1 to opt in to exact platen reads and staged delivery.
 The system AirSane executable and legacy service remain separate.
 README
 

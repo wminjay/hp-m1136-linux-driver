@@ -1,5 +1,13 @@
 # Pi 独立 AirSane 服务协调
 
+## 平板图像核对后再发送 NextDocument
+
+lineart6 每次读一行，PNG、JPEG 和 PDF 编码均不保留整幅源图。旧路径会丢弃多出的行、在提前 EOF 时补白，并在检查实际行数前先返回 HTTP 200。lineart7 在独立服务启用的平板路径中要求每行完整、总行数与设备协商一致、最后收到没有剩余字节的 EOF。无进展或异常长度同样导致作业中止。通用 AirSane 路径和进纸器继续沿用旧行为。
+
+候选将编码结果写入 `/var/tmp` 的匿名文件。编码、EOF 和文件检查完成后才发送带准确 Content-Length 的 HTTP 200。HTTP/1.1 在采集和暂存阶段仍每隔 15 秒发送 HTTP 102。提前 EOF、多余数据或编码失败返回无响应体的 HTTP 503，确认取消返回空的 HTTP 404。独立服务使用 `M1136_AIRSANE_STRICT_DOCUMENT=1` 启用该路径。[对应补丁](exact-document-v0.4.16.patch) · [打包入口](../../../tools/build_m1136_airsane_deb.sh)
+
+从固定上游归档逐项应用补丁，在隔离的 Debian 12 aarch64 容器用 GCC 12 构建。真实 AirSane 和 SANE 装载器通过合成夹具覆盖缺整行、缺部分行、多整行、多部分行和无进展，每项均观察到 `503`、零字节响应体及 `Aborted/0`。通用路径对短行仍返回原有补白图。PNG 像素、JPEG 完整标记、PDF 原始图像数据及 Content-Length 通过核对，HTTP/1.0 的线稿保持一位。延迟读取返回 `102 → 200`，活动读取取消返回 `404` 和 `Canceled/0`。一份 27,960,251 字节的合成 PDF 令 AirSane 服务峰值 RSS 增加 36 KiB。ARMv6 编译和实体 Pi 验收尚未执行。
+
 ## 省略宽高时按当前扫描源选区
 
 基线为 `1a23d2d`。用 Pi 上的 AirSane 现装版和从 lab36 源码编译的 SANE 后端进行隔离 eSCL 测试。能力接口公布 75、150、300 和 600 dpi。600 dpi 请求省略宽高时，首轮仍返回 200。合成工作进程收到的区域只有 `[0,0,584,425]` 百分之一英寸。旧版把以 300 dpi 表示的扫描源尺寸当成了请求分辨率下的像素数。明确指定的偏移选区已按原坐标传入。[首轮 eSCL 回执](../../../toolchain/windows-driver-lab/pi-escl-resolution.pyorCm/baseline.txt)

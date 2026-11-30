@@ -61,6 +61,7 @@
 !/analysis/reimplementation/print-signing/sign_catalog.ps1
 !/analysis/reimplementation/print-signing/lab_signing_certificate.ps1
 !/analysis/reimplementation/linux-airsane-service/lineart-v0.4.16.patch
+!/analysis/reimplementation/linux-airsane-service/exact-document-v0.4.16.patch
 !/analysis/reimplementation/print-signing/probe_wia.ps1
 !/analysis/reimplementation/print-signing/WiaRawProbe.cs
 !/analysis/reimplementation/print-signing/PrintProcessorProbe.cs
