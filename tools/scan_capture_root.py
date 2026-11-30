@@ -20,6 +20,7 @@ from tools import print_first_page_live_status as live
 from tools import print_first_page_issue as issue
 from tools import scan_capture_package as package
 from tools import scan_capture_verify as verifier
+from tools import m1136_idle_observation as idle
 from driver_reimplementation import scanner_capture_profile as full_platen
 
 
@@ -42,6 +43,21 @@ def current_boot_id():
     return boot
 
 
+def post_idle_receipt(directory,address):
+    fd=os.open(directory,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
+    try:
+        s=os.fstat(fd)
+        package.need((s.st_uid,s.st_gid,stat.S_IMODE(s.st_mode))==(0,0,0o700),'root idle observation directory')
+        before, after = (json.loads(package.read(fd,name,4096,0o600,owner=0))
+                         for name in ('before.json','after.json'))
+    finally:
+        os.close(fd)
+    live_sample=idle.sample()
+    comparison=idle.compare(before,after,live=live_sample)
+    package.need(comparison['usb_address']==address,'idle observation must match the prepared USB address')
+    return dict(before=before,after=after,live=live_sample,comparison=comparison)
+
+
 def run(directory,package_pin,source_kind):
     need=package.need
     need((os.uname().nodename,os.uname().machine,os.getuid(),os.geteuid(),struct.calcsize('P'))==
@@ -50,6 +66,10 @@ def run(directory,package_pin,source_kind):
     need(source_kind in ('non-sensitive','empty'),'current non-sensitive source information required')
     reviewed=package.verify(directory,package_pin);p=reviewed['plan'];path=Path(directory)
     capture=p['capture']
+    idle_directory=None
+    if 'idle_observation' in p:
+        idle_directory=package.idle_observation_path(p['idle_observation'],capture)
+        post_idle_receipt(idle_directory,p['address'])
     roi_1200=full_platen.capture_1200_selected(capture.get('profile'),capture['mode'],capture['resolution_dpi'],capture['rect'])
     need(type(p['address']) is int and 1<=p['address']<=127 and
          p['capture']['mode'] in ('Gray8','RGB8') and type(p['capture']['resolution_dpi']) is int and
@@ -160,6 +180,9 @@ def run(directory,package_pin,source_kind):
                 os.mkdir('scan-1200-capture-consumed',0o700,dir_fd=qualified);os.fsync(qualified)
                 log('configuration-qualified',qualified_by=p['qualified_by'],boot_id=boot_id,node_identity=paused['node_identity'])
             os.fsync(root)
+            if idle_directory is not None:
+                result['post_idle']=post_idle_receipt(idle_directory,p['address'])
+                log('post-idle-confirmed',**result['post_idle'])
             log('child-spawn-intent',uid=1000,address=p['address'],boot_id=boot_id,
                 monotonic_usec=time.monotonic_ns()//1000)
             spawn_attempted=True

@@ -29,6 +29,14 @@ def configuration_reference(name):
     return name
 
 
+def idle_observation_path(name, capture):
+    need(type(name) is str and re.fullmatch(r'/var/tmp/m1136-natural-idle\.[A-Za-z0-9]{6}',name),
+         'known Pi idle observation directory')
+    need(capture['resolution_dpi']==150 and capture['mode']=='Gray8' and capture['rect']==[0,0,100,100] and
+         capture.get('profile') is None,'fixed 150 dpi post-idle scan')
+    return Path(name)
+
+
 def kernel_boot_id():
     boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip().replace('-','')
     need(re.fullmatch('[0-9a-f]{32}',boot),'kernel boot identity')
@@ -60,6 +68,8 @@ def manifest(files,plan):
     need(set(files)==set(FILES),'fixed capture package inventory')
     need(all(type(data) is bytes and len(data)<=1000000 for data in files.values()),'package file bound')
     capture=plan['capture']
+    if 'idle_observation' in plan:
+        idle_observation_path(plan['idle_observation'],capture)
     if capture_1200_selected(capture.get('profile'),capture['mode'],capture['resolution_dpi'],capture['rect']):
         configuration_reference(plan.get('qualified_by'))
         need(capture['expected_width'] is None and capture['expected_rows'] is None,'measure 1200 dpi dimensions')

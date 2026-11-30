@@ -18,7 +18,7 @@ from driver_reimplementation.scanner_capture_profile import CAPTURE_1200,CONFIGU
 
 
 class ScanWindowTests(unittest.TestCase):
-    def exercise(self, fail, dpi=150, *, gray1200=False):
+    def exercise(self, fail, dpi=150, *, gray1200=False, post_idle=False):
         transient = RuntimeError(fail)
         rows = {unit: dict(ActiveState='active', InvocationID=unit, LoadState='loaded',
                            UnitFileState='enabled', Triggers='', TriggeredBy='')
@@ -76,6 +76,19 @@ class ScanWindowTests(unittest.TestCase):
                 'queue_coverage':'pinned-cups-2.4.2-valid-active-job-list'}))
             stack.enter_context(patch.object(capture.issue, 'device_holders', side_effect=holders))
             stack.enter_context(patch.object(capture, 'current_boot_id', return_value='b'*32))
+            if post_idle:
+                observation='/var/tmp/m1136-natural-idle.Abc123'
+                prepared['plan']['idle_observation']=observation
+                prepared['plan']['capture']['mode']='Gray8'
+                checks=[]
+                def observe(path,address):
+                    self.assertEqual((path,address),(Path(observation),6))
+                    checks.append([row['ActiveState'] for row in rows.values()])
+                    self.assertEqual(all(state=='inactive' for state in checks[-1]),len(checks)>1)
+                    if fail=='idle not completed' or (fail=='idle changed' and len(checks)==2):
+                        raise transient
+                    return dict(comparison={'usb_address':6,'urb_count':86})
+                stack.enter_context(patch.object(capture,'post_idle_receipt',side_effect=observe))
             if gray1200:
                 stack.enter_context(patch.object(capture.package,'usb_node_identity',return_value=(1,2,3,4)))
                 def validate(fd,boot,address,node,library,plan):
@@ -84,12 +97,14 @@ class ScanWindowTests(unittest.TestCase):
                     if fail=='stale receipt':raise transient
                 qualification=stack.enter_context(patch.object(capture.package,'require_qualification',side_effect=validate))
             launch = stack.enter_context(patch.object(capture.subprocess, 'Popen', side_effect=transient))
-            if fail=='stale receipt':
-                with self.assertRaisesRegex(RuntimeError,'stale receipt'):
+            if fail in ('stale receipt','idle not completed'):
+                with self.assertRaisesRegex(RuntimeError,fail):
                     capture.run(path, 'a'*64, 'non-sensitive')
                 self.assertFalse(actions or launch.called or (path/'root-control').exists())
                 return
             result = capture.run(path, 'a'*64, 'non-sensitive')
+            if post_idle:
+                self.assertEqual(len(checks),2)
             if gray1200:
                 self.assertEqual(qualification.call_count,2)
                 self.assertEqual(launch.call_args.kwargs['pass_fds'],(qualification.call_args.args[0],))
@@ -130,6 +145,19 @@ class ScanWindowTests(unittest.TestCase):
         event=next(e for e in events if e['event']=='configuration-qualified')
         self.assertEqual(event['boot_id'],'b'*32)
         self.assertIn("'--qualification-fd'",argv[-1])
+
+    def test_post_idle_receipt_is_checked_before_consumption_and_again_when_paused(self):
+        self.exercise('idle not completed',post_idle=True)
+        result, actions, events, launches=self.exercise('idle changed',post_idle=True)
+        self.assertTrue(result['services_restored'])
+        self.assertFalse(launches)
+        self.assertTrue(any(verb=='start' for verb,_ in actions))
+        self.assertFalse(any(event['event']=='post-idle-confirmed' for event in events))
+        result, _, events, launches=self.exercise('spawn',post_idle=True)
+        self.assertTrue(launches)
+        self.assertEqual(result['post_idle']['comparison']['urb_count'],86)
+        intent=next(i for i,event in enumerate(events) if event['event']=='child-spawn-intent')
+        self.assertEqual(events[intent-1]['event'],'post-idle-confirmed')
 
     def test_sealed_wrapper_preserves_the_verified_capture_result(self):
         cases = (
