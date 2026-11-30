@@ -28,3 +28,15 @@ class IdleObservationTests(unittest.TestCase):
             compare(self.before, dict(self.after, urb_count=1197))
         with self.assertRaisesRegex(ValueError, 'connection duration'):
             compare(self.before, dict(self.after, connected_ms=5))
+
+    def test_live_sample_must_remain_idle_after_the_saved_timer(self):
+        live = dict(self.after, boot_ms=self.after['boot_ms'] + 3000,
+                    connected_ms=self.after['connected_ms'] + 3000)
+        self.assertEqual(compare(self.before, self.after, live=live)['unchanged_since_after_ms'], 3000)
+        for changes, error in (
+            (dict(urb_count=1197), 'counter changed'),
+            (dict(port_inode=13), 'enumeration changed'),
+            (dict(boot_ms=self.after['boot_ms'] - 1), 'connection duration'),
+        ):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, error):
+                compare(self.before, self.after, live=dict(live, **changes))

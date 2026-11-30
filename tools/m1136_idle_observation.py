@@ -31,7 +31,7 @@ def sample():
                 port_inode=inode, usb_address=address, urb_count=urb_count)
 
 
-def compare(before, after):
+def uninterrupted_delta(before, after):
     if any(before[key] != after[key] for key in ('boot_id', 'port_inode', 'usb_address')):
         raise ValueError('Pi boot or printer enumeration changed')
     elapsed = after['boot_ms'] - before['boot_ms']
@@ -40,18 +40,32 @@ def compare(before, after):
         raise ValueError('USB connection duration did not track the host clock')
     if after['urb_count'] != before['urb_count']:
         raise ValueError('The printer USB counter changed during the observation')
-    if min(elapsed, connected) < FIVE_HOURS_MS:
+    return min(elapsed, connected)
+
+
+def compare(before, after, *, live=None):
+    idle = uninterrupted_delta(before, after)
+    if idle < FIVE_HOURS_MS:
         raise ValueError('The observed interval is shorter than five hours')
-    return dict(observed_idle_ms=min(elapsed, connected), urb_count=after['urb_count'],
-                usb_address=after['usb_address'])
+    result = dict(observed_idle_ms=idle, urb_count=after['urb_count'], usb_address=after['usb_address'])
+    if live is not None:
+        result['unchanged_since_after_ms'] = uninterrupted_delta(after, live)
+    return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--compare', type=Path, nargs=2, metavar=('BEFORE', 'AFTER'))
+    parser.add_argument('--check-current', action='store_true', help='also confirm no USB use after the saved sample')
     args = parser.parse_args()
+    if args.check_current and not args.compare:
+        parser.error('--check-current requires --compare')
     try:
-        result = compare(*(json.loads(path.read_bytes()) for path in args.compare)) if args.compare else sample()
+        if args.compare:
+            before, after = (json.loads(path.read_bytes()) for path in args.compare)
+            result = compare(before, after, live=sample() if args.check_current else None)
+        else:
+            result = sample()
     except (KeyError, OSError, ValueError) as exc:
         parser.exit(1, f'{exc}\n')
     print(json.dumps(result, sort_keys=True))
