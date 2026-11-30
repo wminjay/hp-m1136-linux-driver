@@ -36,3 +36,5 @@ cmp "$scratch/first/airsaned" "$scratch/second prefix/airsaned"
 ## Pi 原生可复现包
 
 在 Pi 上用固定归档、九份补丁和已解包的 libxml2／ICU 头文件完成首个源码至 ARMhf Debian 包的可复现入口。ELF SHA-256 为 `f418a5143d66b321c9cd9b84e17a85272bbd9935048e52a1b8a795df9aafb53c`，Debian 包为 `54fe78c5e3bc1c2ff19e7a788f910b9d0504206c5cd54603b97beb55008ee0c4`。首次输出位于含空格的目录。第二次在不同目录开始独立编译，最终逐字节比较尚待结算。[首个 Pi 源码构建](../../../toolchain/windows-driver-lab/pi-lineart9-portable.LgFWSK/pi-portable-first-build-retry.txt) · [第二个 Pi 源码构建](../../../toolchain/windows-driver-lab/pi-lineart9-portable.LgFWSK/pi-portable-second-build.txt)
+
+首包的控制字段与已验收的 lineart9 一致。直接解包验证 ELF 动态链接，并在隔离网络和 USB 节点的命名空间运行 Pi 的实际 `scanimage`。六个 eSCL 色调结果各与 16,875 字节参考匹配，12 个采集进程输入摘要均一致，九种无效票据均在采集前拒绝。测试前后实体 USB 缓存计数为 86。[Pi 新包色调回归](../../../toolchain/windows-driver-lab/pi-lineart9-portable.LgFWSK/pi-portable-packaged-tone.txt)
