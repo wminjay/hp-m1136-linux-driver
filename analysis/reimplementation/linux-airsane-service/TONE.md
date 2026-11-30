@@ -46,3 +46,7 @@ Pi 从九个补丁构建并打包了 `0.4.16+lineart9`。候选 ELF 为 ARMv6 �
 Pi 上的 `sane-utils` 和 `libsane1` 包为 Bookworm `1.2.1-2`。`scanimage -V` 报告的后端版本为 1.1.1。用实际解包的 AirSane 二进制隔离复验，六次客户端交付均为预期的 16,875 字节，九种无效请求均在启动 worker 前拒绝，共十二次成功调用的原始像素和参数匹配。实体 M1136 和移动客户端仍待验收。[ARMv6 客户端回执](../../../toolchain/windows-driver-lab/pi-escl-tone9.B2Jyx0/pi-tone-verification.txt)
 
 同一包内二进制通过精确文档交付、五类文档失败、HTTP 102、线稿及选区回归，13 种无效选区阻止采集，三个有效选区包含 5100 × 7014 的 600 dpi 整幅合成图。lab55 与 lineart9 成对通过隔离升级、回退和卸载。首轮回归启动时缺少输出目录参数和 C 夹具，补齐后从新目录执行通过。USB 缓存计数为 86。[文档和选区回归及成对安装](../../../toolchain/windows-driver-lab/pi-escl-tone9.B2Jyx0/pi-tone-regression-retry.txt)
+
+## lab56 和 lineart9 的实体灰度色调
+
+Pi 临时切换至实际安装的常规 lab56 和 lineart9，以私有 eSCL 套接字发出一个 150 dpi Gray8 作业。eSCL 亮度 500、对比度 317，选区为 `[100,100,300,300]`。一次取图先收到 HTTP 102，再收到 HTTP 200 和设备实报 296 × 300 的 8 位 PNG。30 个 USB 帧含 91,200 字节源图行，移除行填充后的 88,800 个样本经独立参考表核对，与实际 PNG 完全一致。两项调整各有像素可区分，次序倒置也能排除。确认接口释放、原生关闭及空租约，回退核对原包、原队列与服务，`HP_M1136` 恢复空闲并接收作业。[实体扫描及回退回执](../../../toolchain/windows-driver-lab/pi-lab56-escl-tone-physical.aqKPdv/pi-physical-window.txt)

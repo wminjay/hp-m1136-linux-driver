@@ -95,6 +95,8 @@ sudo -n /bin/sh -eu -c '
 
 单次入口使用同一非敏感原稿，提交 150 dpi 两英寸 Gray8 选区。亮度和对比分别为 eSCL 500 和 317。它核对实际服务和包内程序，随后只取一次文档。核验器先取得完整 USB 采集、RELEASE 和原生关闭证据，再用原始 PGM 和独立参考表逐像素复核 PNG。`passed` 证明两个调节项，`inconclusive-insufficient-tone-witnesses` 表示像素符合预期且样本不足以区分两项。后者保留正常完成回执。`mismatch` 仍保留私有核验文件供诊断。离线重复调用未产生 HTTP 请求。[预置入口](../../../toolchain/windows-driver-lab/pi-lab56-escl-tone-physical.aqKPdv/README.md) · [八个离线场景](../../../toolchain/windows-driver-lab/pi-lab56-escl-tone-physical.aqKPdv/local-http-rehearsal.txt)
 
+该入口已在实际 lab56／lineart9 窗口使用一次并通过，后续回退恢复 lab33／lineart5 及原 CUPS 活跃集。[实体色调与释放](../linux-airsane-service/TONE.md#lab56-和-lineart9-的实体灰度色调) · [回退回执](../../../toolchain/windows-driver-lab/pi-lab56-escl-tone-physical.aqKPdv/pi-physical-window.txt)
+
 ## 高分辨率独立采集
 
 首个静置后采集确认 RELEASE 和原服务恢复后，600 dpi RGB8 整平板与 1200 dpi Gray8 小选区可以各自使用已审查的封存入口。两种准备包在同一个独立构建目录，原打印服务活跃且设备地址仍为 4 时适用。若已切换到候选服务，先完成回退。Pi 核对了三份准备包的目录均为 uid 1000 所有、权限 0700，尚无 `root-control` 记录，独立像素核验所需的 Pillow 已可加载。[本机封存执行程序复核](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/local-physical-program-review.txt) · [Pi 目录及依赖复核](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-sealed-unspent.txt)
