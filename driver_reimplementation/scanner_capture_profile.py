@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Provisional budgets for the opt-in 600 dpi RGB flatbed candidate."""
+"""Fixed requests and provisional budgets for opt-in scan qualifications."""
 import os
 
 
@@ -28,13 +28,28 @@ CONFIGURE_1200 = 'gray-1200-roi-configure-v1'
 CONFIGURE_1200_RECT = (100, 100, 200, 200)
 CONFIGURE_1200_NATIVE_BYTES = 128 * 1024
 CONFIGURE_1200_NATIVE_CALLS = 256
+CAPTURE_1200 = 'gray-1200-roi-capture-v1'
+CAPTURE_1200_MAX_SIDE = 1280
+CAPTURE_1200_MAX_STRIDE = 1536
+CAPTURE_1200_PIXELS = CAPTURE_1200_MAX_SIDE ** 2
+CAPTURE_1200_WIRE_BYTES = 4 * MIB
+CAPTURE_1200_NATIVE_BYTES = 8 * MIB
+CAPTURE_1200_NATIVE_CALLS = 2048
 
 
 def configure_1200_selected(profile, mode, dpi, rect):
-    if profile != CONFIGURE_1200:
+    return _gray_1200_selected(CONFIGURE_1200, profile, mode, dpi, rect)
+
+
+def capture_1200_selected(profile, mode, dpi, rect):
+    return _gray_1200_selected(CAPTURE_1200, profile, mode, dpi, rect)
+
+
+def _gray_1200_selected(name, profile, mode, dpi, rect):
+    if profile != name:
         return False
     if mode != 'Gray8' or type(dpi) is not int or dpi != 1200 or tuple(rect) != CONFIGURE_1200_RECT:
-        raise ValueError('1200 dpi configuration requires the fixed Gray8 one-inch ROI')
+        raise ValueError('1200 dpi profile requires the fixed Gray8 one-inch ROI')
     return True
 
 

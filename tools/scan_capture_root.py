@@ -49,16 +49,29 @@ def run(directory,package_pin,source_kind):
     need(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and os.getcwd()=='/','isolated root process')
     need(source_kind in ('non-sensitive','empty'),'current non-sensitive source information required')
     reviewed=package.verify(directory,package_pin);p=reviewed['plan'];path=Path(directory)
+    capture=p['capture']
+    roi_1200=full_platen.capture_1200_selected(capture.get('profile'),capture['mode'],capture['resolution_dpi'],capture['rect'])
     need(type(p['address']) is int and 1<=p['address']<=127 and
          p['capture']['mode'] in ('Gray8','RGB8') and type(p['capture']['resolution_dpi']) is int and
-         p['capture']['resolution_dpi'] in (75,150,300,600) and
+         (p['capture']['resolution_dpi'] in (75,150,300,600) or roi_1200) and
          re.fullmatch('scan-capture-run-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}',p['output_name']),'fixed capture parameters')
     output=path.parent/p['output_name'];need(not output.exists() and not output.is_symlink(),'new output required')
-    capture=p['capture']
-    if full_platen.selected(capture.get('profile'),capture['mode'],capture['resolution_dpi'],capture['rect']):
+    if not roi_1200 and full_platen.selected(capture.get('profile'),capture['mode'],capture['resolution_dpi'],capture['rect']):
         full_platen.require_capture_space(output.parent)
     result=dict(result='scan-window-not-completed',services_restored=False,child_spawned=False,source_kind_declared=source_kind)
     with ExitStack() as stack:
+        receipt_fd=None
+        if roi_1200:
+            config=path.parent/package.configuration_reference(p.get('qualified_by'))
+            config_fd=os.open(config,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC);stack.callback(os.close,config_fd)
+            qualified=os.open('root-control',os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC,dir_fd=config_fd)
+            stack.callback(os.close,qualified)
+            s=os.fstat(qualified)
+            need((s.st_uid,s.st_gid,stat.S_IMODE(s.st_mode))==(0,0,0o700),'root configuration control directory')
+            receipt_fd=os.open(package.QUALIFICATION_FILE,os.O_RDONLY|os.O_NONBLOCK|os.O_NOFOLLOW|os.O_CLOEXEC,dir_fd=qualified)
+            stack.callback(os.close,receipt_fd)
+            package.require_qualification(receipt_fd,current_boot_id(),p['address'],package.usb_node_identity(p['address']),
+                                          p['library_sha256'],capture)
         fd=os.open(path,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC);stack.callback(os.close,fd)
         # O_EXCL directory creation consumes the package before maintenance.
         os.mkdir('root-control',0o700,dir_fd=fd);os.fsync(fd)
@@ -119,7 +132,8 @@ def run(directory,package_pin,source_kind):
                 reply=window.control('stop',name);log('stop-return',unit=name,**reply)
                 need(reply==dict(returncode=0,stdout_bytes=0,stderr_bytes=0) and states()[name]['ActiveState']=='inactive','service stop')
             need(all(row['ActiveState']=='inactive' for row in states().values()),'paused units')
-            log('paused-census',**issue.device_holders({'device':{'address':p['address']}}))
+            paused=issue.device_holders({'device':{'address':p['address']}})
+            log('paused-census',**paused)
             package.verify(directory,package_pin,allow_control=True)
             args=['--template',str(path/'template.bin'),'--template-sha256',p['capture']['template_sha256'],
                   '--library',str(path/'libscan_usb_linux.so'),'--library-sha256',p['library_sha256'],
@@ -129,19 +143,28 @@ def run(directory,package_pin,source_kind):
             if p['capture']['resolution_dpi']!=150:args.extend(('--dpi',str(p['capture']['resolution_dpi'])))
             if p['capture'].get('profile') is not None:args.extend(('--profile',p['capture']['profile']))
             lease=Path('/var/lib/m1136-independent/usb.lease')
-            if lease.exists():args.extend(('--device-lock',str(lease)))
+            if roi_1200 or lease.exists():args.extend(('--device-lock',str(lease)))
+            child_fds=()
+            if roi_1200:
+                package.require_qualification(receipt_fd,current_boot_id(),p['address'],paused['node_identity'],
+                                              p['library_sha256'],capture)
+                args.extend(('--qualification-fd',str(receipt_fd)))
+                child_fds=(receipt_fd,)
             for option,name in (('--expected-width','expected_width'),('--expected-rows','expected_rows')):
                 if p['capture'][name] is not None:args.extend((option,str(p['capture'][name])))
             program='import sys;sys.path.insert(0,'+repr(str(path))+');from tools.scan_capture_once import main;raise SystemExit(main('+repr(args)+'))'
             out=os.open('child.stdout',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=root);stack.callback(os.close,out)
             err=os.open('child.stderr',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=root);stack.callback(os.close,err)
             boot_id=current_boot_id()
+            if roi_1200:
+                os.mkdir('scan-1200-capture-consumed',0o700,dir_fd=qualified);os.fsync(qualified)
+                log('configuration-qualified',qualified_by=p['qualified_by'],boot_id=boot_id,node_identity=paused['node_identity'])
             os.fsync(root)
             log('child-spawn-intent',uid=1000,address=p['address'],boot_id=boot_id,
                 monotonic_usec=time.monotonic_ns()//1000)
             spawn_attempted=True
             child=subprocess.Popen(('/usr/bin/python3.11','-I','-S','-B','-c',program),stdin=subprocess.DEVNULL,stdout=out,stderr=err,
-                close_fds=True,cwd='/',env=window.ENV,user=1000,group=1000,extra_groups=os.getgrouplist('jamie',1000))
+                close_fds=True,pass_fds=child_fds,cwd='/',env=window.ENV,user=1000,group=1000,extra_groups=os.getgrouplist('jamie',1000))
             result['child_spawned']=True
             try:code=child.wait()
             finally:
@@ -157,7 +180,11 @@ def run(directory,package_pin,source_kind):
             package.verify(directory,package_pin,allow_control=True)
             need(all(row['ActiveState']=='inactive' for row in states().values()),'service activated during capture')
             log('known-child-cleanup',**checked)
-            log('cleanup-census',**issue.device_holders({'device':{'address':p['address']}}))
+            cleanup=issue.device_holders({'device':{'address':p['address']}})
+            log('cleanup-census',**cleanup)
+            if roi_1200:
+                need(boot_id==current_boot_id() and paused['node_identity']==cleanup['node_identity'],
+                     'same boot and USB node throughout 1200 dpi capture')
             final=restore_services()
             result['services_restored']=True
             log('window-finished',verification=checked,units=final)

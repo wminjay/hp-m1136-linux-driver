@@ -127,20 +127,24 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000),configurati
     color = plan['mode'] == 'RGB8'
     dpi = plan['resolution_dpi']
     configure=full_platen.configure_1200_selected(plan.get('profile'),plan['mode'],dpi,plan['rect'])
-    need(type(dpi) is int and (dpi in (75,150,300,600) or configure and configuration_only),
+    roi_1200=full_platen.capture_1200_selected(plan.get('profile'),plan['mode'],dpi,plan['rect'])
+    need(type(dpi) is int and (dpi in (75,150,300,600) or configure and configuration_only or roi_1200 and not configuration_only),
          'capture plan resolution')
     if configure:
         need(plan['expected_width'] is None and plan['expected_rows'] is None and
              external.get('configuration_only') is True and external.get('scan_may_have_started') is False and
              external.get('result') in ('settings-changed-before-lock','scan-cancelled-and-closed'),
              '1200 dpi configuration-only receipt')
-    candidate=not configure and full_platen.selected(plan.get('profile'),plan['mode'],dpi,plan['rect'])
+    if roi_1200:
+        need(plan['expected_width'] is None and plan['expected_rows'] is None,'measure 1200 dpi dimensions')
+    candidate=not (configure or roi_1200) and full_platen.selected(plan.get('profile'),plan['mode'],dpi,plan['rect'])
     full_color = dpi >= 300 and color
     total_limit = full_platen.ARTIFACT_BYTES if candidate else (96 if full_color else 64)*MiB
     image_limit = full_platen.IMAGE_BYTES if candidate else (32 if full_color else 16)*MiB
     manifest_limit = full_platen.MANIFEST_BYTES if candidate else 4*MiB
     entry_limit = full_platen.ARTIFACTS if candidate else 20000
     pixel_limit = full_platen.PIXELS if candidate else (9 if dpi >= 300 else 4)*MiB
+    if roi_1200:pixel_limit=full_platen.CAPTURE_1200_PIXELS
     fd=os.open(output,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
     try:
         s=os.fstat(fd);need((s.st_uid,s.st_gid,stat.S_IMODE(s.st_mode))==(*expected_ids,0o700),'private scan output')
@@ -157,10 +161,11 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000),configurati
         os.close(fd)
 
 
-def verify_pixels(files,parsed,result,layout,components,extension,magic,pixel_limit,candidate):
+def verify_pixels(files,parsed,result,layout,components,extension,magic,pixel_limit,candidate,roi_1200):
     width=result['width'];height=result['height']
     need(type(width) is int and type(height) is int and width>0 and height>0,'pixel geometry')
     need(not candidate or full_platen.geometry_ok(width,height),'full platen candidate pixel geometry')
+    need(not roi_1200 or max(width,height)<=full_platen.CAPTURE_1200_MAX_SIDE,'1200 dpi ROI pixel geometry')
     raster=[];stride=None;source_bytes=0
     for operation,payload_size,name in parsed:
         if operation!=5:continue
@@ -169,6 +174,7 @@ def verify_pixels(files,parsed,result,layout,components,extension,magic,pixel_li
             source.seek(32)
             h=struct.unpack('>6I',source.read(24))
         stride_limit=full_platen.MAX_STRIDE if candidate else 65536
+        if roi_1200:stride_limit=full_platen.CAPTURE_1200_MAX_STRIDE
         need(h[0]==layout and h[3]==1 and h[4]==width and width<=h[5]<=stride_limit,'8-bit image layout')
         if stride is None:stride=h[5]
         need(h[5]==stride,'stable row stride')
@@ -208,6 +214,7 @@ def verify_pixels(files,parsed,result,layout,components,extension,magic,pixel_li
 
 
 def verify_artifacts(files,external,wait,plan,color,dpi,pixel_limit,candidate,entry_limit):
+    roi_1200=plan.get('profile')==full_platen.CAPTURE_1200
     result=json.loads(files.read_small('result.json',65536,'closed scan result binding'))
     need(all(external.get(k)==v for k,v in result.items()) and result['plan']==plan and
          result['native_pending'] is False and result['local_closed'] is True and result['query_local_closed'] is True and
@@ -257,8 +264,13 @@ def verify_artifacts(files,external,wait,plan,color,dpi,pixel_limit,candidate,en
             elif kind=='cancel-request-return':cancellations.append(event['accepted'])
     for key,items in contexts.items():
         need(items[0]=='open' and items[-1]=='close' and items.count('open')==items.count('close')==1,'one context lifecycle')
-        if plan.get('profile')==full_platen.CONFIGURE_1200:
-            need(len(items)<=full_platen.CONFIGURE_1200_NATIVE_CALLS+1,'1200 dpi native call budget')
+        if plan.get('profile')==full_platen.CONFIGURE_1200 or roi_1200:
+            image_context=roi_1200 and key=='capture'
+            max_calls=full_platen.CAPTURE_1200_NATIVE_CALLS if image_context else full_platen.CONFIGURE_1200_NATIVE_CALLS
+            max_bytes=full_platen.CAPTURE_1200_NATIVE_BYTES if image_context else full_platen.CONFIGURE_1200_NATIVE_BYTES
+            need(len(items)<=max_calls+1 and
+                 sum(writes.get(key,[]))+sum(files.size(name) for name in received.get(key,[]))<=max_bytes,
+                 '1200 dpi native call and byte budget')
         last=last_facts[key]
         need(all(last[k]==1 for k in ('claimed','release_attempted','release_returned','close_returned','exit_returned')) and
              last['release_rc']==0,'normal native context cleanup')
@@ -308,6 +320,8 @@ def verify_artifacts(files,external,wait,plan,color,dpi,pixel_limit,candidate,en
                  sum(files.size(name) for name in frames)<=full_platen.WIRE_BYTES and
                  all(files.size(name)<=32+full_platen.FRAME_PAYLOAD for name in frames),
                  'full platen candidate evidence budget')
+        if roi_1200:
+            need(sum(files.size(name) for name in frames)<=full_platen.CAPTURE_1200_WIRE_BYTES,'1200 dpi ROI wire budget')
         need(stream_digest(files.blocks(received.get('capture',[])))==stream_digest(files.blocks(frames)),
              'native IN and parsed frames differ')
         counts=[];operations=[]
@@ -336,7 +350,7 @@ def verify_artifacts(files,external,wait,plan,color,dpi,pixel_limit,candidate,en
                 need(words[3]==dpi and words[15]==layout and
                      words[24]==int(color) and ((words[14]>>8)&0xff)==0 and
                      tuple(words[16:20])==tuple(plan['rect']),'observed scan settings differ from plan')
-            width,height=verify_pixels(files,parsed_records,result,layout,components,extension,magic,pixel_limit,candidate)
+            width,height=verify_pixels(files,parsed_records,result,layout,components,extension,magic,pixel_limit,candidate,roi_1200)
             if plan['expected_rows'] is not None:need(height==plan['expected_rows'],'expected rows')
             if plan['expected_width'] is not None:need(width==plan['expected_width'],'expected width')
         elif rejected:

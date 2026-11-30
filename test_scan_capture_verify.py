@@ -10,13 +10,14 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from driver_reimplementation.scanner_capture_run import run
+from driver_reimplementation.scanner_capture_profile import CAPTURE_1200, CONFIGURE_1200_RECT
 from driver_reimplementation.scanner_capture_files import encoded
 from driver_reimplementation.scanner_capture import flatbed_settings
 from driver_reimplementation.scanner_settings import ScanRect
 from driver_reimplementation.scanner_transport_simulation import ScriptedBackend,ManualClock
 from driver_reimplementation.scanner_wire import ImageDataHeader
 from test_scanner_capture import frame,settings,stream
-from tools import scan_capture_verify
+from tools import scan_capture_package,scan_capture_verify
 from tools.scan_capture_verify import verify
 
 
@@ -329,6 +330,87 @@ class Verify(unittest.TestCase):
                 else:
                     self.assertEqual(result['result'],'scan-rejected-and-closed')
                     self.assertEqual(verify(*args,expected_ids=ids)['classification'],'known-scan-rejected')
+
+
+class Gray1200Qualification(unittest.TestCase):
+    def setUp(self):
+        directory=tempfile.TemporaryDirectory();self.addCleanup(directory.cleanup)
+        self.output=Path(directory.name)/'gray1200'
+        self.rect=ScanRect(*CONFIGURE_1200_RECT)
+        self.template=settings()
+        self.clock=ManualClock()
+
+    def capture(self,events,authorize_start=lambda:None,query=None):
+        get=frame(6,(query or self.template).to_wire()).to_wire()
+        backends=iter((RecordedBackend(self.clock,incoming=get),
+                       RecordedBackend(self.clock,incoming=b''.join(event.to_wire() for event in events))))
+        return run(self.output,self.template.to_wire(),self.rect,lambda:next(backends),clock=self.clock,
+                   mode='Gray8',dpi=1200,profile=CAPTURE_1200,authorize_start=authorize_start)
+
+    def assess(self,result,wait):
+        return verify(self.output,encoded(result),b'',wait,result['plan'],expected_ids=(os.geteuid(),os.getegid()))
+
+    def test_exact_roi_pixel_stride_and_release(self):
+        width,rows,stride=1196,1200,1216
+        raster=bytes((x*7)%256 for x in range(width))
+        source=(raster+b'\xcd'*(stride-width))*rows
+        events=stream(())
+        requested=flatbed_settings(self.template,self.rect,'Gray8',dpi=1200,profile=CAPTURE_1200)
+        events[3]=frame(9,requested.to_wire())
+        image=ImageDataHeader((6,99,77,1,width,stride)).to_wire()
+        events[6:6]=[frame(5,image+source[i:i+65009]) for i in range(0,len(source),65009)]
+        authorization=[]
+        result=self.capture(events,lambda:authorization.append(True),query=requested)
+        self.assertEqual(authorization,[True])
+        checked=self.assess(result,0)
+        self.assertEqual(checked['classification'],'known-scan-normal')
+        self.assertEqual((checked['width'],checked['height']),(width,rows))
+        self.assertEqual(result['rows']['padding_bytes'],(stride-width)*rows)
+        expected=f'P5\n{width} {rows}\n255\n'.encode()+raster*rows
+        self.assertEqual((self.output/'image.pgm').read_bytes(),expected)
+
+    def test_stride_or_width_over_limit_cancels_and_releases(self):
+        for width,stride in ((1281,1284),(1200,1537)):
+            with self.subTest(width=width,stride=stride):
+                self.output=self.output.with_name(f'gray1200-{stride}')
+                requested=flatbed_settings(self.template,self.rect,'Gray8',dpi=1200,profile=CAPTURE_1200)
+                header=ImageDataHeader((6,99,77,1,width,stride)).to_wire()
+                events=[frame(0),frame(7),frame(2),frame(9,requested.to_wire()),frame(10),frame(11),
+                        frame(5,header+b'x'*stride),frame(4),frame(1)]
+                result=self.capture(events)
+                self.assertEqual(self.assess(result,2)['classification'],'known-scan-rejected')
+                self.assertFalse((self.output/'image.pgm').exists())
+
+    def test_missing_receipt_wrong_roi_and_changed_start_authority(self):
+        with self.assertRaisesRegex(ValueError,'independent configuration receipt'):
+            self.capture([],None)
+        self.assertFalse(self.output.exists())
+        for mode,dpi,rect in (('RGB8',1200,self.rect),('Gray8',600,self.rect),
+                              ('Gray8',1200,ScanRect(100,100,300,300))):
+            with self.subTest(mode=mode,dpi=dpi,rect=rect), self.assertRaisesRegex(ValueError,'fixed Gray8 one-inch ROI'):
+                flatbed_settings(self.template,rect,mode,dpi=dpi,profile=CAPTURE_1200)
+        def revoked():raise ValueError('boot changed')
+        result=self.capture([frame(0),frame(7),frame(1)],revoked)
+        self.assertEqual(self.assess(result,130)['classification'],'known-scan-cancelled')
+        self.assertFalse(result['scan_may_have_started'])
+
+    def test_root_receipt_rejects_different_boot_device_settings_or_owner(self):
+        capture=dict(template_sha256='a'*64,settings_sha256='b'*64)
+        scope=('c'*32,5,(1,2,3,4),'d'*64,capture)
+        raw=scan_capture_package.qualification(*scope)
+        metadata=SimpleNamespace(st_mode=0o100400,st_uid=0,st_gid=0,st_nlink=1,st_size=len(raw))
+        files=SimpleNamespace(fstat=lambda fd:metadata,pread=lambda fd,n,offset:raw)
+        with patch.object(scan_capture_package,'os',files):
+            scan_capture_package.require_qualification(3,*scope)
+            for position,value in ((0,'e'*32),(1,6),(2,(1,3,3,4)),(3,'e'*64),
+                                   (4,dict(capture,settings_sha256='e'*64))):
+                with self.subTest(position=position):
+                    different=list(scope);different[position]=value
+                    with self.assertRaisesRegex(ValueError,'this boot, USB node and exact settings'):
+                        scan_capture_package.require_qualification(3,*different)
+            metadata.st_uid=1000
+            with self.assertRaisesRegex(ValueError,'root-owned'):
+                scan_capture_package.require_qualification(3,*scope)
 
 
 if __name__=='__main__':unittest.main()

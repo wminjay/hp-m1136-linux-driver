@@ -19,6 +19,7 @@ from driver_reimplementation.scanner_capture import PROFILES,RESOLUTIONS
 from driver_reimplementation.scanner_settings import ScanRect
 from driver_reimplementation import scanner_capture_profile as full_platen
 from driver_reimplementation.usb_lease import usb_lease
+from tools import scan_capture_package as package
 
 
 CANCELLED = ('scan-cancelled-and-closed', 'cancelled-before-open', 'cancelled-after-settings')
@@ -67,9 +68,22 @@ def require_paused(address):
 
 
 def execute_capture(output, data, rect, address, library_path, library_pin, device_lock, *,
-                    mode, dpi, expected_width=None, expected_rows=None, admit=None, profile=None):
-    candidate=full_platen.selected(profile,mode,dpi,(rect.top,rect.left,rect.bottom,rect.right))
-    if candidate:
+                    mode, dpi, expected_width=None, expected_rows=None, admit=None, profile=None,qualification_fd=None):
+    edges=(rect.top,rect.left,rect.bottom,rect.right)
+    roi_1200=full_platen.capture_1200_selected(profile,mode,dpi,edges)
+    candidate=not roi_1200 and full_platen.selected(profile,mode,dpi,edges)
+    if qualification_fd is not None and not roi_1200:
+        raise ValueError('Qualification receipt requires the 1200 dpi capture profile')
+    authorize_start=None
+    if roi_1200:
+        if type(qualification_fd) is not int or qualification_fd<3 or device_lock is None or not device_lock.is_absolute():
+            raise ValueError('1200 dpi capture requires the inherited qualification receipt and shared lease')
+        preview=plan(data,rect,expected_rows,expected_width,mode=mode,dpi=dpi,profile=profile)
+        def authorize_start():
+            require_scanner_identity(address)
+            package.require_qualification(qualification_fd,package.kernel_boot_id(),address,
+                                          package.usb_node_identity(address),library_pin,preview)
+    elif candidate:
         plan(data,rect,expected_rows,expected_width,mode=mode,dpi=dpi,profile=profile)
     resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.umask(0o077)
     stopped=False
@@ -80,18 +94,25 @@ def execute_capture(output, data, rect, address, library_path, library_pin, devi
     try:
         with usb_lease(device_lock) as lease:
             (require_paused if admit is None else admit)(address)
+            if authorize_start is not None:authorize_start()
             if candidate:
                 full_platen.require_capture_space(Path(output).parent)
             from driver_reimplementation.scanner_linux import Library,LinuxBackend
             library=Library(library_path.resolve(strict=True),library_pin)
             capture_backend_factory = None
+            query_backend_factory=lambda:LinuxBackend(library,address)
             if candidate:
                 capture_backend_factory=lambda:LinuxBackend(
                     library,address,byte_budget=full_platen.NATIVE_BYTES,call_budget=full_platen.NATIVE_CALLS)
+            if roi_1200:
+                query_backend_factory=lambda:LinuxBackend(library,address,byte_budget=full_platen.CONFIGURE_1200_NATIVE_BYTES,
+                                                          call_budget=full_platen.CONFIGURE_1200_NATIVE_CALLS)
+                capture_backend_factory=lambda:LinuxBackend(library,address,byte_budget=full_platen.CAPTURE_1200_NATIVE_BYTES,
+                                                            call_budget=full_platen.CAPTURE_1200_NATIVE_CALLS)
             lease.begin('scan-query')
-            result=run(output,data,rect,lambda:LinuxBackend(library,address),expected_rows=expected_rows,expected_width=expected_width,
+            result=run(output,data,rect,query_backend_factory,expected_rows=expected_rows,expected_width=expected_width,
                        stop=lambda:stopped,mode=mode,dpi=dpi,before_lock=lambda:lease.begin('scan'),profile=profile,
-                       capture_backend_factory=capture_backend_factory)
+                       capture_backend_factory=capture_backend_factory,authorize_start=authorize_start)
             if (result['result'] in (*CANCELLED, 'scan-complete-and-closed',
                                      'settings-changed-before-lock','scan-rejected-and-closed') and
                     result['protocol_ownership']=='none' and result['local_closed'] and result['query_local_closed'] and
@@ -110,8 +131,9 @@ def main(argv=None):
     parser.add_argument('--device-lock',type=Path,help='provisioned shared Linux USB lease file')
     parser.add_argument('--roi',type=int,nargs=4,metavar=('TOP','LEFT','BOTTOM','RIGHT'),required=True)
     parser.add_argument('--mode',choices=tuple(PROFILES),default='Gray8')
-    parser.add_argument('--dpi',type=int,choices=RESOLUTIONS,default=150)
-    parser.add_argument('--profile',choices=(full_platen.NAME,))
+    parser.add_argument('--dpi',type=int,choices=(*RESOLUTIONS,1200),default=150)
+    parser.add_argument('--profile',choices=(full_platen.NAME,full_platen.CAPTURE_1200))
+    parser.add_argument('--qualification-fd',type=int,help=argparse.SUPPRESS)
     parser.add_argument('--expected-width',type=int);parser.add_argument('--expected-rows',type=int)
     parser.add_argument('--source-kind',choices=('non-sensitive','empty'))
     parser.add_argument('--execute',action='store_true')
@@ -125,7 +147,7 @@ def main(argv=None):
     if args.source_kind is None:raise ValueError('Non-sensitive original/empty-glass information required')
     result=execute_capture(args.output,data,rect,args.address,args.library,args.library_sha256,args.device_lock,
                            mode=args.mode,dpi=args.dpi,expected_width=args.expected_width,expected_rows=args.expected_rows,
-                           profile=args.profile)
+                           profile=args.profile,qualification_fd=args.qualification_fd)
     # Image and wire bytes remain in the private directory. The caller receives
     # only metadata after the writer has closed its known files and directory.
     print(json.dumps(dict(result,source_kind_declared=args.source_kind),sort_keys=True),flush=True)

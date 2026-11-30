@@ -37,7 +37,7 @@ COMMANDS = {
 }
 COMMAND_MODULES = ('print_first_page_issue', 'm1136_boot_mode', 'm1136_legacy_guard', 'scan_reconnect_probe',
                    'scan_recover_reconnect', 'print_recover_reconnect', 'm1136_cutover',
-                   'm1136_network', 'print_first_page_live_status', 'print_cups_policy_metadata',
+                   'm1136_network', 'print_first_page_live_status', 'print_cups_policy_metadata', 'scan_capture_package',
                    *(module for module, _ in COMMANDS.values()))
 LEGACY_UNITS = ('airsaned.service', 'cups.service', 'cups.socket', 'cups.path')
 SYSTEMD_UNITS = ('m1136-airsaned.service', 'm1136-cupsd.service', 'm1136-legacy-usb-guard.service',

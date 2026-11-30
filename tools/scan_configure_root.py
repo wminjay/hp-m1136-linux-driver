@@ -19,6 +19,8 @@ from tools import print_first_page_live_status as live
 from tools import print_first_page_issue as issue
 from tools import scan_configure_package as package
 from tools import scan_configure_verify as verifier
+from tools import scan_capture_package as capture_package
+from driver_reimplementation.scanner_capture_profile import CONFIGURE_1200
 
 
 def run(directory,package_pin):
@@ -70,7 +72,10 @@ def run(directory,package_pin):
                 log('stop-intent',unit=name);reply=window.control('stop',name);log('stop-return',unit=name,**reply)
                 need(reply==dict(returncode=0,stdout_bytes=0,stderr_bytes=0) and states()[name]['ActiveState']=='inactive','service stop')
             need(all(row['ActiveState']=='inactive' for row in states().values()),'paused units')
-            log('paused-census',**issue.device_holders({'device':{'address':p['address']}}))
+            paused=issue.device_holders({'device':{'address':p['address']}})
+            log('paused-census',**paused)
+            exact=p['capture'].get('profile')==CONFIGURE_1200
+            boot=capture_package.kernel_boot_id() if exact else None
             package.verify(directory,package_pin,allow_control=True)
             args=['--template',str(path/'template.bin'),'--template-sha256',p['capture']['template_sha256'],
                   '--library',str(path/'libscan_usb_linux.so'),'--library-sha256',p['library_sha256'],
@@ -94,7 +99,11 @@ def run(directory,package_pin):
             package.verify(directory,package_pin,allow_control=True)
             need(all(row['ActiveState']=='inactive' for row in states().values()),'service activated during capture')
             log('known-child-cleanup',**checked)
-            log('cleanup-census',**issue.device_holders({'device':{'address':p['address']}}))
+            cleanup=issue.device_holders({'device':{'address':p['address']}})
+            log('cleanup-census',**cleanup)
+            if exact:
+                need(boot==capture_package.kernel_boot_id() and paused['node_identity']==cleanup['node_identity'],
+                     'same boot and USB node throughout configuration')
             for name in window.START_ORDER:
                 if original[name]['ActiveState']!='active':continue
                 states(restoring=True);log('start-intent',unit=name);restored.add(name)
@@ -105,9 +114,23 @@ def run(directory,package_pin):
             final=states(restoring=True);need(all(final[n]['ActiveState']==original[n]['ActiveState'] for n in window.UNITS),'original active set')
             result.update(result='scan-config-window-finished',services_restored=True,verification=checked,output=str(output),units=final)
             log('window-finished',verification=checked,units=final)
+            if exact and checked['set_acknowledged'] and checked['protocol_released']:
+                receipt=capture_package.qualification(boot,p['address'],cleanup['node_identity'],p['library_sha256'],p['capture'])
+                qualified=os.open(capture_package.QUALIFICATION_FILE,
+                    os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o400,dir_fd=root)
+                try:
+                    need(os.write(qualified,receipt)==len(receipt),'durable qualification write')
+                    os.fsync(qualified)
+                    os.fsync(root)
+                except BaseException:
+                    os.unlink(capture_package.QUALIFICATION_FILE,dir_fd=root)
+                    os.fsync(root)
+                    raise
+                finally:os.close(qualified)
+                result['qualified_by']=path.name
         except BaseException as exc:
             if child is not None and child.returncode is None:child.wait()
-            result.update(error=type(exc).__name__,reason=str(exc)[:256])
+            result.update(result='scan-config-window-not-completed',error=type(exc).__name__,reason=str(exc)[:256])
             try:result['units']=window.snapshot()
             except BaseException as status_exc:result['unit_status_error']=type(status_exc).__name__
             log('window-stopped',error=result['error'],reason=result['reason'],child_spawned=result['child_spawned'])

@@ -37,10 +37,11 @@ def flatbed_settings(template, rect, mode='Gray8', *, dpi=150, profile=None):
         not 0<=rect.left<rect.right<=min(b.right,850) or rect.top<b.top or rect.left<b.left):
         raise ValueError('Rectangle/source outside the initial flatbed profile')
     edges=(rect.top,rect.left,rect.bottom,rect.right)
-    configure=full_platen.configure_1200_selected(profile,mode,dpi,edges)
-    if type(dpi) is not int or (dpi not in RESOLUTIONS and not configure):
+    qualified=(full_platen.configure_1200_selected(profile,mode,dpi,edges)
+               or full_platen.capture_1200_selected(profile,mode,dpi,edges))
+    if type(dpi) is not int or (dpi not in RESOLUTIONS and not qualified):
         raise ValueError('Supported flatbed resolutions are 75, 150, 300 and 600 dpi')
-    full = not configure and full_platen.selected(profile,mode,dpi,edges)
+    full = not qualified and full_platen.selected(profile,mode,dpi,edges)
     _check_pixel_budget(rect, dpi, full_platen.PIXELS if full else _pixel_limit(dpi))
     return template.with_words({0x0c:dpi,0x3c:layout_code,0x40:rect.top,0x44:rect.left,0x48:rect.bottom,
                                 0x4c:rect.right,0x60:color})
@@ -96,6 +97,10 @@ class CaptureFault(RuntimeError):
     pass
 
 
+class CaptureAuthorizationFault(CaptureFault):
+    pass
+
+
 class SinglePageCapture:
     """No I/O until begin; explicit step calls drive the selected transaction.
 
@@ -104,7 +109,7 @@ class SinglePageCapture:
     EndJob, acknowledged protocol RELEASE and a known local channel close.
     """
     def __init__(self,settings,backend,clock,*,expected_rows=None,expected_width=None,limits=Limits(),policy=Policy(),
-                 frame_sink=None,row_sink=None,profile=None):
+                 frame_sink=None,row_sink=None,profile=None,authorize_start=None):
         if (type(settings) is not ScanJobSettings or
             (settings.layout_code, settings.color_flag) not in LAYOUTS or settings.source_selector_bits!=0):
             raise ValueError('Explicit Gray8 or RGB8 flatbed settings required')
@@ -116,14 +121,23 @@ class SinglePageCapture:
         edges=(rect.top,rect.left,rect.bottom,rect.right)
         dpi=settings.resolution_dpi
         self.configuration_only=full_platen.configure_1200_selected(profile,mode,dpi,edges)
-        if dpi not in RESOLUTIONS and not self.configuration_only:
+        self.roi_1200=full_platen.capture_1200_selected(profile,mode,dpi,edges)
+        self._authorize_start=authorize_start
+        self._start_authorized=False
+        if dpi not in RESOLUTIONS and not (self.configuration_only or self.roi_1200):
             raise ValueError('Explicit supported scan resolution required')
         if self.configuration_only and (expected_rows is not None or expected_width is not None):
             raise ValueError('Configuration-only access does not specify image dimensions')
-        self.full_platen=not self.configuration_only and full_platen.selected(profile,mode,dpi,edges)
+        self.full_platen=not (self.configuration_only or self.roi_1200) and full_platen.selected(profile,mode,dpi,edges)
         self._pixel_limit=full_platen.PIXELS if self.full_platen else _pixel_limit(settings.resolution_dpi)
         self._wire_limit = (32 if settings.resolution_dpi >= 300 and color else 16) * 1024 * 1024
         self._max_rows=10000
+        if self.roi_1200:
+            if expected_rows is not None or expected_width is not None:
+                raise ValueError('Measure actual dimensions for the 1200 dpi candidate')
+            self._pixel_limit=full_platen.CAPTURE_1200_PIXELS
+            self._wire_limit=full_platen.CAPTURE_1200_WIRE_BYTES
+            self._max_rows=full_platen.CAPTURE_1200_MAX_SIDE
         if self.full_platen:
             if frame_sink is None or row_sink is None:
                 raise ValueError('Full platen candidate requires spooled frames and pixels')
@@ -160,8 +174,16 @@ class SinglePageCapture:
         if not self._begun or (self.failure is not None and not self._cleaning_up) or not self.state.send_pending:
             raise RuntimeError('No unsent command')
         intent=self.bridge.intent
-        if self.configuration_only and intent.operation == Operation.START:
-            raise CaptureFault('1200 dpi configuration profile prohibits START')
+        if intent.operation == Operation.START:
+            if self.configuration_only:
+                raise CaptureFault('1200 dpi configuration profile prohibits START')
+            if self.roi_1200 and not self._start_authorized:
+                if self._authorize_start is None:
+                    raise CaptureAuthorizationFault('1200 dpi START requires an independent configuration receipt')
+                try:self._authorize_start()
+                except (OSError,ValueError) as exc:
+                    raise CaptureAuthorizationFault('1200 dpi configuration receipt changed before START') from exc
+                self._start_authorized=True
         return Frame(WireHeader((MAGIC,int(intent.operation),0,0,0,len(intent.payload),0,0)),intent.payload)
 
     def begin(self):
@@ -199,6 +221,8 @@ class SinglePageCapture:
                 stride=block.header.observed_plane_stride()
                 if self.full_platen and (not full_platen.MIN_WIDTH<=width<=full_platen.MAX_WIDTH or stride>full_platen.MAX_STRIDE):
                     raise CaptureFault('Reported image width or stride outside full platen candidate bounds')
+                if self.roi_1200 and (width>full_platen.CAPTURE_1200_MAX_SIDE or stride>full_platen.CAPTURE_1200_MAX_STRIDE):
+                    raise CaptureFault('Reported image width or stride outside the 1200 dpi ROI bounds')
                 self.assembler=RowAssembler(RowSpec(self.layout,width,stride),max_rows=self._max_rows)
             self.assembler.push_frame(frame)
             while (row:=self.assembler.pop_row()) is not None:

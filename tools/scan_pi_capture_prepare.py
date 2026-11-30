@@ -18,7 +18,7 @@ from tools.print_pi_first_page_prepare import ROOT,exchange,save
 
 ROOT_MODULES=('driver_reimplementation.scanner_capture_profile',
               'tools.scan_capture_package','tools.scan_capture_verify','tools.scan_capture_root')
-MODEL_TEST_COUNT=44
+MODEL_TEST_COUNT=48
 MODEL_SOURCES=('test_scanner_capture.py','test_scanner_capture_run.py','test_scan_capture_verify.py',
     'driver_reimplementation/scanner_transport_simulation.py','tools/scan_capture_package.py','tools/scan_capture_verify.py')
 
@@ -26,8 +26,9 @@ MODEL_SOURCES=('test_scanner_capture.py','test_scanner_capture_run.py','test_sca
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--native-build',type=Path,required=True)
     parser.add_argument('--mode',choices=tuple(PROFILES),default='Gray8')
-    parser.add_argument('--dpi',type=int,choices=RESOLUTIONS,default=150)
-    parser.add_argument('--profile',choices=(full_platen.NAME,))
+    parser.add_argument('--dpi',type=int,choices=(*RESOLUTIONS,1200),default=150)
+    parser.add_argument('--profile',choices=(full_platen.NAME,full_platen.CAPTURE_1200))
+    parser.add_argument('--qualified-by',help='successful exact configuration package name')
     parser.add_argument('--roi',type=int,nargs=4,metavar=('TOP','LEFT','BOTTOM','RIGHT'),default=(0,0,1169,826))
     parser.add_argument('--address',type=int,choices=range(1,128),metavar='USB_ADDRESS')
     args=parser.parse_args();os.umask(0o077)
@@ -51,6 +52,10 @@ def main():
     package.need(hashlib.sha256(files['template.bin']).hexdigest()==known['settings_sha256'],'observed settings snapshot')
     prepared=dict(capture=plan(files['template.bin'],ScanRect(*args.roi),mode=args.mode,dpi=args.dpi,profile=args.profile),address=args.address or native['address'],
                   library_sha256=native['library_sha256'],library_bytes=native['library_bytes'],output_name='scan-capture-run-'+stamp)
+    if args.profile==full_platen.CAPTURE_1200:
+        prepared['qualified_by']=package.configuration_reference(args.qualified_by)
+    else:
+        package.need(args.qualified_by is None,'configuration receipt belongs to the 1200 dpi capture profile')
     for name,data in files.items():
         target=work/'package'/name;target.parent.mkdir(mode=0o700,parents=True,exist_ok=True);target.write_bytes(data)
     models={name:(ROOT/name).read_bytes() for name in MODEL_SOURCES}

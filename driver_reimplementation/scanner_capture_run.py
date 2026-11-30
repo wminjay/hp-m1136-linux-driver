@@ -10,7 +10,7 @@ from enum import Enum
 import hashlib
 import time
 
-from .scanner_capture import CaptureFault,SinglePageCapture,flatbed_settings
+from .scanner_capture import CaptureAuthorizationFault,CaptureFault,SinglePageCapture,flatbed_settings
 from .scanner_capture_files import CaptureFiles,PixelSpool,encoded
 from .scanner_bridge import BridgeFault
 from .scanner_settings import ScanJobSettings,ScanRect
@@ -55,9 +55,12 @@ def plan(template,rect,expected_rows=None,expected_width=None,*,mode='Gray8',dpi
 
 
 def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=None,expected_width=None,stop=lambda:False,
-        mode='Gray8',dpi=150,before_lock=lambda:None,profile=None,capture_backend_factory=None,configuration_only=False):
+        mode='Gray8',dpi=150,before_lock=lambda:None,profile=None,capture_backend_factory=None,configuration_only=False,
+        authorize_start=None):
     if profile==full_platen.CONFIGURE_1200 and not configuration_only:
         raise ValueError('The 1200 dpi profile is available only through configuration')
+    if profile==full_platen.CAPTURE_1200 and authorize_start is None:
+        raise ValueError('1200 dpi capture requires an independent configuration receipt')
     prepared=plan(template,rect,expected_rows,expected_width,mode=mode,dpi=dpi,profile=profile)
     settings=flatbed_settings(ScanJobSettings.from_wire(template),rect,mode,dpi=dpi,profile=profile)
     capture=None;query=None;backend=None;query_backend=None;cancel_requested=False
@@ -155,7 +158,8 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                     before_lock()
                     backend=(backend_factory if capture_backend_factory is None else capture_backend_factory)()
                     capture=SinglePageCapture(settings,backend,clock,expected_rows=expected_rows,expected_width=expected_width,
-                                              frame_sink=record_frame,row_sink=pixels.append,profile=profile)
+                                              frame_sink=record_frame,row_sink=pixels.append,profile=profile,
+                                              authorize_start=authorize_start)
                     files.event('scan-channel-open-intent');capture.begin();native('capture',backend)
                     discard_synced('capture',backend)
                     for _ in range(20000):
@@ -163,7 +167,12 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                         if stop() and not cancel_requested and state.phase!=Phase.DONE:
                             cancel_requested=True;files.event('cancel-request-intent')
                             accepted=capture.bridge.cancel();files.event('cancel-request-return',accepted=accepted)
-                        if advance() in ('local-close','finished'):break
+                        try:
+                            if advance() in ('local-close','finished'):break
+                        except CaptureAuthorizationFault as exc:
+                            cancel_requested=True;files.event('cancel-request-intent',reason=str(exc))
+                            accepted=capture.bridge.cancel();files.event('cancel-request-return',accepted=accepted)
+                            if not accepted:raise
                     else:raise RuntimeError('Capture step budget exceeded')
                     state=capture.state
                     result.update(state=json_fact(state),protocol_ownership=state.scanner_ownership.value,

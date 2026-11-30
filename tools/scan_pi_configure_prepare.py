@@ -17,7 +17,7 @@ from tools.print_pi_first_page_prepare import ROOT,exchange,save
 
 ROOT_MODULES=('driver_reimplementation.scanner_capture_profile','tools.scan_capture_package','tools.scan_capture_verify',
               'tools.scan_configure_package','tools.scan_configure_verify','tools.scan_configure_root')
-MODEL_TEST_COUNT=62
+MODEL_TEST_COUNT=66
 MODEL_SOURCES=('test_scanner_capture.py','test_scanner_capture_run.py','test_scan_capture_verify.py',
     'driver_reimplementation/scanner_transport_simulation.py','tools/scan_capture_package.py','tools/scan_capture_verify.py','test_scanner_configure.py')
 

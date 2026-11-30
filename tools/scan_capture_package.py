@@ -11,8 +11,9 @@ DRIVER_MODULES=('__init__','loader','scanner_settings','scanner_wire','scanner_r
     'scanner_completion','scanner_bridge','scanner_linux','scanner_capture','scanner_capture_files','scanner_capture_profile',
     'scanner_capture_run','usb_lease')
 SOURCES=tuple('driver_reimplementation/'+name+'.py' for name in DRIVER_MODULES)+(
-    'tools/scan_capture_once.py','tools/print_first_page_issue.py')
+    'tools/scan_capture_once.py','tools/print_first_page_issue.py','tools/scan_capture_package.py')
 FILES=SOURCES+('root-payload.json','root-sources.json','template.bin','libscan_usb_linux.so')
+QUALIFICATION_FILE='scan-1200-qualified.json'
 
 
 def need(value,reason):
@@ -22,9 +23,48 @@ def need(value,reason):
 def encoded(value):return (json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=True)+'\n').encode()
 
 
+def configuration_reference(name):
+    need(type(name) is str and re.fullmatch('scan-config-package-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}',name),
+         'known configuration package name')
+    return name
+
+
+def kernel_boot_id():
+    boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip().replace('-','')
+    need(re.fullmatch('[0-9a-f]{32}',boot),'kernel boot identity')
+    return boot
+
+
+def usb_node_identity(address):
+    s=os.lstat('/dev/bus/usb/001/%03d'%address)
+    need(stat.S_ISCHR(s.st_mode) and s.st_rdev==os.makedev(189,address-1),'fixed USB node identity')
+    return (s.st_dev,s.st_ino,s.st_rdev,s.st_ctime_ns)
+
+
+def qualification(boot,address,node,library_sha256,capture):
+    return encoded(dict(schema='m1136-gray-1200-configured-v1',boot_id=boot,address=address,
+                        node_identity=list(node),library_sha256=library_sha256,
+                        template_sha256=capture['template_sha256'],settings_sha256=capture['settings_sha256']))
+
+
+def require_qualification(fd,boot,address,node,library_sha256,capture):
+    s=os.fstat(fd)
+    need(stat.S_ISREG(s.st_mode) and (s.st_uid,s.st_gid,stat.S_IMODE(s.st_mode),s.st_nlink)==(0,0,0o400,1)
+         and 0<s.st_size<=1024,'root-owned 1200 dpi configuration receipt')
+    need(os.pread(fd,1025,0)==qualification(boot,address,node,library_sha256,capture),
+         '1200 dpi configuration receipt must match this boot, USB node and exact settings')
+
+
 def manifest(files,plan):
+    from driver_reimplementation.scanner_capture_profile import capture_1200_selected
     need(set(files)==set(FILES),'fixed capture package inventory')
     need(all(type(data) is bytes and len(data)<=1000000 for data in files.values()),'package file bound')
+    capture=plan['capture']
+    if capture_1200_selected(capture.get('profile'),capture['mode'],capture['resolution_dpi'],capture['rect']):
+        configuration_reference(plan.get('qualified_by'))
+        need(capture['expected_width'] is None and capture['expected_rows'] is None,'measure 1200 dpi dimensions')
+    else:
+        need('qualified_by' not in plan,'configuration receipt belongs to the 1200 dpi capture profile')
     return encoded(dict(schema='m1136-capture-package-v1',plan=plan,
         files={name:dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),mode=0o500 if name.endswith('.so') else 0o400)
                for name,data in sorted(files.items())}))

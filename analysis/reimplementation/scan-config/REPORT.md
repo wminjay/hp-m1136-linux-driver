@@ -10,6 +10,23 @@
 
 Pi ARMv6 已对 USB 地址 4 暂存一次配置探测。62 项密封入口测试及实际 CLI 预览通过，SET 摘要与历史模板的预期一致。生成并复核了 92,047 字节的封存执行程序。准备阶段未装载原生 USB 库，实际配置执行仍未消费，等待空闲观察结束。[Pi 准备回执](../../../toolchain/windows-driver-lab/pi-linux-printquality47.cDOhUx/builder/analysis/reimplementation/scan-config/preparation/20261130-152738-097d9b/ssh.stdout)
 
+## 1200 dpi 灰度选区采集资格
+
+成功配置、核验释放并恢复服务后，封存配置执行才在原有 root 控制目录生成资格回执，并返回 `qualified_by`。回执绑定当次开机、USB 节点、原生库、GET 模板和完整 SET 的摘要。封存采集窗口打开并核验这份 root 所有的回执，在启动普通用户采集子进程前一次性消费资格，并把只读描述符交给子进程。子进程持共享 USB 租约，重新核对设备身份、GET 投影与资格回执，才可发送 START。
+
+合成模型覆盖 1196 × 1200 的 Gray8 图像、1216 字节源行跨度、拆分 USB 帧、逐字节 PGM、协议 RELEASE 和本地关闭。采集最多接受 1280 × 1280 像素及 1536 字节源行跨度，两条 USB 通道采用分开的原生预算。封存根程序在本机生成并通过语法检查。本轮未操作 Pi 或扫描器，SANE 和 eSCL 的公开分辨率保持最高 600 dpi。
+
+在同一次开机、USB 节点持续不变且使用同一个原生库的条件下，配置成功后可准备一次采集资格。使用配置执行输出中的 `qualified_by` 包名，并提供当前已确认的非敏感原稿或空玻璃台状态。
+
+```sh
+python3 -m tools.scan_pi_capture_prepare \
+  --native-build <fresh-build> --profile gray-1200-roi-capture-v1 \
+  --mode Gray8 --dpi 1200 --roi 100 100 200 200 \
+  --qualified-by <successful-config-package-name>
+python3 -m tools.scan_pi_capture_execute \
+  --prepared <reviewed-capture-preparation-dir> --source-kind non-sensitive
+```
+
 ## lab32 启动后取消与下一作业
 
 在 Pi 上通过已安装的独立采集命令发起 150 dpi A4 灰度扫描。验证程序持有实际采集子进程的 pidfd，观察 START 意图后向该进程发送一次 SIGTERM。原始 USB 帧给出 START 应答，设备收到 CANCEL3 后回 ABORT4，再确认 RELEASE1。父进程实测退出码为 130，协议所有权和共享 USB 占用归零。保留 1,004,400 个部分像素供核验，完整 PGM 未生成。[实体取消回执](../../../toolchain/windows-driver-lab/pi-scan-active-cancel.G8H8Dh/pi-cancel.txt) · [信号及复核](../../../toolchain/windows-driver-lab/pi-scan-active-cancel.G8H8Dh/pi-reverify.txt)

@@ -14,10 +14,11 @@ from unittest.mock import patch
 
 from tools import scan_capture_root as capture
 from tools import scan_pi_capture_execute as execute
+from driver_reimplementation.scanner_capture_profile import CAPTURE_1200,CONFIGURE_1200_RECT
 
 
 class ScanWindowTests(unittest.TestCase):
-    def exercise(self, fail, dpi=150):
+    def exercise(self, fail, dpi=150, *, gray1200=False):
         transient = RuntimeError(fail)
         rows = {unit: dict(ActiveState='active', InvocationID=unit, LoadState='loaded',
                            UnitFileState='enabled', Triggers='', TriggeredBy='')
@@ -41,15 +42,23 @@ class ScanWindowTests(unittest.TestCase):
         def holders(scope):
             if fail == 'holder census':
                 raise transient
-            return {}
+            return {'node_identity':(1,2,3,4)}
 
         prepared = {'plan': dict(address=6, output_name='scan-capture-run-20261129-074609-9cf38a',
                                  library_sha256='0'*64,
                                  capture=dict(mode='RGB8', resolution_dpi=dpi, rect=[0, 0, 100, 100], template_sha256='1'*64,
                                               expected_width=None, expected_rows=None))}
         with TemporaryDirectory() as directory, ExitStack() as stack:
+            parent=Path(directory)
+            path=parent/'capture';path.mkdir()
+            qualified=parent/'scan-config-package-20261130-074609-9cf38a'
+            if gray1200:
+                control_root=qualified/'root-control';control_root.mkdir(mode=0o700,parents=True)
+                (control_root/capture.package.QUALIFICATION_FILE).write_text('ordinary fixture receipt')
+                prepared['plan']['qualified_by']=qualified.name
+                prepared['plan']['capture'].update(mode='Gray8',profile=CAPTURE_1200,rect=list(CONFIGURE_1200_RECT))
             facade = SimpleNamespace(**{name: getattr(os, name) for name in
-                ('O_RDONLY', 'O_RDWR', 'O_WRONLY', 'O_DIRECTORY', 'O_NOFOLLOW', 'O_CLOEXEC',
+                ('O_RDONLY', 'O_RDWR', 'O_WRONLY', 'O_DIRECTORY', 'O_NOFOLLOW', 'O_CLOEXEC', 'O_NONBLOCK',
                  'O_CREAT', 'O_EXCL', 'open', 'close', 'mkdir', 'fsync', 'write')})
             facade.uname = lambda: SimpleNamespace(nodename='printpi', machine='armv6l')
             facade.getuid = facade.geteuid = lambda: 0
@@ -67,10 +76,26 @@ class ScanWindowTests(unittest.TestCase):
                 'queue_coverage':'pinned-cups-2.4.2-valid-active-job-list'}))
             stack.enter_context(patch.object(capture.issue, 'device_holders', side_effect=holders))
             stack.enter_context(patch.object(capture, 'current_boot_id', return_value='b'*32))
+            if gray1200:
+                stack.enter_context(patch.object(capture.package,'usb_node_identity',return_value=(1,2,3,4)))
+                def validate(fd,boot,address,node,library,plan):
+                    self.assertEqual((boot,address,node,plan['profile']),('b'*32,6,(1,2,3,4),CAPTURE_1200))
+                    self.assertEqual(os.pread(fd,1024,0),b'ordinary fixture receipt')
+                    if fail=='stale receipt':raise transient
+                qualification=stack.enter_context(patch.object(capture.package,'require_qualification',side_effect=validate))
             launch = stack.enter_context(patch.object(capture.subprocess, 'Popen', side_effect=transient))
-            result = capture.run(directory, 'a'*64, 'non-sensitive')
+            if fail=='stale receipt':
+                with self.assertRaisesRegex(RuntimeError,'stale receipt'):
+                    capture.run(path, 'a'*64, 'non-sensitive')
+                self.assertFalse(actions or launch.called or (path/'root-control').exists())
+                return
+            result = capture.run(path, 'a'*64, 'non-sensitive')
+            if gray1200:
+                self.assertEqual(qualification.call_count,2)
+                self.assertEqual(launch.call_args.kwargs['pass_fds'],(qualification.call_args.args[0],))
+                self.assertTrue((qualified/'root-control'/'scan-1200-capture-consumed').is_dir())
             events = [json.loads(line) for line in
-                      (Path(directory)/'root-control'/'events.jsonl').read_text().splitlines()]
+                      (path/'root-control'/'events.jsonl').read_text().splitlines()]
             argv = launch.call_args.args[0] if launch.called else ()
         return result, actions, events, argv
 
@@ -98,6 +123,13 @@ class ScanWindowTests(unittest.TestCase):
         for dpi in (75, 300, 600):
             _,_,_,argv = self.exercise('spawn',dpi=dpi)
             self.assertIn(f"'--dpi', '{dpi}'", argv[-1])
+
+    def test_1200_start_requires_live_receipt_before_any_service_changes(self):
+        self.exercise('stale receipt',dpi=1200,gray1200=True)
+        _,_,events,argv=self.exercise('spawn',dpi=1200,gray1200=True)
+        event=next(e for e in events if e['event']=='configuration-qualified')
+        self.assertEqual(event['boot_id'],'b'*32)
+        self.assertIn("'--qualification-fd'",argv[-1])
 
     def test_sealed_wrapper_preserves_the_verified_capture_result(self):
         cases = (
