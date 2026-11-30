@@ -11,7 +11,7 @@ from driver_reimplementation.print_job import PROLOGUE
 
 PPD = Path(__file__).resolve().parents[3] / 'driver_reimplementation/native/m1136-cups.ppd'
 MEDIA = {'Plain': 0, 'Light': 258, 'MidWeight': 282, 'Heavy': 262, 'ExtraHeavy': 283, 'Transparency': 2,
-         'Labels': 265, 'Letterhead': 513, 'Preprinted': 514, 'Prepunched': 515, 'Color': 512}
+         'Labels': 265, 'Letterhead': 513, 'Preprinted': 514, 'Prepunched': 515, 'Color': 512, 'Envelope': 267}
 RASTER_HEADER, MEDIA_OFFSET, ROW_BYTES, HEIGHT = 1796, 380, 600, 6827
 FILTER_ARGS = ['1', 'lab', 'M1136 media test', '1', '']
 
@@ -105,7 +105,7 @@ def main():
         mixed = filter_job(args.filter, sync + b''.join(records[name] for name in names))
         assert mixed.returncode == 0 and not mixed.stderr
         verify_job(mixed.stdout, [MEDIA[name] for name in names])
-        for unsupported in (1, 267, 516, 0xffffffff):
+        for unsupported in (1, 516, 999, 0xffffffff):
             bad = bytearray(records['Plain'])
             endian = {b'3SaR': '<', b'RaS3': '>'}[sync]
             struct.pack_into(endian + 'I', bad, MEDIA_OFFSET, unsupported)

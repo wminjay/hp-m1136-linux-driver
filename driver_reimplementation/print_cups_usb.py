@@ -24,8 +24,13 @@ USB_BLOCK = 65536
 SIZE_LIMIT = zjs.MAX_STREAM
 EMPTY_END = (zjs.Chunk(zjs.END_JBIG, (), b''), zjs.Chunk(zjs.END_PAGE, (), b''))
 USB_PORT = Path('/sys/bus/usb/devices/1-1.3')
-PAGE_GEOMETRY = {9: (4800, 6827), 2: (4928, 6400), 3: (4928, 8200)}
-MEDIA_TYPES = frozenset((0, 258, 282, 262, 283, 2, 265, 513, 514, 515, 512))
+# ZJS ID and aligned JBIG width and height. Code 96 alone cannot identify Monarch.
+PAGE_GEOMETRY = frozenset((
+    (9, 4800, 6827), (2, 4928, 6400), (3, 4928, 8200),
+    (96, 2048, 4242), (27, 2304, 4938), (81, 2304, 5500),
+    (91, 3648, 5208), (91, 3648, 5210), (100, 3968, 5706), (100, 3968, 5708),
+))
+MEDIA_TYPES = frozenset((0, 258, 282, 262, 283, 2, 265, 513, 514, 515, 512, 267))
 
 
 def device_address(port=USB_PORT):
@@ -53,21 +58,23 @@ def check_job(job):
     start = zjs.Chunk(zjs.START_DOC, tuple(zjs.UIntItem(a, b) for a, b in ((1, 0), (0, 0), (2, 1))), b'')
     if len(chunks) < 7 or chunks[0] != start or chunks[-1] != zjs.Chunk(zjs.END_DOC, (), b''):
         raise ValueError('Incomplete M1136 document')
-    fixed_fields = {5: 7, 7: 1, 8: 600, 9: 600, 16: 1}
+    fixed_fields = {7: 1, 8: 600, 9: 600, 16: 1}
     cursor = 1
     while cursor < len(chunks) - 1:
         head, bih = chunks[cursor:cursor + 2]
         fields = {item.identifier: item.value for item in head.items if item.identifier != 4}
         copies = [item.value for item in head.items if item.identifier == 4]
         paper = fields.get(3)
+        source = fields.get(5)
         media = fields.get(6)
         toner_save = fields.get(23)
-        geometry = PAGE_GEOMETRY.get(paper)
-        if (head.kind != zjs.START_PAGE or head.data or geometry is None or media not in MEDIA_TYPES or
+        width, height = fields.get(12), fields.get(13)
+        if (head.kind != zjs.START_PAGE or head.data or (paper, width, height) not in PAGE_GEOMETRY or
+                source not in (2, 7) or media not in MEDIA_TYPES or
                 toner_save not in (0, 1) or len(copies) != 1 or not 1 <= copies[0] <= 999):
             raise ValueError('Unexpected M1136 CUPS page fields')
-        width, height = geometry
-        expected = {**fixed_fields, 3: paper, 6: media, 12: width, 13: height, 17: width, 18: height, 23: toner_save}
+        expected = {**fixed_fields, 3: paper, 5: source, 6: media, 12: width, 13: height,
+                    17: width, 18: height, 23: toner_save}
         if 22 in fields:
             expected[22] = 1
         if fields != expected or len(head.items) != len(expected) + 1:

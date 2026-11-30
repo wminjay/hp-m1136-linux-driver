@@ -22,6 +22,15 @@ static const struct paper *select_paper(const cups_page_header2_t *header) {
         {595, 841, 842, 4800, 6827, 9},
         {612, 792, 792, 4900, 6400, 2},
         {612, 1008, 1008, 4900, 8200, 3},
+        /* Exact CUPS/Ghostscript and macOS CUPS envelope header variants. */
+        {279, 540, 540, 2025, 4242, 96}, /* Monarch; ZJS 96 is also used by JB5. */
+        {311, 623, 623, 2298, 4938, 27},
+        {312, 624, 624, 2298, 4938, 27},
+        {297, 684, 684, 2275, 5500, 81},
+        {459, 649, 649, 3625, 5208, 91},
+        {459, 649, 649, 3627, 5210, 91},
+        {499, 709, 709, 3958, 5708, 100},
+        {499, 709, 709, 3958, 5706, 100},
     };
     for (size_t i = 0; i < sizeof(media) / sizeof(*media); ++i) {
         const struct paper *paper = &media[i];
@@ -36,7 +45,7 @@ static int supported_media(unsigned type) {
     /* ZJS media codes from the Windows profile, with the existing CUPS plain code. */
     switch (type) {
         case 0: case 258: case 282: case 262: case 283: case 2:
-        case 265: case 513: case 514: case 515: case 512:
+        case 265: case 513: case 514: case 515: case 512: case 267:
             return 1;
         default:
             return 0;
@@ -74,8 +83,7 @@ static int read_page(cups_raster_t *raster, const cups_page_header2_t *header,
     if ((!black_bits && !gray_bytes) ||
         header->HWResolution[0] != 600 || header->HWResolution[1] != 600 ||
         header->cupsBitsPerPixel != header->cupsBitsPerColor || header->cupsNumColors != 1 ||
-        header->cupsColorOrder != CUPS_ORDER_CHUNKED || header->Duplex || header->ManualFeed ||
-        header->MediaPosition ||
+        header->cupsColorOrder != CUPS_ORDER_CHUNKED || header->Duplex ||
         header->cupsBytesPerLine != (black_bits ? black_bytes : paper->width)) return 0;
 
     unsigned char gray[MAX_WIDTH];
@@ -138,6 +146,12 @@ static const char *convert(FILE *file) {
             error = "Unsupported raster media type";
             goto done;
         }
+        /* Older PPDs leave MediaPosition at zero for automatic selection. */
+        unsigned source = header.MediaPosition ? header.MediaPosition : 7;
+        if (header.ManualFeed || (source != 2 && source != 7)) {
+            error = "Unsupported raster input source";
+            goto done;
+        }
         unsigned toner_save = header.cupsInteger[TONER_SAVE];
         unsigned ret_disabled = header.cupsInteger[RET_DISABLED];
         if (toner_save > 1 || ret_disabled > 1) {
@@ -146,7 +160,7 @@ static const char *convert(FILE *file) {
         }
         unsigned stride = (paper->width + 31) / 32 * 4;
         struct pj_page page = {{bitmap, stride * paper->height, stride * 8, paper->height, 128, PJ_TWO_LINE_TP},
-                               paper->width, 600, 600, paper->zjs, 7, header.cupsMediaType, toner_save};
+                               paper->width, 600, 600, paper->zjs, source, header.cupsMediaType, toner_save};
         if (!read_page(raster, &header, bitmap, paper, stride)) {
             error = "Unsupported raster color format, settings or incomplete pixels";
             goto done;

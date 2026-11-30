@@ -188,13 +188,30 @@ class CupsUsbTests(unittest.TestCase):
             chunks[1] = zjs.Chunk(head.kind, items, head.data)
             return cups.PROLOGUE + zjs.encode_stream(tuple(chunks))
 
-        for excluded in (1, 267, 516, 0xffffffff):
+        for excluded in (1, 516, 999, 0xffffffff):
             with self.subTest(media=excluded), self.assertRaisesRegex(ValueError, 'page fields'):
                 self.submit(job=with_media(excluded))
         self.factory.assert_not_called()
         heavy = with_media(262)
         self.assertEqual(self.submit(job=heavy), cups.OK)
         self.device.write.assert_called_once_with(self, heavy, 10000)
+
+    def test_manual_source_has_a_distinct_validated_wire_code(self):
+        chunks = list(zjs.decode_stream(JOB[len(cups.PROLOGUE):]))
+        head = chunks[1]
+
+        def with_source(value):
+            items = tuple(zjs.UIntItem(5, value) if item.identifier == 5 else item for item in head.items)
+            chunks[1] = zjs.Chunk(head.kind, items, head.data)
+            return cups.PROLOGUE + zjs.encode_stream(tuple(chunks))
+
+        for source in (0, 4, 8, 0xffffffff):
+            with self.subTest(source=source), self.assertRaisesRegex(ValueError, 'page fields'):
+                self.submit(job=with_source(source))
+        self.factory.assert_not_called()
+        manual = with_source(2)
+        self.assertEqual(self.submit(job=manual), cups.OK)
+        self.device.write.assert_called_once_with(self, manual, 10000)
 
     def test_toner_save_and_optional_ret_are_strict_per_page_fields(self):
         chunks = list(zjs.decode_stream(JOB[len(cups.PROLOGUE):]))
