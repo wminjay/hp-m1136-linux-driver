@@ -26,3 +26,10 @@ PYTHONPATH=. python3 analysis/reimplementation/linux-full-platen-600/verify.py \
 ```
 
 本地 Linux aarch64 虚拟机的实际 C 前端通过上述测试，核对 107,314,200 个交付字节及 EOF。独立核验器返回 `known-scan-normal`，清单与原始输入共 7285 个文件，持久证据为 325,229,440 字节。模拟原生层预留了 107,941,604 字节，共 6936 次调用。完整采集和核验的 worker 峰值为 38,056 KiB。默认前端、错误模式和过大非整幅选区均未启动采集。模拟磁盘不足在记录 USB 占用前失败。普通和优化模式各通过 77 项相关回归，密封采集与配置加载入口分别核对 44 和 57 项，未访问实体 Pi。
+
+## Pi ARMv6 构建
+
+对应 `b751c30` 从源归档在 Pi 原生构建 lab46。包版本为 `0.1.0~lab46`、架构为 `armhf`。解包后核对 SANE ELF 属性为 ARMv6、VFPv2 和硬浮点调用约定。构建在私有目录完成。候选未安装，五小时实体空闲观察继续运行。
+
+- 安装包 SHA-256 为 `897fb8f484251c50975bf64ae443cc16b48c7466ad67faa846900b96062432d9`。[ARM 安装候选](../../../toolchain/windows-driver-lab/pi-linux-fullplaten46.4Z5ynI/m1136-independent_0.1.0~lab46_armhf.deb)
+- 对应源码 SHA-256 为 `e4c709d11959be5ac8d43145f30b23003c7811a11bad5396abd73546b106fe9c`。[对应源码](../../../toolchain/windows-driver-lab/pi-linux-fullplaten46.4Z5ynI/m1136-independent_0.1.0~lab46_source.tar.gz) · [Pi 构建记录](../../../toolchain/windows-driver-lab/pi-linux-fullplaten46.4Z5ynI/pi-build.txt)
