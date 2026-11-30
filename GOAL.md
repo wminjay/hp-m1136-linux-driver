@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+x86 和 x64 WinPE 的状态通道已通过原生 USB 拓扑匹配验收。探针提供队列端口，生产代码通过系统设备树和注册表将 `USB001` 关联到同机 EWS 接口，成功读回耗材。未匹配的端口不发送 USB 请求。完整 Windows 队列 API 和实体链路仍待验收。[原生拓扑验收](analysis/reimplementation/ews-usb-fixture/REPORT.md#winpe-打印端口到-ews-接口的原生匹配)
+
 x86 和 x64 WinPE 已验收虚拟 M1136 的打印与 EWS 接口联动。Windows USBPRINT 在 EWS 整端口复位前后均读到同一份 IEEE 1284 身份和就绪状态，两次耗材查询均成功。x64 还确认打印子节点登记了 `PortName=USB001`。完整 Windows 打印队列、扫描接口联动及实体设备仍待验收。[打印接口联动](analysis/reimplementation/ews-usb-fixture/REPORT.md#x64-winpe-打印与-ews-端口复位联动)
 
 x86/x64 WinPE 的虚拟 USB 整端口复位均通过。复位结束挂起读取，Windows 重新选择配置并恢复中断接收，原查询句柄随后成功完成两次耗材查询。实体复位及复合设备的其他功能联动待验收。[整端口复位](analysis/reimplementation/ews-usb-fixture/REPORT.md#winpe-整-usb-端口复位)

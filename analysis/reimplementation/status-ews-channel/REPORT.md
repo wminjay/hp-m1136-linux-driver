@@ -4,6 +4,8 @@
 
 **整个驱动仍未完成。此通道仍要求兼容EWS内核接口已安装；独立内核、原用户库ABI、网络/SCSI分支、Windows运行和真实取消效果均未验收。** 本轮没有执行Windows PE、打开真实USB、修改服务/队列、打印或读取用户图像。
 
+后续在隔离 WinPE 中执行了原生通道的设备匹配和耗材读取。探针提供队列的 Winspool 返回值，生产代码通过真实 SetupAPI、配置管理器和注册表定位 USBPRINT 同机的 EWS 接口，再经候选内核读回耗材。完整 Windows 的队列调用与实体 USB 仍待验收。[原生拓扑验收](../ews-usb-fixture/REPORT.md#winpe-打印端口到-ews-接口的原生匹配)
+
 ## 实现与契约
 
 [status_ews_win32.c](../../../driver_reimplementation/native/status_ews_win32.c)对指定打印机调用OpenPrinterW/GetPrinterW level2，验证返回缓冲、字符串及单一USB端口。它枚举GUID `{4CF4B43D-4834-4595-9D59-9F1FEB68B4D1}`的在场接口，沿原始“EWS节点父项→兄弟功能节点→首个子节点”关系读取硬件PortName。必须恰有一个接口匹配，才允许发送命令。重复匹配、坏数据、断裂/循环拓扑及远程、端口池、非USB队列明确失败。

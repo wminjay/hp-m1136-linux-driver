@@ -76,6 +76,12 @@ x64 19041.1 平面 WinPE 的原始快照缺少 USBPRINT。直接加载 Windows 1
 
 复位前后的 USBPRINT 查询均返回相同的 137 字节身份和单字节 `0x18` 状态。复位取消了被暂扣的批量读，Windows 返回 995 和零字节。夹具随后观察到配置 1 重选和端点 `83` 重启。复刻 EWS 在原查询句柄上完成两次 HTTP 200 耗材查询。USBPRINT 子节点的 `Device Parameters` 登记了唯一的 `PortName`，类型为 `REG_SZ`，值为 `USB001`。该来宾缺少 Print Spooler 服务，完整 Windows 的队列关联和打印作业仍待验收。[联动回执](../../../toolchain/windows-driver-lab/usbprint-fixture-x64/reset-final.png) · [USB 传输记录](../../../toolchain/windows-driver-lab/usbprint-fixture-x64/usb.log) · [端口注册表回读](../../../toolchain/windows-driver-lab/usbprint-fixture-x64/registry.png)
 
+## WinPE 打印端口到 EWS 接口的原生匹配
+
+WinPE 缺少 Print Spooler，探针只为 `OpenPrinterW`、`GetPrinterW` 和 `ClosePrinter` 提供一个本地队列的回执。生产状态通道的其余路径使用来宾系统实际的 SetupAPI、配置管理器、USBPRINT 子节点注册表、命名互斥量及 EWS 内核 I/O。运行前探针核对来宾为 WinPE，并检查唯一的 EWS 接口来自带合成序列号的夹具。[原生探针](../../../test_ews_queue_topology_win32.c) · [状态通道](../../../driver_reimplementation/native/status_ews_win32.c)
+
+x86 与 x64 各执行两次端口查找。未登记的 `USB999` 返回 1168，无设备读写。输入 `USB001` 后，生产代码只找到一个匹配接口，返回路径与夹具接口一致。夹具分别记录一次 114 字节写和 280 字节读。HTTP 200、耗材序列号 `11360001` 和通道关闭均通过。完整 Windows 的 Winspool 队列查询和实体 USB 待验收。[x86 回执](../../../toolchain/windows-driver-lab/ews-topology-native/probe-x86.png) · [x64 回执](../../../toolchain/windows-driver-lab/ews-topology-native/probe-x64.png) · [x86 USB 日志](../../../toolchain/windows-driver-lab/ews-topology-native/usb-x86.log) · [x64 USB 日志](../../../toolchain/windows-driver-lab/ews-topology-native/usb-x64.log)
+
 ## 复现
 
 在私有临时目录中准备两个只读 ISO，分别为 x86 Windows 10 LTSC 安装介质和包含候选 `driver/m1136ews.inf`、`driver/m1136_ews_candidate.sys` 的数据盘。先启动夹具，然后从另一终端启动 QEMU。
@@ -112,3 +118,5 @@ qemu-system-i386 -machine pc -cpu max -accel tcg -m 2048 -smp 2 -nic none \
 复现打印联动时，从 x86 安装介质 `install.wim` 的 `Windows/System32/DriverStore/FileRepository/usbprint.inf_x86_52393bdeebe7a228` 复制同目录的 INF 和 SYS 到数据盘。在隔离 WinPE 加载两个功能的驱动。夹具同时启用 `--usb-print` 和 `--hold-first-read`。依次运行 `ews-usb-x86.exe --printer-class`、`ews-usb-x86.exe --port-reset` 和 `ews-usb-x86.exe --printer-class`。
 
 x64 安装介质对应的目录为 `usbprint.inf_amd64_86cdf3e1f512cca1`。在可丢弃的平面 WinPE 启用测试签名，加载实验 USBPRINT 和匹配架构的复刻 EWS，再重复相同三个步骤。用 `reg query HKLM\SYSTEM\CurrentControlSet\Enum\USBPRINT /s /v PortName` 读取 USBPRINT 子节点的端口值。
+
+复现打印端口查找时，在启动夹具时同时使用 `--usb-print` 和 `--ews-http`。将两个对应架构的功能驱动加载到虚拟设备，再执行 `ews-usb-<架构>.exe --queue-topology`。

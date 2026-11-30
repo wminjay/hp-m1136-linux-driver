@@ -28,8 +28,10 @@ static struct nse_exchange exchanges[2];
 
 enum probe_mode {
     BULK, INTERRUPT, INTERRUPT_IDLE, DISCONNECT, WRITE_TIMEOUT_ZERO, READ_TIMEOUT,
-    DESCRIPTORS, DESCRIPTORS_REFERENCE, PIPE_MAINTENANCE, PORT_RESET, PRINTER_CLASS
+    DESCRIPTORS, DESCRIPTORS_REFERENCE, PIPE_MAINTENANCE, PORT_RESET, PRINTER_CLASS, QUEUE_TOPOLOGY
 };
+
+uint32_t exercise_queue_topology(const uint16_t *, void (*)(const char *, uint32_t));
 
 struct async_probe {
     HANDLE device;
@@ -40,7 +42,7 @@ struct async_probe {
     BOOL pending;
 };
 
-static void report(const char *label, DWORD value)
+static void report(const char *label, uint32_t value)
 {
     char line[80], digits[10];
     unsigned used = 0, count = 0;
@@ -655,6 +657,8 @@ static DWORD run(enum probe_mode mode)
     report("Unique fixture interface ", status);
     if (status)
         return status;
+    if (mode == QUEUE_TOPOLOGY)
+        return exercise_queue_topology(path, report);
     HANDLE handle = CreateFileW(path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ,
                                 NULL, OPEN_EXISTING, 0, NULL);
     if (handle == INVALID_HANDLE_VALUE)
@@ -734,6 +738,8 @@ void ewsUsbMain(void)
             status = run(PORT_RESET);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--printer-class", -1, FALSE) == CSTR_EQUAL)
             status = run(PRINTER_CLASS);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--queue-topology", -1, FALSE) == CSTR_EQUAL)
+            status = run(QUEUE_TOPOLOGY);
         LocalFree(argv);
     }
     report("EWS USB probe status ", status);
