@@ -6,6 +6,8 @@ eSCL 能力元素为 `scan:BrightnessSupport` 和 `scan:ContrastSupport`。请�
 
 ## 重建和验证
 
+[可复现重建入口](REPRODUCIBLE.md)校验上游归档及全部九个补丁，并固定时间、临时源码路径和打包压缩设置。不同构建目录下的三次 Bookworm ARM64 重建得到同一 ELF 摘要，其中一次也通过真实 `scanimage` 的 eSCL 亮度与对比度回归。该入口已在 Pi 的独立目录校验并暂存。[Pi 输入校验](../../../toolchain/windows-driver-lab/pi-lineart9-portable.LgFWSK/pi-input-check.txt)
+
 在仓库根目录执行。设 `upstream` 为 AirSane v0.4.16 归档绝对路径，其 SHA-256 为 `0cc662c39978daefa8cfcaa6627054afcb17de166614a0119be4230ad10f1f86`。第九个补丁的 SHA-256 为 `23b8ab6bbb2be1684d3eee2b7a697b7535d7ef4d0bbaf942c7fefc1e53e24c3a`。在原有 Linux 构建依赖上加 `libxml2-dev`。离线验收另需 `sane-utils`、SANE 开发头和 Python 3.11 或更新版本。
 
 ```sh
