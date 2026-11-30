@@ -35,7 +35,7 @@ def filesystem_sync():
 
 
 class CaptureFiles:
-    def __init__(self,path,*,full_color=False,full_platen_candidate=False):
+    def __init__(self,path,*,full_color=False,full_platen_candidate=False,archive=None):
         self.path=Path(path);self.fd=None;self.journal=None;self.failed=False;self.sealed=False
         self.files={};self.total=0;self.events=0
         self.batching=False
@@ -47,13 +47,19 @@ class CaptureFiles:
         self.entry_limit=20000
         self.event_limit=4*1024*1024
         self.manifest_limit=4*1024*1024
-        self.full_platen_gray=full_platen_candidate and not full_color
+        self.large_gray=(full_platen_candidate or archive is not None) and not full_color
         if full_platen_candidate:
             self.image_limit=full_platen.IMAGE_BYTES
             self.total_limit=full_platen.ARTIFACT_BYTES
             self.entry_limit=full_platen.ARTIFACTS
             self.event_limit=full_platen.EVENT_BYTES
             self.manifest_limit=full_platen.MANIFEST_BYTES
+        if archive is not None:
+            self.image_limit=archive.image_bytes
+            self.total_limit=archive.total_bytes
+            self.entry_limit=archive.entries
+            self.event_limit=archive.event_bytes
+            self.manifest_limit=archive.manifest_bytes
         self.path.mkdir(mode=0o700,parents=False,exist_ok=False)
         try:
             self.fd=os.open(self.path,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
@@ -126,7 +132,7 @@ class CaptureFiles:
 
     def put_chunks(self,name,size,chunks):
         if self.failed or self.sealed or self.fd is None:raise RuntimeError('Artifact writer unavailable')
-        large_image=name in ('image.ppm','pixels.partial') or (self.full_platen_gray and name=='image.pgm')
+        large_image=name in ('image.ppm','pixels.partial') or (self.large_gray and name=='image.pgm')
         limit=self.image_limit if large_image else (
             self.manifest_limit if name=='manifest.json' else 16*1024*1024)
         if (type(name) is not str or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,100}',name) or

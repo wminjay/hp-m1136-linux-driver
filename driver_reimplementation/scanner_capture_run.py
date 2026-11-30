@@ -8,6 +8,7 @@ produce the reviewed SET before any protocol LOCK/SET/START is attempted.
 from dataclasses import asdict,is_dataclass
 from enum import Enum
 import hashlib
+from pathlib import Path
 import time
 
 from .scanner_capture import CaptureAuthorizationFault,CaptureFault,SinglePageCapture,flatbed_settings
@@ -59,18 +60,23 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
         authorize_start=None):
     if isinstance(profile,str) and profile in full_platen.CONFIGURATIONS_1200 and not configuration_only:
         raise ValueError('The 1200 dpi profile is available only through configuration')
-    if isinstance(profile,str) and profile in full_platen.CAPTURES_1200 and authorize_start is None:
+    if isinstance(profile,str) and profile in full_platen.ACQUISITIONS_1200 and authorize_start is None:
         raise ValueError('1200 dpi capture requires an independent configuration receipt')
     prepared=plan(template,rect,expected_rows,expected_width,mode=mode,dpi=dpi,profile=profile)
     settings=flatbed_settings(ScanJobSettings.from_wire(template),rect,mode,dpi=dpi,profile=profile)
     full_platen_candidate=profile in full_platen.MODES
     first_image_candidate=profile==full_platen.RGB_1200.capture
+    roi_1200=full_platen.ACQUISITIONS_1200.get(profile)
+    archive=roi_1200.archive if roi_1200 else None
+    if archive is not None:
+        full_platen.require_capture_space(Path(output).parent,archive=archive)
     capture=None;query=None;backend=None;query_backend=None;cancel_requested=False
     frame_cursor=0;native_cursors={};native_discarded={};capture_deadline=None;capture_first_image_wait=False
     result=dict(result='scan-not-completed',plan=prepared,scan_may_have_started=False,protocol_complete=False,
                 protocol_ownership='none',local_closed=False,physical_roi_verified=False,safe_to_retry=False,
                 settings_comparison='projected-set-v1')
-    with CaptureFiles(output,full_color=(dpi>=300 and mode=='RGB8'),full_platen_candidate=full_platen_candidate) as files, PixelSpool(files) as pixels:
+    with CaptureFiles(output,full_color=(dpi>=300 and mode=='RGB8'),
+                      full_platen_candidate=full_platen_candidate,archive=archive) as files, PixelSpool(files) as pixels:
         files.put('plan.json',encoded(prepared));files.put('reviewed-template.bin',template);files.put('requested-settings.bin',settings.to_wire())
         files.event('attempt-reserved',template_sha256=prepared['template_sha256'],settings_sha256=prepared['settings_sha256'])
         def advance():

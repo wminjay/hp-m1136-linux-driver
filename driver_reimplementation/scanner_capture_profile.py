@@ -42,8 +42,19 @@ CAPTURE_1200_NATIVE_CALLS = 2048
 
 
 @dataclass(frozen=True)
+class ArchiveBudget:
+    image_bytes: int
+    total_bytes: int
+    entries: int
+    event_bytes: int
+    manifest_bytes: int
+    free_bytes: int
+    free_inodes: int
+
+
+@dataclass(frozen=True)
 class Reviewed1200:
-    configuration: str
+    configuration: str | None
     capture: str
     mode: str
     rect: tuple[int, int, int, int]
@@ -56,6 +67,11 @@ class Reviewed1200:
     native_calls: int
     legacy_template_policy: bool = False
     first_image_ms: int = 0
+    min_width: int = 1
+    min_rows: int = 1
+    max_frames: int = FRAMES
+    total_ms: int | None = None
+    archive: ArchiveBudget | None = None
 
     @property
     def pixels(self):
@@ -63,8 +79,12 @@ class Reviewed1200:
 
     def check(self, mode, dpi, rect):
         if mode != self.mode or type(dpi) is not int or dpi != 1200 or tuple(rect) != self.rect:
-            raise ValueError(f'1200 dpi profile requires the fixed {self.mode} one-inch ROI')
+            region = 'right-edge strip' if self.archive else 'one-inch ROI'
+            raise ValueError(f'1200 dpi profile requires the fixed {self.mode} {region}')
         return self
+
+    def geometry_ok(self, width, rows):
+        return self.min_width <= width <= self.max_width and self.min_rows <= rows <= self.max_rows
 
 
 # The sealed Gray8 path checks its own reviewed template in the caller.
@@ -83,6 +103,15 @@ RGB_1200 = Reviewed1200(
 )
 CONFIGURATIONS_1200 = {item.configuration: item for item in (GRAY_1200, RGB_1200)}
 CAPTURES_1200 = {item.capture: item for item in (GRAY_1200, RGB_1200)}
+# Model-only until a separately reviewed physical qualification and entry point exist.
+GRAY_1200_STRIP = Reviewed1200(
+    None, 'gray-1200-right-strip-capture-v1', 'Gray8', (0, 750, 1169, 850),
+    'f12906acdc622a9d7639e9f4f34415746cff2c7a8534e7d1dee6af807d971056',
+    1280, 14200, 1536, 24 * MIB, 64 * MIB, 4096,
+    min_width=1100, min_rows=13800, max_frames=4096, total_ms=300_000,
+    archive=ArchiveBudget(18 * MIB, 80 * MIB, 8512, 6 * MIB, 2 * MIB, 160 * MIB, 8600),
+)
+ACQUISITIONS_1200 = {**CAPTURES_1200, GRAY_1200_STRIP.capture: GRAY_1200_STRIP}
 
 
 def reviewed_1200(profiles, name, mode, dpi, rect):
@@ -118,11 +147,19 @@ def geometry_ok(width, rows):
     return MIN_WIDTH <= width <= MAX_WIDTH and MIN_ROWS <= rows <= MAX_ROWS and width * rows <= PIXELS
 
 
-def require_capture_space(parent):
+def require_capture_space(parent, *, archive=None):
     fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
     try:
         filesystem = os.fstatvfs(fd)
-        if filesystem.f_bavail * filesystem.f_frsize < FREE_BYTES or filesystem.f_favail < FREE_INODES:
-            raise OSError('Insufficient local space or inodes for full platen scan evidence')
+        free_bytes, free_inodes = FREE_BYTES, FREE_INODES
+        if archive is not None:
+            # Archive inventory plus the simultaneous unnamed raster, per-file
+            # block rounding, and room for directory blocks and metadata.
+            free_bytes = max(archive.free_bytes, archive.total_bytes + archive.image_bytes +
+                             (archive.entries + 2) * filesystem.f_frsize + 8 * MIB)
+            free_inodes = archive.free_inodes
+        if filesystem.f_bavail * filesystem.f_frsize < free_bytes or filesystem.f_favail < free_inodes:
+            scope = '1200 dpi strip' if archive is not None else 'full platen'
+            raise OSError(f'Insufficient local space or inodes for {scope} scan evidence')
     finally:
         os.close(fd)

@@ -53,7 +53,7 @@ def identity(info):
 
 class Artifacts:
     """Hash the inventory once, then read only the same private file versions."""
-    def __init__(self, directory, inventory, expected_ids, image_limit, total_limit, *, full_platen_gray=False):
+    def __init__(self, directory, inventory, expected_ids, image_limit, total_limit, *, large_gray=False):
         self.directory = directory
         self.inventory = inventory
         self.expected_ids = expected_ids
@@ -61,7 +61,7 @@ class Artifacts:
         self.check_inventory()
         total = 0
         for name,fact in inventory.items():
-            large_image=name in ('image.ppm','pixels.partial') or (full_platen_gray and name=='image.pgm')
+            large_image=name in ('image.ppm','pixels.partial') or (large_gray and name=='image.pgm')
             limit = image_limit if large_image else 16*MiB
             need('/' not in name and type(fact['bytes']) is int and 0<=fact['bytes']<=limit and
                  total+fact['bytes']<=total_limit,'bounded flat artifact')
@@ -138,7 +138,7 @@ def verify_evidence(output,external,plan,*,expected_ids,configuration_only=False
     color = plan['mode'] == 'RGB8'
     dpi = plan['resolution_dpi']
     configure=full_platen.reviewed_1200(full_platen.CONFIGURATIONS_1200,plan.get('profile'),plan['mode'],dpi,plan['rect'])
-    roi_1200=full_platen.reviewed_1200(full_platen.CAPTURES_1200,plan.get('profile'),plan['mode'],dpi,plan['rect'])
+    roi_1200=full_platen.reviewed_1200(full_platen.ACQUISITIONS_1200,plan.get('profile'),plan['mode'],dpi,plan['rect'])
     reviewed=configure or roi_1200
     if reviewed and not reviewed.legacy_template_policy:
         need(plan['settings_sha256']==reviewed.set_sha256,'reviewed 1200 dpi SET')
@@ -157,6 +157,12 @@ def verify_evidence(output,external,plan,*,expected_ids,configuration_only=False
     image_limit = full_platen.IMAGE_BYTES if candidate else (32 if full_color else 16)*MiB
     manifest_limit = full_platen.MANIFEST_BYTES if candidate else 4*MiB
     entry_limit = full_platen.ARTIFACTS if candidate else 20000
+    archive=roi_1200.archive if roi_1200 else None
+    if archive is not None:
+        total_limit=archive.total_bytes
+        image_limit=archive.image_bytes
+        manifest_limit=archive.manifest_bytes
+        entry_limit=archive.entries
     pixel_limit = full_platen.PIXELS if candidate else (9 if dpi >= 300 else 4)*MiB
     if roi_1200:pixel_limit=roi_1200.pixels
     fd=os.open(output,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
@@ -167,7 +173,8 @@ def verify_evidence(output,external,plan,*,expected_ids,configuration_only=False
         inventory=json.loads(manifest)
         need(inventory['schema']=='m1136-scan-artifacts-v1' and len(inventory['files'])<=entry_limit,'artifact inventory')
         del manifest
-        files=Artifacts(fd,inventory['files'],expected_ids,image_limit,total_limit,full_platen_gray=candidate and not color)
+        files=Artifacts(fd,inventory['files'],expected_ids,image_limit,total_limit,
+                        large_gray=(candidate or archive is not None) and not color)
         checked=verify_artifacts(files,external,plan,color,dpi,pixel_limit,candidate,entry_limit,roi_1200,configure)
         files.check_inventory()
         return checked
@@ -179,7 +186,7 @@ def verify_pixels(files,parsed,result,layout,components,extension,magic,pixel_li
     width=result['width'];height=result['height']
     need(type(width) is int and type(height) is int and width>0 and height>0,'pixel geometry')
     need(not candidate or full_platen.geometry_ok(width,height),'full platen candidate pixel geometry')
-    need(not roi_1200 or (width<=roi_1200.max_width and height<=roi_1200.max_rows),'1200 dpi ROI pixel geometry')
+    need(not roi_1200 or roi_1200.geometry_ok(width,height),'1200 dpi ROI pixel geometry')
     raster=[];stride=None;source_bytes=0
     for operation,payload_size,name in parsed:
         if operation!=5:continue
@@ -248,6 +255,8 @@ def verify_artifacts(files,external,plan,color,dpi,pixel_limit,candidate,entry_l
     need(images == ({f'image.{extension}'} if normal else set()),'completed image inventory')
     contexts={};last_facts={};received={};writes={};frames=[];intents=[];markers=[];cancellations=[]
     event_limit=full_platen.EVENT_BYTES if candidate else 4*MiB
+    if roi_1200 and roi_1200.archive is not None:
+        event_limit=roi_1200.archive.event_bytes
     need(0<files.size('events.jsonl')<=event_limit,'event order')
     with files.open('events.jsonl') as (source,_):
         for sequence,line in enumerate(event_lines(source,files.size('events.jsonl'))):
@@ -334,6 +343,10 @@ def verify_artifacts(files,external,plan,color,dpi,pixel_limit,candidate,entry_l
                  'full platen candidate evidence budget')
         if roi_1200:
             need(sum(files.size(name) for name in frames)<=roi_1200.wire_bytes,'1200 dpi ROI wire budget')
+            if roi_1200.archive is not None:
+                need(len(frames)<=roi_1200.max_frames and
+                     all(files.size(name)<=32+full_platen.FRAME_PAYLOAD for name in frames),
+                     '1200 dpi strip frame budget')
         need(stream_digest(files.blocks(received.get('capture',[])))==stream_digest(files.blocks(frames)),
              'native IN and parsed frames differ')
         counts=[];operations=[]
