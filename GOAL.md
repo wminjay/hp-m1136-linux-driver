@@ -16,7 +16,7 @@ lab45 将 USB 归档、像素暂存、SANE 交付和独立核验改为分块。P
 
 1200 dpi 固定灰度选区的配置入口已接到一次性执行和独立回执核验。配置模型确认 GET、LOCK、SET 和 RELEASE，配置入口禁止 START。独立采集入口须取得同引导、同设备和同设置的一次性配置回执。在合成验证中，1200 dpi Gray8 已核对原始像素、行跨度和释放。独立 CUPS 同时新增省墨和边缘增强选项，四种组合通过 macOS 和 Pi ARMv6 原生 CUPS 离线验收，默认 ZJS 与旧版逐字节一致。配置探测与打印质量的实体效果仍待验证。[1200 dpi 配置探测](analysis/reimplementation/scan-config/REPORT.md) · [打印质量选项](analysis/reimplementation/linux-print-quality/REPORT.md)
 
-AirSane lineart7 已在 Pi ARMv6 原生构建并通过隔离 eSCL 验收。完整 RGB 和一位线稿 PNG 与源像素一致，五种短、长或无进展输入返回空的 HTTP 503，延迟输入先返回 102 再交付完整图像。候选未切换到当前服务，实体链路仍待验收。[严格 eSCL 验收](analysis/reimplementation/linux-airsane-service/REPORT.md#平板图像核对后再发送-nextdocument)
+AirSane lineart7 已在 Pi ARMv6 原生构建并通过隔离 eSCL 验收。完整 RGB 和一位线稿 PNG 与源像素一致，五种短、长或无进展输入返回空的 HTTP 503，延迟输入先返回 102 再交付完整图像。另用真实候选 SANE 与 AirSane 校验 600 dpi 整幅合成 PNG，分行解码的 107,314,200 个像素字节与源摘要一致。候选留在暂存目录，实体链路仍待验收。[严格 eSCL 验收](analysis/reimplementation/linux-airsane-service/REPORT.md#平板图像核对后再发送-nextdocument)
 
 lab49 常规版在 Pi ARMv6 两次构建逐字节一致，与 lineart7 在隔离根验证成对升级、回退和卸载。SANE 另新增 75／150 dpi 预览，Pi 的原生前端与真实 scanimage 已通过合成像素验证。管理入口增加产品配置和总印次两个已由原厂证据定位的 EWS 只读查询，回归通过，实体回复仍待核对。[安装候选](analysis/reimplementation/linux-deb/REPORT.md#lab49-常规候选的成对升级和回退) · [SANE 预览](analysis/reimplementation/linux-sane-backend/REPORT.md#sane-预览) · [管理查询](analysis/reimplementation/management-usb/REPORT.md)
 
