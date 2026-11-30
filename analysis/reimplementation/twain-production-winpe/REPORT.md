@@ -1,5 +1,13 @@
 # WinPE TWAIN 绑定数据源验收
 
+## WIA 与 TWAIN 交替使用同一 USBSCAN 绑定
+
+x86 和 x64 WinPE 分别将 WIA 0.2.0.9 绑定到虚拟 M1136 的 `MI_02`，在同一次启动中运行同架构的官方 DSM 2.5.1 和复刻 TWAIN 数据源。顺序为 WIA、TWAIN FILE、WIA、TWAIN MEMORY、WIA、TWAIN NATIVE，移除 TWAIN 数据源后再跑 WIA。每次 WIA 探针均通过跳过、取消、BMP、彩色 RAW、1 位和 8 位 RAW。夹具按该顺序记录每架构 23 次 START、4 次取消和 23 次 RELEASE。整个序列中扫描设备的实例 ID、Started 状态和发布 INF 一致。[x86 核验](../../../toolchain/windows-driver-lab/shared-usbscan-fixture.HyBfLX/x86-verification.json) · [x64 核验](../../../toolchain/windows-driver-lab/shared-usbscan-fixture.HyBfLX/x64-verification.json) · [x86 总线](../../../toolchain/windows-driver-lab/shared-usbscan-fixture.HyBfLX/x86-fixture.log) · [x64 总线](../../../toolchain/windows-driver-lab/shared-usbscan-fixture.HyBfLX/x64-fixture.log)
+
+两架构的 FILE 与 NATIVE 均导出同一份 78 字节 BMP，主机独立提取 RGB 后与两份 MEMORY 的 18 字节输出均一致。两个来宾均移除 TWAIN 数据源、WIA COM 注册、DLL 和驱动包，驱动清单恢复。x64 还移除实验信任并关闭测试签名。x86 的本机证书登记返回 `0x80070005`，目录信任由既有的 x64 原生验收覆盖。12 项夹具回归和 9 项采集回归通过。[x86 回滚](../../../toolchain/windows-driver-lab/shared-usbscan-fixture.HyBfLX/x86-export/SharedScan/result.txt) · [x64 回滚](../../../toolchain/windows-driver-lab/shared-usbscan-fixture.HyBfLX/x64-export/SharedScan/result.txt)
+
+TWAIN 使用生产数据源及原生 DSM。WIA 采集探针提供应用回调和扫描项属性，并单独核验 COM 激活。本次验证顺序使用，完整 Windows WIA 服务、并发抢占和实体扫描仍待验收。用纸 0 张。
+
 ## WinPE 官方 DSM 经 USBSCAN 采集图像
 
 用现有构建入口重建 x86 和 x64 的绑定数据源及应用探针，加载官方 TWAIN DSM 2.5.1。两架构均在 WinPE 将 Microsoft USBSCAN 绑定至 QEMU 虚拟 M1136 的 `MI_02`，再将同架构复刻数据源暂存到 DSM 的标准发现目录。x64 使用已验证的本地测试签名 USBSCAN 包。两份数据源和探针均通过验收包的 PE 和 SHA-256 校验。[双架构构建](../../../toolchain/windows-driver-lab/twain-usb-fixture/package/m1136-twain-dsm-lab.zip) · [USBSCAN 装载](../scan-win32/REPORT.md)

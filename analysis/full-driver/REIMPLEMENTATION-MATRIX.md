@@ -14,6 +14,8 @@ G04 新增 Windows 10 双架构组合验收 ZIP。打印、WIA、TWAIN 和 EWS �
 
 U01/U02 的 x64 WinPE 已在同一虚拟复合设备验证 USBPRINT、EWS 和 WIA 0.2.0.9 共存。复位后的 ZJS 传输、扫描探针和 EWS 查询通过，三个包已回滚。[三接口联动](../reimplementation/ews-usb-fixture/REPORT.md#x64-winpe-三接口绑定与复位后作业)
 
+S06/S07 已验证 x86/x64 WinPE 同一 USBSCAN 绑定上交替采集。WIA 探针及 TWAIN FILE、MEMORY、NATIVE 均完成，每架构 23 次 RELEASE，包及数据源已回滚。[交替采集](../reimplementation/twain-production-winpe/REPORT.md#wia-与-twain-交替使用同一-usbscan-绑定)
+
 P02/P04 的 Windows 队列验收已加入 RAW 和 IMF 的 `GetPrinterDataW` 查询以及提交前和完成后的回执比较。本机 P/Invoke 替身、队列回滚与主机证据核验通过。完整 Windows 上的实际 Spooler 调用仍待验收。[队列能力查询](../reimplementation/print-installation/REPORT.md#从实际队列查询打印处理器能力)
 
 W02 的打印候选 0.1.1.1 已在 x64 WinPE 完成双架构目录生成与 12 项 WinVerifyTrust 检查。SetupAPI 暂存、成员读回和回滚通过。完整 Windows 的注册和队列作业仍待验收。[新版签名与回滚](../reimplementation/print-installation/REPORT.md#0111-测试签名与驱动存储回滚)
