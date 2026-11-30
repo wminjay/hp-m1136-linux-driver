@@ -20,6 +20,7 @@ from .scanner_transport import ClaimResult,ReadResult,WriteResult,CloseResult
 
 MAX_BYTES=64*1024*1024
 MAX_CALLS=65536
+NATIVE_ERROR=6  # DU_NATIVE in device_usb_linux.h
 NATIVE_CLEANUP=10  # DU_CLEANUP in device_usb_linux.h
 _LIBRARIES=[]  # Process-lifetime loads; no unsafe dlclose of native code.
 _LIVE={}       # Retain unresolved native ownership/buffers on Python failures.
@@ -116,6 +117,12 @@ class DeviceBackend:
     def closed(self):return self._closed
     @property
     def failed_claim_released(self):return self._failed_claim_released
+    @property
+    def released_open_error(self):
+        """Return the existing libusb error after a failed, cleaned-up open."""
+        if self._failed_claim_released and self._history[-1].result == NATIVE_ERROR:
+            return self._history[-1].native['native_rc']
+        return None
 
     @contextmanager
     def _guard(self):

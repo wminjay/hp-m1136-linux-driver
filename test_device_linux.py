@@ -98,5 +98,14 @@ class Binding(unittest.TestCase):
                 self.assertEqual(backend.history[-1].native['claimed'], 0)
                 self.assertIs(backend.failed_claim_released, restored)
 
+    def test_released_open_error_requires_native_error_and_verified_cleanup(self):
+        self.library.api.du_fake_channel(0)
+        for scenario, expected in ((4, None), (12, -6), (43, -4), (53, -6), (55, None)):
+            with self.subTest(scenario=scenario):
+                self.library.api.du_fake_scenario(scenario)
+                backend = DeviceBackend(self.library, 4, 0, cups_print=True)
+                self.assertFalse(backend.claim(5000).acquired)
+                self.assertEqual(backend.released_open_error, expected)
+
 
 if __name__=='__main__':unittest.main()

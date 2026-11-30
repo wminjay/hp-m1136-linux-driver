@@ -73,6 +73,7 @@ int libusb_get_active_config_descriptor(libusb_device *p,struct libusb_config_de
 void libusb_free_config_descriptor(struct libusb_config_descriptor *c) {assert(c==&config && configs--==1);}
 int libusb_open(libusb_device *p,libusb_device_handle **h) {
     (void)p;if (scenario==16) return LIBUSB_ERROR_ACCESS;
+    if (scenario==43) return LIBUSB_ERROR_NO_DEVICE;
     *h=(libusb_device_handle *)&fake_handle;handles++;return 0;
 }
 void libusb_close(libusb_device_handle *h) {assert(h==(libusb_device_handle *)&fake_handle && handles--==1);closes++;}

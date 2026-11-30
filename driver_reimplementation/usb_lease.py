@@ -11,6 +11,10 @@ class UsbUnavailable(OSError):
     """The device is already in use or its preceding operation is unresolved."""
 
 
+class UsbBusy(UsbUnavailable):
+    """Another process held a host USB lock at acquisition."""
+
+
 class UsbLease:
     def __init__(self, fd):
         self._fd = fd
@@ -55,7 +59,7 @@ def usb_lease(path):
             try:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError as exc:
-                raise UsbUnavailable('M1136 USB is busy in another process') from exc
+                raise UsbBusy('M1136 USB is busy in another process') from exc
             if os.fstat(fd).st_size:
                 raise UsbUnavailable('Previous M1136 USB operation needs reconciliation')
             yield UsbLease(fd)

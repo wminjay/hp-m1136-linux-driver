@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 
 from driver_reimplementation import print_cups_usb as cups, print_zjs as zjs
 from driver_reimplementation.scanner_transport import ClaimResult, CloseResult, WriteResult
-from driver_reimplementation.usb_lease import UsbLease
+from driver_reimplementation.usb_lease import UsbBusy, UsbLease, UsbUnavailable
 
 
 JOB = (Path(__file__).resolve().parent / 'analysis/reimplementation/print-cups-usb/job.bin').read_bytes()
@@ -35,7 +35,11 @@ class CupsUsbTests(unittest.TestCase):
             (self.state / key).write_text(value + '\n', encoding='ascii')
         self.assertEqual(cups.device_address(self.state), 5)
         (self.state / 'serial').write_text('different\n', encoding='ascii')
-        with self.assertRaisesRegex(OSError, 'unavailable on USB'):
+        with self.assertRaisesRegex(OSError, 'unavailable on USB') as failed:
+            cups.device_address(self.state)
+        self.assertNotIsInstance(failed.exception, cups.UsbPrinterMissing)
+        (self.state / 'devnum').unlink()
+        with self.assertRaises(cups.UsbPrinterMissing):
             cups.device_address(self.state)
 
     def test_discovery_does_not_advertise_an_absent_usb_device(self):
@@ -50,13 +54,46 @@ class CupsUsbTests(unittest.TestCase):
                    '--state', str(self.state), '1', 'lab', 'Test', '1', '']
         with patch('sys.argv', command), patch.dict('os.environ', DEVICE_URI=cups.URI, PRINTER='Lab'), \
                 patch('sys.stdin', Mock(buffer=BytesIO(JOB))), patch('sys.stderr', new_callable=StringIO) as errors, \
-                patch.object(cups, 'device_address', side_effect=FileNotFoundError('USB unavailable')), \
+                patch.object(cups, 'device_address', side_effect=cups.UsbPrinterMissing), \
                 patch.object(cups, 'DeviceLibrary') as library, patch.object(cups.signal, 'signal'):
             self.assertEqual(cups.main(), cups.HOLD)
         library.assert_not_called()
-        self.assertIn('USB unavailable', errors.getvalue())
+        self.assertIn('was unavailable on USB. Check its power', errors.getvalue())
         self.assertFalse((self.state / 'Lab.1.attempt').exists())
         self.assertFalse((self.state / 'device.pending').exists())
+
+    def test_shared_busy_and_unresolved_keep_distinct_held_messages(self):
+        command = ['m1136usb', '--library', '/absent.so', '--sha256', '0' * 64,
+                   '--state', str(self.state), '1', 'lab', 'Test', '1', '']
+        for failure, expected in (
+            (UsbBusy('lock held'), 'was busy. Wait'),
+            (UsbUnavailable('Previous M1136 USB operation needs reconciliation'), 'needs reconciliation'),
+        ):
+            with self.subTest(failure=failure), patch('sys.argv', command), \
+                    patch.dict('os.environ', DEVICE_URI=cups.URI, PRINTER='Lab'), \
+                    patch('sys.stdin', Mock(buffer=BytesIO(JOB))), patch('sys.stderr', new_callable=StringIO) as errors, \
+                    patch.object(cups, 'usb_lease', side_effect=failure), \
+                    patch.object(cups, 'device_address') as address, patch.object(cups.signal, 'signal'):
+                self.assertEqual(cups.main(), cups.HOLD)
+                self.assertIn(expected, errors.getvalue())
+                self.assertNotIn('STATE:', errors.getvalue())
+                address.assert_not_called()
+                self.assertEqual(list(self.state.iterdir()), [])
+
+    def test_only_settled_native_open_reports_availability(self):
+        self.device.claim.return_value = ClaimResult(None, False, error='fault')
+        self.device.failed_claim_released = True
+        for error, expected in ((-4, cups.UsbPrinterMissing), (-6, UsbBusy)):
+            with self.subTest(error=error), self.assertRaises(expected):
+                self.device.released_open_error = error
+                self.submit()
+            self.assertFalse((self.state / 'device.pending').exists())
+            self.assertFalse((self.state / 'Lab.1.attempt').exists())
+        self.device.failed_claim_released = False
+        with self.assertRaisesRegex(OSError, '^Cannot claim M1136 USB PRINT interface$'):
+            self.submit()
+        self.assertTrue((self.state / 'device.pending').exists())
+        self.device.write.assert_not_called()
 
     def test_whole_write_releases_and_repeated_id_does_not_open(self):
         self.assertEqual(self.submit(), cups.OK)

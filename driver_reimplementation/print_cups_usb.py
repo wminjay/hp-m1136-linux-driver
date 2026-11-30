@@ -15,7 +15,7 @@ import sys
 from . import print_zjs as zjs
 from .device_linux import DeviceBackend, DeviceLibrary
 from .print_job import PROLOGUE
-from .usb_lease import usb_lease
+from .usb_lease import UsbBusy, usb_lease
 
 
 URI = 'm1136usb:/printer'
@@ -35,6 +35,11 @@ PAGE_GEOMETRY = frozenset((
     (91, 3648, 5208), (91, 3648, 5210), (100, 3968, 5706), (100, 3968, 5708),
 ))
 MEDIA_TYPES = frozenset((0, 258, 282, 262, 283, 2, 265, 513, 514, 515, 512, 267))
+LIBUSB_NO_DEVICE, LIBUSB_BUSY = -4, -6
+
+
+class UsbPrinterMissing(OSError):
+    """The device's cached USB fields disappeared or native open found no device."""
 
 
 def device_address(port=USB_PORT):
@@ -50,6 +55,8 @@ def device_address(port=USB_PORT):
             raise OSError('Unexpected M1136 USB identity')
         if field('devnum') != address:
             raise OSError('M1136 USB address changed')
+    except FileNotFoundError as exc:
+        raise UsbPrinterMissing('Configured M1136 is unavailable on USB') from exc
     except (OSError, UnicodeError) as exc:
         raise OSError('Configured M1136 is unavailable on USB') from exc
     return int(address)
@@ -118,7 +125,10 @@ def write_once(state, queue, job_id, job, make_device, stopped, *, device_lock=N
             raise OSError('Backend state directory must be private to its service user')
         lock = os.open('device.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600, dir_fd=directory)
         stack.callback(os.close, lock)
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise UsbBusy('M1136 print backend is busy in another process') from exc
         marker = f'{queue}.{int(job_id)}.attempt'
         if stopped():
             return CANCEL
@@ -164,6 +174,11 @@ def write_once(state, queue, job_id, job, make_device, stopped, *, device_lock=N
                 settle()
                 if stopped():
                     return CANCEL
+                native_error = getattr(backend, 'released_open_error', None)
+                if native_error == LIBUSB_NO_DEVICE:
+                    raise UsbPrinterMissing('Configured M1136 is unavailable on USB')
+                if native_error == LIBUSB_BUSY:
+                    raise UsbBusy('M1136 USB interface was busy at open')
             raise OSError('Cannot claim M1136 USB PRINT interface')
         attempted = False
         try:
@@ -235,6 +250,14 @@ def main():
     except ValueError as exc:
         print(f'ERROR: {exc}', file=sys.stderr)
         return CANCEL
+    except UsbPrinterMissing:
+        print('ERROR: This job was held because the M1136 was unavailable on USB. '
+              'Check its power and configured USB connection.', file=sys.stderr)
+        return HOLD
+    except UsbBusy:
+        print('ERROR: This job was held because M1136 USB was busy. '
+              'Wait for the other USB operation to finish.', file=sys.stderr)
+        return HOLD
     except (OSError, RuntimeError) as exc:
         print(f'ERROR: {exc}', file=sys.stderr)
         return HOLD
