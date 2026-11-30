@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+U02/W02 的 x86 WinPE 已通过虚拟 USB 意外拔除与同端口重连。挂起的 EWS 请求收到设备未就绪，通知事件触发，旧接口消失。重连后复用已暂存的驱动，并在新句柄上完成两次耗材 GET。实体与完整 Windows 验收继续开放。[拔除与重连验收](../reimplementation/ews-usb-fixture/REPORT.md#x86-winpe-意外拔除与重连)
+
 U02/W02 的 x86 WinPE 已经在虚拟 USB 上确认 EWS 中断等待取消、取消后重新等待、8 字节中断交付及一次性事件通知。实体中断和完整 Windows 上的并发与设备移除仍待验收。[中断验收](../reimplementation/ews-usb-fixture/REPORT.md#x86-winpe-中断和取消)
 
 U01/U02/W02 的 x86 WinPE 通过虚拟 USB EWS 驱动连续完成两次耗材 GET。现有 Windows HTTP/XML 解析器均收到 HTTP 200 并读出合成耗材序列号，三个传输超时也通过设置和恢复回读。实体传输与完整 Windows 的队列发现仍待验收。[批量传输验收](../reimplementation/ews-usb-fixture/REPORT.md#x86-winpe-批量数据传输)

@@ -252,7 +252,12 @@ def main():
             print(f"listening on {args.socket}", flush=True)
             connection, _ = listener.accept()
             with connection:
-                Fixture(connection, args.ews_http, args.ews_interrupt).run()
+                try:
+                    Fixture(connection, args.ews_http, args.ews_interrupt).run()
+                except (BrokenPipeError, ConnectionResetError):
+                    # QEMU can close its socket while a stop acknowledgement
+                    # is in flight during surprise removal.
+                    print("usbredir peer disconnected", flush=True)
         finally:
             args.socket.unlink(missing_ok=True)
 

@@ -18,6 +18,8 @@ static const GUID ews_guid = {0x4cf4b43d, 0x4834, 0x4595,
 static const WCHAR parent_id[] = L"USB\\VID_03F0&PID_042A\\M1136LAB0001";
 static struct nse_exchange exchanges[2];
 
+enum probe_mode { BULK, INTERRUPT, DISCONNECT };
+
 struct interrupt_probe {
     HANDLE device;
     HANDLE notification;
@@ -142,9 +144,9 @@ static DWORD arm_interrupt(struct interrupt_probe *probe)
     return ERROR_SUCCESS;
 }
 
-static DWORD interrupt_completion(struct interrupt_probe *probe, DWORD *bytes)
+static DWORD interrupt_completion(struct interrupt_probe *probe, DWORD *bytes, DWORD timeout)
 {
-    BOOL ok = GetOverlappedResultEx(probe->device, &probe->operation, bytes, 5000, FALSE);
+    BOOL ok = GetOverlappedResultEx(probe->device, &probe->operation, bytes, timeout, FALSE);
     DWORD status = ok ? ERROR_SUCCESS : GetLastError();
     if (status != WAIT_TIMEOUT && status != ERROR_IO_INCOMPLETE)
         probe->pending = FALSE;
@@ -159,13 +161,30 @@ static DWORD cancel_interrupt(struct interrupt_probe *probe)
             return status;
     }
     DWORD bytes = 0;
-    return interrupt_completion(probe, &bytes);
+    return interrupt_completion(probe, &bytes, 5000);
+}
+
+static DWORD register_notification(HANDLE handle, struct interrupt_probe *probe)
+{
+    DWORD bytes = 0;
+    if (!DeviceIoControl(handle, EWS_REGISTER_EVENT, &probe->notification,
+                         sizeof(probe->notification), NULL, 0, &bytes, NULL))
+        return GetLastError();
+    return bytes == 0 ? ERROR_SUCCESS : ERROR_INVALID_DATA;
+}
+
+static DWORD expect_event(HANDLE event, DWORD wait, DWORD expected)
+{
+    DWORD result = WaitForSingleObject(event, wait);
+    if (result == WAIT_FAILED)
+        return GetLastError();
+    return result == expected ? ERROR_SUCCESS : ERROR_INVALID_STATE;
 }
 
 static DWORD verify_interrupt(struct interrupt_probe *probe, unsigned round)
 {
     DWORD bytes = 0;
-    DWORD status = interrupt_completion(probe, &bytes);
+    DWORD status = interrupt_completion(probe, &bytes, 5000);
     if (status)
         return status;
     const BYTE *payload = probe->payload;
@@ -230,10 +249,10 @@ static DWORD exercise(HANDLE handle, struct interrupt_probe *interrupt)
             status = arm_interrupt(interrupt);
             if (status)
                 break;
-            if (i == 0 && !DeviceIoControl(handle, EWS_REGISTER_EVENT, &interrupt->notification,
-                                           sizeof(interrupt->notification), NULL, 0, &bytes, NULL)) {
-                status = GetLastError();
-                break;
+            if (i == 0) {
+                status = register_notification(handle, interrupt);
+                if (status)
+                    break;
             }
         }
         struct nse_exchange *exchange = &exchanges[i];
@@ -267,7 +286,57 @@ static DWORD exercise(HANDLE handle, struct interrupt_probe *interrupt)
     return status ? status : restored;
 }
 
-static DWORD run(BOOL test_interrupt)
+static DWORD exercise_disconnect(HANDLE handle, struct interrupt_probe *probe, WCHAR path[1024])
+{
+    DWORD status = arm_interrupt(probe);
+    if (!status)
+        status = register_notification(handle, probe);
+    if (!status)
+        status = expect_event(probe->operation.hEvent, 0, WAIT_TIMEOUT);
+    if (!status)
+        status = expect_event(probe->notification, 0, WAIT_TIMEOUT);
+    if (status)
+        return status;
+    report("Interrupt pending. Disconnect virtual USB now. Status ", ERROR_SUCCESS);
+
+    DWORD bytes = 0;
+    status = interrupt_completion(probe, &bytes, 45000);
+    report("Disconnect interrupt completion ", status);
+    switch (status) {
+    case ERROR_NOT_READY:
+    case ERROR_DEVICE_NOT_CONNECTED:
+    case ERROR_OPERATION_ABORTED:
+    case ERROR_CRC:
+    case ERROR_GEN_FAILURE:
+        break;
+    default:
+        return status ? status : ERROR_INVALID_STATE;
+    }
+
+    status = expect_event(probe->notification, 5000, WAIT_OBJECT_0);
+    report("Disconnect notification status ", status);
+    if (status)
+        return status;
+
+    for (unsigned attempt = 0; attempt < 100; ++attempt) {
+        status = fixture_interface(path);
+        if (status)
+            break;
+        Sleep(50);
+    }
+    report("Interface lookup after disconnect ", status);
+    if (status != ERROR_NO_MORE_ITEMS)
+        return status ? status : ERROR_INVALID_STATE;
+
+    BYTE descriptor[18];
+    if (DeviceIoControl(handle, EWS_DEVICE_DESCRIPTOR, NULL, 0,
+                        descriptor, sizeof(descriptor), &bytes, NULL))
+        return ERROR_INVALID_STATE;
+    report("Descriptor error on old handle ", GetLastError());
+    return ERROR_SUCCESS;
+}
+
+static DWORD run(enum probe_mode mode)
 {
     HKEY key;
     DWORD status = RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SYSTEM\\CurrentControlSet\\Control\\MiniNT",
@@ -285,7 +354,7 @@ static DWORD run(BOOL test_interrupt)
                                 NULL, OPEN_EXISTING, 0, NULL);
     if (handle == INVALID_HANDLE_VALUE)
         return GetLastError();
-    if (test_interrupt) {
+    if (mode != BULK) {
         // The request storage remains live through process exit if cleanup
         // cannot confirm completion in the isolated WinPE guest.
         static struct interrupt_probe probe;
@@ -298,8 +367,10 @@ static DWORD run(BOOL test_interrupt)
             probe.notification = CreateEventW(NULL, TRUE, FALSE, NULL);
             if (!probe.operation.hEvent || !probe.notification)
                 status = ERROR_NOT_ENOUGH_MEMORY;
-            else
+            else if (mode == INTERRUPT)
                 status = exercise(handle, &probe);
+            else
+                status = exercise_disconnect(handle, &probe, path);
             if (probe.pending) {
                 DWORD cleanup = cancel_interrupt(&probe);
                 report("Interrupt cleanup completion ", cleanup);
@@ -327,10 +398,12 @@ void ewsUsbMain(void)
     PWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     DWORD status = ERROR_INVALID_PARAMETER;
     if (argv) {
-        BOOL interrupt = argc == 2 &&
-            CompareStringOrdinal(argv[1], -1, L"--interrupt", -1, FALSE) == CSTR_EQUAL;
-        if (argc == 1 || interrupt)
-            status = run(interrupt);
+        if (argc == 1)
+            status = run(BULK);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--interrupt", -1, FALSE) == CSTR_EQUAL)
+            status = run(INTERRUPT);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--disconnect", -1, FALSE) == CSTR_EQUAL)
+            status = run(DISCONNECT);
         LocalFree(argv);
     }
     report("EWS USB probe status ", status);

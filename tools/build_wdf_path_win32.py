@@ -43,7 +43,7 @@ def main():
                                'GetCommandLineW': 0, 'LocalFree': 4, 'WideCharToMultiByte': 32,
                                'IsWow64Process': 8, 'GetCurrentProcess': 0, 'DeviceIoControl': 32,
                                'ResetEvent': 4, 'CreateEventW': 16, 'GetOverlappedResultEx': 20,
-                               'CancelIoEx': 8, 'WaitForSingleObject': 8},
+                               'CancelIoEx': 8, 'WaitForSingleObject': 8, 'Sleep': 4},
                    'user32': {'LoadStringW': 16},
                    'shell32': {'CommandLineToArgvW': 8},
                    'cfgmgr32': {'CM_Locate_DevNodeW': 12, 'CM_Get_DevNode_Status': 16,

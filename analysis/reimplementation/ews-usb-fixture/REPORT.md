@@ -22,6 +22,12 @@ PnPUtil 确认已卸载并删除候选包。重新查询同一个 USB 实例显�
 
 在 x86 WinPE 上，探针先挂起一个中断等待，再用 `CancelIoEx` 取消并等到 `ERROR_OPERATION_ABORTED`（995）。同一个异步句柄随后两次重新等待，各读回 8 字节并核对相邻的中断序号。同步句柄只在第一次查询前向驱动登记事件。首个中断使事件置位。复位该事件后，第二个中断依然完成 USB 等待，同一个事件在 500 ms 内保持未置位。两个耗材 GET 和超时恢复也通过。驱动沿用此前启动及批量传输所用的 INF 和 SYS。最终复跑收到序号 2 和 3。PnPUtil 卸载后，夹具确认端点 83 停止接收，随后关闭来宾。[Win32 探针](../../../test_ews_usb_win32.c) · [取消 API](https://learn.microsoft.com/en-us/windows/win32/api/ioapiset/nf-ioapiset-cancelioex) · [WinPE 回执](../../../toolchain/windows-driver-lab/ews-usb-irq/irq-final.png) · [USB 中断记录](../../../toolchain/windows-driver-lab/ews-usb-irq/fixture-irq.log) · [卸载回执](../../../toolchain/windows-driver-lab/ews-usb-irq/irq-uninstall.png)
 
+## x86 WinPE 意外拔除与重连
+
+`ews-usb-x86.exe --disconnect` 挂起异步中断请求并登记通知事件，确认两个事件都尚未置位后提示拔除。QEMU 在 xHCI 上热拔掉夹具并返回 `DEVICE_DELETED`。Windows 挂起请求返回 21（`ERROR_NOT_READY`），通知事件置位，SetupAPI 返回 259（无在场接口），旧句柄的描述符查询返回 170（`ERROR_BUSY`）。探针返回 0。[挂起回执](../../../toolchain/windows-driver-lab/ews-usb-detach/armed.png) · [QMP 拔除事件](../../../toolchain/windows-driver-lab/ews-usb-detach/qmp-remove.jsonl) · [拔除结果](../../../toolchain/windows-driver-lab/ews-usb-detach/detached.png)
+
+将同一合成序列号的夹具接回原 xHCI 端口后，Windows 复用已暂存的驱动。新句柄连续完成两次耗材 GET，两次均为 HTTP 200，并恢复三个超时值。第二次在请求挂起时拔除得到同样结果。夹具处理了 QEMU 在停止应答发送期间关套接字的情况，干净退出。随后删除来宾中的驱动包并关闭临时来宾。完整 Windows 和实体 USB 的意外拔除与重连仍待验收。[QMP 重连回执](../../../toolchain/windows-driver-lab/ews-usb-detach/qmp-reconnect.txt) · [重连结果](../../../toolchain/windows-driver-lab/ews-usb-detach/reconnected.png) · [二次拔除回执](../../../toolchain/windows-driver-lab/ews-usb-detach/detached2.png) · [夹具日志](../../../toolchain/windows-driver-lab/ews-usb-detach/fixture-back.log) · [卸载回执](../../../toolchain/windows-driver-lab/ews-usb-detach/detach-clean.png)
+
 ## 复现
 
 在私有临时目录中准备两个只读 ISO，分别为 x86 Windows 10 LTSC 安装介质和包含候选 `driver/m1136ews.inf`、`driver/m1136_ews_candidate.sys` 的数据盘。先启动夹具，然后从另一终端启动 QEMU。
@@ -40,3 +46,5 @@ qemu-system-i386 -machine pc -cpu max -accel tcg -m 2048 -smp 2 -nic none \
 在 WinPE 安装界面用 Shift+F10 打开命令行，从实际数据盘路径运行安装命令，按安装输出的 `MI_01` 实例 ID 查启动状态。可用 `pnputil /delete-driver <发布的 INF> /uninstall` 移除本次候选。
 
 如需复现数据传输，用 `tools/build_wdf_path_win32.py` 构建并将 `ews-usb-x86.exe` 加入数据盘，启动夹具时加上 `--ews-http`，安装驱动后执行探针。启动夹具时改用 `--ews-interrupt`，并给探针加上 `--interrupt`，即可复现中断和取消。四项套接字回归覆盖两种包头、配置、批量分段、拒绝重复请求、复位清理及中断启停与序号。[回归源码](../../../tools/test_m1136_usb_fixture.py)
+
+如需复现拔除，用 `--ews-http` 启动夹具，并给 QEMU 加上 `-qmp unix:$work/qmp.sock,server=on,wait=off`。在 WinPE 运行 `ews-usb-x86.exe --disconnect`。等看到 `Interrupt pending` 后，通过 QMP 先发送 `qmp_capabilities`，再发送 `{"execute":"device_del","arguments":{"id":"ews"}}` 并等到 `DEVICE_DELETED`。重连时在不同套接字路径启动第二个相同夹具，通过 `chardev-add` 和 `device_add` 将其接回 `xhci.0` 的原端口。重新执行无参数的探针以核对批量传输。[QMP 设备操作](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html#device-infrastructure-qdev)
