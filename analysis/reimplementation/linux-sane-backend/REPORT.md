@@ -6,6 +6,8 @@
 
 隔离 Debian ARM64 的原生优化和 ASan／UBSan 构建通过。真实 `scanimage` 逐字节核对了 Gray8 负分数、RGB8 最小值和 Lineart 阈值 75% 的合成图。原生测试另核对中性值、正负限幅、名义尺寸、EOF、模式切换及亮度和阈值分别保留。[原生测试](../../../test_sane_m1136_cancel.c)
 
+Pi ARMv6 的原生测试及真实 `scanimage` 也通过。−100% 的灰度和开启预览的 RGB8 输出均逐字节匹配预期裁剪值，USB 传输计数保持 86。新亮度选项的实体扫描仍待验收。[ARMv6 亮度回执](../../../toolchain/windows-driver-lab/pi-sane-brightness.qhdC9C/pi-brightness.txt)
+
 ## SANE 预览
 
 SANE 前端可按标准设置布尔选项 `preview`。默认关闭。开启时实际采集最高 150 dpi，前端选择的 75 dpi、模式和选区继续传给同一个工作进程。读取 `resolution` 始终返回用户值，关闭预览立即恢复该值对应的采集参数。150 dpi 上限沿用 TWAIN 预览的分辨率，选区保留给 SANE 前端控制。XSane 在设置预览选区和分辨率后开启这个选项。[SANE 1.06 预览接口](https://sane-project.gitlab.io/standard/api.html#preview-mode-option) · [XSane 实现](https://sources.debian.org/src/xsane/0.999-10/src/xsane-preview.c/) · [TWAIN 预览采集](../twain-live-preview/REPORT.md#实际行为)
