@@ -73,3 +73,10 @@ Linux aarch64 隔离验证中，13 种越界、近似或畸形选区均无工作
 python3 -u analysis/reimplementation/linux-full-platen-600/verify_escl_regions.py \
   /path/to/airsaned AIRSANED_SHA256 --sane-include /usr/include
 ```
+
+### lab52 的精确整幅候选
+
+`669c6fc` 已在 Pi ARMv6 原生构建为 `0.1.0~lab52+fullplaten`。包内 SANE 动态库保留整幅实验选项，ELF 为 ARMv6 硬浮点。实际 Pi 的独立 C 验证确认普通构建仍拒绝整幅，实验构建也在启动 worker 前拒绝灰度、较大选区裁剪、越界和非标准定点舍入。USB 传输计数保持 86。候选留在暂存目录。[ARMv6 请求拒绝回执](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-sane-guard.txt) · [ELF 核验](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-lab52-elf.txt)
+
+- ARM 安装包 SHA-256 为 `f5da173a03fd09b8d344fad080b3baa931b118cde9516cb7508c6d058233282c`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/m1136-independent_0.1.0~lab52+fullplaten_armhf.deb)
+- 对应源码 SHA-256 为 `8ff816bdebacbfd7df68f4236b7d71815119125f0237b4d53266be62d12b8d8a`。[对应源码](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/m1136-independent_0.1.0~lab52+fullplaten_source.tar.gz) · [Pi 构建](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-lab52-build.txt)
