@@ -12,11 +12,20 @@ done
 chown lp:lp "$root/temp" "$root/capture"
 cc -std=c11 -O2 -Wall -Wextra -Werror "$src/print_cups_filter.c" "$src/print_job.c" -lcups -o "$root/real-filter"
 ln -s /usr/lib/cups/daemon "$root/serverbin/daemon"
-for f in pdftopdf gstoraster pdftops pstops; do
+for f in gstoraster pdftops pstops; do
     if [ -x "/usr/lib/cups/filter/$f" ]; then
         ln -s "/usr/lib/cups/filter/$f" "$root/serverbin/filter/$f"
     fi
 done
+if [ "$M1136_LAYOUT_NATIVE_RANGES" = 1 ]; then
+    sha256sum "$src/print_pdf_ranges.cc"
+    qpdf --version
+    c++ -std=c++17 -Wall -Wextra -Werror -O2 -DPOINTERHOLDER_TRANSITION=4 \
+        "$src/print_pdf_ranges.cc" -Wl,-z,relro,-z,now -l:libcups.so.2 -l:libqpdf.so.29 \
+        -o "$root/serverbin/filter/pdftopdf"
+else
+    ln -s /usr/lib/cups/filter/pdftopdf "$root/serverbin/filter/pdftopdf"
+fi
 cat > "$root/serverbin/filter/rastertom1136" <<'END'
 #!/bin/bash
 set -euo pipefail
@@ -77,7 +86,22 @@ pid=$!
 trap 'kill "$pid" >/dev/null 2>&1 || :; wait "$pid" || :' EXIT
 for tick in 1 2 3 4 5; do [ ! -S "$root/cups.sock" ] || break; sleep 1; done
 export CUPS_SERVER="$root/cups.sock"
-lpadmin -p M1136 -E -v m1136capture:/printer -P "$src/m1136-cups.ppd" -o printer-is-shared=true -o printer-error-policy=abort-job
+model="$src/m1136-cups.ppd"
+if [ "$M1136_LAYOUT_PDF_STDIN" = 1 ]; then
+    # Forward PDF unchanged to exercise the scheduler pipe instead of argv[6].
+    cat > "$root/serverbin/filter/layout-pdf-pipe" <<'END'
+#!/bin/sh
+if [ "$#" -eq 6 ]; then
+    exec cat -- "$6"
+fi
+exec cat
+END
+    chmod 755 "$root/serverbin/filter/layout-pdf-pipe"
+    cp "$model" "$root/pipe.ppd"
+    model="$root/pipe.ppd"
+    printf '\n*cupsPreFilter: "application/pdf 0 layout-pdf-pipe"\n' >> "$model"
+fi
+lpadmin -p M1136 -E -v m1136capture:/printer -P "$model" -o printer-is-shared=true -o printer-error-policy=abort-job
 cd "$root"
 archive=source/jbigkit-2.2.tar.gz
 printf '%s  %s\n' 3302109c93b7befbffa3cfe8bceb4355f19dea0ee7dcb5f33710b1648bf6645c "$archive" | sha256sum -c

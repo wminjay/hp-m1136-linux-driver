@@ -1,6 +1,9 @@
 import argparse
 import hashlib
+import os
+import random
 import re
+import signal
 import struct
 import subprocess
 import time
@@ -13,15 +16,16 @@ URI = "ipp://127.0.0.1:8631/printers/M1136"
 A4 = (595.28, 841.89)
 
 
-def pdf(name, pages):
+def pdf(name, pages, page_attributes=()):
     objects = [b"<< /Type /Catalog /Pages 2 0 R >>"]
     page_refs = " ".join(f"{i*2+3} 0 R" for i in range(len(pages)))
     objects.append(
         f"<< /Type /Pages /Count {len(pages)} /Kids [{page_refs}] >>".encode()
     )
     for i, (width, height, marks) in enumerate(pages):
+        attributes = page_attributes[i] if page_attributes else ""
         objects.append(
-            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {width} {height}] /Contents {i*2+4} 0 R >>".encode()
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {width} {height}] /Contents {i*2+4} 0 R {attributes} >>".encode()
         )
         draw = b"0 g\n" + b"".join(
             ("%s %s %s %s re f\n" % box).encode() for box in marks
@@ -239,13 +243,17 @@ def main():
         raster, binary = submit(name, source, options)
         results[name] = verify(raster, binary)
         print(name, results[name], flush=True)
+        print(f"wire {name} {hashlib.sha256(binary).hexdigest()}", flush=True)
     print(
         f"Completed {len(results)} IPP jobs and {sum(map(len, results.values()))} impressions"
     )
-    check_layout(results, args.require_conformance)
+    native = os.getenv("M1136_LAYOUT_NATIVE_RANGES") == "1"
+    check_layout(results, args.require_conformance, native)
+    if native:
+        verify_native_ranges()
 
 
-def check_layout(results, require_conformance):
+def check_layout(results, require_conformance, native):
     def single(name):
         (page,) = results[name]
         return page
@@ -309,7 +317,7 @@ def check_layout(results, require_conformance):
     )
     assert height(left_to_right["boxes"][0]) > height(left_to_right["boxes"][1])
     assert height(right_to_left["boxes"][0]) < height(right_to_left["boxes"][1])
-    if left_to_right == second:
+    if left_to_right == second and not native:
         known_failures.append(
             "PDF page-ranges=2-3 with number-up=2 emits source pages 3-4"
         )
@@ -325,6 +333,149 @@ def check_layout(results, require_conformance):
     print(
         f"PASS ZJS/raster parity and layout checks, {len(known_failures)} known failures"
     )
+
+
+def verify_native_ranges():
+    pages = [
+        (*A4, ((90, 520, page * 20 + 15, 30), (300, 145, 19, 56))) for page in range(4)
+    ]
+    boxes = (
+        "/CropBox [0 0 595 841]",
+        "/CropBox [20 36 570 810] /Rotate 90",
+        "/CropBox [0 0 595 841]",
+        "/CropBox [25 15 560 780] /Rotate 180",
+    )
+    pdf("boxes-full.pdf", pages, boxes)
+    pdf("boxes-selected.pdf", [pages[1], pages[3]], [boxes[1], boxes[3]])
+    options = [
+        "integer number-up 2",
+        "enum orientation-requested 6",
+        "keyword print-scaling fit",
+    ]
+    expected = submit("boxes-selected", "boxes-selected.pdf", options)
+    options += ["rangeOfInteger page-ranges 2-2,4-4"]
+    selected = submit("boxes-multi-ranges", "boxes-full.pdf", options)
+    assert verify(*selected) == verify(*expected)
+    assert selected[1] == expected[1]
+
+    def encrypt(path, user_password, permission):
+        with open(path, "wb") as destination:
+            subprocess.run(
+                [
+                    "/usr/bin/qpdf",
+                    "--encrypt",
+                    user_password,
+                    "test-owner-password",
+                    "256",
+                    f"--print={permission}",
+                    "--",
+                    "boxes-full.pdf",
+                    "-",
+                ],
+                stdout=destination,
+                check=True,
+            )
+
+    encrypt("printable.pdf", "", "low")
+    printable = submit("printable-ranges", "printable.pdf", options)
+    assert verify(*printable) == verify(*expected)
+    assert printable[1] == expected[1]
+    encrypt("restricted.pdf", "", "none")
+    encrypt("password.pdf", "test-user-password", "full")
+
+    verify_filter_process()
+    print(
+        "PASS native PDF selection, encrypted permissions, exit status and cancellation"
+    )
+
+
+def verify_filter_process():
+    program = "./serverbin/filter/pdftopdf"
+    args = [
+        program,
+        "100",
+        "root",
+        "PDF range test",
+        "1",
+        "number-up=2 page-ranges=1-1",
+    ]
+    env = {
+        **os.environ,
+        "CONTENT_TYPE": "application/pdf",
+        "PPD": str(Path("config/ppd/M1136.ppd").resolve()),
+        "TMPDIR": str(Path("temp").resolve()),
+    }
+    for filename, message in (
+        ("restricted.pdf", b"does not permit printing"),
+        ("password.pdf", b"invalid password"),
+    ):
+        result = subprocess.run(
+            [*args, filename], env=env, capture_output=True, timeout=5
+        )
+        assert result.returncode != 0 and result.stdout == b"", (
+            filename,
+            result.stderr,
+        )
+        assert message in result.stderr, (filename, result.stderr)
+
+    random_source = random.Random(9)
+    marks = tuple(
+        (random_source.randrange(500), random_source.randrange(800), 5, 8)
+        for _ in range(12000)
+    )
+    pdf("heavy.pdf", [(*A4, marks)])
+    # No reader simulates a downstream filter exiting during composition.
+    reader, writer = os.pipe()
+    os.close(reader)
+    with os.fdopen(writer, "wb") as downstream_failure:
+        result = subprocess.run(
+            [*args, "heavy.pdf"],
+            env=env,
+            stdout=downstream_failure,
+            stderr=subprocess.PIPE,
+            timeout=10,
+        )
+        assert result.returncode != 0, result.stderr
+
+    names_before = set(Path("temp").iterdir())
+    for path in (None, "heavy.pdf"):
+        process = subprocess.Popen(
+            args if path is None else [*args, path],
+            env=env,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            pipesize=4096,
+        )
+        try:
+            proc = Path(f"/proc/{process.pid}")
+            until = time.monotonic() + 6
+            while process.poll() is None and time.monotonic() < until:
+                if path is None:
+                    # Both seekable spools are unlinked while the wrapper waits for input.
+                    if (
+                        sum(
+                            " (deleted)" in os.readlink(fd)
+                            for fd in (proc / "fd").iterdir()
+                        )
+                        >= 2
+                    ):
+                        break
+                elif (proc / "exe").resolve() == Path("/usr/lib/cups/filter/pdftopdf"):
+                    # The original PID is now the upstream binary, blocked on output.
+                    break
+                time.sleep(0.01)
+            else:
+                raise AssertionError(
+                    f"did not reach cancellable filter state for {path}"
+                )
+            process.terminate()
+            assert process.wait(timeout=5) in (-signal.SIGTERM, 0)
+        finally:
+            if process.poll() is None:
+                process.kill()
+            process.communicate(timeout=5)
+    assert set(Path("temp").iterdir()) == names_before
 
 
 if __name__ == "__main__":

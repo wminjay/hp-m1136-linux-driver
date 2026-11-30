@@ -57,7 +57,7 @@ def source_archive(output, version, epoch):
         *(f'driver_reimplementation/{name}.py' for name in MODULES),
         *(f'driver_reimplementation/native/{name}' for name in (
             'device_usb_linux.c', 'device_usb_linux.h', 'm1136-cups.ppd',
-            'print_cups_filter.c', 'print_raster_preflight.c', 'print_jbig_internal.h', 'print_job.c',
+            'print_cups_filter.c', 'print_pdf_ranges.cc', 'print_raster_preflight.c', 'print_jbig_internal.h', 'print_job.c',
             'print_job.h', 'print_job_tables.h', 'sane_m1136.c',
             'scan_contrast.c', 'scan_contrast.h',
             'scanner_usb_linux.c', 'scanner_usb_linux.h',
@@ -109,7 +109,8 @@ exec /usr/bin/python3 -I -B -c {shlex.quote(program)} "$base" {arguments}
 '''
 
 
-def build(stage, output, version, arch, cc, cups_headers, epoch, *, full_platen_candidate=False):
+def build(stage, output, version, arch, cc, cups_headers, epoch, *, cxx='c++', qpdf_headers=(),
+          full_platen_candidate=False):
     runtime = stage / RUNTIME.lstrip('/')
     for name in MODULES:
         copy(ROOT / 'driver_reimplementation' / f'{name}.py', runtime / 'driver_reimplementation' / f'{name}.py')
@@ -175,9 +176,14 @@ prefix=${{entry%{entry}}}
 test "$prefix" != "$entry"
 exec /usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from tools.{module} import main; raise SystemExit(main())' "$prefix{RUNTIME}" "$@"
 ''', 0o555)
-    for path in ('daemon/cups-exec', 'filter/pdftopdf', 'filter/gstoraster', 'filter/imagetopdf', 'filter/texttopdf'):
+    for path in ('daemon/cups-exec', 'filter/gstoraster', 'filter/imagetopdf', 'filter/texttopdf'):
         generate(stage / CUPS_INSTANCE.lstrip('/') / path,
                  f'#!/bin/sh\nexec /usr/lib/cups/{path} "$@"\n', 0o555)
+    pdf_filter = stage / CUPS_INSTANCE.lstrip('/') / 'filter/pdftopdf'
+    command(cxx, '-std=c++17', '-Wall', '-Wextra', '-Werror', '-O2', f'-ffile-prefix-map={ROOT}=.',
+            '-DPOINTERHOLDER_TRANSITION=4', *cups_headers, *qpdf_headers, NATIVE / 'print_pdf_ranges.cc',
+            '-Wl,-z,relro,-z,now', '-l:libcups.so.2', '-l:libqpdf.so.29', '-o', pdf_filter, env=env)
+    pdf_filter.chmod(0o555)
     raster_preflight = stage / CUPS_INSTANCE.lstrip('/') / 'filter/rastertopdf'
     command(*flags, *cups_headers, NATIVE / 'print_raster_preflight.c',
             '-Wl,-z,relro,-z,now', '-l:libcups.so.2', '-o', raster_preflight, env=env)
@@ -249,7 +255,7 @@ Architecture: {arch}
 Section: utils
 Priority: optional
 Maintainer: M1136 Power Research
-Depends: cups (>= 2.4), cups-filters, curl, libcups2, libsane1, libusb-1.0-0 (>= 2:1.0.26), libusb-1.0-0 (<< 2:1.0.27), psmisc, python3 (>= 3.10), systemd
+Depends: cups (>= 2.4), cups-filters, curl, libcups2, libqpdf29, libsane1, libstdc++6, libusb-1.0-0 (>= 2:1.0.26), libusb-1.0-0 (<< 2:1.0.27), psmisc, python3 (>= 3.10), systemd
 Recommends: fonts-arphic-uming
 Description: Independent CUPS and USB tools for the HP M1136 on printpi
  Includes CUPS printing for 18 fixed media sizes, a shared USB lease,
@@ -275,7 +281,9 @@ def main():
     parser.add_argument('--epoch', type=int, required=True)
     parser.add_argument('--version', default='0.1.0~lab36')
     parser.add_argument('--cc', default='cc')
+    parser.add_argument('--cxx', default='c++')
     parser.add_argument('--cups-include', type=Path)
+    parser.add_argument('--qpdf-include', type=Path)
     parser.add_argument('--full-platen-600-rgb-candidate', action='store_true',
                         help='build the opt-in SANE candidate for a 600 dpi full-platen RGB8 scan')
     args = parser.parse_args()
@@ -285,18 +293,21 @@ def main():
     if args.source_output is not None:
         if args.epoch > 0xffffffff:
             parser.error('the source archive epoch must fit in the gzip header')
-        if args.cc != 'cc' or args.cups_include is not None or args.full_platen_600_rgb_candidate:
-            parser.error('compiler and CUPS include options apply to binary package builds')
+        if (args.cc != 'cc' or args.cxx != 'c++' or args.cups_include is not None or
+                args.qpdf_include is not None or args.full_platen_600_rgb_candidate):
+            parser.error('compiler, include paths and build variants apply to binary package builds')
         source_archive(output, args.version, args.epoch)
         return
     arch = subprocess.check_output(['dpkg', '--print-architecture'], text=True).strip()
     if arch != 'armhf':
         parser.error('build this candidate natively on the target armhf Pi')
     cups_headers = ['-I', str(args.cups_include.resolve())] if args.cups_include else []
+    qpdf_headers = ['-isystem', str(args.qpdf_include.resolve())] if args.qpdf_include else []
     with TemporaryDirectory(prefix='m1136-deb.', dir=args.output.resolve().parent) as staging:
         data = Path(staging) / 'package'
         data.mkdir()
         build(data, args.output.resolve(), args.version, arch, args.cc, cups_headers, args.epoch,
+              cxx=args.cxx, qpdf_headers=qpdf_headers,
               full_platen_candidate=args.full_platen_600_rgb_candidate)
 
 

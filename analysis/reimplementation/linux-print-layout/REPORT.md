@@ -1,6 +1,6 @@
 # Linux CUPS PDF layout verification
 
-A private Bookworm CUPS scheduler rendered 21 synthetic PDF jobs into 26 A4 impressions. The lab captured the 1-bit 600 dpi CUPS raster immediately before `rastertom1136` and the final ZJS written to a file backend. JBIG-KIT 2.2 decoded every ZJS bitmap to the exact CUPS raster, with A4 paper ID 9, 4800 × 6827 pixels and one copy on every impression. The ARM64 container had private loopback and no USB backend. The result covers software rendering for single-document `application/pdf`, with physical feed, ruler dimensions, and client-specific behavior still open.
+The stock Bookworm CUPS filter chain rendered 21 synthetic PDF jobs into 26 A4 impressions. The lab captured the 1-bit 600 dpi CUPS raster immediately before `rastertom1136` and the final ZJS written to a file backend. JBIG-KIT 2.2 decoded every ZJS bitmap to the exact CUPS raster, with A4 paper ID 9, 4800 × 6827 pixels and one copy on every impression. The ARM64 container had private loopback and no USB backend. The result covers software rendering for single-document `application/pdf`, with physical feed, ruler dimensions, and client-specific behavior still open.
 
 | IPP job | Result |
 | --- | --- |
@@ -25,6 +25,12 @@ RFC 8011 specifies input-page selection before imposition. Bookworm's `pdftopdf`
 
 The installed PPD routes CUPS Raster to `rastertom1136` and delegates PDF handling to the distribution's filter chain. The source contains a per-job `pdfAutoRotate` override. The range predicate has no corresponding option for input-page numbering. Clients can select input pages in the submitted PDF before requesting 2-up, as demonstrated by the control. Applying a different auto-rotation policy to all jobs also affects PDF files whose page orientation is already encoded. [cups-filters 1.28.17 job options](https://github.com/OpenPrinting/cups-filters/blob/1.28.17/filter/pdftopdf/pdftopdf.cc#L622-L639), [native PPD](../../../driver_reimplementation/native/m1136-cups.ppd).
 
+## Independent scheduler's PDF input ranges
+
+The package installs `print_pdf_ranges.cc` in its private CUPS `ServerBin` as `filter/pdftopdf`. For PDF jobs with both a page range and a supported multi-page `number-up` value, QPDF selects source pages in their original order and preserves the PDF's page boxes, rotation and encryption settings. The filter removes the consumed range from the options passed to the distribution `pdftopdf`. The other job options retain their CUPS-parsed values. The private filter runs within the scheduler's filter PID and uses disk-backed anonymous spools. It checks the same printing permissions as Bookworm `pdftopdf` and fails without output on an unreadable PDF or an empty selection. Jobs outside the combined range path directly execute the distribution filter with their original arguments. System CUPS queues keep their usual filter chain. [OpenPrinting QPDF print permission predicate](https://github.com/OpenPrinting/cups-filters/blob/1.28.17/filter/pdftopdf/qpdf_pdftopdf_processor.cc#L560-L567), [private PDF range filter](../../../driver_reimplementation/native/print_pdf_ranges.cc).
+
+The independent filter produces the exact preselected hashes for source 2–3 and for the disjoint ranges 2 and 4 on cropped and rotated pages. The 19 unaffected PDF jobs produce complete ZJS identical to the stock run. All 21 original test jobs produce identical ZJS whether the scheduler delivers the PDF by filename or stdin. Default PDF auto-rotation retains the behavior measured in the stock run.
+
 ## Replay
 
 From the repository root on a host with the Lima `default` VM and the Bookworm lab image installed:
@@ -32,8 +38,12 @@ From the repository root on a host with the Lima `default` VM and the Bookworm l
 ```sh
 sh analysis/reimplementation/linux-print-layout/replay.sh
 sh analysis/reimplementation/linux-print-layout/replay.sh --require-conformance
+M1136_LAYOUT_NATIVE_RANGES=1 sh analysis/reimplementation/linux-print-layout/replay.sh
+M1136_LAYOUT_NATIVE_RANGES=1 M1136_LAYOUT_PDF_STDIN=1 sh analysis/reimplementation/linux-print-layout/replay.sh
 ```
 
 The first command reports recognized limitations as `KNOWN FAILURE` and exits 0 if the complete pixel checks pass. The conformance invocation exits 1 while any recognized limitation is present. Unexpected output and raster corruption fail both modes.
+
+The native modes compile the private PDF filter from the working tree and print its source digest. They require the expected source pages and additionally verify the encrypted printable and restricted documents, downstream failure and cancellation. The default native image `m1136-ipp-layout-native-env:local` adds G++, Bookworm's QPDF 11.3.0 headers and `qpdf` test utilities to the baseline requirements. Its ARM64 image ID was `sha256:5986ac69875d25aaaca3590f2f079296df79712a965bf6dfb22eaf146c1b7bf4`. The traces label complete ZJS digests with `wire` for cross-run comparison.
 
 The replay archives project revision `c37e30d43a9206a441cb8ac235bafaab30afeaae` and checks the local JBIG-KIT 2.2 archive against SHA-256 `3302109c93b7befbffa3cfe8bceb4355f19dea0ee7dcb5f33710b1648bf6645c`. The lab image `m1136-ipp-envelope-env:local` was ARM64 image ID `sha256:f3fc71c06aaa93d51c5bd525066f31ba4bbecd8bed9141ab2ebf3c4169350dab`. A compatible Debian Bookworm image can be prepared with `cups`, `cups-ipp-utils`, `cups-filters`, `ghostscript`, `libcups2-dev`, `libcupsimage2-dev`, `gcc`, `libc6-dev`, and `python3`, then supplied as `M1136_LAYOUT_IMAGE`. The measured versions were CUPS `2.4.2-3+deb12u10`, cups-filters `1.28.17-3+deb12u2`, and Ghostscript `10.0.0~dfsg-11+deb12u9`. The trace is stored locally in `toolchain/windows-driver-lab/local-ipp-layout.20261130/replay.txt`.
