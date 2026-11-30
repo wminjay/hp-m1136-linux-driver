@@ -26,7 +26,8 @@ def main():
     binding_source = ROOT / 'test_ews_binding_win32.c'
     usb_sources = [ROOT / 'test_ews_usb_win32.c', ROOT / 'test_ews_queue_topology_win32.c',
                    native / 'status_ews.c', native / 'status_ews_win32.c',
-                   native / 'scanner_usb_win32.c']
+                   native / 'scanner_usb_win32.c', native / 'scanner_acquire.c',
+                   native / 'scanner_capture_port_win32.c']
     include_flags = [part for path in (args.sdk_include / 'um', args.sdk_include / 'shared',
                                       args.crt_include, args.sdk_include / 'ucrt') for part in ('-isystem', path)]
     rc = args.resource_compiler or args.clang.with_name('llvm-rc')
@@ -49,7 +50,7 @@ def main():
                                'LocalAlloc': 8, 'SetLastError': 4, 'GetCurrentThreadId': 0,
                                'CreateMutexW': 12, 'ReleaseMutex': 4,
                                'GetProcessHeap': 0, 'HeapAlloc': 12, 'HeapFree': 12,
-                               'GetOverlappedResult': 16, 'CancelIo': 4},
+                               'GetOverlappedResult': 16, 'CancelIo': 4, 'GetTickCount': 0},
                    'user32': {'LoadStringW': 16},
                    'shell32': {'CommandLineToArgvW': 8},
                    'cfgmgr32': {'CM_Locate_DevNodeW': 12, 'CM_Get_DevNode_Status': 16,

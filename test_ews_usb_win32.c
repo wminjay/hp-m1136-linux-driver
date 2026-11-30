@@ -6,6 +6,7 @@
 #include <winioctl.h>
 #include <initguid.h>
 #include <usbprint.h>
+#include "scanner_capture_port_win32.h"
 #include "scanner_usb_win32.h"
 #include "status_ews.h"
 
@@ -35,7 +36,7 @@ static struct nse_exchange exchanges[2];
 enum probe_mode {
     BULK, INTERRUPT, INTERRUPT_IDLE, DISCONNECT, WRITE_TIMEOUT_ZERO, READ_TIMEOUT,
     DESCRIPTORS, DESCRIPTORS_REFERENCE, PIPE_MAINTENANCE, PORT_RESET, PRINTER_CLASS,
-    QUEUE_TOPOLOGY, TWO_QUEUE_TOPOLOGY, SCAN_SETTINGS_QUERY
+    QUEUE_TOPOLOGY, TWO_QUEUE_TOPOLOGY, SCAN_SETTINGS_QUERY, SCAN_PAGE
 };
 
 uint32_t exercise_queue_topology(const uint16_t *, const uint16_t *,
@@ -182,21 +183,29 @@ static DWORD scan_query(struct sw_context *scanner)
     return ERROR_SUCCESS;
 }
 
-static DWORD exercise_scan_settings(WCHAR *fixture_path)
+static DWORD find_scan_fixture(WCHAR *fixture_path, struct sw_path *selected)
 {
     DWORD status = find_fixture_interfaces(&fixture_path, 1, &scanner_guid, 1);
     report("Unique scanner fixture interface ", status);
     if (status)
         return status;
-    static struct sw_path selected;
     struct sw_result result;
-    if (sw_find_path(0, &selected, &result) != SW_OK) {
+    if (sw_find_path(0, selected, &result) != SW_OK) {
         report("USBSCAN discovery result ", result.code);
         return result.error ? result.error : ERROR_NOT_FOUND;
     }
-    if (CompareStringOrdinal(selected.text, -1, fixture_path, -1, TRUE) != CSTR_EQUAL)
-        return ERROR_NOT_SUPPORTED;
+    return CompareStringOrdinal(selected->text, -1, fixture_path, -1, TRUE) == CSTR_EQUAL
+        ? ERROR_SUCCESS : ERROR_NOT_SUPPORTED;
+}
+
+static DWORD exercise_scan_settings(WCHAR *fixture_path)
+{
+    static struct sw_path selected;
+    DWORD status = find_scan_fixture(fixture_path, &selected);
+    if (status)
+        return status;
     static struct sw_context *scanner;
+    struct sw_result result;
     if (sw_open(&selected, &scanner, &result) != SW_OK)
         return result.error ? result.error : ERROR_OPEN_FAILED;
     sw_set_timeouts(scanner, 3, 3, 3, &result);
@@ -208,6 +217,72 @@ static DWORD exercise_scan_settings(WCHAR *fixture_path)
     int closed = sw_close(&scanner, &result);
     report("USBSCAN close result ", closed);
     return status ? status : closed == SW_OK ? ERROR_SUCCESS : ERROR_IO_DEVICE;
+}
+
+static DWORD exercise_scan_page(WCHAR *fixture_path)
+{
+    static struct sw_path selected;
+    DWORD status = find_scan_fixture(fixture_path, &selected);
+    if (status)
+        return status;
+    HANDLE file = CreateFileW(selected.text, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ,
+                              NULL, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, NULL);
+    if (file == INVALID_HANDLE_VALUE)
+        return GetLastError();
+    HANDLE event = CreateEventW(NULL, TRUE, FALSE, NULL);
+    if (!event) {
+        status = GetLastError();
+        CloseHandle(file);
+        return status;
+    }
+    static struct cp_state *owner;
+    const struct cp_request request = {
+        .file = file, .event = event,
+        .config = {.dpi = 150, .layout = AC_BRG8, .bottom = 14, .right = 20,
+                   .expected_width = 3, .expected_rows = 2, .command_ms = 5000,
+                   .idle_ms = 5000, .total_ms = 20000},
+        .frame_capacity = 512, .source_capacity = 64, .pixel_capacity = 64,
+    };
+    static const BYTE pixels[] = {
+        10, 40, 70, 20, 50, 80, 30, 60, 90, 11, 41, 71, 21, 51, 81, 31, 61, 91,
+    };
+    for (unsigned i = 0; i < 2 && !status; ++i) {
+        struct cp_page page = {0};
+        struct cp_result result = {0};
+        int outcome = cp_acquire(&owner, &request, &page, &result, NULL, NULL);
+        report("USBSCAN page result ", outcome);
+        report("USBSCAN engine error ", result.engine_error);
+        report("USBSCAN native error ", result.native.error);
+        report("USBSCAN device ownership ", result.ownership);
+        report("USBSCAN possible active job ", result.job_possible);
+        report("USBSCAN pending I/O ", result.pending_io);
+        if (outcome == CP_UNKNOWN)
+            return ERROR_IO_INCOMPLETE; // Keep borrowed handles and context until process exit.
+        if (outcome != CP_OK) {
+            status = ERROR_IO_DEVICE;
+            break;
+        }
+        report("USBSCAN image width ", page.width);
+        report("USBSCAN image height ", page.height);
+        report("USBSCAN RGB bytes ", page.bytes);
+        if (!page.data || page.bytes != sizeof(pixels) || page.width != 3 || page.height != 2 ||
+            page.stride != 9 || page.dpi != 150 || page.layout != AC_BRG8)
+            status = ERROR_INVALID_DATA;
+        for (unsigned x = 0; x < sizeof(pixels) && !status; ++x)
+            if (page.data[x] != pixels[x])
+                status = ERROR_INVALID_DATA;
+        if (result.ownership || result.job_possible || result.pending_io)
+            status = ERROR_INVALID_DATA;
+        int released = cp_release(&owner);
+        report("USBSCAN page release ", released);
+        if (released != CP_OK || owner)
+            return ERROR_IO_INCOMPLETE;
+    }
+    if (!CloseHandle(event) && !status)
+        status = GetLastError();
+    if (!CloseHandle(file) && !status)
+        status = GetLastError();
+    return status;
 }
 
 static DWORD exercise_printer_class(HANDLE handle)
@@ -748,6 +823,8 @@ static DWORD run(enum probe_mode mode)
     static WCHAR path[1024];
     if (mode == SCAN_SETTINGS_QUERY)
         return exercise_scan_settings(path);
+    if (mode == SCAN_PAGE)
+        return exercise_scan_page(path);
     if (mode == TWO_QUEUE_TOPOLOGY) {
         static WCHAR second_path[1024];
         WCHAR *paths[] = {path, second_path};
@@ -849,6 +926,8 @@ void ewsUsbMain(void)
             status = run(TWO_QUEUE_TOPOLOGY);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--scan-settings", -1, FALSE) == CSTR_EQUAL)
             status = run(SCAN_SETTINGS_QUERY);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--scan-page", -1, FALSE) == CSTR_EQUAL)
+            status = run(SCAN_PAGE);
         LocalFree(argv);
     }
     report("EWS USB probe status ", status);

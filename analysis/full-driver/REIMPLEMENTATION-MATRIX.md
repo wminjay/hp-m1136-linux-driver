@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+U01/S01–S04 的 x86 WinPE 已通过系统 USBSCAN 和复刻采集层连续读出两页合成图像。USB 短读和 ASP 图像分帧均实际发生，输出 18 字节 RGB 与参考一致，两个作业均完成 RELEASE。完整 Windows 的 TWAIN/WIA 应用、x64 图像和实体采集仍待验收。[原生图像采集](../reimplementation/scan-win32/REPORT.md#x86-winpe-原生-usbscan-图像采集)
+
 U01/U02/S01/S02 的复刻 USBSCAN 传输在 x86 WinPE 通过原生设置读取。同一虚拟复合设备已合并验证 PRINT、EWS 与 SCAN，复位前后分别读取了打印状态和两份扫描设置，EWS 原句柄随后完成两次耗材查询。图像、x64 和实体链路仍待验收。[USBSCAN 实测](../reimplementation/scan-win32/REPORT.md#x86-winpe-原生-usbscan-设置读取)
 
 U01/U02/M04 的状态通道已在 x86 和 x64 WinPE 对两台同型号虚拟设备验证端口分流。两个端口分别读回对应设备的合成序列号。x64 的同端口冲突返回 183 且无 EWS 读写，恢复登记后均可查询。[双设备验收](../reimplementation/ews-usb-fixture/REPORT.md#winpe-两台同型号设备的-ews-端口分流)

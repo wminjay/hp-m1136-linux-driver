@@ -12,6 +12,14 @@
 
 复现时用 `tools/build_wdf_path_win32.py` 构建探针，将测试 INF、同架构 Microsoft `usbscan.sys` 和探针复制到测试介质。夹具启用 `--scan-settings`，在隔离 x86 WinPE 用 `drvload m1136_usbscan_winpe.inf` 绑定，再执行 `ews-usb-x86.exe --scan-settings`。
 
+## x86 WinPE 原生 USBSCAN 图像采集
+
+在 x86 WinPE 10.0.19041.1288 中以同一测试 INF 加载 Microsoft `usbscan.sys`。原生探针打开经夹具身份核对的扫描接口，并把实际重叠文件句柄交给复刻的 `cp_acquire`。进程使用同一个文件句柄连续发起两个独立作业。每个作业完成 GET6、LOCK0、SET7 的命令头和 100 字节参数、START2、图像事件和 RELEASE1。[原生回执](../../../toolchain/windows-driver-lab/usbscan-page/probe.png) · [USB 日志](../../../toolchain/windows-driver-lab/usbscan-page/usb.log)
+
+夹具在每次读取最多返回 127 字节。设置响应拆为 127 和 5 字节，START 回复及后续事件合计 460 字节，分四次返回。图像的两行 BRG 平面含独立的填充值，第一行跨两份 ASP 图像帧。探针逐字节确认两次输出均为 150 dpi、3×2、每行 9 字节的顶向下 RGB。每次完成后设备占用、可能活动的作业和挂起 I/O 均为零，页面释放成功。9 项套接字测试覆盖重复采集及乱序命令拒绝。实体图像、x64 运行和完整 Windows TWAIN/WIA 应用入口仍待验收。[采集层](../../../driver_reimplementation/native/scanner_capture_port_win32.c) · [套接字测试](../../../toolchain/windows-driver-lab/usbscan-page/fixture-tests.txt)
+
+复现时沿用上节测试 INF 和 `usbscan.sys`，以 `--scan-page` 启动夹具，在 x86 WinPE 调用 `ews-usb-x86.exe --scan-page`。
+
 ## 实现与原始依据
 
 [`scanner_usb_win32.c`](../../../driver_reimplementation/native/scanner_usb_win32.c)提供9个C入口：发现指定序号的匹配路径、打开、开始读/写、设置超时、等待、请求取消、取回读取结果、确认完成和关闭。当前路径限定为 M1136 的 VID03f0/PID042a、MI02及扫描接口GUID，单次传输上限1MiB。只返回发现的路径，不在枚举时打开设备；这里没有实现跨进程仲裁或序列号的独立硬件读回。

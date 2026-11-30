@@ -5,7 +5,7 @@ import unittest
 
 from m1136_usb_fixture import (
     CAPABILITIES, CONTROL, EWS_GET, EWS_RESPONSE, Fixture, LONG_HEADER, SHORT_HEADER,
-    SCAN_GET_SETTINGS, SCAN_SETTINGS_REPLY,
+    SCAN_GET_SETTINGS, SCAN_PAGE_REPLY, SCAN_PAGE_SETTINGS, SCAN_SETTINGS_REPLY, scan_frame,
 )
 
 
@@ -36,9 +36,12 @@ class FixtureWireTest(unittest.TestCase):
         self.exercise_peer(CAPABILITIES, LONG_HEADER, "<BBHIH", (0, 0),
                            ews_interrupt=True, scan_settings=True)
 
+    def test_scanner_page_sequence_and_release(self):
+        self.exercise_peer(CAPABILITIES, LONG_HEADER, "<BBHIH", (0, 0), scan_page=True)
+
     def exercise_peer(self, capabilities, header, bulk_format, bulk_extra,
                       ews_http=False, ews_interrupt=False, hold_first_read=False, usb_print=False,
-                      second_unit=False, scan_settings=False):
+                      second_unit=False, scan_settings=False, scan_page=False):
         server, client = socket.socketpair()
         with server, client:
             errors = []
@@ -48,7 +51,7 @@ class FixtureWireTest(unittest.TestCase):
                     with server:
                         Fixture(server, ews_http, ews_interrupt, hold_first_read,
                                 usb_print=usb_print, second_unit=second_unit,
-                                scan_settings=scan_settings).run()
+                                scan_settings=scan_settings, scan_page=scan_page).run()
                 except Exception as error:
                     errors.append(error)
 
@@ -139,6 +142,27 @@ class FixtureWireTest(unittest.TestCase):
                     bulk(0x85, 512, status=4)
                     self.assertEqual(SCAN_SETTINGS_REPLY[:8], b"ASP\x01\0\0\0\x06")
                     self.assertEqual(struct.unpack_from(">I", SCAN_SETTINGS_REPLY, 20)[0], 100)
+                if scan_page:
+                    def scan_read(reply):
+                        for offset in range(0, len(reply), 127):
+                            fragment = reply[offset:offset + 127]
+                            bulk(0x85, 512, actual=len(fragment), incoming=fragment)
+
+                    bulk(0x05, 32, scan_frame(2), status=4)
+                    for _ in range(2):
+                        bulk(0x05, 32, SCAN_GET_SETTINGS, actual=32)
+                        scan_read(SCAN_SETTINGS_REPLY)
+                        bulk(0x05, 32, scan_frame(0), actual=32)
+                        scan_read(scan_frame(0))
+                        bulk(0x05, 32, scan_frame(7, outgoing_length=100), actual=32)
+                        bulk(0x05, 100, bytes(100), status=4)
+                        bulk(0x05, 100, SCAN_PAGE_SETTINGS, actual=100)
+                        scan_read(scan_frame(7))
+                        bulk(0x05, 32, scan_frame(2), actual=32)
+                        bulk(0x05, 32, scan_frame(1), status=4)
+                        scan_read(SCAN_PAGE_REPLY)
+                        bulk(0x05, 32, scan_frame(1), actual=32)
+                        scan_read(scan_frame(1))
                 if ews_http or ews_interrupt or hold_first_read:
                     response = (EWS_RESPONSE.replace(b">11360001<", b">11360002<")
                                 if second_unit else EWS_RESPONSE)
