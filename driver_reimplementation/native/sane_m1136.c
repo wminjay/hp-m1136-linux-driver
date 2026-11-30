@@ -28,7 +28,8 @@ enum { FULL_WIDTH_MIN = 5000, FULL_WIDTH_MAX = 5200, FULL_ROWS_MIN = 6900, FULL_
        FULL_PIXEL_LIMIT = 36u * 1024u * 1024u, FULL_SPOOL_BYTES = 112u * 1024u * 1024u };
 
 #define API(name) sane_m1136_##name
-enum { COUNT, MODE, RESOLUTION, LEFT, TOP, RIGHT, BOTTOM, SOURCE, THRESHOLD, OPTION_COUNT };
+enum { COUNT, MODE, RESOLUTION, LEFT, TOP, RIGHT, BOTTOM, SOURCE, THRESHOLD, PREVIEW, OPTION_COUNT };
+enum { PREVIEW_MAX_DPI = 150 };
 enum scan_mode { MODE_GRAY, MODE_COLOR, MODE_LINEART };
 _Static_assert(ATOMIC_INT_LOCK_FREE == 2, "SANE cancellation requires a signal-safe flag");
 
@@ -59,12 +60,15 @@ static const SANE_Option_Descriptor options[] = {
     COORD(SANE_NAME_SCAN_BR_Y, SANE_TITLE_SCAN_BR_Y, SANE_DESC_SCAN_BR_Y, &y_range),
     {SANE_NAME_SCAN_SOURCE, SANE_TITLE_SCAN_SOURCE, SANE_DESC_SCAN_SOURCE, SANE_TYPE_STRING, SANE_UNIT_NONE, 8, OPTIONS, SANE_CONSTRAINT_STRING_LIST, {.string_list = sources}},
     LINEART_THRESHOLD(OPTIONS),
+    {SANE_NAME_PREVIEW, SANE_TITLE_PREVIEW, "Use up to 150 dpi for a preview scan.", SANE_TYPE_BOOL, SANE_UNIT_NONE,
+     sizeof(SANE_Word), OPTIONS, SANE_CONSTRAINT_NONE, {0}},
 };
 static const SANE_Option_Descriptor inactive_threshold = LINEART_THRESHOLD(OPTIONS | SANE_CAP_INACTIVE);
 
 struct scanner {
     enum scan_mode mode;
     int dpi, edges[4], threshold;
+    SANE_Bool preview;
     atomic_int cancelled;
     SANE_Parameters parameters;
     int image_fd;
@@ -138,6 +142,7 @@ SANE_Status API(control_option)(SANE_Handle handle, SANE_Int index, SANE_Action 
         case SOURCE: strcpy(value, sources[0]); break;
         case RESOLUTION: *word = s->dpi; break;
         case THRESHOLD: *word = s->threshold; break;
+        case PREVIEW: *word = s->preview; break;
         default: *word = fixed_mm(s->edges[index - LEFT]); break;
         }
         return SANE_STATUS_GOOD;
@@ -163,6 +168,9 @@ SANE_Status API(control_option)(SANE_Handle handle, SANE_Int index, SANE_Action 
         for (SANE_Word i = 1; i <= resolutions[0]; ++i) supported |= *word == resolutions[i];
         if (!supported) return SANE_STATUS_INVAL;
         s->dpi = *word;
+    } else if (index == PREVIEW) {
+        if (*word != SANE_FALSE && *word != SANE_TRUE) return SANE_STATUS_INVAL;
+        s->preview = *word;
     } else {
         const SANE_Range *range = option->constraint.range;
         SANE_Word constrained = *word < range->min ? range->min : *word > range->max ? range->max : *word;
@@ -188,14 +196,19 @@ static void parameters(struct scanner *s, int width, int height, SANE_Parameters
     };
 }
 
+static int scan_dpi(const struct scanner *s) {
+    return s->preview && s->dpi > PREVIEW_MAX_DPI ? PREVIEW_MAX_DPI : s->dpi;
+}
+
 SANE_Status API(get_parameters)(SANE_Handle handle, SANE_Parameters *out) {
     struct scanner *s = handle;
     if (!s || !out) return SANE_STATUS_INVAL;
     if (s->image_fd >= 0 && !s->cancelled) *out = s->parameters;
     else {
         int width = s->edges[2] - s->edges[0], height = s->edges[3] - s->edges[1];
-        parameters(s, width > 0 ? (width * s->dpi + 99) / 100 : 0,
-                  height > 0 ? (height * s->dpi + 99) / 100 : 0, out);
+        int dpi = scan_dpi(s);
+        parameters(s, width > 0 ? (width * dpi + 99) / 100 : 0,
+                  height > 0 ? (height * dpi + 99) / 100 : 0, out);
     }
     return SANE_STATUS_GOOD;
 }
@@ -307,9 +320,9 @@ static int spawn_worker(pid_t *child, const posix_spawn_file_actions_t *actions,
     return error;
 }
 
-static SANE_Status acquire(struct scanner *s, size_t limit, int full_platen) {
+static SANE_Status acquire(struct scanner *s, int resolution, size_t limit, int full_platen) {
     char dpi[16], edges[4][16];
-    snprintf(dpi, sizeof(dpi), "%d", s->dpi);
+    snprintf(dpi, sizeof(dpi), "%d", resolution);
     for (size_t i = 0; i < 4; ++i)
         snprintf(edges[i], sizeof(edges[i]), "%d", s->edges[i]);
     unsigned components = s->mode == MODE_COLOR ? 3 : 1;
@@ -409,12 +422,13 @@ SANE_Status API(start)(SANE_Handle handle) {
     s->cancelled = 0;
     SANE_Parameters plan;
     API(get_parameters)(s, &plan);
-    int full_platen = M1136_SANE_FULL_PLATEN_600 && s->mode == MODE_COLOR && s->dpi == 600 &&
+    int dpi = scan_dpi(s);
+    int full_platen = M1136_SANE_FULL_PLATEN_600 && s->mode == MODE_COLOR && dpi == 600 &&
                       s->edges[0] == 0 && s->edges[1] == 0 && s->edges[2] == 850 && s->edges[3] == 1169;
-    size_t limit = full_platen ? FULL_PIXEL_LIMIT : (s->dpi >= 300 ? 9u : 4u) * 1024u * 1024u;
+    size_t limit = full_platen ? FULL_PIXEL_LIMIT : (dpi >= 300 ? 9u : 4u) * 1024u * 1024u;
     if (!plan.pixels_per_line || !plan.lines || (size_t)plan.pixels_per_line > limit / (unsigned)plan.lines)
         return SANE_STATUS_INVAL;
-    return acquire(s, limit, full_platen);
+    return acquire(s, dpi, limit, full_platen);
 }
 
 SANE_Status API(read)(SANE_Handle handle, SANE_Byte *data, SANE_Int maximum, SANE_Int *length) {

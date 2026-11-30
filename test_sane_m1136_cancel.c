@@ -109,20 +109,86 @@ static void *cancel_once_ready(void *handle) {
     return NULL;
 }
 
-static SANE_Int threshold_option(SANE_Handle handle) {
+static SANE_Int find_option(SANE_Handle handle, const char *name) {
     SANE_Int count;
     check(sane_m1136_control_option(handle, 0, SANE_ACTION_GET_VALUE, &count, NULL) == SANE_STATUS_GOOD,
           "read SANE option count");
     for (SANE_Int index = 1; index < count; ++index) {
         const SANE_Option_Descriptor *descriptor = sane_m1136_get_option_descriptor(handle, index);
-        if (descriptor && !strcmp(descriptor->name, SANE_NAME_THRESHOLD)) return index;
+        if (descriptor && !strcmp(descriptor->name, name)) return index;
     }
-    check(0, "discover the standard threshold option");
+    check(0, name);
     return -1;
 }
 
+static void check_preview(void) {
+    SANE_Handle handle;
+    check(sane_m1136_open("flatbed", &handle) == SANE_STATUS_GOOD, "open independent preview handle");
+    SANE_Int index = find_option(handle, SANE_NAME_PREVIEW), info = 0;
+    const SANE_Option_Descriptor *option = sane_m1136_get_option_descriptor(handle, index);
+    check(option->type == SANE_TYPE_BOOL && option->size == sizeof(SANE_Word) &&
+          SANE_OPTION_IS_SETTABLE(option->cap) && SANE_OPTION_IS_ACTIVE(option->cap),
+          "discover the standard settable preview boolean");
+    SANE_Word value;
+    check(sane_m1136_control_option(handle, index, SANE_ACTION_GET_VALUE, &value, NULL) == SANE_STATUS_GOOD &&
+          value == SANE_FALSE, "preview defaults to false");
+    value = 2;
+    check(sane_m1136_control_option(handle, index, SANE_ACTION_SET_VALUE, &value, NULL) == SANE_STATUS_INVAL,
+          "reject an invalid preview boolean");
+    char color[8] = "Color";
+    SANE_Word resolution = 600;
+    check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, color, NULL) == SANE_STATUS_GOOD &&
+          sane_m1136_control_option(handle, 2, SANE_ACTION_SET_VALUE, &resolution, NULL) == SANE_STATUS_GOOD &&
+          sane_m1136_start(handle) == SANE_STATUS_INVAL, "600 dpi default A4 remains outside the regular budget");
+    value = SANE_TRUE;
+    check(sane_m1136_control_option(handle, index, SANE_ACTION_SET_VALUE, &value, &info) == SANE_STATUS_GOOD &&
+          info == SANE_INFO_RELOAD_PARAMS, "enable preview and reload only parameters");
+    SANE_Parameters parameters;
+    check(sane_m1136_get_parameters(handle, &parameters) == SANE_STATUS_GOOD &&
+          parameters.format == SANE_FRAME_RGB && parameters.pixels_per_line == 1239 && parameters.lines == 1754 &&
+          sane_m1136_control_option(handle, 2, SANE_ACTION_GET_VALUE, &resolution, NULL) == SANE_STATUS_GOOD &&
+          resolution == 600, "150 dpi A4 preview estimate with the original option value preserved");
+    marker("worker.preview");
+    check(sane_m1136_start(handle) == SANE_STATUS_GOOD, "send the 150 dpi A4 preview request");
+    value = SANE_FALSE;
+    check(sane_m1136_control_option(handle, index, SANE_ACTION_SET_VALUE, &value, NULL) == SANE_STATUS_DEVICE_BUSY,
+          "preview cannot be changed while pixels are pending");
+    unsigned char pixels[12];
+    SANE_Int count;
+    check(sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_GOOD &&
+          count == (SANE_Int)sizeof(pixels) && !memcmp(pixels, "0123456789ab", sizeof(pixels)) &&
+          sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_EOF && !count,
+          "preview pixels reach the caller and then EOF");
+    SANE_Word left = SANE_FIX(12.7), top = SANE_FIX(25.4);
+    SANE_Word right = SANE_FIX(38.1), bottom = SANE_FIX(76.2);
+    resolution = 75;
+    check(sane_m1136_control_option(handle, 3, SANE_ACTION_SET_VALUE, &left, NULL) == SANE_STATUS_GOOD &&
+          sane_m1136_control_option(handle, 4, SANE_ACTION_SET_VALUE, &top, NULL) == SANE_STATUS_GOOD &&
+          sane_m1136_control_option(handle, 5, SANE_ACTION_SET_VALUE, &right, NULL) == SANE_STATUS_GOOD &&
+          sane_m1136_control_option(handle, 6, SANE_ACTION_SET_VALUE, &bottom, NULL) == SANE_STATUS_GOOD &&
+          sane_m1136_control_option(handle, 2, SANE_ACTION_SET_VALUE, &resolution, NULL) == SANE_STATUS_GOOD &&
+          sane_m1136_get_parameters(handle, &parameters) == SANE_STATUS_GOOD &&
+          parameters.pixels_per_line == 75 && parameters.lines == 150 &&
+          sane_m1136_start(handle) == SANE_STATUS_GOOD &&
+          sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_GOOD &&
+          count == (SANE_Int)sizeof(pixels) && !memcmp(pixels, "0123456789ab", sizeof(pixels)),
+          "preview honors an explicit 75 dpi offset selection");
+    resolution = 600;
+    check(sane_m1136_control_option(handle, 2, SANE_ACTION_SET_VALUE, &resolution, NULL) == SANE_STATUS_GOOD &&
+          sane_m1136_control_option(handle, index, SANE_ACTION_SET_VALUE, &value, &info) == SANE_STATUS_GOOD &&
+          info == SANE_INFO_RELOAD_PARAMS &&
+          sane_m1136_get_parameters(handle, &parameters) == SANE_STATUS_GOOD &&
+          parameters.pixels_per_line == 600 && parameters.lines == 1200 &&
+          sane_m1136_start(handle) == SANE_STATUS_GOOD &&
+          sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_GOOD &&
+          count == (SANE_Int)sizeof(pixels) && !memcmp(pixels, "0123456789ab", sizeof(pixels)),
+          "disable preview and forward the full resolution with the same selection");
+    check(unlink("worker.preview") == 0, "disable the synthetic preview checks");
+    sane_m1136_close(handle);
+}
+
 static void check_lineart(SANE_Handle handle) {
-    SANE_Int index = threshold_option(handle), info = 0;
+    SANE_Int index = find_option(handle, SANE_NAME_THRESHOLD), info = 0;
     SANE_Word value = 50;
     check(sane_m1136_get_option_descriptor(handle, index)->cap & SANE_CAP_INACTIVE,
           "threshold inactive outside lineart");
@@ -263,8 +329,10 @@ int main(int argc, char **argv) {
     check_spool(handle);
     check_lineart(handle);
     sane_m1136_close(handle);
+    check_preview();
     puts("Confirmed cancellation, preserved worker failure, and verified exact pixels on the next scan.");
     puts("Verified 75 dpi geometry, 600 dpi crop forwarding and full-bed pixel-budget rejection.");
     puts("Verified configurable lineart threshold, mode visibility and exact packed pixels.");
+    puts("Verified preview DPI, selectable region, exact pixels and ordinary scan restoration.");
     return 0;
 }

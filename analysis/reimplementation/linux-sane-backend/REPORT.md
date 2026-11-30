@@ -1,5 +1,11 @@
 # Pi 独立 SANE 后端
 
+## SANE 预览
+
+SANE 前端可按标准设置布尔选项 `preview`。默认关闭。开启时实际采集最高 150 dpi，前端选择的 75 dpi、模式和选区继续传给同一个工作进程。读取 `resolution` 始终返回用户值，关闭预览立即恢复该值对应的采集参数。150 dpi 上限沿用 TWAIN 预览的分辨率，选区保留给 SANE 前端控制。XSane 在设置预览选区和分辨率后开启这个选项。[SANE 1.06 预览接口](https://sane-project.gitlab.io/standard/api.html#preview-mode-option) · [XSane 实现](https://sources.debian.org/src/xsane/0.999-10/src/xsane-preview.c/) · [TWAIN 预览采集](../twain-live-preview/REPORT.md#实际行为)
+
+Linux aarch64 上，真实 `scanimage` 通过 SANE DLL 加载新后端并发现 `--preview`。600 dpi A4 请求开启预览后按 150 dpi 采集，75 dpi 偏移选区按 75 dpi 采集，关闭预览的同一偏移选区按 600 dpi 采集。三份合成 PPM 的像素均逐字节相符，关闭预览的 600 dpi A4 请求仍超出普通像素预算。原生测试核对同一句柄的开关、参数重载、回传像素和读图期间的忙状态。此前的 75 dpi Gray8 整幅实体结果对照过原始 USB 帧，SANE 预览选项本身仍待实体确认。[SANE 后端](../../../driver_reimplementation/native/sane_m1136.c) · [原生测试](../../../test_sane_m1136_cancel.c) · [75 dpi 实体采集](../linux-scan-reconnect-retry/REPORT.md)
+
 ## 分块采集在 ARMv6 的验证
 
 采集进程把原始 USB 记录和协议帧分批写入原有 v1 归档，把重组后的像素行暂存到磁盘。文件同步后释放对应原生证据，调用次数及预留字节预算继续累计。命令意图仍在发送前同步。SANE 前端等工作进程完整退出后才交付图像，独立核验器分块校验归档、逐行重组原始像素并对照最终 PNM。[原生证据](../../../driver_reimplementation/scanner_linux.py) · [采集](../../../driver_reimplementation/scanner_capture_run.py) · [独立核验](../scan-capture-streaming-verify/REPORT.md)

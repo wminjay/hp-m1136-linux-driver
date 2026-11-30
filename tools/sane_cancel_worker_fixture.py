@@ -12,6 +12,16 @@ def cancelled(_signum, _frame):
     raise SystemExit(2 if Path('worker.fail').exists() else 130)
 
 
+if Path('worker.preview').exists():
+    if sys.argv[1:] not in (
+        ['RGB8', '150', '0', '0', '1169', '826'],
+        ['RGB8', '75', '100', '50', '300', '150'],
+        ['RGB8', '600', '100', '50', '300', '150'],
+    ):
+        raise SystemExit(5)
+    sys.stdout.buffer.write(struct.pack('>4sIII', b'M113', 2, 2, 3) + b'0123456789ab')
+    raise SystemExit(0)
+
 if sys.argv[1] == 'Gray8':
     if Path('worker.lineart').exists():
         if sys.argv[1:] != ['Gray8', '600', '0', '0', '200', '100']:
