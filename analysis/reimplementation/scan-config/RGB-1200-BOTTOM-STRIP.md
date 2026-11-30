@@ -36,3 +36,5 @@ Bookworm ARM64 无网络、无 USB 容器通过 3 项横带测试和 321 项回�
 测试构建显式启用 `M1136_SANE_1200_RGB_STRIP` 并指定私有 worker。`scanimage --mode=Color --rgb-1200-bottom-strip --resolution=1200` 只接受平板、无预览、色调中性和精确底缘区域。SANE 在启动 worker 前通过实际输出 FD 预留 39,936,000 字节，按 RGB8 三分量和实报尺寸收取完整数据。装机 worker 的命令行拒绝模型档。
 
 Bookworm ARM64 的真实 `scanimage` 输出 10,200×1,200 PPM，全部 36,720,000 个颜色字节与独立回执一致。五种无效请求在启动 worker 前被拒绝，旧方形和灰度纵带客户端回归一并通过。C 夹具验证预留失败时零启动、正确 EOF 以及尺寸、分量、短读和多余数据的拒绝。可通过 `python3 analysis/reimplementation/linux-sane-backend/verify_1200_gray_strip.py --rgb-bottom-strip` 回放。[ARM64 客户端回执](../../../toolchain/windows-driver-lab/gray-strip-escl.KoyUIm/arm64-rgb-sane.txt)
+
+Pi ARMv6 在屏蔽 USB 节点和 sysfs USB 目录的隔离服务中，以 UID 1000 运行 `scanimage` 1.1.1。10,200×1,200 PPM 的 36,720,000 个颜色字节及 3,186 项独立核验记录与 ARM64 一致，输出摘要匹配。五种无效请求均未启动 worker。回放耗时约 151.6 秒，子进程峰值 RSS 32,216 KiB。实体吞吐与区域待实扫。[Pi 隔离回执](../../../toolchain/windows-driver-lab/gray-strip-escl.KoyUIm/pi-rgb-sane.txt)
