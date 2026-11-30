@@ -18,7 +18,7 @@ static const GUID ews_guid = {0x4cf4b43d, 0x4834, 0x4595,
 static const WCHAR parent_id[] = L"USB\\VID_03F0&PID_042A\\M1136LAB0001";
 static struct nse_exchange exchanges[2];
 
-enum probe_mode { BULK, INTERRUPT, DISCONNECT, WRITE_TIMEOUT_ZERO, READ_TIMEOUT };
+enum probe_mode { BULK, INTERRUPT, INTERRUPT_IDLE, DISCONNECT, WRITE_TIMEOUT_ZERO, READ_TIMEOUT };
 
 struct interrupt_probe {
     HANDLE device;
@@ -373,6 +373,50 @@ static DWORD exercise_disconnect(HANDLE handle, struct interrupt_probe *probe, W
     return ERROR_SUCCESS;
 }
 
+static DWORD exercise_interrupt_idle(HANDLE handle, struct interrupt_probe *probe)
+{
+    DWORD original;
+    DWORD status = read_timeout(handle, 2, &original);
+    if (status)
+        return status;
+
+    const DWORD settings[] = {40, 120};
+    for (unsigned i = 0; i < sizeof(settings) / sizeof(*settings) && !status; ++i) {
+        DWORD actual = 0;
+        status = set_timeout(handle, 2, settings[i]);
+        if (!status)
+            status = read_timeout(handle, 2, &actual);
+        if (!status && actual != settings[i])
+            status = ERROR_INVALID_DATA;
+        if (!status)
+            status = arm_interrupt(probe);
+        if (status)
+            break;
+
+        DWORD bytes = 0;
+        DWORD wait = interrupt_completion(probe, &bytes, 800);
+        report("Interrupt selector 2 readback ms ", actual);
+        report("Caller wait at 800 ms ", wait);
+        if (wait != WAIT_TIMEOUT) {
+            status = wait ? wait : ERROR_INVALID_STATE;
+            break;
+        }
+        DWORD completion = cancel_interrupt(probe);
+        report("Interrupt cancellation completion ", completion);
+        if (completion != ERROR_OPERATION_ABORTED)
+            status = completion ? completion : ERROR_INVALID_STATE;
+    }
+
+    DWORD cleanup = set_timeout(handle, 2, original);
+    DWORD actual = 0;
+    if (!cleanup)
+        cleanup = read_timeout(handle, 2, &actual);
+    if (!cleanup && actual != original)
+        cleanup = ERROR_INVALID_DATA;
+    report("Selector 2 restoration ", cleanup);
+    return status ? status : cleanup;
+}
+
 static DWORD run(enum probe_mode mode)
 {
     HKEY key;
@@ -391,7 +435,7 @@ static DWORD run(enum probe_mode mode)
                                 NULL, OPEN_EXISTING, 0, NULL);
     if (handle == INVALID_HANDLE_VALUE)
         return GetLastError();
-    if (mode == INTERRUPT || mode == DISCONNECT) {
+    if (mode == INTERRUPT || mode == INTERRUPT_IDLE || mode == DISCONNECT) {
         // The request storage remains live through process exit if cleanup
         // cannot confirm completion in the isolated WinPE guest.
         static struct interrupt_probe probe;
@@ -406,6 +450,8 @@ static DWORD run(enum probe_mode mode)
                 status = ERROR_NOT_ENOUGH_MEMORY;
             else if (mode == INTERRUPT)
                 status = exercise(handle, &probe, mode);
+            else if (mode == INTERRUPT_IDLE)
+                status = exercise_interrupt_idle(handle, &probe);
             else
                 status = exercise_disconnect(handle, &probe, path);
             if (probe.pending) {
@@ -439,6 +485,8 @@ void ewsUsbMain(void)
             status = run(BULK);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--interrupt", -1, FALSE) == CSTR_EQUAL)
             status = run(INTERRUPT);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--interrupt-idle", -1, FALSE) == CSTR_EQUAL)
+            status = run(INTERRUPT_IDLE);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--disconnect", -1, FALSE) == CSTR_EQUAL)
             status = run(DISCONNECT);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--write-timeout-zero", -1, FALSE) == CSTR_EQUAL)

@@ -100,10 +100,12 @@ capacity from a shorter USB packet.
   Reader failure stops, drains pending waits and signals the subscriber instead
   of requesting unlimited automatic restarts. Pipe reset/abort stops and then
   restarts the target with a bounded reset/abort request.
-- Timeout selector 2 is stored/reported but has no independently implemented
-  timer for pending interrupt requests. Original idle/selective-suspend/wake
-  policy, allocation-failure notification behavior and full PnP equivalence
-  have not been reproduced or validated.
+- Timeout selector 2 is stored and reported. On virtual USB in WinPE, both
+  original architectures and the x86 candidate kept interrupt requests
+  pending past the configured selector value and completed them after caller
+  cancellation. Original selective-suspend and wake policy, allocation-failure
+  notification behavior and full PnP equivalence still need validation.
+  [Interrupt timeout comparison](../../analysis/reimplementation/ews-usb-fixture/REPORT.md#中断超时选择器的原厂对照).
 - Whole-port reset uses the synchronous OS reset API and does not have a new
   hard deadline. Cancellation cannot force that API to stop immediately.
 - INF verification, catalog creation/signing, load/unload, KMDF/Driver Verifier,

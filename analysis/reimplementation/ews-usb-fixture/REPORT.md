@@ -40,6 +40,12 @@ PnPUtil 确认已卸载并删除候选包。重新查询同一个 USB 实例显�
 
 探针在同一设备句柄上执行两次新的耗材 GET，每次写入 114 字节、读回 280 字节并解析到 HTTP 200。三个原超时值均已恢复并回读。探针返回 0，随后卸载候选包。实体设备在超时后可能仍有旧回复，其恢复行为仍待实测。[卸载回执](../../../toolchain/windows-driver-lab/ews-usb-timeout/uninstall.png) · [夹具回归](../../../toolchain/windows-driver-lab/ews-usb-timeout/fixture-tests.txt)
 
+## 中断超时选择器的原厂对照
+
+在不发送中断数据的同一类虚拟 USB 夹具上，原厂 x86、x64 和复刻版 x86 分别接受选择器 2 的 40 ms 与 120 ms 设置并正确回读。每个设置下，用 `0x226404` 提交的异步请求在调用方等待 800 ms 后仍挂起。调用方得到 258（`WAIT_TIMEOUT`），随后显式取消并等待，才得到请求完成码 995（`ERROR_OPERATION_ABORTED`）。所有探针恢复并回读原选择器值。两个原厂包和复刻候选均已从临时来宾卸载。[原厂 x86 回执](../../../toolchain/windows-driver-lab/ews-interrupt-idle/original-x86.png) · [原厂 x64 回执](../../../toolchain/windows-driver-lab/ews-interrupt-idle/original-x64.png) · [复刻版 x86 回执](../../../toolchain/windows-driver-lab/ews-interrupt-idle/candidate-x86.png) · [Win32 完成等待 API](https://learn.microsoft.com/en-us/windows/win32/api/ioapiset/nf-ioapiset-getoverlappedresultex)
+
+两个原厂版本的 `0x226404` 分支均把请求转交等待队列，分支中没有读取选择器 2 的值。对照结果支持当前复刻行为，即保留可读写的选择器值，中断等待由数据到达、调用方取消或设备状态变化结算。完整 Windows 和实体设备上的相关行为仍待验收。[原厂 x86 等待分支](../../full-driver/decompiled/mvusbews.sys-14c-b64244d273/pseudocode.c#L625) · [原厂 x64 等待分支](../../full-driver/decompiled/mvusbews.sys-8664-0e6dfdd66c/pseudocode.c#L902)
+
 ## 复现
 
 在私有临时目录中准备两个只读 ISO，分别为 x86 Windows 10 LTSC 安装介质和包含候选 `driver/m1136ews.inf`、`driver/m1136_ews_candidate.sys` 的数据盘。先启动夹具，然后从另一终端启动 QEMU。
@@ -64,3 +70,5 @@ qemu-system-i386 -machine pc -cpu max -accel tcg -m 2048 -smp 2 -nic none \
 如需复现原厂对照，在隔离 WinPE 中使用已有签名原厂包与对应架构的探针。安装后先无参数运行，再调用 `--write-timeout-zero`。该选项只把选择器 1 设为 0，另两个选择器仍为 3000 ms，结束后逐项恢复原值。
 
 复现批量读超时时，以 `--hold-first-read` 启动新夹具，并运行 `ews-usb-x86.exe --read-timeout`。夹具只暂扣一次读请求。套接字回归同时验证错误 ID 的取消不会丢弃挂起请求。
+
+复现空闲中断对照时，默认启动夹具以保持端点空闲，安装相应驱动后运行 `ews-usb-x86.exe --interrupt-idle` 或同架构 x64 探针。

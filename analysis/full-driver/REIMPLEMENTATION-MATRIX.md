@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+U02/W02 的 原厂 x86/x64 与复刻 x86 的空闲中断对照通过。选择器 2 的 40 ms 和 120 ms 均读回成功，挂起请求在调用方等待 800 ms 后仍可显式取消。已核对默认的队列等待行为。[空闲中断对照](../reimplementation/ews-usb-fixture/REPORT.md#中断超时选择器的原厂对照)
+
 U02/W02 的 x86 WinPE 的复刻 EWS 驱动以 1000 ms 超时读虚拟 USB，1015 ms 后返回 121，夹具确认收到相同请求 ID 的取消。夹具清除暂扣的回复后，同句柄完成两次新查询并恢复原超时。实体设备的超时恢复仍待验收。[批量读超时验收](../reimplementation/ews-usb-fixture/REPORT.md#x86-winpe-批量读超时)
 
 U02/W02 的 原厂 EWS 在 x86/x64 WinPE 上使用非零写入超时时，两架构均在发送 USB 请求前返回 121。仅将写入超时设为 0 后，两架构均完成耗材 GET。同一 x86 来宾中的复刻版使用 3000 ms 相对超时也成功完成查询。[原厂对照](../reimplementation/ews-usb-fixture/REPORT.md#原厂双架构与复刻版的超时对照)
