@@ -155,6 +155,8 @@ def execute_capture(output, data, rect, address, library_path, library_pin, devi
                 full_platen.require_capture_space(Path(output).parent)
             from driver_reimplementation.scanner_linux import Library,LinuxBackend
             library=Library(library_path.resolve(strict=True),library_pin)
+            if roi_1200 and roi_1200.first_image_ms:
+                library.first_image_reader()  # Reject an old ABI before GET or an owned phase.
             capture_backend_factory = None
             query_backend_factory=lambda:LinuxBackend(library,address)
             if candidate:
@@ -163,8 +165,9 @@ def execute_capture(output, data, rect, address, library_path, library_pin, devi
             if roi_1200:
                 query_backend_factory=lambda:LinuxBackend(library,address,byte_budget=full_platen.CONFIGURE_1200_NATIVE_BYTES,
                                                           call_budget=full_platen.CONFIGURE_1200_NATIVE_CALLS)
+                timing=dict(first_image_ms=roi_1200.first_image_ms) if roi_1200.first_image_ms else {}
                 capture_backend_factory=lambda:LinuxBackend(library,address,byte_budget=roi_1200.native_bytes,
-                                                            call_budget=roi_1200.native_calls)
+                                                            call_budget=roi_1200.native_calls,**timing)
             lease.begin('scan-query')
             result=run(output,data,rect,query_backend_factory,expected_rows=expected_rows,expected_width=expected_width,
                        stop=stopped,mode=mode,dpi=dpi,before_lock=lambda:lease.begin('scan'),profile=profile,

@@ -11,9 +11,10 @@ from unittest.mock import Mock, call, patch
 
 from driver_reimplementation import scanner_linux
 from driver_reimplementation.scanner_capture_profile import RGB_1200
-from driver_reimplementation.scanner_capture_run import plan
+from driver_reimplementation.scanner_capture_run import plan, run
 from driver_reimplementation.scanner_settings import ScanRect
 from driver_reimplementation.scanner_transport_simulation import ManualClock
+from driver_reimplementation.scanner_transport import ReadResult
 from driver_reimplementation.scanner_wire import ImageDataHeader
 from test_scan_capture_verify import RecordedBackend
 from test_scanner_capture import frame, stream
@@ -127,11 +128,29 @@ class RGBQualified(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'consumption and physical port'):
                     package.require_rgb_consumption(11,self.pin,digest,port)
 
-    def perform(self, events, *, change_at_set=False):
+    def perform(self, events, *, change_at_set=False, first_image_delay=None, prior_delay=0):
         library = self.directory / 'library.so'
         library.touch()
         lease = Mock()
         backend = RecordedBackend(self.clock, incoming=b''.join(event.to_wire() for event in events))
+        if first_image_delay is not None:
+            positions=[]
+            position=0
+            for event in events[:6]:
+                positions.append(position)
+                position+=len(event.to_wire())
+            read=backend.read
+            def timed_read(handle,amount,timeout):
+                if backend.offset in positions:
+                    self.clock.value+=prior_delay
+                if backend.offset==position:
+                    if first_image_delay>=timeout:
+                        self.clock.value+=timeout
+                        backend.events.append(('read',amount,timeout))
+                        return ReadResult(b'',error='modeled native timeout')
+                    self.clock.value+=first_image_delay
+                return read(handle,amount,timeout)
+            backend.read=timed_read
         if change_at_set:
             write = backend.write
             def change(handle,data,deadline):
@@ -155,6 +174,7 @@ class RGBQualified(unittest.TestCase):
                 patch.object(entry,'require_paused'),
                 patch.object(entry,'require_scanner_identity'),
                 patch.object(entry,'usb_lease',return_value=nullcontext(lease)),
+                patch.object(entry,'run',side_effect=lambda *args,**kwargs:run(*args,clock=self.clock,**kwargs)),
                 patch.object(entry.resource,'setrlimit'),
                 patch.object(entry.os,'umask'),
                 patch.object(scanner_linux,'Library'),
@@ -166,8 +186,13 @@ class RGBQualified(unittest.TestCase):
                 mode='RGB8',dpi=1200,profile=RGB_1200.capture,qualification_fd=10,rgb_consumption_fd=11,
                 rgb_qualification_pin=self.pin,rgb_capture_package_pin=CAPTURE_PACKAGE)
         self.assertEqual([invocation.kwargs for invocation in native.call_args_list],
-            [dict(byte_budget=128*1024,call_budget=256),dict(byte_budget=16*1024*1024,call_budget=2048)])
-        self.assertEqual(lease.method_calls,[call.begin('scan-query'),call.begin('scan'),call.settle()])
+            [dict(byte_budget=128*1024,call_budget=256),
+             dict(byte_budget=16*1024*1024,call_budget=2048,first_image_ms=90_000)])
+        calls=[call.begin('scan-query'),call.begin('scan')]
+        if result['protocol_ownership']=='none':
+            calls.append(call.settle())
+        self.assertEqual(lease.method_calls,calls)
+        self.read_timeouts=[event[2] for event in backend.events if event[0]=='read']
         return output,result,[event[1] for event in backend.events if event[0]=='write']
 
     def test_sealed_child_rgb_full_ppm_and_confirmed_release(self):
@@ -182,7 +207,7 @@ class RGBQualified(unittest.TestCase):
         raw=b''.join(color+bytes([1+index])*16 for index,color in enumerate((blue,red,green)))*1200
         header=ImageDataHeader((10,99,77,1,1200,1216)).to_wire()
         events[6:6]=[frame(5,header+raw[i:i+65009]) for i in range(0,len(raw),65009)]
-        output,result,writes=self.perform(events)
+        output,result,writes=self.perform(events,first_image_delay=45_000)
         self.assertEqual([struct.unpack_from('>I',write,4)[0] for write in writes if len(write)==32],[0,7,2,1])
         self.assertEqual(writes[2],bytes(settings))
         checked=verifier.verify(output,package.encoded(result),b'',0,self.capture,
@@ -190,6 +215,29 @@ class RGBQualified(unittest.TestCase):
         self.assertEqual(checked['classification'],'known-scan-normal')
         pixels=b''.join(bytes((sample,151,91)) for sample in red)*1200
         self.assertEqual((output/'image.ppm').read_bytes(),b'P6\n1200 1200\n255\n'+pixels)
+        self.assertEqual(self.read_timeouts[:7],[30_000]*7)
+        self.assertEqual(self.read_timeouts[7:9],[90_000,45_000])
+        self.assertTrue(all(timeout<=30_000 for timeout in self.read_timeouts[9:]))
+
+    def stalled_first_image(self,first_image_delay,prior_delay,expected_timeout):
+        events=stream(())[:6]
+        settings=bytearray(TEMPLATE)
+        for offset,word in {0x0c:1200,0x3c:10,0x40:100,0x44:100,0x48:200,0x4c:200,0x60:1}.items():
+            struct.pack_into('>I',settings,offset,word)
+        events[3]=frame(9,bytes(settings))
+        output,result,writes=self.perform(events,first_image_delay=first_image_delay,prior_delay=prior_delay)
+        self.assertEqual(self.read_timeouts[-1],expected_timeout)
+        self.assertEqual([struct.unpack_from('>I',write,4)[0] for write in writes if len(write)==32],[0,7,2])
+        self.assertFalse((output/'image.ppm').exists())
+        self.assertTrue(result['local_closed'] and result['transport_first_image_wait'])
+        self.assertEqual(result['transport_deadline_ms'],result['transport_fault_at_ms'])
+        self.assertEqual(result['protocol_ownership'],'lock-acknowledged-release-unconfirmed')
+
+    def test_ninety_second_first_image_timeout_preserves_ownership(self):
+        self.stalled_first_image(90_000,0,90_000)
+
+    def test_first_image_window_respects_existing_overall_deadline(self):
+        self.stalled_first_image(90_000,20_000,60_000)
 
     def test_changed_receipt_after_set_blocks_start_and_releases(self):
         output,result,writes=self.perform([frame(0),frame(7),frame(1)],change_at_set=True)

@@ -72,10 +72,13 @@ class Limits:
     payload_bytes: int=256*1024*1024
     drain_frames: int=64
     drain_bytes: int=8*1024*1024
+    first_image_ms: int=0
 
     def __post_init__(self):
         for name in ('command_ms','idle_ms','total_ms'):
             _integer(getattr(self,name),1,3_600_000,name)
+        if self.first_image_ms != 0 or type(self.first_image_ms) is not int:
+            _integer(self.first_image_ms,self.idle_ms,90_000,'first_image_ms')
         _integer(self.frames,1,1_000_000,'frames')
         _integer(self.payload_bytes,0,1024**3,'payload_bytes')
         _integer(self.drain_frames,0,100_000,'drain_frames')
@@ -140,6 +143,7 @@ class ScanSession:
         self._clock=None
         self._end_at=None
         self._idle_at=None
+        self._first_image_at=None
         self._job_possible=False
         self._trusted=True
         self._cancel=False
@@ -178,6 +182,9 @@ class ScanSession:
     def reported_settings(self): return self._reported_settings
     @property
     def event_stage(self): return self._event
+    @property
+    def first_image_read_ms(self):
+        return self._limits.first_image_ms if self._first_image_at is not None and self._phase==Phase.SCANNING else None
     @property
     def counters(self):
         return {'frames':self._frames,'payload_bytes':self._bytes,
@@ -239,6 +246,7 @@ class ScanSession:
                             min(self._clock+self._limits.command_ms,self._end_at))
         self._sent=False
         self._idle_at=None
+        self._first_image_at=None
         self._phase={Operation.LOCK:Phase.LOCKING,Operation.SET:Phase.SETTING,
                      Operation.START:Phase.STARTING,Operation.CANCEL:Phase.CANCELLING,
                      Operation.RELEASE:Phase.RELEASING}[op]
@@ -360,7 +368,7 @@ class ScanSession:
             elif self._cancel: self._offer(Operation.CANCEL)
             else:
                 self._phase=Phase.SCANNING
-                self._idle_at=self._clock+self._limits.idle_ms
+                self._idle_at=self._first_image_at or self._clock+self._limits.idle_ms
         elif op==Operation.CANCEL:
             self._release()
         elif op==Operation.RELEASE:
@@ -436,10 +444,14 @@ class ScanSession:
         self._event=after
         if op==Operation.JOB_START:
             self._reported_settings=value
+        if op==Operation.PAGE_START and self._limits.first_image_ms:
+            self._first_image_at=self._clock+self._limits.first_image_ms
+        elif op in (Operation.IMAGE,Operation.PAGE_END):
+            self._first_image_at=None
         if op==Operation.JOB_END:
             self._job_possible=False
             if self._outcome is None: self._outcome=Outcome.PROTOCOL_COMPLETE
             if self._phase==Phase.SCANNING: self._release()
         elif self._phase==Phase.SCANNING:
-            self._idle_at=self._clock+self._limits.idle_ms
+            self._idle_at=self._first_image_at or self._clock+self._limits.idle_ms
         return Delivery('image' if op==Operation.IMAGE else 'event',frame)

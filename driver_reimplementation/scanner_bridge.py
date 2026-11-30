@@ -61,6 +61,8 @@ class ScanBridge:
     @property
     def latest_failure(self): return self._latest_failure
     @property
+    def first_image_read_ms(self): return self._session.first_image_read_ms
+    @property
     def state(self):
         s=self._session
         advice=s.cleanup_advice
@@ -177,7 +179,7 @@ class ScanBridge:
             if self._session.send_pending:
                 raise RuntimeError('Pending intent must be sent or cancelled before reading')
             self._tick()
-            try: frame=self._channel.read_frame(self._session.next_deadline_ms)
+            try: frame=self._channel.read_frame(self._session.next_deadline_ms,call_ms=self.first_image_read_ms)
             except BaseException as exc: self._io_error('read',exc)
             try: return self._session.receive(frame,self._channel.now_ms)
             except SessionError as exc:

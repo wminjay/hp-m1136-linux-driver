@@ -21,6 +21,8 @@ struct su_report {
  */
 int su_open(unsigned address, struct su_session **session, struct su_report *report);
 int su_read(struct su_session *, unsigned char *, size_t, unsigned, struct su_report *);
+/* Separate SCAN IN path for the guarded first-image wait, up to 90 seconds. */
+int su_read_first_image(struct su_session *, unsigned char *, size_t, unsigned, struct su_report *);
 int su_write(struct su_session *, const unsigned char *, size_t, unsigned, struct su_report *);
 /* Close once after all synchronous calls have returned. A failed transfer does
  * not prevent cleanup. Close is local USB ownership cleanup, NOT protocol

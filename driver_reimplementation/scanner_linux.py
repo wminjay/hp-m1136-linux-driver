@@ -73,6 +73,13 @@ class Library:
         finally:
             if not retained:os.close(fd)
 
+    def first_image_reader(self):
+        function=getattr(self.api,'su_read_first_image',None)
+        if function is None:raise ValueError('Pinned native library lacks the first-image read entry point')
+        function.argtypes=[C.c_void_p,C.c_void_p,C.c_size_t,C.c_uint,C.POINTER(Report)]
+        function.restype=C.c_int
+        return function
+
 
 @dataclass(frozen=True)
 class Evidence:
@@ -91,10 +98,13 @@ class LinuxBackend:
     The default transfer budget is 64 MiB / 65536 calls. A recorder may
     discard the saved prefix of the evidence without resetting either limit.
     """
-    def __init__(self,library,address,*,byte_budget=None,call_budget=None):
+    def __init__(self,library,address,*,byte_budget=None,call_budget=None,first_image_ms=0):
         if type(library) is not Library:raise TypeError('Pinned Library required')
         integer(address,1,127,'Fresh device address required')
         if len(_LIVE)>=32:raise RuntimeError('Native backend ownership budget')
+        integer(first_image_ms,0,90_000,'First image read limit')
+        self._first_image_read=library.first_image_reader() if first_image_ms else None
+        self._first_image_ms=first_image_ms
         self.library=library;self.address=address;self._pointer=C.c_void_p();self._handle=object()
         self._thread=threading.current_thread();self._busy=False;self._claimed=False;self._failed=False;self._closed=False
         self._byte_budget=MAX_BYTES if byte_budget is None else integer(
@@ -159,7 +169,11 @@ class LinuxBackend:
 
     def _transfer(self,kind,data,timeout):
         r=Report();self._pending=(data,r,self._pointer)
-        code=getattr(self.library.api,'su_'+kind)(self._pointer,data,len(data),min(timeout,30000),C.byref(r))
+        if kind=='read' and timeout>30_000 and self._first_image_read is not None:
+            function,limit=self._first_image_read,self._first_image_ms
+        else:
+            function,limit=getattr(self.library.api,'su_'+kind),30_000
+        code=function(self._pointer,data,len(data),min(timeout,limit),C.byref(r))
         self._pending=None
         known=r.count_known==1 and 0<=r.raw_count<=len(data)
         raw=bytes(data[:r.raw_count]) if kind=='read' and known else b''

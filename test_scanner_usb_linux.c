@@ -93,7 +93,7 @@ int libusb_control_transfer(libusb_device_handle *h,uint8_t type,uint8_t req,uin
     return (int)(2+2*n)-(scenario==21?2:0);
 }
 int libusb_bulk_transfer(libusb_device_handle *h,unsigned char ep,unsigned char *data,int length,int *count,unsigned timeout) {
-    (void)h;assert((ep==5 || ep==0x85) && timeout>0 && timeout<=30000);bulk_calls++;
+    (void)h;assert((ep==5 || ep==0x85) && timeout>0 && timeout<=(ep==0x85?90000u:30000u));bulk_calls++;
     *count=ep==5?length:132;
     if (ep==0x85) memset(data,0,(size_t)*count);
     if (ep==0x85 && injected_length) {
@@ -123,9 +123,12 @@ int main(void) {
                 assert(su_read(s,data,32,1000,&r)==SU_ARGUMENT && !bulk_calls && !r.count_known);
                 assert(su_write(s,data,32,0,&r)==SU_ARGUMENT && !bulk_calls);
                 assert(su_read(s,data,512,30001,&r)==SU_ARGUMENT && !bulk_calls);
+                assert(su_write(s,data,32,30001,&r)==SU_ARGUMENT && !bulk_calls);
+                assert(su_read_first_image(s,data,512,90001,&r)==SU_ARGUMENT && !bulk_calls);
             }
             if (scenario==36) {struct su_session *saved=s;assert(su_open(4,&s,&r)==SU_ARGUMENT && s==saved);}
-            rc=scenario==29 || scenario==31 ? su_read(s,data,512,1000,&r):su_write(s,data,32,1000,&r);
+            if (scenario==31) rc=su_read_first_image(s,data,512,90000,&r);
+            else rc=scenario==29 ? su_read(s,data,512,1000,&r) : su_write(s,data,32,1000,&r);
             if (scenario>=22 && scenario<=28) {
                 assert(rc!=SU_OK && bulk_calls==1);
                 assert(r.count_known==(scenario==22 || scenario==26));

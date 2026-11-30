@@ -64,8 +64,9 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
     prepared=plan(template,rect,expected_rows,expected_width,mode=mode,dpi=dpi,profile=profile)
     settings=flatbed_settings(ScanJobSettings.from_wire(template),rect,mode,dpi=dpi,profile=profile)
     full_platen_candidate=profile in full_platen.MODES
+    first_image_candidate=profile==full_platen.RGB_1200.capture
     capture=None;query=None;backend=None;query_backend=None;cancel_requested=False
-    frame_cursor=0;native_cursors={};native_discarded={};capture_deadline=None
+    frame_cursor=0;native_cursors={};native_discarded={};capture_deadline=None;capture_first_image_wait=False
     result=dict(result='scan-not-completed',plan=prepared,scan_may_have_started=False,protocol_complete=False,
                 protocol_ownership='none',local_closed=False,physical_roi_verified=False,safe_to_retry=False,
                 settings_comparison='projected-set-v1')
@@ -73,9 +74,11 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
         files.put('plan.json',encoded(prepared));files.put('reviewed-template.bin',template);files.put('requested-settings.bin',settings.to_wire())
         files.event('attempt-reserved',template_sha256=prepared['template_sha256'],settings_sha256=prepared['settings_sha256'])
         def advance():
-            nonlocal capture_deadline
+            nonlocal capture_deadline,capture_first_image_wait
             state=capture.state
             capture_deadline=state.deadline_ms
+            if first_image_candidate:
+                capture_first_image_wait=capture.bridge.first_image_read_ms is not None
             if state.send_pending:
                 frame=capture.command_frame();leaf='command-%06d.bin'%len(capture.commands)
                 files.put(leaf,frame.to_wire());files.event('command-intent',operation=frame.header.operation,file=leaf)
@@ -243,8 +246,10 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                 received=fault.received[:16*1024*1024]
                 result.update(transport_reason=str(fault)[:256],transport_backend_error=fault.backend_error,
                               transport_evidence_truncated=fault.evidence_truncated or len(received)<len(fault.received))
-                if full_platen_candidate and capture_deadline is not None and fault.at_ms is not None:
+                if (full_platen_candidate or first_image_candidate) and capture_deadline is not None and fault.at_ms is not None:
                     result.update(transport_deadline_ms=capture_deadline,transport_fault_at_ms=fault.at_ms)
+                if first_image_candidate:
+                    result['transport_first_image_wait']=capture_first_image_wait
                 if received:files.put('capture-fault-received.bin',received)
         native('query',query_backend);discard_synced('query',query_backend)
         if capture is not None:

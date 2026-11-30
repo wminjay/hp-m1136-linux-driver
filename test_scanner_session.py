@@ -87,6 +87,21 @@ class ConstructionTests(unittest.TestCase):
 
 
 class NormalFlowTests(unittest.TestCase):
+    def test_first_image_window_starts_at_page_event_before_start_ack(self):
+        s=ScanSession(SETTINGS,limits=Limits(first_image_ms=90_000))
+        s.begin(0)
+        ack(s,0); ack(s,7); sent(s)
+        for op in (9,10,11):
+            s.receive(event(op),10_000)
+        self.assertEqual(s.next_deadline_ms,30_000)
+        self.assertIsNone(s.first_image_read_ms)
+        s.receive(frame(2),20_000)
+        self.assertEqual(s.next_deadline_ms,100_000)
+        self.assertEqual(s.first_image_read_ms,90_000)
+        s.receive(event(5),60_000)
+        self.assertEqual(s.next_deadline_ms,90_000)
+        self.assertIsNone(s.first_image_read_ms)
+
     def test_command_sequence_and_template(self):
         s=ScanSession(SETTINGS); original=SETTINGS.to_wire(); s.begin(0)
         self.assertEqual((s.intent.operation,s.intent.payload),(Operation.LOCK,b''))

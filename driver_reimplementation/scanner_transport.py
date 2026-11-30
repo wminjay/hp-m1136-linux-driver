@@ -171,11 +171,11 @@ class BoundedChannel:
         """Validate the shared clock without any backend/device callback."""
         return self._now()
 
-    def _remaining(self,deadline):
+    def _remaining(self,deadline,call_ms=None):
         now=self._now()
         if now>=deadline:
             self._fault('Deadline expired before backend call')
-        return min(deadline-now,self.policy.call_ms)
+        return min(deadline-now,self.policy.call_ms if call_ms is None else call_ms)
 
     def _ready(self):
         if not self.usable:
@@ -324,16 +324,18 @@ class BoundedChannel:
         if not result.settled or result.acquired is not True or result.error or now>=deadline_ms:
             self._fault('Claim failed, uncertain or late; retain local ownership evidence',backend_error=result.error)
 
-    def read_frame(self,deadline_ms):
+    def read_frame(self,deadline_ms,*,call_ms=None):
         """Read exactly one frame, without read-ahead into the following frame."""
         _integer(deadline_ms,0,MAX_TIME,'deadline'); self._ready()
+        if call_ms is not None:
+            _integer(call_ms,1,90_000,'extended frame read limit')
         decoder=FrameDecoder(max_payload=self.policy.max_payload)
         observed=bytearray(); total=32; calls=0; zeros=0; completed=None
         try:
             while len(observed)<total:
                 if calls>=self.policy.read_calls:
                     self._fault('Read call budget exhausted')
-                timeout=self._remaining(deadline_ms)
+                timeout=self._remaining(deadline_ms,call_ms)
                 want=min(self.policy.chunk,total-len(observed))
                 self._inflight=True; calls+=1
                 try:

@@ -38,7 +38,13 @@ def main():
     receipt=json.loads((built/'ssh-result.json').read_bytes());raw=(built/'ssh.stdout').read_bytes()
     package.need(receipt['ssh_wait']==0 and not (built/'ssh.stderr').read_bytes() and
         receipt['ssh.stdout']['sha256']==hashlib.sha256(raw).hexdigest(),'clean native build')
-    native=json.loads(raw);package.need(native['fake_scenarios']==37 and native['python_binding_tests']==dict(tests=6,success=True,skips=0),'native integration evidence')
+    native=json.loads(raw)
+    rgb_first_image=args.profile==RGB_1200.configuration and bool(RGB_1200.first_image_ms)
+    native_tests=(10,) if rgb_first_image else (6,10)
+    package.need(native['fake_scenarios']==37 and native['python_binding_tests'] in
+                 [dict(tests=count,success=True,skips=0) for count in native_tests],'native integration evidence')
+    if rgb_first_image:
+        package.need('su_read_first_image' in native.get('library_exports',()),'reviewed native RGB first-image read export')
     for name in ('scanner_usb_linux.c','scanner_usb_linux.h'):
         package.need(hashlib.sha256((ROOT/'driver_reimplementation/native'/name).read_bytes()).hexdigest()==native['source_pins'][name],'native source changed')
     stamp=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d-%H%M%S')+'-'+secrets.token_hex(3)

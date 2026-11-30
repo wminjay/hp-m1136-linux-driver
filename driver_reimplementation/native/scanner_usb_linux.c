@@ -163,8 +163,8 @@ finish:
     return report(s,r,error);
 }
 static int transfer(struct su_session *s,unsigned char endpoint,unsigned char *data,size_t length,
-                    unsigned timeout,struct su_report *r) {
-    if (!s || !r || !data || !length || length>65536 || !timeout || timeout>30000 ||
+                    unsigned timeout,unsigned timeout_max,struct su_report *r) {
+    if (!s || !r || !data || !length || length>65536 || !timeout || timeout>timeout_max ||
         (endpoint==0x85 && length%512)) {
         if (r) {
             if (s) *r=s->report; else memset(r,0,sizeof(*r));
@@ -183,8 +183,11 @@ static int transfer(struct su_session *s,unsigned char endpoint,unsigned char *d
     return report(s,r,error);
 }
 int su_read(struct su_session *s,unsigned char *data,size_t length,unsigned timeout,struct su_report *r) {
-    return transfer(s,0x85,data,length,timeout,r);
+    return transfer(s,0x85,data,length,timeout,30000,r);
+}
+int su_read_first_image(struct su_session *s,unsigned char *data,size_t length,unsigned timeout,struct su_report *r) {
+    return transfer(s,0x85,data,length,timeout,90000,r);
 }
 int su_write(struct su_session *s,const unsigned char *data,size_t length,unsigned timeout,struct su_report *r) {
-    return transfer(s,0x05,(unsigned char *)data,length,timeout,r);
+    return transfer(s,0x05,(unsigned char *)data,length,timeout,30000,r);
 }

@@ -171,7 +171,7 @@ class Service1200Test(unittest.TestCase):
         self.assertEqual(self.writes(2), [header(6)])
         self.assertEqual(self.writes(3), [header(0), header(7,100), bytes(expected_set), header(2), header(1)])
         self.assertEqual(self.arguments, [dict(byte_budget=128*1024, call_budget=256)]*3 +
-                         [dict(byte_budget=16*1024*1024, call_budget=2048)])
+                         [dict(byte_budget=16*1024*1024, call_budget=2048, first_image_ms=90_000)])
         proof = json.loads((self.out / 'qualification.json').read_bytes())
         result = json.loads((self.out / 'capture.json').read_bytes())
         self.assertTrue(proof['verification']['protocol_released'])

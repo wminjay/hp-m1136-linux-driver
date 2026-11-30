@@ -40,6 +40,8 @@ def main(argv=None):
         require_paused(a.address)
         from driver_reimplementation.scanner_linux import Library,LinuxBackend
         library=Library(a.library.resolve(strict=True),a.library_sha256)
+        if a.profile==RGB_1200.configuration and RGB_1200.first_image_ms:
+            library.first_image_reader()
         lease.begin('scan-settings')
         result=run(a.output,template,rect,lambda:LinuxBackend(library,a.address,**budget),profile=a.profile)
         early_close=(exact and result['result']=='settings-changed-before-lock' and

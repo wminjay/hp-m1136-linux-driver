@@ -82,14 +82,17 @@ def _execute_reviewed(candidate, output, template, rect, address, library_path, 
             return {'result': 'cancelled-before-open'}
         from driver_reimplementation.scanner_linux import Library, LinuxBackend
         library = Library(library_path.resolve(strict=True), library_pin)
+        if candidate.first_image_ms:
+            library.first_image_reader()
 
         def configuration_backend():
             return LinuxBackend(library, address, byte_budget=profile.CONFIGURE_1200_NATIVE_BYTES,
                                 call_budget=profile.CONFIGURE_1200_NATIVE_CALLS)
 
         def capture_backend():
+            timing=dict(first_image_ms=candidate.first_image_ms) if candidate.first_image_ms else {}
             return LinuxBackend(library, address, byte_budget=candidate.native_bytes,
-                                call_budget=candidate.native_calls)
+                                call_budget=candidate.native_calls, **timing)
 
         output.mkdir(mode=0o700)
         require_connection()

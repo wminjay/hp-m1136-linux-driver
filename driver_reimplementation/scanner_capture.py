@@ -151,6 +151,8 @@ class SinglePageCapture:
             self._pixel_limit=self.roi_1200.pixels
             self._wire_limit=self.roi_1200.wire_bytes
             self._max_rows=self.roi_1200.max_rows
+            if self.roi_1200.first_image_ms:
+                limits=replace(limits,first_image_ms=self.roi_1200.first_image_ms)
         if self.full_platen:
             if frame_sink is None or row_sink is None:
                 raise ValueError('Full platen candidate requires spooled frames and pixels')

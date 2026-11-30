@@ -102,10 +102,22 @@ class NativeBinding(unittest.TestCase):
     def test_large_read_uses_one_usbfs_bulk_block(self):
         native_read=self.library.api.su_read
         with patch.object(self.library.api,'su_read',wraps=native_read) as observed:
-            result=self.backend.read(self.handle,55440,5000)
+            result=self.backend.read(self.handle,55440,90000)
         self.assertEqual(observed.call_args.args[2],16*1024)
+        self.assertEqual(observed.call_args.args[3],30000)
         self.assertEqual(len(result.data),132)
         self.assertIsNone(result.error)
+        self.finish()
+        with patch.object(self.library.api,'su_read_first_image',None), self.assertRaisesRegex(ValueError,'first-image'):
+            LinuxBackend(self.library,4,first_image_ms=90000)
+        backend=LinuxBackend(self.library,4,first_image_ms=90000)
+        handle=backend.claim(5000).handle
+        with patch.object(backend,'_first_image_read',wraps=backend._first_image_read) as observed:
+            try:
+                self.assertEqual(len(backend.read(handle,55440,45000).data),132)
+                self.assertEqual(observed.call_args.args[2:4],(16*1024,45000))
+            finally:
+                backend.close(handle,5000)
 
     def test_timeout_count_is_preserved_and_write_is_not_resumed(self):
         self.library.api.su_fake_scenario(22)

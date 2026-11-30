@@ -55,6 +55,7 @@ class Reviewed1200:
     native_bytes: int
     native_calls: int
     legacy_template_policy: bool = False
+    first_image_ms: int = 0
 
     @property
     def pixels(self):
@@ -78,6 +79,7 @@ RGB_1200 = Reviewed1200(
     'rgb-1200-roi-configure-v1', 'rgb-1200-roi-capture-v1', 'RGB8', CONFIGURE_1200_RECT,
     '39471b238dc6facbfcb1c69b690491abadb041c43d9a3704b4b87a5c4dee0962',
     1280, 1280, 1536, 8 * MIB, 16 * MIB, 2048,
+    first_image_ms=90_000,
 )
 CONFIGURATIONS_1200 = {item.configuration: item for item in (GRAY_1200, RGB_1200)}
 CAPTURES_1200 = {item.capture: item for item in (GRAY_1200, RGB_1200)}
