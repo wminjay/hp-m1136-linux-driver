@@ -1,5 +1,14 @@
 # Pi 独立驱动 Debian 安装候选
 
+## lab49 常规候选的成对升级和回退
+
+从 `cb67c0b` 的对应源码分别生成两份相同的归档。Pi ARMv6 用两处独立解包目录各构建一次，两个 lab49 安装包逐字节一致。解包后核对 1200 dpi 的配置和受限 CLI 入口，以及独立 AirSane 的精确文档模式。默认 SANE 模块沿用普通像素预算。
+
+Pi 在隔离 dpkg 根完成 lab33／lineart5 与 lab49／lineart7 的升级、回退、重新升级及成对卸载。模拟已启用开机模式和回退进行中时，降级被拒绝。配套 AirSane 仍安装时，单独卸载驱动因依赖被拒绝。首次脚本将 dpkg 的卸载意向当成了实际安装状态，修订后分别核对安装状态、版本及文件摘要。模拟 USB 占用和打印尝试文件的 inode、权限和摘要全程一致。生产包、服务调用、USB 地址及计数、队列配置和共享占用的前后快照一致。[复验脚本](../../../tools/verify_m1136_paired_lifecycle.sh) · [Pi 成对复验](../../../toolchain/windows-driver-lab/pi-linux-default49.MuXbDr/pi-lifecycle-revised.txt)
+
+- 安装包 SHA-256 为 `587f2cec1d0f459adccb720dbec6b758d1e312ee0984aed942f1aca7b7655149`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-linux-default49.MuXbDr/m1136-independent_0.1.0~lab49_armhf.deb)
+- 源码 SHA-256 为 `e64399ec2251c115128047081354b31235cf4e455a906aeaf40d5410b16ba47e`。[对应源码](../../../toolchain/windows-driver-lab/pi-linux-default49.MuXbDr/m1136-independent_0.1.0~lab49_source.tar.gz) · [ARMv6 双构建](../../../toolchain/windows-driver-lab/pi-linux-default49.MuXbDr/pi-build.txt)
+
 ## lab45 分块采集候选
 
 Pi ARMv6 从提交 `7789ee9` 的对应源码原生构建 lab45，解包后直接从包内运行同一合成 600 dpi RGB8 选区，PPM 与旧实现逐字节一致。软件包 SHA-256 为 `f27afc8c27a645155d102002ca6008ed15cf48d59b213683efbe2399dc7be373`，源码归档为 `87f5db07194f12edda2530a507d973169cd4fde8494b3813c555fb92292f3b30`。工作在私有构建目录，日常打印服务继续使用原队列。[安装包](../../../toolchain/windows-driver-lab/pi-linux-spool45.ey4uQd/m1136-independent_0.1.0~lab45_armhf.deb) · [对应源码](../../../toolchain/windows-driver-lab/pi-linux-spool45.ey4uQd/m1136-independent_0.1.0~lab45_source.tar.gz) · [构建和合成运行](../../../toolchain/windows-driver-lab/pi-linux-spool45.ey4uQd/pi-build-benchmark.log)

@@ -6,6 +6,8 @@ SANE 前端可按标准设置布尔选项 `preview`。默认关闭。开启时�
 
 Linux aarch64 上，真实 `scanimage` 通过 SANE DLL 加载新后端并发现 `--preview`。600 dpi A4 请求开启预览后按 150 dpi 采集，75 dpi 偏移选区按 75 dpi 采集，关闭预览的同一偏移选区按 600 dpi 采集。三份合成 PPM 的像素均逐字节相符，关闭预览的 600 dpi A4 请求仍超出普通像素预算。原生测试核对同一句柄的开关、参数重载、回传像素和读图期间的忙状态。此前的 75 dpi Gray8 整幅实体结果对照过原始 USB 帧，SANE 预览选项本身仍待实体确认。[SANE 后端](../../../driver_reimplementation/native/sane_m1136.c) · [原生测试](../../../test_sane_m1136_cancel.c) · [75 dpi 实体采集](../linux-scan-reconnect-retry/REPORT.md)
 
+Pi ARMv6 同样通过原生 C 回归及真实 `scanimage` 的三组选择。后端加载自私有 SANE 目录，三个合成 PPM 均回传 2 × 2 的 12 个预期 RGB 字节，USB 传输计数保持 86。[ARMv6 预览核验](../../../toolchain/windows-driver-lab/pi-sane-preview.UPPXdI/pi-preview-verified.txt)
+
 ## 分块采集在 ARMv6 的验证
 
 采集进程把原始 USB 记录和协议帧分批写入原有 v1 归档，把重组后的像素行暂存到磁盘。文件同步后释放对应原生证据，调用次数及预留字节预算继续累计。命令意图仍在发送前同步。SANE 前端等工作进程完整退出后才交付图像，独立核验器分块校验归档、逐行重组原始像素并对照最终 PNM。[原生证据](../../../driver_reimplementation/scanner_linux.py) · [采集](../../../driver_reimplementation/scanner_capture_run.py) · [独立核验](../scan-capture-streaming-verify/REPORT.md)
