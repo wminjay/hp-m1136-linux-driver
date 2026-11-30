@@ -10,7 +10,7 @@ Pi ARMv6 的 lab43 用实体 SANE 验证 25% 和 75% 线稿阈值，位图与各
 
 lab44 已在 Pi 实体重启后自动接管独立 CUPS 和 AirSane，Mac 连通新 IPP 队列，重启后实体 eSCL 与原始像素一致。回退恢复原服务及 AirSane 单元文件。五小时自然空闲观察已启动，纸面尺寸和高分辨率采集仍待验证。[跨重启](analysis/reimplementation/linux-cutover/REPORT.md#实体-pi-跨重启验收) · [空闲观察](analysis/reimplementation/linux-cutover/IDLE.md)
 
-lab45 将 USB 归档、像素暂存、SANE 交付和独立核验改为分块。Pi ARMv6 用同一份 3600 × 2592 彩色合成输入复验，采集峰值 RSS 从约 121 MiB 降到约 15 MiB，输出图像与原始帧摘要一致。默认像素预算继续生效，600 dpi 整幅和 1200 dpi 实机门槛仍开放。[分块链路基准](analysis/reimplementation/linux-sane-backend/REPORT.md#分块采集在-armv6-的验证) · [lab45 安装包](analysis/reimplementation/linux-deb/REPORT.md#lab45-分块采集候选)
+lab45 将 USB 归档、像素暂存、SANE 交付和独立核验改为分块。Pi ARMv6 用同一份 3600 × 2592 彩色合成输入复验，采集峰值 RSS 从约 121 MiB 降到约 15 MiB，输出图像与原始帧摘要一致。默认像素预算继续生效，600 dpi 整幅和 1200 dpi 实机门槛仍开放。原厂证据和现有模板已确定首个 1200 dpi 灰度小选区的设置探测参数。[分块链路基准](analysis/reimplementation/linux-sane-backend/REPORT.md#分块采集在-armv6-的验证) · [lab45 安装包](analysis/reimplementation/linux-deb/REPORT.md#lab45-分块采集候选) · [1200 dpi 探测范围](analysis/reimplementation/linux-sane-backend/REPORT.md#1200-dpi-原厂证据与实体探测范围)
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 

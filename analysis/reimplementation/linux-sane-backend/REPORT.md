@@ -10,6 +10,14 @@ ARMv6 原生 SANE 另逐字节验证 27,959,283 字节合成 RGB、跨分块线�
 
 Pi 上的两份选区归档各含 455 个文件。454 个内容摘要相同，事件日志因改为按发生顺序归档而变化。固定源码在 ARMv6 上以 Python 优化模式通过 54 项采集、归档核验和原生 USB 替身测试。[归档对照](../../../toolchain/windows-driver-lab/scan-native-memory.oktOWg/pi-profile-parity.log) · [Pi 模型回归](../../../toolchain/windows-driver-lab/scan-native-memory.oktOWg/pi-integrated-models.log)
 
+## 1200 dpi 原厂证据与实体探测范围
+
+HP 手册第 96 页列明硬件上限为 1200 ppi，软件增强上限为 19,200 ppi。原厂 TWAIN 将设备请求限制在 1200 dpi，只有更高的输出档位才在主机上插值。这台设备原有 HPAIO 探测和 eSCL 能力记录都列出 1200。现有独立 USB 实扫最高已核验至 600 dpi 选区。[HP 用户手册](https://h10032.www1.hp.com/ctg/Manual/c01760651.pdf#page=110) · [原厂 TWAIN 路径](../twain-high-dpi/REPORT.md) · [原 HPAIO 探测](../../focused/scan-options-20261103.txt)
+
+首个候选请求为 1200 dpi Gray8、平板来源和距左、上边各 1 英寸的 1 × 1 英寸选区。按上、左、下、右顺序，选区为 `(100,100,200,200)`，单位为百分之一英寸。名义像素数为 144 万，实际行列以设备回报为准。沿用实体 GET 的保留字段，仅改写 DPI（偏移 `0x0c`）、Gray8 布局 6（`0x3c`）、矩形（`0x40`–`0x4c`）及色彩标志 0（`0x60`）。由已有实体 GET 模板生成的候选 SET 摘要为 `0f39c347283ea86c02564aac6139fc00e2178d07f35984a53bd45c3f841d961d`。
+
+设置探测先核对 GET、LOCK、SET、RELEASE 和关闭。后续一次实体采集需要核对设置回报、Gray8 行跨度、有效宽度、行数、结束事件、RELEASE、原始帧和 PNG 像素。若要测定实际光学分辨能力，需要比较同一区域的 600 和 1200 dpi 已知精细靶标。当前证据来自源代码和既有回执，独立 1200 dpi 实体采集及 SANE 接入仍待验证。
+
 ## SANE 前端分块暂存图像
 
 SANE 前端以 16 KiB 分块写入 `/var/tmp` 的匿名临时文件。文件系统不支持 `O_TMPFILE` 时，前端先以专有权限创建文件并解除目录链接，再写入像素。前端确认完整帧、管道 EOF 及工作进程正常退出后才发布文件描述符和实际图像参数。取消、截断、尾随数据、工作进程失败和本地写入失败都会丢弃未发布帧。线稿在分块过程中保持每行位序和填充，输出文件只保留转换后的位图。分辨率与像素预算沿用现有范围。
