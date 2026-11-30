@@ -20,6 +20,8 @@ AirSane lineart7 已在 Pi ARMv6 原生构建并通过隔离 eSCL 验收。完�
 
 lab49 常规版在 Pi ARMv6 两次构建逐字节一致，与 lineart7 在隔离根验证成对升级、回退和卸载。SANE 另新增 75／150 dpi 预览，Pi 的原生前端与真实 scanimage 已通过合成像素验证。管理入口增加产品配置和总印次两个已由原厂证据定位的 EWS 只读查询，回归通过，实体回复仍待核对。[安装候选](analysis/reimplementation/linux-deb/REPORT.md#lab49-常规候选的成对升级和回退) · [SANE 预览](analysis/reimplementation/linux-sane-backend/REPORT.md#sane-预览) · [管理查询](analysis/reimplementation/management-usb/REPORT.md)
 
+Pi ARMv6 的 lab51 用真实 CUPS 和独立 JBIG 解码核对了 18 种固定纸型。八种既有输出与 lab50 逐字节一致，实体进纸、介质及纸面尺寸仍待验证。SANE 的 Gray8／RGB8 亮度与预览已在 Pi 上经真实客户端通过合成验证。两个新增只读 EWS 查询也通过 Pi 回归与入口预览。[纸型验收](analysis/reimplementation/linux-print-paper-sizes/REPORT.md#ppd-06-的其余十种固定纸型) · [亮度验收](analysis/reimplementation/linux-sane-backend/REPORT.md#sane-灰度和彩色亮度)
+
 WIA RAW 线稿和灰度现在以扫描项的位深属性为准。x86 和 x64 WinPE 经 USBSCAN 从虚拟设备核对了 1 位和 8 位 RAW 的头、像素与释放。0.2.0.9 测试签名候选已通过五项原生信任校验、驱动存储回滚及 x86 和 x64 WinPE 的虚拟设备绑定、COM 激活和卸载。完整 Windows WIA 服务和实体扫描仍待验收。[RAW 位深修复](analysis/reimplementation/wia-acquire/REPORT.md#raw-线稿与灰度的位深选择) · [测试签名](analysis/reimplementation/wia-installation/REPORT.md#0209-测试签名与驱动存储回滚)
 
 完整 Windows 的 WIA 应用验收已接入 1 位线稿和 8 位灰度 RAW，支持按请求位深核对 USBSCAN 绑定、回滚和导出图像。两种合成回执及位深错配对照已通过主机验证，实际 WIA 服务仍待验证。[单通道 RAW 验收](analysis/reimplementation/wia-acquire/REPORT.md#从-windows-应用验收单通道-raw)

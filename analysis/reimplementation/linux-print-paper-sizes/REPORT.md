@@ -44,3 +44,5 @@ PYTHONPATH=. python3 analysis/reimplementation/linux-print-paper-sizes/validate.
 ```
 
 私有队列分别核对新建、原样 0.2 至 0.5 模板升级、重复初始化、管理员改版及符号链接。两套 Linux `cupstestppd` 在跳过系统滤镜路径检查后通过，并报告部分原厂选项名与 Adobe 标准名不同。实体进纸与纸面几何仍待验证。[队列准备](../../../tools/m1136_cups_prepare.sh)
+
+Pi ARMv6 使用 lab51 包内滤镜和真实 Bookworm CUPS 核对 18 种固定纸型。十种新增纸型分别通过像素和填充的 JBIG 解码核验，原八种作业与 lab50 逐字节一致。JB5 和 Monarch 混合作业均使用 ZJS 96、各自保持原几何，交叉尺寸被拒绝。USB 传输计数保持 86。[ARMv6 核验回执](../../../toolchain/windows-driver-lab/pi-linux-fixed51.NuFVj8/pi-paper-sizes.txt)
