@@ -114,6 +114,8 @@ S02/S08 的 Pi ARMv6 lineart8 隔离验证了 13 种不合规选区无采集 wor
 
 S03 的 lab54 在 Pi ARMv6 通过真实 `scanimage` 核对六组灰度和彩色对比度输出、原始 worker 输入以及线稿拒绝。G04 的 lab54／lineart8 成对回退通过。P02 的 Bookworm PDF 文件端口在 aarch64 容器与 Pi ARMv6 上核对了 21 个作业的 26 页，单独的缩放、页码范围和多页合一均按测试预期处理。两处均复现了组合页码范围与 2 合 1 选择错误源页以及默认 PDF 自动旋转合并方向的现象。相关实体效果待验收。[对比度](../reimplementation/linux-sane-backend/REPORT.md#sane-灰度和彩色对比度) · [Pi PDF 布局基线](../../toolchain/windows-driver-lab/pi-pdf-layout.CfLgg3/pi-layout-audit.txt) · [PDF 布局](../reimplementation/linux-print-layout/REPORT.md) · [成对候选](../reimplementation/linux-deb/REPORT.md#lab54-扫描对比度候选)
 
+P02 的 lab55 修复 PDF 先选源页再拼版。Pi ARMv6 上包内筛选器通过 21 个作业的逐像素核对，两个组合目标正确，其他 19 个完整打印流与基线一致。G04 的 lab55 两次原生构建一致，与 lineart8 的成对回退通过。PDF 自动旋转及实体介质和布局仍需验收。[包验收](../reimplementation/linux-deb/REPORT.md#lab55-的-pdf-源页选择)
+
 S04/S08 的 Pi 连续扫描已核对彩色、偏移灰度、线稿和再次彩色。补齐 SANE 忙碌句柄登记后，竞争请求收到 503，实体扫描仪与原作业均保持 Processing。[并发与连续扫描](../reimplementation/linux-airsane-service/REPORT.md)
 
 S05/S08 的 Pi 独立 eSCL 通过 150 dpi 实体线稿 PDF，USB 源像素经阈值转换后与 1 位嵌入图像及 MuPDF 实渲染一致。S04 的 Mac 界面取消仍待解决，连接证据确认 DELETE 出现在最终 200 之后。[PDF 实扫](../reimplementation/linux-airsane-service/REPORT.md) · [Mac 取消时序](../reimplementation/mac-native-graphics/REPORT.md)

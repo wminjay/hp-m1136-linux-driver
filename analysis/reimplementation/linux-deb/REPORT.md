@@ -7,7 +7,9 @@
 - 安装包 SHA-256 为 `870e85ce4964ce1bd49cab26a167db99549690d526409befe70ed95003b0ebb5`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/m1136-independent_0.1.0~lab55_armhf.deb)
 - 源码 SHA-256 为 `283005c3a63470c3a3cc897e1f0775b56e4dcb4eec7384011390ff540ac6d4c3`。[对应源码](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/m1136-independent_0.1.0~lab55_source.tar.gz)
 
-lab55／lineart8 在 Pi 隔离 dpkg 根通过升级、回退、再安装、依赖保护和卸载。生产版本、队列文件、服务调用及 USB 状态的快照保持一致。[成对生命周期](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-lifecycle.txt)
+从同一源码另在 Pi 的新目录构建，所得 lab55 逐字节一致。lab55／lineart8 在隔离 dpkg 根通过升级、回退、再安装、依赖保护和卸载。生产版本、队列文件、服务调用及 USB 状态的快照保持一致。[独立复建](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-rebuild.txt) · [成对生命周期](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-lifecycle.txt)
+
+在 Pi 私有 CUPS 实际载入 lab55 的两个包内筛选器。21 个布局作业共 26 页，独立 JBIG 解码与输入光栅一致。两种拼版顺序均选到正确源页，其余 19 个作业的整份打印流与旧 PDF 筛选器一致。按权限拒绝、加密可打印文档、下游提前退出和取消也通过。USB 缓存计数保持 86。[包内筛选器验收](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-packaged-layout.txt) · [完整打印流比较](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-layout-wire-compare.txt)
 
 ## lab54 扫描对比度候选
 

@@ -35,6 +35,8 @@ The stock path on the ARMv6 Pi reproduced all layout results from the container 
 
 The orientation attribute can have format-specific support under IPP. The measured automatic rotation remains a limitation for PDF jobs requesting four distinct orientations on the tested CUPS stack. [RFC 8011 section 5.2.10](https://www.rfc-editor.org/rfc/rfc8011.html#section-5.2.10)
 
+The private ARMv6 CUPS replay loaded the exact PDF and raster filters extracted from lab55. Both page-range and N-up combinations selected the intended source pages. The complete ZJS hashes for the 19 ordinary jobs matched the stock ARMv6 run. Controls for cropped or rotated pages, encrypted print permissions, failure propagation, and cancellation also passed with the packaged filter. The production configuration and cached USB counter remained unchanged. [Packaged ARMv6 replay](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-packaged-layout.txt) · [Complete ZJS comparison](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-layout-wire-compare.txt)
+
 ## Replay
 
 From the repository root on a host with the Lima `default` VM and the Bookworm lab image installed:
