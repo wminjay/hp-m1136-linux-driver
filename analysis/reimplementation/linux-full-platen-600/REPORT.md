@@ -90,3 +90,10 @@ Pi 从固定的 AirSane 源码与八份补丁构建 lineart8。编译产物 SHA-
 在同一 Pi 上，13 种坏选区均返回空文档并且无 worker；150 dpi 默认、300 dpi 偏移及显式 600 dpi 整幅均返回精确尺寸的 PNG，整幅为 5100 × 7014。实验整幅使用私有 SANE 和合成输入。常规候选 lab53 与 lineart8 通过隔离安装及原样回退。实机整幅仍待验收。[ARMv6 组合验证](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-lineart8-verification.txt) · [成对回退](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-lifecycle-lab53-lineart8.txt)
 
 精确文档回归另核对五种短、多余或无进展输入返回空的 503，正常彩色、线稿及延迟输入交付精确长度和像素。高熵整幅使用真实 SANE 前端与同一个 lineart8，取图 147.054 秒，先发送九次 102，再以 200 交付 107,517,133 字节 PNG。独立逐行解码得到 107,314,200 个 RGB 字节，SHA-256 为 `b3957fa8b83098897fc48f6de46ce7f889a1292f8d6159f51cbf2be0596093f2`，与合成输入一致。Pi USB 缓存计数前后均为 86。[图像交付回执](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-lineart8-verification.txt)
+
+### lab55 的整平板安装候选
+
+Pi ARMv6 已用 lab55 的对应源码和 `--full-platen-600-rgb-candidate` 构建 `0.1.0~lab55+fullplaten`。两个源码归档中的 70 个文件逐字节一致，解包后唯一内容差异是 SANE 动态库。该库为 ARMv6 硬浮点并包含精确整平板配置，常规 lab55 中的 SANE 库沿用常规像素预算。[原生构建](../../../toolchain/windows-driver-lab/pi-lab55-fullplaten.jeJ1T4/pi-build.txt) · [安装文件比较](../../../toolchain/windows-driver-lab/pi-lab55-fullplaten.jeJ1T4/pi-installed-files-comparison.txt)
+
+- 候选安装包 SHA-256 为 `4e91afea17b4c63095a0ea6ef7c58d6887ca11ba0a5cfc7789259ccff21b9bec`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-lab55-fullplaten.jeJ1T4/m1136-independent_0.1.0~lab55+fullplaten_armhf.deb)
+- 对应源码 SHA-256 为 `6965e071df48e915fafe478f519e0489a3e714aa141a7895b45ffb7526cd20b8`。[对应源码](../../../toolchain/windows-driver-lab/pi-lab55-fullplaten.jeJ1T4/m1136-independent_0.1.0~lab55+fullplaten_source.tar.gz) · [源码比较](../../../toolchain/windows-driver-lab/pi-lab55-fullplaten.jeJ1T4/source-comparison.txt)
