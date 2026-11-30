@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+U01/U02/W02 的 x86 WinPE 在 QEMU xHCI 上枚举 M1136 的三个虚拟 USB 子接口。独立 EWS 候选在 `MI_01` 上显示 `Started`，夹具确认系统登记了中断端点 `83`。实体 USB 与 EWS 数据传输待验收。[虚拟 USB 验收](../reimplementation/ews-usb-fixture/REPORT.md)
+
 S04/S08 的 Pi 连续扫描已核对彩色、偏移灰度、线稿和再次彩色。补齐 SANE 忙碌句柄登记后，竞争请求收到 503，实体扫描仪与原作业均保持 Processing。[并发与连续扫描](../reimplementation/linux-airsane-service/REPORT.md)
 
 S05/S08 的 Pi 独立 eSCL 通过 150 dpi 实体线稿 PDF，USB 源像素经阈值转换后与 1 位嵌入图像及 MuPDF 实渲染一致。S04 的 Mac 界面取消仍待解决，连接证据确认 DELETE 出现在最终 200 之后。[PDF 实扫](../reimplementation/linux-airsane-service/REPORT.md) · [Mac 取消时序](../reimplementation/mac-native-graphics/REPORT.md)
@@ -481,7 +483,7 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 | P03 | x87数学运行库路径0x1004523d | 已确认 `_CIpow`/幂调用与 gamma 用途，新增[独立 binary64 内核/特殊值和显式曲线](../reimplementation/print-pow/REPORT.md)，本机/真实 Pi 数值与加载通过 | 原 ST0 ABI、完整 FPU/CRT 异常、pre-SSE2/其他变体和物理 x87 差分仍缺；模拟器降精度，不能关闭完整条目 |
 | P04 | Windows语言监视器/端口与spooler生命周期 | 原双入口及NT标准作业已组合基础/PJL、系统、回复、线程/队列、缓存、IPC和模块引用；新增按接纳状态计数的工厂策略，TCP连续作业及TCP到双向模型可关闭，原始逐次模式保留；新增[PJLPass/AppRequest原前缀请求](../reimplementation/language-monitor-requests/REPORT.md)分派、读写/EOJ与请求/双向切换；新增[HTTP共享映射消费端](../reimplementation/language-monitor-shared/REPORT.md)、结束join和队列停止竞态修复；新增[身份上下文及晚连接初始化](../reimplementation/language-monitor-context/REPORT.md)；新增[固定同目录状态程序启动](../reimplementation/language-monitor-launch/REPORT.md)，仅模型/构建验证 | Windows与物理TCP/请求作业未测；HTTP映射生产应用、状态服务器、可选UI/模型hook与安装未闭环；更多模式/异常/长期恢复及纸面验收仍需完成，不关闭 |
 | U01 | USB PRINT/EWS/SCAN通道 | PRINT 固定独立 2807 字节实机确认，PRINT/EWS 五个管理查询实机通过。SCAN 在 Pi 实测 GET/LOCK/SET/START、图像及 RELEASE，已核对 150 dpi 灰度、150 dpi 和 300 dpi 彩色原始字节。独立 Windows USBSCAN 发现、打开及重叠 I/O 已接线。Pi 实测活动扫描断开和同一设备重新枚举，设置 GET 仍返回 I/O 错误 | Windows 实际 USB，PRINT 更多模式，打印机整机断电后的重连恢复与闲置恢复。同步超时和接口 claim 的边界仍需按平台核对 |
-| U02 | 双向协议、异步状态、资源争用 | 独立PJL/扫描模型；新增[固定EWS请求、HTTP/XML、Linux会话所有者与显式状态服务绑定](../reimplementation/status-ews/REPORT.md)，初始序列号进入历史，另接[Windows默认本地USB EWS所有者](../reimplementation/status-ews-channel/REPORT.md)，[原生Linux EWS正常GET已实机通过一次](../reimplementation/status-ews-live/REPORT.md)；pending/spill时拒绝OUT，防止已缓冲ACK归错后发命令；未实现跨服务总锁 | 原EWS库/内核兼容验收（已有Win7/10两架构候选，均未加载）、网络/SCSI分支、默认用户态通道的Windows实测、真实取消/作业关联、陈旧回复、错误恢复及并发策略；本地ticket不冒充设备job_id |
+| U02 | 双向协议、异步状态、资源争用 | 独立PJL/扫描模型；新增[固定EWS请求、HTTP/XML、Linux会话所有者与显式状态服务绑定](../reimplementation/status-ews/REPORT.md)，初始序列号进入历史，另接[Windows默认本地USB EWS所有者](../reimplementation/status-ews-channel/REPORT.md)，[原生Linux EWS正常GET已实机通过一次](../reimplementation/status-ews-live/REPORT.md)；pending/spill时拒绝OUT，防止已缓冲ACK归错后发命令；未实现跨服务总锁 | 原EWS库/内核兼容验收（Win10 x86 候选在虚拟 USB 上启动）、网络/SCSI分支、默认用户态通道的Windows实测、真实取消/作业关联、陈旧回复、错误恢复及并发策略；本地ticket不冒充设备job_id |
 | M01 | 电源查询PJL INQUIRE | 独立生成/解析与PRINT原生传输已接通，实机匹配读回15/0，正常关闭并恢复服务；中文通知、分段和错误停止已有回放覆盖 | 固定硬件二参数读链路通过；更多状态/长期与异常恢复、Windows管理接口仍需验证 |
 | M02 | 电源设置/RecentChange及发送时机 | 独立离线命令生成；未发送Linux设置写入 | 单独授权的可逆写入、读回、恢复和掉电保持；不扰动当前15/0 |
 | M03 | 状态/页数 | 独立PRINT传输及INFO匹配查询实机采集到10407、ONLINE=TRUE、5761页；UTF-8 DISPLAY和不匹配/异步回复原样保留 | 完整状态映射、未知值、异步通知/陈旧回复关联、Windows显示/错误语义；PJL无本次请求唯一编号 |
@@ -510,7 +512,7 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 | L03 | LEADTOOLS图像、文件格式及其他SDK函数 | 1603项绑定只是接口索引，**函数算法未复刻** | 逐组还原契约并采用独立实现或许可合适的开源替代，验证输出和错误 |
 | L04 | 包外SDK依赖 | 38个被引用DLL中16个在当前提取包内，22个未找到 | 单列缺失材料/可选能力；不把引用名称当成已有实现 |
 | W01 | WDF版本号、驱动名、目录/文件路径构造 | 独立 Python 与 C 实现，x86/x64 WinPE 调用实际 Win32 目录 API 并检查容量边界，两架构探针均返回 0。[原生验收](../reimplementation/wdf-native/REPORT.md) | 原厂运行差分、无效指针、SEH 及 cookie 边界待单独验证 |
-| W02 | INF、SetupAPI、框架安装/升级/卸载 | x86/x64 WinPE 通过 EWS 的 KMDF 门槛、同版本复用、`MI_01` 选择及原版包暂存回滚。x86 用 `DiInstallDevice` 将独立包绑定到临时根设备，读取发布 INF 与服务，移除节点和驱动包后记录服务待清理。x64 拒绝暂存无 CAT 候选。五套签名介质已核对。[x86 绑定和卸载](../reimplementation/wdf-native/REPORT.md#x86-winpe-设备绑定与卸载探针) · [驱动存储验收](../reimplementation/wdf-native/REPORT.md#驱动存储暂存与回滚) | 独立包原生目录生成与签名、旧系统原生验证、实体设备绑定和启动、完整 Windows 的卸载与重启后服务清理 |
+| W02 | INF、SetupAPI、框架安装/升级/卸载 | x86/x64 WinPE 通过 EWS 的 KMDF 门槛、同版本复用、`MI_01` 选择及原版包暂存回滚。x86 用 `DiInstallDevice` 将独立包绑定到临时根设备，读取发布 INF 与服务，移除节点和驱动包后记录服务待清理。x64 拒绝暂存无 CAT 候选。x86 WinPE 在虚拟 USB 子接口上启动候选。五套签名介质已核对。[虚拟 USB 验收](../reimplementation/ews-usb-fixture/REPORT.md) · [x86 绑定和卸载](../reimplementation/wdf-native/REPORT.md#x86-winpe-设备绑定与卸载探针) · [驱动存储验收](../reimplementation/wdf-native/REPORT.md#驱动存储暂存与回滚) | 独立包原生目录生成与签名、旧系统原生验证、实体设备绑定和启动、完整 Windows 的卸载与重启后服务清理 |
 
 ## UI、共享代码及整体交付
 

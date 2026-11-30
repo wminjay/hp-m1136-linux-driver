@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Expose the M1136 composite descriptors to one QEMU usb-redir connection."""
+
+import argparse
+import socket
+import struct
+from pathlib import Path
+
+
+DEVICE = bytes.fromhex("12 01 00 02 00 00 00 40 f0 03 2a 04 00 01 01 02 03 01")
+QUALIFIER = bytes.fromhex("0a 06 00 02 00 00 00 40 01 00")
+STRINGS = {1: "M1136 Lab", 2: "M1136 USB fixture", 3: "M1136LAB0001",
+           4: "Print", 6: "EWS", 7: "Scan"}
+# Interface class, subclass, protocol, string index, and endpoint descriptors.
+INTERFACES = (
+    (7, 1, 2, 4, ((0x01, 2, 512, 0), (0x81, 2, 512, 0))),
+    (255, 2, 16, 6, ((0x02, 2, 512, 0), (0x82, 2, 512, 0), (0x83, 3, 8, 12))),
+    (255, 255, 255, 7, ((0x05, 2, 512, 0), (0x85, 2, 512, 0))),
+)
+CONTROL = struct.Struct("<BBBBHHH")
+SHORT_HEADER = struct.Struct("<III")
+LONG_HEADER = struct.Struct("<IIQ")
+BCD, MAX_PACKET, LONG_ID, LONG_BULK = (1 << bit for bit in (1, 4, 5, 6))
+CAPABILITIES = BCD | MAX_PACKET | LONG_ID | LONG_BULK
+STALL = 4
+
+
+def configuration(descriptor_type):
+    body = bytearray()
+    for number, (cls, subclass, protocol, name, endpoints) in enumerate(INTERFACES):
+        body += bytes((9, 4, number, 0, len(endpoints), cls, subclass, protocol, name))
+        for address, kind, size, interval in endpoints:
+            if descriptor_type == 7:
+                # USB 2.0 full-speed bulk uses 64-byte packets. The high-speed
+                # interrupt interval of 12 corresponds to 256 ms, capped at 255.
+                size, interval = (64, 0) if kind == 2 else (size, 255)
+            body += struct.pack("<BBBBHB", 7, 5, address, kind, size, interval)
+    return struct.pack("<BBHBBBBB", 9, descriptor_type, 9 + len(body),
+                       len(INTERFACES), 1, 0, 0xc0, 49) + body
+
+
+def descriptor(value, language):
+    kind, index = divmod(value, 256)
+    if kind == 3:
+        if index == 0 and language == 0:
+            return bytes.fromhex("04 03 09 04")
+        if language == 0x0409 and index in STRINGS:
+            data = STRINGS[index].encode("utf-16le")
+            return bytes((len(data) + 2, 3)) + data
+    if index == 0 and language == 0:
+        if kind in (2, 7):
+            return configuration(kind)
+        return {1: DEVICE, 6: QUALIFIER}.get(kind)
+    return None
+
+
+def interface_info():
+    columns = zip(*((number, *interface[:3])
+                    for number, interface in enumerate(INTERFACES)))
+    return struct.pack("<I", len(INTERFACES)) + b"".join(
+        bytes(column).ljust(32, b"\0") for column in columns)
+
+
+def endpoint_info(include_sizes):
+    kinds, intervals, interfaces, sizes = [255] * 32, [0] * 32, [0] * 32, [0] * 32
+    kinds[0] = kinds[16] = 0
+    sizes[0] = sizes[16] = 64
+    for number, interface in enumerate(INTERFACES):
+        for address, kind, size, interval in interface[4]:
+            index = (address & 15) + (16 if address & 128 else 0)
+            kinds[index], intervals[index], interfaces[index], sizes[index] = (
+                kind, interval, number, size)
+    data = bytes(kinds + intervals + interfaces)
+    return data + struct.pack("<32H", *sizes) if include_sizes else data
+
+
+class Fixture:
+    def __init__(self, connection):
+        self.connection = connection
+        self.header = SHORT_HEADER
+        self.capabilities = 0
+        self.config = 0
+
+    def send(self, kind, packet_id, data=b""):
+        self.connection.sendall(self.header.pack(kind, len(data), packet_id) + data)
+
+    def receive(self, stream):
+        raw = stream.read(self.header.size)
+        if not raw:
+            return None
+        if len(raw) != self.header.size:
+            raise ValueError("truncated usbredir header")
+        kind, length, packet_id = self.header.unpack(raw)
+        if length > 1024 * 1024:
+            raise ValueError("usbredir message exceeds fixture limit")
+        payload = stream.read(length)
+        if len(payload) != length:
+            raise ValueError("truncated usbredir message")
+        return kind, packet_id, payload
+
+    def run(self):
+        self.send(0, 0, struct.pack("<64sI", b"M1136 USB fixture", CAPABILITIES))
+        with self.connection.makefile("rb") as stream:
+            hello = self.receive(stream)
+            if hello is None or hello[:2] != (0, 0) or len(hello[2]) < 64 or len(hello[2]) % 4:
+                raise ValueError("expected usbredir hello")
+            if len(hello[2]) >= 68:
+                self.capabilities = CAPABILITIES & struct.unpack_from("<I", hello[2], 64)[0]
+            if self.capabilities & LONG_ID:
+                self.header = LONG_HEADER
+            self.send(5, 0, endpoint_info(self.capabilities & MAX_PACKET))
+            self.send(4, 0, interface_info())
+            connect = struct.pack("<BBBBHH", 2, 0, 0, 0, 0x03f0, 0x042a)
+            if self.capabilities & BCD:
+                connect += DEVICE[12:14]
+            self.send(1, 0, connect)
+            print("connected 03f0:042a at high speed", flush=True)
+            while (packet := self.receive(stream)) is not None:
+                self.dispatch(*packet)
+
+    def control(self, packet_id, data):
+        endpoint, request, kind, _, value, index, length = CONTROL.unpack_from(data)
+        expected_data = 0 if kind & 128 else length
+        if endpoint not in (0, 128) or bool(endpoint & 128) != bool(kind & 128):
+            raise ValueError("invalid control endpoint")
+        if len(data) != CONTROL.size + expected_data:
+            raise ValueError("invalid control payload length")
+        reply = None
+        if kind == 0x80 and request == 6:
+            reply = descriptor(value, index)
+        elif kind == 0x80 and request == 0 and value == index == 0:
+            reply = b"\x01\0"
+        elif kind == 0x80 and request == 8 and value == index == 0:
+            reply = bytes((self.config,))
+        elif kind == 0x81 and request in (0, 10) and value == 0:
+            if self.config and index < len(INTERFACES):
+                reply = b"\0\0" if request == 0 else b"\0"
+        elif kind == 0x82 and request == 0 and value == 0:
+            if index in (0, 128) or self.has_endpoint(index):
+                reply = b"\0\0"
+        elif kind == 2 and request == 1 and value == length == 0:
+            if self.has_endpoint(index):
+                reply = b""
+        status = STALL if reply is None else 0
+        reply = (reply or b"")[:length]
+        print(f"control {kind:02x}/{request:02x} {value:04x}:{index:04x} "
+              f"length={length} status={status} returned={len(reply)}", flush=True)
+        self.send(100, packet_id, CONTROL.pack(
+            endpoint, request, kind, status, value, index, len(reply)) + reply)
+
+    def has_endpoint(self, index):
+        return self.config and any(
+            endpoint[0] == index for interface in INTERFACES for endpoint in interface[4])
+
+    def dispatch(self, kind, packet_id, data):
+        if kind == 100:
+            self.control(packet_id, data)
+        elif kind in (101, 103):
+            self.stall_transfer(kind, packet_id, data)
+        elif kind == 3 and not data:
+            self.config = 0
+            print("reset", flush=True)
+        elif kind in (6, 7) and len(data) == (kind == 6):
+            status = 0
+            if kind == 6:
+                if data[0] in (0, 1):
+                    self.config = data[0]
+                else:
+                    status = STALL
+                print(f"set configuration {data[0]} status={status}", flush=True)
+            self.send(8, packet_id, bytes((status, self.config)))
+        elif (kind, len(data)) in ((9, 2), (10, 1)):
+            valid = self.config and data[0] < len(INTERFACES) and data[1:] in (b"", b"\0")
+            self.send(11, packet_id, bytes((0 if valid else STALL, data[0], 0)))
+        elif kind == 15 and len(data) == 1:
+            status = 0 if self.config and data[0] == 0x83 else STALL
+            print(f"start interrupt {data[0]:02x} status={status}", flush=True)
+            self.send(17, packet_id, bytes((status, data[0])))
+        elif (kind, len(data)) in ((16, 1), (21, 0)):
+            pass  # Stop receiving and cancel have no outstanding fixture data.
+        else:
+            raise ValueError(f"unexpected usbredir type {kind} with {len(data)} bytes")
+
+    def stall_transfer(self, kind, packet_id, data):
+        layout = "<BBH"
+        if kind == 101:
+            layout = "<BBHIH" if self.capabilities & LONG_BULK else "<BBHI"
+        if len(data) < struct.calcsize(layout):
+            raise ValueError("truncated transfer header")
+        endpoint, _, length, *extra = struct.unpack_from(layout, data)
+        if len(extra) == 2:
+            length |= extra[1] << 16
+            extra[1] = 0
+        data_length = 0 if endpoint & 128 else length
+        if len(data) != struct.calcsize(layout) + data_length:
+            raise ValueError("invalid transfer payload length")
+        self.send(kind, packet_id, struct.pack(layout, endpoint, STALL, 0, *extra))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--socket", type=Path, required=True, help="new local Unix socket")
+    args = parser.parse_args()
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+        listener.bind(str(args.socket))
+        try:
+            args.socket.chmod(0o600)
+            listener.listen(1)
+            print(f"listening on {args.socket}", flush=True)
+            connection, _ = listener.accept()
+            with connection:
+                Fixture(connection).run()
+        finally:
+            args.socket.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    main()

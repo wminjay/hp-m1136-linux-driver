@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+x86 WinPE 在 QEMU xHCI 上枚举 M1136 的三个虚拟 USB 子接口。独立 EWS 候选在 `MI_01` 上显示 `Started`，夹具确认系统登记了中断端点 `83`。实体 USB 与 EWS 数据传输待验收。[虚拟 USB 验收](analysis/reimplementation/ews-usb-fixture/REPORT.md)
+
 x86 WinPE 已用 `DiInstallDevice` 将独立 EWS 候选绑定到临时根设备并核对发布 INF 与服务。节点和驱动包已卸载，禁用服务带删除标记，探针报告 3010。实体 USB 启动和跨重启服务清理仍待验收。[x86 绑定与卸载](analysis/reimplementation/wdf-native/REPORT.md#x86-winpe-设备绑定与卸载探针)
 
 独立 EWS 候选已在 x86、x64 WinPE 通过设备级 SetupAPI 选择。临时 `MI_01` 实例匹配候选，`MI_00` 无兼容项，版本不符时可清理后重试。实体 USB 绑定和驱动加载仍待验收。[指定设备实例匹配](analysis/reimplementation/wdf-native/REPORT.md#指定设备实例的-ews-匹配)
