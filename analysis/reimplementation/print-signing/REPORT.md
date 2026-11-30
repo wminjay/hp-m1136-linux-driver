@@ -1,5 +1,11 @@
 # Windows 打印候选的目录签名介质
 
+## 打印候选的原生目录与测试签名
+
+基线为 `c62f11d`。从当前候选清单校验后复制全部八个成员。在具备 WMI 和 .NET 的 Windows 10 19041 x64 WinPE 磁盘副本中，使用 WDK 10.0.26100.6584 的 InfVerif `/h /v` 检查 INF。Inf2Cat 使用 `/os:10_VB_X86,10_VB_X64 /verbose` 检查 Windows 10 21H2 两架构并生成 4,004 字节的 `m1136print.cat`。InfVerif 显示 `INF is VALID`，Inf2Cat 的错误和警告均为零。批处理在两条成功分支后显示目录文件。批处理重定向紧挨数字，单独的退出码文件为空。已取回原生工具日志和目录文件。[InfVerif 日志](../../../toolchain/windows-driver-lab/print-native-catalog.DQKu6J/export/infverif.log) · [Inf2Cat 日志](../../../toolchain/windows-driver-lab/print-native-catalog.DQKu6J/export/inf2cat.log) · [控制台](../../../toolchain/windows-driver-lab/print-native-catalog.DQKu6J/result.png) · [微软 Inf2Cat 目标列表](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/inf2cat)
+
+主机使用一次性代码签名证书为目录签名，私钥随临时目录清理。签名验证通过，目录中的成员表与未签名目录逐字节相同。六个 DLL 的 Authenticode SHA-256 与目录匹配。主机工具仅支持其识别的文件类型，INF 和 SDD 改用原始文件 SHA-256 与签名目录成员表核对。目录正好包含八个预期成员。修改处理器 DLL 代码区一个字节的对照未通过验证。测试签名包与公开证书保存在本地。完整 Windows 的签名信任、驱动注册、实际队列与卸载仍待验收。[签名与成员摘要](../../../toolchain/windows-driver-lab/print-native-catalog.DQKu6J/catalog-verification.json) · [测试签名包目录](../../../toolchain/windows-driver-lab/print-native-catalog.DQKu6J/test-signed/) · [篡改对照](../../../toolchain/windows-driver-lab/print-native-catalog.DQKu6J/verify/modified-processor.log)
+
 ## WIA 0.2.0.1 未签名目录检查
 
 签名脚本新增 CatalogOnly 入口，可直接运行 Inf2Cat 并保存目录生成日志。成功回执记录 Windows 10 x86/x64 目标、五个暂存驱动成员、原始清单和 CAT 的 SHA-256。实际签名安装使用原有入口和已验证的签名回执。[来宾命令](WINDOWS-LAB.md) · [微软 Inf2Cat](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/inf2cat)

@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+W02 的双架构打印候选通过原生 InfVerif 和 Inf2Cat。测试签名、六个 DLL 的 Authenticode 摘要、INF 和 SDD 的文件摘要均核对通过。完整 Windows 的签名信任、驱动注册、队列及卸载仍待验收。[打印目录与签名](../reimplementation/print-signing/REPORT.md#打印候选的原生目录与测试签名)
+
 P01/P02 的 IMF 处理器核对生效的 DEVMODE 与页尾记录。原厂记录中 10 个起始设置、2 个流内重置与 46 页匹配，合成作业仍验证跨页纸型、介质、分辨率与方向。完整 Windows 应用与实际队列仍待验收。[跨页设置验收](../reimplementation/print-zimf-job/REPORT.md#核对跨页-devmode)
 
 P01/P02 的 PDEV 迁移在失败时保留新设备原地址和旧文档所有权。四个故障场景分别验证活跃页、两处分配失败及配置记录短写后失败。实际 Windows 应用的 ResetDC 调用与队列验收仍待完成。[PDEV 迁移失败与恢复](../reimplementation/print-ddi-document/REPORT.md#失败后的-pdev-迁移与重试)
