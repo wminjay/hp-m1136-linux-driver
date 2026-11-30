@@ -239,6 +239,8 @@ raise SystemExit(runpy.run_path({__file__!r})['run_worker'](Path({directory!r}))
             subprocess.run([*command, source, '-o', binary], check=True, timeout=FIXTURE_SETUP_TIMEOUT)
         for name, argument in (('default', 'limited'), ('candidate', 'gray'), ('candidate', 'crop')):
             subprocess.run([stage/name, argument], check=True, timeout=FIXTURE_SETUP_TIMEOUT)
+        for argument in ('clipped-right', 'clipped-origin', 'rounded-right', 'rounded-bottom'):
+            subprocess.run([stage/'candidate', argument], check=True, timeout=FIXTURE_SETUP_TIMEOUT)
         (stage / 'no-space').touch()
         subprocess.run([stage/'candidate', 'no-space'], check=True, timeout=FIXTURE_SETUP_TIMEOUT)
         (stage / 'no-space').unlink()

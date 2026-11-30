@@ -3,8 +3,8 @@
 # Package a verified Pi build of the patched AirSane without replacing the shared daemon.
 set -eu
 
-if [ "$#" -lt 6 ] || [ "$#" -gt 11 ]; then
-    printf 'Usage: %s BINARY BINARY_SHA256 UPSTREAM_ARCHIVE LINEART_PATCH GEOMETRY_PATCH OUTPUT_DEB [PROCESSING_PATCH [CANCEL_PATCH [STATUS_PATCH [IMPLICIT_REGION_PATCH [EXACT_DOCUMENT_PATCH]]]]]\n' "$0" >&2
+if [ "$#" -lt 6 ] || [ "$#" -gt 12 ]; then
+    printf 'Usage: %s BINARY BINARY_SHA256 UPSTREAM_ARCHIVE LINEART_PATCH GEOMETRY_PATCH OUTPUT_DEB [PROCESSING_PATCH [CANCEL_PATCH [STATUS_PATCH [IMPLICIT_REGION_PATCH [EXACT_DOCUMENT_PATCH [EXPLICIT_REGION_PATCH]]]]]]\n' "$0" >&2
     exit 2
 fi
 binary=$(realpath -e -- "$1")
@@ -38,10 +38,15 @@ if [ "$#" -ge 10 ]; then
     minimum_driver=0.1.0~lab36
     description='AirSane with eSCL lineart, scan progress, cancellation and resolution-aware scan regions'
 fi
-if [ "$#" -eq 11 ]; then
+if [ "$#" -ge 11 ]; then
     exact_document_patch=$(realpath -e -- "${11}")
     version=0.4.16+lineart7
     description='AirSane with eSCL lineart, scan progress and verified document staging'
+fi
+if [ "$#" -eq 12 ]; then
+    explicit_region_patch=$(realpath -e -- "${12}")
+    version=0.4.16+lineart8
+    description='AirSane with eSCL lineart, verified document staging and explicit M1136 scan region validation'
 fi
 case "$digest" in *[!0-9a-f]*) exit 2 ;; esac
 test "${#digest}" -eq 64
@@ -76,8 +81,11 @@ fi
 if [ "$#" -ge 10 ]; then
     install -m 644 "$implicit_region_patch" "$doc/implicit-region-v0.4.16.patch"
 fi
-if [ "$#" -eq 11 ]; then
+if [ "$#" -ge 11 ]; then
     install -m 644 "$exact_document_patch" "$doc/exact-document-v0.4.16.patch"
+fi
+if [ "$#" -eq 12 ]; then
+    install -m 644 "$explicit_region_patch" "$doc/explicit-region-v0.4.16.patch"
 fi
 install -m 644 "$0" "$doc/build_m1136_airsane_deb.sh"
 tar -xOf "$upstream" "$archive_root/LICENSE" > "$doc/LICENSE"
@@ -117,6 +125,10 @@ The resulting build/airsaned can be packaged with the supplied script and its SH
 Set M1136_AIRSANE_STRICT_DOCUMENT=1 to opt in to exact platen reads and staged delivery.
 The system AirSane executable and legacy service remain separate.
 README
+
+if [ "$#" -eq 12 ]; then
+    sed -i '/^  cmake -S/i\  patch -p1 < ../explicit-region-v0.4.16.patch' "$doc/README"
+fi
 
 printf 'Source: %s\n\nPackage: %s\nArchitecture: armhf\n' "$package" "$package" > "$stage/debian/control"
 dependencies=$(cd "$stage" && dpkg-shlibdeps -O -e"$executable")

@@ -11,9 +11,25 @@ int main(int argc, char **argv) {
     strcpy(mode, gray ? SANE_VALUE_SCAN_MODE_GRAY : SANE_VALUE_SCAN_MODE_COLOR);
     SANE_Word dpi = 600;
     SANE_Word right = fixed_mm(crop ? 849 : 850);
+    SANE_Word left = 0, bottom = fixed_mm(1169);
+    if (!strcmp(argv[1], "clipped-right")) ++right;
+    if (!strcmp(argv[1], "clipped-origin")) --left;
+    if (!strcmp(argv[1], "rounded-right")) --right;
+    if (!strcmp(argv[1], "rounded-bottom")) --bottom;
     if (API(control_option)(handle, MODE, SANE_ACTION_SET_VALUE, mode, NULL) ||
         API(control_option)(handle, RESOLUTION, SANE_ACTION_SET_VALUE, &dpi, NULL) ||
+        API(control_option)(handle, LEFT, SANE_ACTION_SET_VALUE, &left, NULL) ||
+        API(control_option)(handle, BOTTOM, SANE_ACTION_SET_VALUE, &bottom, NULL) ||
         API(control_option)(handle, RIGHT, SANE_ACTION_SET_VALUE, &right, NULL)) return 3;
+
+    if (!strcmp(argv[1], "scan")) {
+        SANE_Int info;
+        right = fixed_mm(850) + 1;
+        if (API(control_option)(handle, RIGHT, SANE_ACTION_SET_VALUE, &right, &info) ||
+            !(info & SANE_INFO_INEXACT) || right != fixed_mm(850) ||
+            API(control_option)(handle, RIGHT, SANE_ACTION_SET_VALUE, &right, &info) ||
+            (info & SANE_INFO_INEXACT)) return 3;
+    }
 
     SANE_Status started = API(start)(handle);
     if (!strcmp(argv[1], "no-space")) {

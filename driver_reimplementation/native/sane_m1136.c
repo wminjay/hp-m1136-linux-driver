@@ -74,6 +74,7 @@ static const SANE_Option_Descriptor inactive_brightness = IMAGE_BRIGHTNESS(OPTIO
 struct scanner {
     enum scan_mode mode;
     int dpi, edges[4], threshold;
+    unsigned inexact_edges;
     SANE_Bool preview;
     SANE_Word brightness;
     atomic_int cancelled;
@@ -188,9 +189,16 @@ SANE_Status API(control_option)(SANE_Handle handle, SANE_Int index, SANE_Action 
         SANE_Word constrained = *word < range->min ? range->min : *word > range->max ? range->max : *word;
         int64_t quantum = (int64_t)254 * 65536;
         int ticks = ((int64_t)constrained * 1000 + quantum / 2) / quantum;
-        s->edges[index - LEFT] = ticks;
+        unsigned axis = (unsigned)(index - LEFT);
+        s->edges[axis] = ticks;
         SANE_Word exact = fixed_mm(ticks);
-        if (info && exact != *word) *info |= SANE_INFO_INEXACT;
+        int inexact = exact != *word;
+        if (M1136_SANE_FULL_PLATEN_600) {
+            /* Retain whether these ticks came from the exact fixed word. */
+            s->inexact_edges &= ~(1u << axis);
+            s->inexact_edges |= (unsigned)inexact << axis;
+        }
+        if (info && inexact) *info |= SANE_INFO_INEXACT;
         *word = exact;
     }
     discard(s);
@@ -456,7 +464,7 @@ SANE_Status API(start)(SANE_Handle handle) {
     SANE_Parameters plan;
     API(get_parameters)(s, &plan);
     int dpi = scan_dpi(s);
-    int full_platen = M1136_SANE_FULL_PLATEN_600 && s->mode == MODE_COLOR && dpi == 600 &&
+    int full_platen = M1136_SANE_FULL_PLATEN_600 && s->mode == MODE_COLOR && dpi == 600 && !s->inexact_edges &&
                       s->edges[0] == 0 && s->edges[1] == 0 && s->edges[2] == 850 && s->edges[3] == 1169;
     size_t limit = full_platen ? FULL_PIXEL_LIMIT : (dpi >= 300 ? 9u : 4u) * 1024u * 1024u;
     if (!plan.pixels_per_line || !plan.lines || (size_t)plan.pixels_per_line > limit / (unsigned)plan.lines)

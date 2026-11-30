@@ -58,3 +58,18 @@ Pi 已从 `4357f04` 对应源码原生构建带更新期限的 lab48。SANE ELF 
 同一提交的 ARMv6 C SANE 前端从合成采集逐字节核对 5100 × 7014、107,314,200 字节 RGB 与 EOF。独立核验器返回 `known-scan-normal`，验证了 7285 个文件、325,229,432 字节证据及 6936 次模拟原生调用。采集与落盘耗时 356.918 秒，独立核验另外耗时 219.409 秒，worker 峰值 RSS 为 26,892 KiB。测试期间还有其他隔离构建及入口模型运行。USB 传输计数仍为 86，实体尺寸和耗时仍待验证。[ARMv6 合成回执](../../../toolchain/windows-driver-lab/pi-linux-fullplaten48.wmNlDX/pi-smoke.txt)
 
 含更新期限的 `cb67c0b` 已为端口地址 4 准备新的整幅 CLI 包。Pi 上 48 项模型与预览通过，本机复核封存执行脚本为 92,325 字节，实体执行仍未消费。此包继承 600 秒采集余量，供空闲后已知 150 dpi 采集完成并确认 RELEASE 后执行。[新版一次性准备回执](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-154751-15b71e/ssh.stdout)
+
+## 整幅选区的精确边界
+
+SANE 整幅候选现在要求四条边均以正确的 16.16 定点值到达。越界输入即使被裁到平板最大值，或合法小数经取整落在同一设备刻度，也只按普通像素预算处理。显式修正后的边可重新参与整幅判定。普通选区仍沿用原舍入规则。[SANE 后端](../../../driver_reimplementation/native/sane_m1136.c)
+
+AirSane lineart8 在名为 `m1136:flatbed` 的 SANE 设备路径上，逐项读取显式选区的整数，保留省略宽高时的默认选区。它在转换为 SANE 定点值前检查设备范围，同时允许可编码到最远边的 16.16 定点表示差。整数格式不合法、重复字段或越界时不会启动采集。[PWG 扫描语义 §8.1.3.1.19.1](https://ftp.pwg.org/pub/pwg/candidates/cs-sm20-scan10-20090410-5108.02.pdf) · [选区补丁](../linux-airsane-service/explicit-region-v0.4.16.patch)
+
+Linux aarch64 隔离验证中，13 种越界、近似或畸形选区均无工作进程启动。150 dpi 默认、300 dpi 偏移和精确 600 dpi 请求分别返回 1275 × 1754、1200 × 1500 和 5100 × 7014 的合成 PNG。最后一项核对了 `--profile full-platen-600-rgb-v1` 和四条边。原 lineart7 的正常、截断、多余数据和 HTTP 102 流程再次通过。直接 SANE 夹具另核对了越界和取整边界的拒绝、修正后的精确整幅、107,314,200 个字节与 EOF。101 项相关回归通过。[eSCL 夹具](verify_escl_regions.py) · [直接 SANE 夹具](verify.py)
+
+按 lineart7 顺序应用已有七份补丁，最后应用 `explicit-region-v0.4.16.patch` 后构建。用原 lineart7 打包参数，再附加该补丁为第十二项，即生成 lineart8。隔离打包验证重放了 lineart8 完整源码，旧参数继续生成 lineart7，原重建说明及补丁字节一致。此次验证模拟 ARM 打包平台信息，原生 ARMv6 及实体复验另行核对。[打包入口](../../../tools/build_m1136_airsane_deb.sh)
+
+```sh
+python3 -u analysis/reimplementation/linux-full-platen-600/verify_escl_regions.py \
+  /path/to/airsaned AIRSANED_SHA256 --sane-include /usr/include
+```

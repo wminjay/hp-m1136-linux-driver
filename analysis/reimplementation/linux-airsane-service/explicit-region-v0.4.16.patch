@@ -1,0 +1,111 @@
+--- a/server/scanjob.cpp
++++ b/server/scanjob.cpp
+@@ -29,6 +29,8 @@
+ #include <cmath>
+ #include <cstdint>
+ #include <regex>
++#include <sstream>
++#include <locale>
+ #include <stdexcept>
+ #include <limits>
+ #include <mutex>
+@@ -74,6 +76,27 @@
+   {
+     return sanecpp::strtod_c(getString(name));
+   }
++  bool getRegionInteger(const std::string& name, double& value) const
++  {
++    const std::regex element("<((?:[A-Za-z_][A-Za-z0-9_.-]*:)?" + name +
++                             ")([[:space:]]*>([^<]*)</\\1[[:space:]]*>|[[:space:]/>])");
++    std::smatch match;
++    if (!std::regex_search(xml, match, element))
++      return true; // The caller left an omitted field unspecified.
++    if (!match[3].matched || std::regex_search(match.suffix().first, xml.end(), element))
++      return false;
++    std::istringstream stream(match[3].str());
++    stream.imbue(std::locale::classic());
++    std::int32_t number;
++    if (!(stream >> number))
++      return false;
++    stream >> std::ws;
++    if (!stream.eof())
++      return false;
++    value = number;
++    return true;
++  }
++
+   std::string xml;
+ };
+ 
+@@ -132,6 +155,7 @@
+   int mBitDepth, mRes_dpi;
+   bool mColorScan, mLineart;
+   bool mDuplex;
++  bool mCheckRegion;
+   double mLeft_px, mTop_px, mWidth_px, mHeight_px;
+ 
+   std::atomic<int> mKind, mImagesCompleted;
+@@ -237,10 +261,19 @@
+     err = PWG_INVALID_SCAN_TICKET;
+   res_dpi = ::floor(res_dpi + 0.5);
+ 
+-  double left = settings.getNumber("XOffset"),
+-         top = settings.getNumber("YOffset"),
+-         width = settings.getNumber("Width"),
+-         height = settings.getNumber("Height");
++  mCheckRegion = mpScanner->saneName() == "m1136:flatbed";
++  const auto region_value = [&](const char* name) {
++    if (!mCheckRegion)
++      return settings.getNumber(name);
++    double value = std::numeric_limits<double>::quiet_NaN();
++    if (!settings.getRegionInteger(name, value))
++      err = PWG_INVALID_SCAN_TICKET;
++    return value;
++  };
++  double left = region_value("XOffset"),
++         top = region_value("YOffset"),
++         width = region_value("Width"),
++         height = region_value("Height");
+ 
+   if (std::isnan(left))
+     left = 0;
+@@ -685,17 +718,34 @@
+         right <= left || bottom <= top)
+       return SANE_STATUS_INVAL;
+ 
++    if (mCheckRegion) {
++      const auto in_range = [&](const char* name, double value) {
++        const auto& edge = opt[name];
++        const double min = edge.min(), max = edge.max();
++        // The range stores its endpoint rounded down to a 16.16 word.
++        // Keep values that encode to that endpoint without clipping.
++        return std::isfinite(min) && std::isfinite(max) && value >= min &&
++               (value <= max || (edge.is_fixed() && value < max + SANE_UNFIX(1)));
++      };
++      if (!in_range(SANE_NAME_SCAN_TL_X, left) ||
++          !in_range(SANE_NAME_SCAN_TL_Y, top) ||
++          !in_range(SANE_NAME_SCAN_BR_X, right) ||
++          !in_range(SANE_NAME_SCAN_BR_Y, bottom))
++        return SANE_STATUS_INVAL;
++    }
+     const auto set_edge = [&](const char* name, double value) {
+       auto& edge = opt[name];
+       // Fixed-point millimetre options accept the fractional position.
+       if (edge.unit() != SANE_UNIT_MM || !edge.is_fixed())
+         value = ::floor(value + 0.5);
+-      edge = value;
++      const bool accepted = edge.set_value(value);
++      return accepted || !mCheckRegion;
+     };
+-    set_edge(SANE_NAME_SCAN_TL_X, left);
+-    set_edge(SANE_NAME_SCAN_TL_Y, top);
+-    set_edge(SANE_NAME_SCAN_BR_X, right);
+-    set_edge(SANE_NAME_SCAN_BR_Y, bottom);
++    if (!set_edge(SANE_NAME_SCAN_TL_X, left) ||
++        !set_edge(SANE_NAME_SCAN_TL_Y, top) ||
++        !set_edge(SANE_NAME_SCAN_BR_X, right) ||
++        !set_edge(SANE_NAME_SCAN_BR_Y, bottom))
++      return SANE_STATUS_INVAL;
+   }
+   return status;
+ }
