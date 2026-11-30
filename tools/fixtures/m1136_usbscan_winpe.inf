@@ -1,0 +1,43 @@
+[Version]
+Signature="$Windows NT$"
+Class=Image
+ClassGuid={6bdd1fc6-810f-11d0-bec7-08002be2092f}
+Provider=%Lab%
+DriverVer=11/29/2026,1.0.0.0
+
+[Manufacturer]
+%Lab%=Models,NTx86
+
+[Models.NTx86]
+%Device%=Install,USB\VID_03F0&PID_042A&MI_02
+
+[Install.NT]
+CopyFiles=Driver
+
+[Install.NT.Services]
+AddService=usbscan,0x00000002,ScanService
+
+[ScanService]
+DisplayName=%Service%
+ServiceType=1
+StartType=3
+ErrorControl=1
+ServiceBinary=%12%\usbscan.sys
+LoadOrderGroup=Base
+
+[DestinationDirs]
+Driver=12
+
+[Driver]
+usbscan.sys
+
+[SourceDisksNames]
+1=%Lab%
+
+[SourceDisksFiles]
+usbscan.sys=1
+
+[Strings]
+Lab="M1136 Local USB Lab"
+Device="M1136 virtual USB scanner"
+Service="USB Scanner Driver"

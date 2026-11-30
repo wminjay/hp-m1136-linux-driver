@@ -5,6 +5,7 @@ import unittest
 
 from m1136_usb_fixture import (
     CAPABILITIES, CONTROL, EWS_GET, EWS_RESPONSE, Fixture, LONG_HEADER, SHORT_HEADER,
+    SCAN_GET_SETTINGS, SCAN_SETTINGS_REPLY,
 )
 
 
@@ -31,9 +32,13 @@ class FixtureWireTest(unittest.TestCase):
         self.exercise_peer(CAPABILITIES, LONG_HEADER, "<BBHIH", (0, 0),
                            ews_http=True, second_unit=True)
 
+    def test_scanner_settings_reads_are_independent_of_ews(self):
+        self.exercise_peer(CAPABILITIES, LONG_HEADER, "<BBHIH", (0, 0),
+                           ews_interrupt=True, scan_settings=True)
+
     def exercise_peer(self, capabilities, header, bulk_format, bulk_extra,
                       ews_http=False, ews_interrupt=False, hold_first_read=False, usb_print=False,
-                      second_unit=False):
+                      second_unit=False, scan_settings=False):
         server, client = socket.socketpair()
         with server, client:
             errors = []
@@ -42,7 +47,8 @@ class FixtureWireTest(unittest.TestCase):
                 try:
                     with server:
                         Fixture(server, ews_http, ews_interrupt, hold_first_read,
-                                usb_print=usb_print, second_unit=second_unit).run()
+                                usb_print=usb_print, second_unit=second_unit,
+                                scan_settings=scan_settings).run()
                 except Exception as error:
                     errors.append(error)
 
@@ -117,15 +123,25 @@ class FixtureWireTest(unittest.TestCase):
                 send(101, packet_id, struct.pack(bulk_format, 0x82, 0, 512, *bulk_extra))
                 self.assertEqual(receive(), (101, packet_id,
                                              struct.pack(bulk_format, 0x82, 4, 0, *bulk_extra)))
+                def bulk(endpoint, length, outgoing=b"", status=0, actual=0, incoming=b""):
+                    send(101, packet_id, struct.pack(
+                        bulk_format, endpoint, 0, length, *bulk_extra) + outgoing)
+                    self.assertEqual(receive(), (101, packet_id, struct.pack(
+                        bulk_format, endpoint, status, actual, *bulk_extra) + incoming))
+
+                if scan_settings:
+                    bulk(0x85, 512, status=4)
+                    bulk(0x05, 32, SCAN_GET_SETTINGS[:7] + b"\x07" + bytes(24), status=4)
+                    bulk(0x05, 32, SCAN_GET_SETTINGS, actual=32)
+                    bulk(0x05, 32, SCAN_GET_SETTINGS, status=4)
+                    bulk(0x85, 32, actual=32, incoming=SCAN_SETTINGS_REPLY[:32])
+                    bulk(0x85, 512, actual=100, incoming=SCAN_SETTINGS_REPLY[32:])
+                    bulk(0x85, 512, status=4)
+                    self.assertEqual(SCAN_SETTINGS_REPLY[:8], b"ASP\x01\0\0\0\x06")
+                    self.assertEqual(struct.unpack_from(">I", SCAN_SETTINGS_REPLY, 20)[0], 100)
                 if ews_http or ews_interrupt or hold_first_read:
                     response = (EWS_RESPONSE.replace(b">11360001<", b">11360002<")
                                 if second_unit else EWS_RESPONSE)
-                    def bulk(endpoint, length, outgoing=b"", status=0, actual=0, incoming=b""):
-                        send(101, packet_id, struct.pack(
-                            bulk_format, endpoint, 0, length, *bulk_extra) + outgoing)
-                        self.assertEqual(receive(), (101, packet_id, struct.pack(
-                            bulk_format, endpoint, status, actual, *bulk_extra) + incoming))
-
                     if hold_first_read:
                         bulk(0x02, len(EWS_GET), EWS_GET, actual=len(EWS_GET))
                         held_id = packet_id + 1

@@ -1,6 +1,16 @@
 # Windows USBSCAN 扫描传输层
 
-已实现独立 Windows x86 扫描传输库，补上原包使用的 SetupAPI 发现、设备打开和重叠 I/O 路径。**尚未在 Windows 执行，也未接入 TWAIN 采集后端；没有真实扫描或完整驱动完成结论。**
+已实现独立 Windows 扫描传输库，补上原包使用的 SetupAPI 发现、设备打开和重叠 I/O 路径。后续的 x86 WinPE 验收见下。
+
+## x86 WinPE 原生 USBSCAN 设置读取
+
+从 Windows 10 LTSC x86 的 `install.wim` 中提取 `sti.inf_x86_95f9b174b9d297a5/usbscan.sys`。在隔离 x86 WinPE 10.0.19041.1288 用测试 INF 将该 Microsoft 驱动绑定至虚拟设备的 `MI_02`。INF 使用同一 STI 服务名，匹配标识限定为 M1136 扫描功能。探针只在 WinPE 中运行，先核对唯一在场的扫描接口来自夹具的合成 USB 父节点，再调用实际复刻传输代码发现、打开和完成重叠 I/O。[测试 INF](../../../tools/fixtures/m1136_usbscan_winpe.inf) · [Windows USBSCAN 接口](https://learn.microsoft.com/en-us/windows-hardware/drivers/image/usb-driver) · [原生回执](../../../toolchain/windows-driver-lab/usbscan-fixture/probe.png)
+
+探针通过 `IOCTL_SET_TIMEOUT` 设置三个 3 秒超时。同一句柄连续在端点 `05` 发送两次 32 字节 GET6，从端点 `85` 对 512 字节的读请求各收回 132 字节。探针逐字节核对每个 32 字节 ASP 消息头和 100 字节合成设置，并确认关闭成功。夹具只响应固定 GET6。套接字测试覆盖拒绝 SET、拒绝未读完时重发 GET、分段读回以及 SCAN 不触发 EWS 中断。[超时 IOCTL](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usbscan/ni-usbscan-ioctl_set_timeout) · [总线日志](../../../toolchain/windows-driver-lab/usbscan-fixture/usb.log) · [8 项套接字回归](../../../toolchain/windows-driver-lab/usbscan-fixture/fixture-tests.txt)
+
+同一虚拟复合设备上，USBPRINT、复刻 EWS 和 USBSCAN 同时绑定。EWS 整端口复位取消了悬挂读取，Windows 重选配置 1，并在原 EWS 句柄上连续完成两次耗材 GET。复位前后重新打开 USBPRINT 和 USBSCAN，打印身份、就绪状态和两份扫描设置均一致。图像采集、复位期间的活动扫描、x64 运行和实体设备仍待验收。[三接口回执](../../../toolchain/windows-driver-lab/usbscan-fixture/all.png) · [三接口总线日志](../../../toolchain/windows-driver-lab/usbscan-fixture/usb-all.log)
+
+复现时用 `tools/build_wdf_path_win32.py` 构建探针，将测试 INF、同架构 Microsoft `usbscan.sys` 和探针复制到测试介质。夹具启用 `--scan-settings`，在隔离 x86 WinPE 用 `drvload m1136_usbscan_winpe.inf` 绑定，再执行 `ews-usb-x86.exe --scan-settings`。
 
 ## 实现与原始依据
 

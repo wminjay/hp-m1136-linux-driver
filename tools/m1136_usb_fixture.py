@@ -29,6 +29,11 @@ PRINT_ID = (b"MFG:Hewlett-Packard;MDL:HP LaserJet Professional M1136 MFP;"
             b"DES:HP LaserJet Professional M1136 MFP;")
 PRINT_ID_REPLY = struct.pack(">H", len(PRINT_ID) + 2) + PRINT_ID
 PRINT_PORT_STATUS = b"\x18"  # Selected, no error, paper available.
+SCAN_GET_SETTINGS = struct.pack(">8I", 0x41535001, 6, 0, 0, 0, 0, 0, 0)
+SCAN_SETTINGS = struct.pack(">25I", 24, 6, 6, 600, *([0] * 11), 2,
+                            *([0] * 6), 1169, 850, 1)
+SCAN_SETTINGS_REPLY = struct.pack(">8I", 0x41535001, 6, 0, 0, 0,
+                                  len(SCAN_SETTINGS), 0, 0) + SCAN_SETTINGS
 EWS_GET = (b"GET /DevMgmt/ConsumableConfigDyn.xml HTTP/1.1\r\nCONTENT-LENGTH: 0\r\n"
            b"USER-AGENT:hp Proxy/3.0\r\nHOST:localhost:3910\r\n\r\n")
 EWS_BODY = (
@@ -92,7 +97,7 @@ def endpoint_info(include_sizes):
 
 class Fixture:
     def __init__(self, connection, ews_http=False, ews_interrupt=False, hold_first_read=False,
-                 *, usb_print=False, second_unit=False):
+                 *, usb_print=False, second_unit=False, scan_settings=False):
         self.connection = connection
         self.header = SHORT_HEADER
         self.capabilities = 0
@@ -100,6 +105,7 @@ class Fixture:
         self.ews_interrupt = ews_interrupt
         self.hold_first_read = hold_first_read
         self.usb_print = usb_print
+        self.scan_settings = scan_settings
         self.serial = "M1136LAB0002" if second_unit else STRINGS[3]
         self.ews_response = (EWS_RESPONSE.replace(b"11360001", b"11360002")
                              if second_unit else EWS_RESPONSE)
@@ -108,6 +114,7 @@ class Fixture:
     def configure(self, value):
         self.config = value
         self.ews_pending = b""
+        self.scan_pending = b""
         self.held_read = None
         self.interrupt_receiving = False
         self.interrupt_id = 0
@@ -257,8 +264,18 @@ class Fixture:
             if endpoint in (0x02, 0x82):
                 print(f"EWS bulk {endpoint:02x} requested={length} "
                       f"completed={completed} status={status}", flush=True)
+        if self.scan_settings and self.config and kind == 101 and not any(extra):
+            if endpoint == 0x05 and outgoing == SCAN_GET_SETTINGS and not self.scan_pending:
+                self.scan_pending = SCAN_SETTINGS_REPLY
+                status, completed = 0, length
+            elif endpoint == 0x85 and length and self.scan_pending:
+                incoming, self.scan_pending = self.scan_pending[:length], self.scan_pending[length:]
+                status, completed = 0, len(incoming)
+            if endpoint in (0x05, 0x85):
+                print(f"SCAN bulk {endpoint:02x} requested={length} "
+                      f"completed={completed} status={status}", flush=True)
         self.send(kind, packet_id, struct.pack(layout, endpoint, status, completed, *extra) + incoming)
-        if incoming and not self.ews_pending and self.ews_interrupt and self.interrupt_receiving:
+        if endpoint == 0x82 and incoming and not self.ews_pending and self.ews_interrupt and self.interrupt_receiving:
             payload = struct.pack("<6sH", b"EWSLAB", self.interrupt_id & 0xffff)
             self.send(103, self.interrupt_id, struct.pack("<BBH", 0x83, 0, len(payload)) + payload)
             print(f"EWS interrupt 83 id={self.interrupt_id} bytes={len(payload)}", flush=True)
@@ -277,6 +294,8 @@ def main():
                         help="serve the printer class device ID and ready status")
     parser.add_argument("--second-unit", action="store_true",
                         help="use distinct synthetic USB and consumable serial numbers")
+    parser.add_argument("--scan-settings", action="store_true",
+                        help="serve one fixed read-only ASP settings request at a time")
     args = parser.parse_args()
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
         listener.bind(str(args.socket))
@@ -288,7 +307,8 @@ def main():
             with connection:
                 try:
                     Fixture(connection, args.ews_http, args.ews_interrupt, args.hold_first_read,
-                            usb_print=args.usb_print, second_unit=args.second_unit).run()
+                            usb_print=args.usb_print, second_unit=args.second_unit,
+                            scan_settings=args.scan_settings).run()
                 except (BrokenPipeError, ConnectionResetError):
                     # QEMU can close its socket while a stop acknowledgement
                     # is in flight during surprise removal.
