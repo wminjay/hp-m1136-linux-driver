@@ -51,9 +51,19 @@ printf '%s  %s\n' \
 
 ## 一次 eSCL 作业
 
-1. 使用私有套接字提交一次 `POST /eSCL/ScanJobs`。票据为 `Platen`、`Grayscale8`、150 dpi、`image/png`，区域单位为 `escl:ThreeHundredthsOfInches`，X/Y offset 均 300，宽高均 600。预期设备选区 `[100,100,300,300]`。保留请求、HTTP 201 头和本站相对的 `/eSCL/ScanJobs/<UUID>`。此前该选区实际协商为 296 × 300，本次使用设备实报几何。 [历史灰度选区](../linux-airsane-service/REPORT.md)
-2. 对该位置的 `/NextDocument` 执行一次 GET。复用 [已实扫的 eSCL 请求模板](../../../toolchain/windows-driver-lab/pi-escl-live-dpi.vkv9vv_x/series.py)，仅保留此票据并跳过用于 404 测试的第二次 NextDocument。保留全部 HTTP 头和私有 PNG。允许零次或多次 HTTP 102，最终应为 HTTP 200 和 PNG。检查设备回到 Idle、该作业 Completed 且 ImagesCompleted 为 1。
-3. 找到 `/var/lib/m1136-independent-airsane` 的当次唯一新增 `capture-*`。按原有 `capture-path`、`document.bin`、`document.headers`、`job.headers`、`ticket.json` 布局调用 [已实扫的独立核验器](../../../toolchain/windows-driver-lab/pi-escl-live-dpi.vkv9vv_x/verify.py)。它核对 GET、LOCK、SET、START、RELEASE 和两个原生 context 的关闭，从原始帧去除行填充，要求 PGM 和 PNG 全部像素相同。只取回摘要和核验回执，图片和原始帧保存在 Pi 私有目录。
+lab55／lineart8 切换完成后，从 Pi 执行暂存的单次入口。入口检查包版本、AirSane 摘要、服务、同一 USB 连接、空闲队列及空租约，再向私有套接字提交 150 dpi 灰度选区 `[100,100,300,300]` 和一次 `NextDocument`。以前该选区设备实报 296 × 300，本次以回报的几何为准。[历史灰度选区](../linux-airsane-service/REPORT.md) · [root 暂存回执](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/physical-escl/pi-root-stage.txt)
+
+```sh
+sudo -n /bin/sh -eu -c '
+  cd "$1"
+  printf "%s  %s\n" 38f80557ce76f77a82d3ecafe3af1288d96cae2a4e3e3eed0af6164747a5061a SHA256SUMS |
+    sha256sum -c -
+  sha256sum -c SHA256SUMS
+  /bin/sh "$1/scan-once.sh" "$1" "$2"
+' sh /var/tmp/m1136-live55-escl.tQCuPa non-sensitive
+```
+
+入口核对最终 HTTP 200、PNG 长度、作业 Completed／1 张及重新空闲。唯一新建的 `capture-*` 中，核验器重组原始帧，逐像素对照 PGM 和 PNG，并核对 GET、LOCK、SET、START、RELEASE 及原生关闭。现场文件保留在 Pi 私有目录。Pi 的私有套接字演练已用历史原帧复验一个 POST、一个 NextDocument 及前后状态，并核对了 102 后的完整响应。[单次入口](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/physical-escl/scan-once.sh) · [私有套接字演练](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/physical-escl/pi-http-rehearsal.txt)
 
 ## 回退 eSCL 服务
 
