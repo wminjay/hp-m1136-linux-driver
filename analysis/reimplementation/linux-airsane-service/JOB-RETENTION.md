@@ -26,4 +26,8 @@ lineart10 的 AArch64 ELF 摘要为 `9388ca8300407b507faf0440ecc3a5b37ae0c70985e
 - 暂停读取已经编码的 2,364,754 字节响应。即使图像已完成编码，套接字仍有未交付内容，作业在过期时刻之后仍可见。读完后终态按原期限清除。
 - 原有线稿、RGB 严格文档以及五种失败输入回归通过。真实 Bookworm `scanimage` 的六次亮度和对比度 eSCL 回归也通过。
 
-在同一隔离容器中，用已验收的 ARMhf 包作为上游打包层的固定夹具，验证两次补丁和元数据重封完全一致。包名、依赖、架构、十个补丁、复建命令及 `md5sums` 已核对。容器确认发布入口仍拒绝在 ARM64 生成 ARMv6 安装包。实际 ARMv6 源码重建和实体设备复验留待独立验收。
+在同一隔离容器中，用已验收的 ARMhf 包作为上游打包层的固定夹具，验证两次补丁和元数据重封完全一致。包名、依赖、架构、十个补丁、复建命令及 `md5sums` 已核对。容器确认发布入口仍拒绝在 ARM64 生成 ARMv6 安装包。实际 ARMv6 源码重建见下方。
+
+## Pi ARMv6 原生候选
+
+固定上游归档与十个补丁在 Pi 原生构建了 `0.4.16+lineart10`。Debian 包的 SHA-256 为 `7f513c86d1804e4e88c230502d21d7d90b92bfc940ebee39ce56266b4c6704d6`，包内 AirSane ELF 为 `6ffee1735ec9ab0c71a58348e2386091714fc02efd42508db45f8acfa0c82877`。17 个常规文件通过安装包内校验表核对。ELF 标记 ARMv6、VFPv2 和硬浮点约定。打包工具对 C++ ARM ABI 的 `__aeabi_atexit` 给出警告，Pi 上从实际解包文件运行 `ldd -r` 未报告缺失库或未定义符号。此阶段未安装候选，原队列可继续接单。[原生构建及依赖核对](../../../toolchain/windows-driver-lab/pi-lab56-escl-full-physical.k2FfMx/pi-lineart10-native-build.txt) · [ARM 安装包](../../../toolchain/windows-driver-lab/pi-lab56-escl-full-physical.k2FfMx/m1136-independent-airsane-lineart_0.4.16+lineart10_armhf.deb)

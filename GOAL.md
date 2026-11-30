@@ -2,7 +2,7 @@
 
 当前交付为 HP M1136 的独立 Linux 驱动，以 Raspberry Pi Model B Rev2／ARMv6 为验收平台。原厂 Windows CAB 和既有 Windows 试验用于确定协议及功能行为。历史开发记录保留此前的 Windows 候选及其测试结果。[当前交付与验收](#1-交付范围)
 
-已为现用 Pi 组装 lab56 与 lineart9 验收包，包含驱动对应源码和可选整平板构建，两种组合通过隔离升级、回退和卸载。整平板包的 SANE 模块及 lineart9 程序交付 5100 × 7014 合成彩色 PNG，解码后的 107,314,200 字节与源数据一致。独立 USB 整平板配置又完成实体 600 dpi RGB8，设备实报 5072 × 7013，PPM 与全部原始帧核对通过，原服务自动恢复。整幅 eSCL 实机已交付 5072 × 7013 RGB PNG，全部像素与 USB 原始数据一致。lineart9 提前丢弃活跃作业，缺少 Completed 状态，已回退原服务。lineart10 已在隔离 Bookworm 复现并修复长作业状态丢失，覆盖 HTTP/1.0、HTTP/1.1、晚到取消和慢速取图。ARMv6 安装包及修正版实体状态、物理尺寸和发行许可继续验收。[作业状态修复](analysis/reimplementation/linux-airsane-service/JOB-RETENTION.md) · [安装候选](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [600 dpi 整平板验证](analysis/reimplementation/linux-full-platen-600/REPORT.md) · [源码与许可清单](analysis/reimplementation/linux-deb/LICENSES.md)
+已为现用 Pi 组装 lab56 与 lineart9 验收包，包含驱动对应源码和可选整平板构建，两种组合通过隔离升级、回退和卸载。整平板包的 SANE 模块及 lineart9 程序交付 5100 × 7014 合成彩色 PNG，解码后的 107,314,200 字节与源数据一致。独立 USB 整平板配置又完成实体 600 dpi RGB8，设备实报 5072 × 7013，PPM 与全部原始帧核对通过，原服务自动恢复。整幅 eSCL 实机已交付 5072 × 7013 RGB PNG，全部像素与 USB 原始数据一致。lineart9 提前丢弃活跃作业，缺少 Completed 状态，已回退原服务。lineart10 已在隔离 Bookworm 复现并修复长作业状态丢失，覆盖 HTTP/1.0、HTTP/1.1、晚到取消和慢速取图。lineart10 已在 Pi 构建并核对 ARMv6 安装包。修正版实体状态、物理尺寸和发行许可继续验收。[作业状态修复](analysis/reimplementation/linux-airsane-service/JOB-RETENTION.md) · [安装候选](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [600 dpi 整平板验证](analysis/reimplementation/linux-full-platen-600/REPORT.md) · [源码与许可清单](analysis/reimplementation/linux-deb/LICENSES.md)
 
 600 dpi 整幅新增可选 Gray8 和线稿实现。Bookworm 上实际 C SANE 入口经模拟 USB 帧交付 5100 × 7014 图像，逐字节核对 35,771,400 个灰度字节及 4,474,932 个线稿字节。ARMv6 对应源码归档已在 Pi 通过摘要核对，实体灰度和线稿继续验收。[灰度及线稿候选](analysis/reimplementation/linux-full-platen-600/GRAY.md)
 
@@ -18,7 +18,7 @@ Pi 已在实体 USB 重连后恢复打印，并经独立 eSCL 完成 75 dpi 灰�
 
 Mac 经独立 CUPS／USB 提交单面 A4 样张，用户确认一张成品和标记完整。Pi 用 lab56 包内滤镜对该 PDF 和光栅分别重放文件及管道路径，均生成已发送的 3079 字节 ZJS。四种省墨与边缘增强组合正确写入 ZJS 并保留原 JBIG 图像。隔离 Pi CUPS 核对了 PPD 介质选择和 IPP `media-col` 的标签输出。实体介质、纸面量测及打印质量仍待验收。[网络打印](analysis/reimplementation/linux-lan-profile/REPORT.md#mac-pdf-到实体-usb) · [样张重放](analysis/reimplementation/print-cups-single-sheet/REPORT.md#从-lab56-安装包重放已出纸样张) · [打印质量选项](analysis/reimplementation/linux-print-quality/REPORT.md#lab56-包内选项复核) · [介质投影](analysis/reimplementation/linux-print-media/REPORT.md#pi-armv6-隔离-ipp-验证)
 
-独立 CUPS 的 PPD 0.7 提供标准 IPP Draft 和 Normal，Draft 保持 600 dpi 并启用省墨。隔离 Bookworm 通过 22 项实际 IPP 作业，覆盖 PDF、PNG、PWG Raster 和 Apple Raster，默认输出和显式省墨兼容，RET 独立。旧布局的 21 项回放输出逐字节一致。Pi 包及实体省墨效果仍待验收。[打印质量](analysis/reimplementation/linux-print-quality/REPORT.md#标准-ipp-打印质量)
+独立 CUPS 的 PPD 0.7 提供标准 IPP Draft 和 Normal，Draft 保持 600 dpi 并启用省墨。隔离 Bookworm 通过 22 项实际 IPP 作业，覆盖 PDF、PNG、PWG Raster 和 Apple Raster，默认输出和显式省墨兼容，RET 独立。旧布局的 21 项回放输出逐字节一致。Pi 原生 lab57 包又经私有 CUPS 完成 10 项 PDF 作业，确认普通、草稿、手动省墨和 RET，USB 计数一致。实体省墨效果继续验收。[打印质量](analysis/reimplementation/linux-print-quality/REPORT.md#标准-ipp-打印质量)
 
 Pi ARMv6 的 lab43 用实体 SANE 验证 25% 和 75% 线稿阈值，位图与各次 Gray8 原图逐位一致。SANE 回传已分块校验和输出。600 dpi 整幅与 1200 dpi 的采集内存及实机范围仍需验证。[SANE 实扫与预算](analysis/reimplementation/linux-sane-backend/REPORT.md)
 

@@ -28,3 +28,9 @@ PPD 0.7 向 IPP 客户端提供 Draft 和 Normal，默认 Normal。省墨默认�
 ```sh
 sh analysis/reimplementation/linux-print-layout/replay.sh --print-quality
 ```
+
+## lab57 在 Pi ARMv6 的安装包验证
+
+从校验过的对应源码原生构建 `0.1.0~lab57`。候选包 SHA-256 为 `0277e79943f9d45d2c7fa1512fee1eed523d38d1d5d5222f7c9736a14ca581ae`，已从 Pi 回读并重新校验。隔离 CUPS 用包内滤镜和 PPD 0.7 运行 10 项 PDF 作业。队列公布 Draft 和 Normal，默认 Normal。默认与显式 Normal 都和旧模板逐字节一致。通过 IPP 选择 Draft 与旧手动省墨作业逐字节一致，另核对了显式省墨开关、Apple 打印票据和 RET。所有独立 JBIG 解码结果均为同一 600 dpi 位图。
+
+两个测试队列均使用私有 Unix 套接字和唯一文件捕获后端。USB 缓存计数始终为 15657。已安装的 lab33／lineart5 和原 CUPS 可用，`HP_M1136` 空闲并接收作业。草稿和 RET 的实体纸面效果继续验收。[Pi 构建与十项回放](../../../toolchain/windows-driver-lab/pi-lab57-draft.PmravA/pi-build-and-quality.txt) · [ARM 安装包](../../../toolchain/windows-driver-lab/pi-lab57-draft.PmravA/m1136-independent_0.1.0~lab57_armhf.deb) · [对应源码](../../../toolchain/windows-driver-lab/pi-lab57-draft.PmravA/m1136-independent_0.1.0~lab57_source.tar.gz)
