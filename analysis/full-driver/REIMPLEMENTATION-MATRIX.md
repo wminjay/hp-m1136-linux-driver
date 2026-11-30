@@ -1,6 +1,8 @@
 # 全范围复刻与验收矩阵
 
-P02/P04 的 RAW 和 IMF 处理器支持两版 Windows 能力结构。x86 和 x64 WinPE 直接加载 0.1.1.1 候选中的 DLL，核对结构、长度和份数。完整 Windows 的队列能力查询、新版测试签名和实体打印仍待验收。[打印处理器能力](../reimplementation/print-processor-win32/REPORT.md#raw-和-imf-能力查询)
+W02 的打印候选 0.1.1.1 已在 x64 WinPE 完成双架构目录生成与 12 项 WinVerifyTrust 检查。SetupAPI 暂存、成员读回和回滚通过。完整 Windows 的注册和队列作业仍待验收。[新版签名与回滚](../reimplementation/print-installation/REPORT.md#0111-测试签名与驱动存储回滚)
+
+P02/P04 的 RAW 和 IMF 处理器支持两版 Windows 能力结构。x86 和 x64 WinPE 直接加载 0.1.1.1 候选中的 DLL，核对结构、长度和份数。完整 Windows 的队列能力查询和实体打印仍待验收。[打印处理器能力](../reimplementation/print-processor-win32/REPORT.md#raw-和-imf-能力查询)
 
 P04 新增 x86 和 x64 WinPE 的 MONITOR2 原生端口回执。同签名 DLL 使用探针提供的下层回调，通过打开、双向请求转发、关闭和资源清理。隔离 x64 WinPE 的 Spooler 能启动，普通队列与监视器枚举触发退出。完整 Windows 的安装、队列回调和实体 USB 仍待验收。[原生端口与 Spooler 诊断](../reimplementation/language-monitor-factory/REPORT.md#winpe-原生端口与-spooler-诊断)
 

@@ -2,7 +2,9 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
-Windows 打印处理器现按缓冲区长度返回 RAW 和 IMF 的两版能力结构。x86 和 x64 WinPE 各通过 130 项原生缓冲区检查，Pi ARMv6 通过同版合成回归。0.1.1.1 候选已构建，测试签名和完整 Windows 的队列能力查询仍待验收。[能力查询](analysis/reimplementation/print-processor-win32/REPORT.md#raw-和-imf-能力查询)
+打印候选 0.1.1.1 在 x64 WinPE 通过目录生成、12 项签名成员核验和 SetupAPI 暂存回滚。修改后的处理器 DLL 被拒绝，来宾证书和发布记录已撤销。完整 Windows 的注册、实际队列和实体打印仍待验收。[新版签名与回滚](analysis/reimplementation/print-installation/REPORT.md#0111-测试签名与驱动存储回滚)
+
+Windows 打印处理器现按缓冲区长度返回 RAW 和 IMF 的两版能力结构。x86 和 x64 WinPE 各通过 130 项原生缓冲区检查，Pi ARMv6 通过同版合成回归。完整 Windows 的队列能力查询仍待验收。[能力查询](analysis/reimplementation/print-processor-win32/REPORT.md#raw-和-imf-能力查询)
 
 x86 和 x64 WinPE 补齐系统打印模块后，已用签名包内相同的监视器 DLL 原生验收 MONITOR2 端口打开、双向请求转发和关闭清理。下层端口由探针提供。x64 WinPE 的 Spooler 在列举本地监视器和队列时退出，完整 Windows 上的安装和实际队列仍待验收。[原生端口与 Spooler 诊断](analysis/reimplementation/language-monitor-factory/REPORT.md#winpe-原生端口与-spooler-诊断)
 

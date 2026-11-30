@@ -1,5 +1,13 @@
 # Windows M1136 独立打印安装候选
 
+## 0.1.1.1 测试签名与驱动存储回滚
+
+基线为 `9ca1f51`。在两次独立启动的 x64 WinPE 19041 快照中生成并验证新版目录。原生 InfVerif 和 Inf2Cat 均退出 0，后者为 Windows 10 21H2 x86 和 x64 生成 5,852 字节目录，错误和警告均为零。使用独立的一次性代码签名证书签名，目录内成员表在签名前后逐字节一致。主机核对全部 12 项成员和候选清单。签名目录 SHA-256 为 `c1bde5bb949bd1d1d46a226db5bd7c417ade2e1236a5b8bdff063f7324efff16`。[原生目录回执](../../../toolchain/windows-driver-lab/print-caps-signing.2H4BmV/catalog-export/M1136Catalog/result.txt) · [Inf2Cat 日志](../../../toolchain/windows-driver-lab/print-caps-signing.2H4BmV/catalog-export/M1136Catalog/inf2cat.log) · [签名与成员摘要](../../../toolchain/windows-driver-lab/print-caps-signing.2H4BmV/catalog-verification.json)
+
+Windows WinVerifyTrust 在证书临时受信任时接受双架构的 12 项目录成员。登记前和从两个存储移除后，原始处理器均返回 `0x800B0109`。修改了一个代码字节的 x64 处理器返回 `0x800B0100`。SetupAPI 暂存为 `oem0.inf`，读回并逐字节核对原生架构文件，然后撤销发布和存储副本。前后的 PnP 驱动清单逐字节一致。两次 WinPE 都通过关机命令结束，基础磁盘通过 QEMU 快照使用。[原生核验摘要](../../../toolchain/windows-driver-lab/print-caps-signing.2H4BmV/native-verification.json) · [驱动存储回执](../../../toolchain/windows-driver-lab/print-caps-signing.2H4BmV/native-export/M1136Verification/store.log) · [SetupAPI 日志](../../../toolchain/windows-driver-lab/print-caps-signing.2H4BmV/native-export/M1136Verification/setupapi.dev.log)
+
+新版签名介质读回 39 个文件，验证介质读回 19 个文件。已签候选与公开证书留在本地。证书有效期 14 天，签名无时间戳，完整 Windows 的注册、队列能力查询和实体打印仍待验收。本轮用纸 0 张。[已签候选](../../../toolchain/windows-driver-lab/print-caps-signing.2H4BmV/signed/) · [签名介质清单](../../../toolchain/windows-driver-lab/print-caps-signing.2H4BmV/signing-media/media-result.json)
+
 ## 启用双向支持的文件端口验收
 
 来宾脚本增加 `-EnableBidi`。启用模式要求签名包包含语言监视器，并用 Spooler 设置队列属性。在提交和完成时分别读取实际双向属性、驱动的监视器关联、发布 INF 与目录摘要。两个已安装文件和监视器注册均进入回滚核验。主机的 `--print-bidi` 要求同一次回执中的启用属性和完整 PJL 记录。[操作步骤](../print-signing/WINDOWS-LAB.md) · [来宾脚本](../print-signing/test_gdi_queue.ps1) · [主机核验](../../../tools/verify_windows_evidence.py)
