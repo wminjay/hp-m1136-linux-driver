@@ -14,6 +14,8 @@ Pi 使用缓存的 CUPS 开发头文件构建并安装 `0.1.0~lab31`。对比安
 
 安装后的候选以原模板接续灰度作业，从同一张测试页取得 150 dpi A4 RGB24 PNG。eSCL 取图返回 HTTP 200，设备报告 1248 × 1753。独立验收器把 117 个原始图像帧和 6,570,204 字节 USB 输入比对，按 BRG 现场布局重组 6,563,232 字节 RGB 像素，并与 PPM 和 PNG 逐字节比较。GET、设备所报区域和格式、结束事件、RELEASE、原生关闭、空占用及原服务状态均核对。该页复用已有纸张，未增加打印作业。灰度结果为 1240 × 1760，两个尺寸均来自设备回报，实际物理覆盖范围仍待校准。另有 204 项扫描桥接、像素行、传输、维护窗口和网络相关回归通过。[实体彩色回执](../../../toolchain/windows-driver-lab/twain-native-memory.ch0VQA/pi-rgb-scan.txt)
 
+对两张历史实扫 PNG 复核各自回执的 SHA-256。在原始图上比较 84 × 84 像素窗口的亮度边缘，按整数位移匹配的 26 个窗口相关系数为 0.778–0.989。以灰度坐标为基准拟合对应位置，彩色图的横向间距约大 0.60%，纵向间距约小 0.25%，两轴拟合残差分别约为 0.36 和 0.32 像素。数据支持沿用各模式的设备实报几何，也为比较之后的实扫提供参考。纸面绝对尺寸仍需独立长度量测。[位置匹配摘要](../../../toolchain/windows-driver-lab/historical-test-sheet-geometry.WD3hI0/gray-rgb-registration.txt)
+
 ## lab27 自动接管打印接口
 
 独立 CUPS 核对设备地址、固定端口、序列号和接口描述符后，可临时解除打印接口 `1-1.3:1.0` 的 `usblp` 绑定，完成释放后恢复并核对绑定。恢复失败会作为清理失败返回，保留共享 USB 占用。扫描与管理保留原有的严格接口申请。[原生实现](../../../driver_reimplementation/native/device_usb_linux.c) · [libusb 1.0.26 Linux 实现](https://raw.githubusercontent.com/libusb/libusb/v1.0.26/libusb/os/linux_usbfs.c)
