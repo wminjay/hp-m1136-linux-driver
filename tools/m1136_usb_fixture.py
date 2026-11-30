@@ -48,12 +48,16 @@ SCAN_IMAGE_HEADER = struct.pack(">6I", 10, 0, 0, 1, 3, 4)
 # Two padded BRG rows with different channel values.
 SCAN_PLANES = bytes((70, 80, 90, 255, 10, 20, 30, 255, 40, 50, 60, 255,
                     71, 81, 91, 255, 11, 21, 31, 255, 41, 51, 61, 255))
-SCAN_PAGE_REPLY = b"".join((
+SCAN_NEXT_ROW = scan_frame(5, SCAN_IMAGE_HEADER + SCAN_PLANES[12:])
+SCAN_ROW_SPLIT = 36  # The next image header and four bytes of its payload.
+SCAN_PAGE_PREFIX = b"".join((
     scan_frame(9, SCAN_PAGE_SETTINGS), scan_frame(10), scan_frame(11),
     scan_frame(5, SCAN_IMAGE_HEADER + SCAN_PLANES[:5]),
-    scan_frame(5, SCAN_IMAGE_HEADER + SCAN_PLANES[5:]),
-    scan_frame(14), scan_frame(13), scan_frame(12),
+    scan_frame(5, SCAN_IMAGE_HEADER + SCAN_PLANES[5:12]),
+    SCAN_NEXT_ROW[:SCAN_ROW_SPLIT],
 ))
+SCAN_ROW_REMAINDER = SCAN_NEXT_ROW[SCAN_ROW_SPLIT:]
+SCAN_PAGE_SUFFIX = SCAN_ROW_REMAINDER + scan_frame(14) + scan_frame(13) + scan_frame(12)
 EWS_GET = (b"GET /DevMgmt/ConsumableConfigDyn.xml HTTP/1.1\r\nCONTENT-LENGTH: 0\r\n"
            b"USER-AGENT:hp Proxy/3.0\r\nHOST:localhost:3910\r\n\r\n")
 EWS_BODY = (
@@ -272,6 +276,9 @@ class Fixture:
             self.scan_phase, self.scan_pending = "started", scan_frame(2)
         elif self.scan_phase == "started" and outgoing == scan_frame(3):
             self.scan_phase, self.scan_pending = "finished", scan_frame(4)
+        elif self.scan_phase == "image prefix" and outgoing == scan_frame(3):
+            # Finish the in-flight frame before reporting ABORT on the same stream.
+            self.scan_phase, self.scan_pending = "finished", SCAN_ROW_REMAINDER + scan_frame(4)
         elif self.scan_phase == "finished" and outgoing == scan_frame(1):
             self.scan_phase, self.scan_pending = "idle", scan_frame(1)
         else:
@@ -280,7 +287,9 @@ class Fixture:
 
     def scan_read(self, length):
         if self.scan_phase == "started" and not self.scan_pending:
-            self.scan_phase, self.scan_pending = "finished", SCAN_PAGE_REPLY
+            self.scan_phase, self.scan_pending = "image prefix", SCAN_PAGE_PREFIX
+        elif self.scan_phase == "image prefix" and not self.scan_pending:
+            self.scan_phase, self.scan_pending = "finished", SCAN_PAGE_SUFFIX
         limit = min(length, 127) if self.scan_page else length
         incoming, self.scan_pending = self.scan_pending[:limit], self.scan_pending[limit:]
         return incoming

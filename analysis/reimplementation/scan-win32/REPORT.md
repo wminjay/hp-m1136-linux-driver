@@ -26,7 +26,13 @@
 
 x64 使用 19041.1 平面 WinPE。Microsoft USBSCAN 二进制来自 x64 LTSC 安装介质的 `sti.inf_amd64_096c9e42fe4749d2`。将测试 INF 改用 `NTamd64` 并加入本地目录，服务保持 `usbscan`。实验二进制使用独立文件名与本地测试签名。原生 Inf2Cat 生成目录后，核对 INF 的 SHA-256 和 SYS 的 Authenticode 目录成员。在启用测试签名的隔离快照内安装并验证绑定。完成图像测试后，切换至设置读取夹具，同一系统再次识别设备，设置三个 3 秒超时并逐字节核对两次 132 字节响应。[目录生成日志](../../../toolchain/windows-driver-lab/usbscan-cancel/x64/inf2cat.log) · [SYS 签名核验](../../../toolchain/windows-driver-lab/usbscan-cancel/x64/catalog-member-sys.log) · [x64 正常采集回执](../../../toolchain/windows-driver-lab/usbscan-cancel/x64/normal.png) · [x64 设置回执](../../../toolchain/windows-driver-lab/usbscan-cancel/x64/settings.png)
 
-复现时仍用 `--scan-page` 启动夹具，再调用 `ews-usb-<架构>.exe --scan-cancel`。该路径在 START 应答之后、首个图像读取之前取消。图像传输中的取消、完整 Windows 客户端和实体行为仍待验收。
+复现时仍用 `--scan-page` 启动夹具，再调用 `ews-usb-<架构>.exe --scan-cancel`。该路径在 START 应答之后、首个图像读取之前取消。
+
+## WinPE 图像传输中取消与重试
+
+夹具先发送完整首行和下一份 ASP 图像帧的 32 字节头及 4 个负载字节。复刻采集层的进度回调见到已解码一行和 9 字节 RGB 后请求取消。USBSCAN 发送 CANCEL3，夹具交付在途帧剩余的 32 字节和 ABORT4，再确认 RELEASE1。两架构均以 `CP_CANCELLED` 结束，页面输出为空，设备占用和挂起 I/O 为零。[x86 回执](../../../toolchain/windows-driver-lab/usbscan-cancel-image/probe-x86.png) · [x64 回执](../../../toolchain/windows-driver-lab/usbscan-cancel-image/probe-x64.png) · [x86 总线](../../../toolchain/windows-driver-lab/usbscan-cancel-image/usb-x86-after-mid-cancel.log) · [x64 总线](../../../toolchain/windows-driver-lab/usbscan-cancel-image/usb-x64.log)
+
+同一句柄紧接着重新获取设置、启动采集并生成完整 3×2 RGB 页面。两架构逐字节核对 18 个输出字节，并确认页面和设备释放。x86 还复跑了 START 应答后立即取消的用例。复现使用 `--scan-page` 夹具与 `ews-usb-<架构>.exe --scan-cancel-image`。完整 Windows 客户端的取消、挂起 USB 请求的取消和实体行为仍待验收。[x86 提前取消复跑](../../../toolchain/windows-driver-lab/usbscan-cancel-image/early-x86.png) · [套接字回归](../../../toolchain/windows-driver-lab/usbscan-cancel-image/fixture-tests.txt)
 
 ## 实现与原始依据
 

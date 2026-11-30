@@ -5,7 +5,8 @@ import unittest
 
 from m1136_usb_fixture import (
     CAPABILITIES, CONTROL, EWS_GET, EWS_RESPONSE, Fixture, LONG_HEADER, SHORT_HEADER,
-    SCAN_GET_SETTINGS, SCAN_PAGE_REPLY, SCAN_PAGE_SETTINGS, SCAN_SETTINGS_REPLY, scan_frame,
+    SCAN_GET_SETTINGS, SCAN_PAGE_PREFIX, SCAN_PAGE_SETTINGS, SCAN_PAGE_SUFFIX,
+    SCAN_ROW_REMAINDER, SCAN_SETTINGS_REPLY, scan_frame,
 )
 
 
@@ -149,7 +150,7 @@ class FixtureWireTest(unittest.TestCase):
                             bulk(0x85, 512, actual=len(fragment), incoming=fragment)
 
                     bulk(0x05, 32, scan_frame(2), status=4)
-                    for cancel in (True, False, False):
+                    for cancel_at in ("start", "image", None, None):
                         bulk(0x05, 32, SCAN_GET_SETTINGS, actual=32)
                         scan_read(SCAN_SETTINGS_REPLY)
                         bulk(0x05, 32, scan_frame(0), actual=32)
@@ -162,11 +163,16 @@ class FixtureWireTest(unittest.TestCase):
                         bulk(0x05, 32, scan_frame(3), status=4)
                         scan_read(scan_frame(2))
                         bulk(0x05, 32, scan_frame(1), status=4)
-                        if cancel:
+                        if cancel_at == "start":
                             bulk(0x05, 32, scan_frame(3), actual=32)
                             scan_read(scan_frame(4))
                         else:
-                            scan_read(SCAN_PAGE_REPLY)
+                            scan_read(SCAN_PAGE_PREFIX)
+                            if cancel_at == "image":
+                                bulk(0x05, 32, scan_frame(3), actual=32)
+                                scan_read(SCAN_ROW_REMAINDER + scan_frame(4))
+                            else:
+                                scan_read(SCAN_PAGE_SUFFIX)
                         bulk(0x05, 32, scan_frame(1), actual=32)
                         scan_read(scan_frame(1))
                 if ews_http or ews_interrupt or hold_first_read:

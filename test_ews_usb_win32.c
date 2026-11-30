@@ -36,7 +36,8 @@ static struct nse_exchange exchanges[2];
 enum probe_mode {
     BULK, INTERRUPT, INTERRUPT_IDLE, DISCONNECT, WRITE_TIMEOUT_ZERO, READ_TIMEOUT,
     DESCRIPTORS, DESCRIPTORS_REFERENCE, PIPE_MAINTENANCE, PORT_RESET, PRINTER_CLASS,
-    QUEUE_TOPOLOGY, TWO_QUEUE_TOPOLOGY, SCAN_SETTINGS_QUERY, SCAN_PAGE, SCAN_CANCEL
+    QUEUE_TOPOLOGY, TWO_QUEUE_TOPOLOGY, SCAN_SETTINGS_QUERY, SCAN_PAGE, SCAN_CANCEL,
+    SCAN_CANCEL_IMAGE
 };
 
 uint32_t exercise_queue_topology(const uint16_t *, const uint16_t *,
@@ -219,15 +220,23 @@ static DWORD exercise_scan_settings(WCHAR *fixture_path)
     return status ? status : closed == SW_OK ? ERROR_SUCCESS : ERROR_IO_DEVICE;
 }
 
-static int cancel_started_scan(void *context, const struct cp_progress *progress)
+struct scan_cancel_point {
+    uint32_t minimum_rows, rows, pixels;
+    BOOL requested;
+};
+
+static int cancel_scan(void *context, const struct cp_progress *progress)
 {
-    if (!progress->scan_active)
+    struct scan_cancel_point *point = context;
+    if (!progress->scan_active || progress->rows < point->minimum_rows)
         return 0;
-    *(BOOL *)context = TRUE;
+    point->rows = progress->rows;
+    point->pixels = progress->pixel_bytes;
+    point->requested = TRUE;
     return 1;
 }
 
-static DWORD exercise_scan_page(WCHAR *fixture_path, BOOL cancel_first)
+static DWORD exercise_scan_page(WCHAR *fixture_path, enum probe_mode mode)
 {
     static struct sw_path selected;
     DWORD status = find_scan_fixture(fixture_path, &selected);
@@ -257,10 +266,10 @@ static DWORD exercise_scan_page(WCHAR *fixture_path, BOOL cancel_first)
     for (unsigned i = 0; i < 2 && !status; ++i) {
         struct cp_page page = {0};
         struct cp_result result = {0};
-        BOOL cancelled_after_start = FALSE;
-        BOOL cancel = cancel_first && i == 0;
+        struct scan_cancel_point point = {.minimum_rows = mode == SCAN_CANCEL_IMAGE ? 1 : 0};
+        BOOL cancel = mode != SCAN_PAGE && i == 0;
         int outcome = cp_acquire(&owner, &request, &page, &result,
-                                 cancel ? cancel_started_scan : NULL, &cancelled_after_start);
+                                 cancel ? cancel_scan : NULL, &point);
         report("USBSCAN page result ", outcome);
         report("USBSCAN engine error ", result.engine_error);
         report("USBSCAN native error ", result.native.error);
@@ -270,9 +279,12 @@ static DWORD exercise_scan_page(WCHAR *fixture_path, BOOL cancel_first)
         if (outcome == CP_UNKNOWN)
             return ERROR_IO_INCOMPLETE; // Keep borrowed handles and context until process exit.
         if (cancel) {
-            report("USBSCAN cancel observed active job ", cancelled_after_start);
+            report("USBSCAN cancel observed active job ", point.requested);
+            report("USBSCAN rows decoded before cancel ", point.rows);
+            report("USBSCAN RGB bytes decoded before cancel ", point.pixels);
             report("USBSCAN cancelled page bytes ", page.bytes);
-            if (outcome != CP_CANCELLED || !cancelled_after_start || owner || page.data ||
+            if (outcome != CP_CANCELLED || !point.requested || point.rows != point.minimum_rows ||
+                point.pixels != 9 * point.minimum_rows || owner || page.data ||
                 page.bytes || result.ownership || result.job_possible || result.pending_io)
                 status = ERROR_INVALID_DATA;
             if (outcome != CP_OK)
@@ -843,8 +855,8 @@ static DWORD run(enum probe_mode mode)
     static WCHAR path[1024];
     if (mode == SCAN_SETTINGS_QUERY)
         return exercise_scan_settings(path);
-    if (mode == SCAN_PAGE || mode == SCAN_CANCEL)
-        return exercise_scan_page(path, mode == SCAN_CANCEL);
+    if (mode == SCAN_PAGE || mode == SCAN_CANCEL || mode == SCAN_CANCEL_IMAGE)
+        return exercise_scan_page(path, mode);
     if (mode == TWO_QUEUE_TOPOLOGY) {
         static WCHAR second_path[1024];
         WCHAR *paths[] = {path, second_path};
@@ -950,6 +962,8 @@ void ewsUsbMain(void)
             status = run(SCAN_PAGE);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--scan-cancel", -1, FALSE) == CSTR_EQUAL)
             status = run(SCAN_CANCEL);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--scan-cancel-image", -1, FALSE) == CSTR_EQUAL)
+            status = run(SCAN_CANCEL_IMAGE);
         LocalFree(argv);
     }
     report("EWS USB probe status ", status);

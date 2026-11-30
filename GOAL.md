@@ -2,7 +2,9 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
-x86 和 x64 WinPE 已通过原生 USBSCAN 扫描取消与同句柄重试。收到 START 应答后取消，确认 ABORT 和 RELEASE，未发布图像。随后成功采集 3×2 RGB，18 个字节全部匹配。图像传输中的取消、完整 Windows 客户端与实体设备仍待验收。[取消与重试](analysis/reimplementation/scan-win32/REPORT.md#winpe-原生-usbscan-取消和重试)
+x86 和 x64 WinPE 已通过原生 USBSCAN 在图像传输中取消。两架构在解码第一行后发出 CANCEL，处理完下一帧的在途响应，再确认 ABORT 和 RELEASE。未发布残页，同一 USBSCAN 句柄重试后完整图像逐字节匹配。完整 Windows 客户端与实体设备仍待验收。[传输中取消](analysis/reimplementation/scan-win32/REPORT.md#winpe-图像传输中取消与重试)
+
+x86 和 x64 WinPE 已通过收到 START 应答后、读取图像前的取消与重试。复刻采集层确认 ABORT 和 RELEASE 后在原句柄采集一页 3×2 RGB，18 个字节全部匹配。[取消与重试](analysis/reimplementation/scan-win32/REPORT.md#winpe-原生-usbscan-取消和重试)
 
 x86 WinPE 的复刻采集层通过系统 USBSCAN 连续完成两次虚拟图像采集。两次均完成 GET、LOCK、SET、START、图像和 RELEASE，逐字节核对 3×2 的 RGB 输出与无遗留设备占用。[首次原生图像采集](analysis/reimplementation/scan-win32/REPORT.md#x86-winpe-原生-usbscan-图像采集)
 

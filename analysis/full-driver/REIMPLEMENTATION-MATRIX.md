@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+U01/S03/S04 的 x86 和 x64 WinPE 已通过图像传输中取消。解码首行时下一份 ASP 图像帧尚未收齐。复刻采集层完成在途帧、处理 ABORT4 并确认 RELEASE1，未发布残页。原句柄随后的采集通过 18 字节 RGB 校验。完整 Windows 客户端与实体设备仍待验收。[传输中取消](../reimplementation/scan-win32/REPORT.md#winpe-图像传输中取消与重试)
+
 U01/S01–S04 的 x86 和 x64 WinPE 已验收原生 USBSCAN 取消与同句柄重试。CANCEL3 在 START 应答后发送，ABORT4 和 RELEASE1 确认结束，页面未发布。随后同一文件句柄读到匹配的 3×2 RGB。两架构也通过连续两次正常采集。完整 Windows TWAIN/WIA 与实体扫描仍待验收。[取消与重试](../reimplementation/scan-win32/REPORT.md#winpe-原生-usbscan-取消和重试)
 
 U01/S01–S04 的 x86 WinPE 已通过系统 USBSCAN 和复刻采集层连续读出两页合成图像。USB 短读和 ASP 图像分帧均实际发生，输出 18 字节 RGB 与参考一致，两个作业均完成 RELEASE。完整 Windows 的 TWAIN/WIA 应用、x64 图像和实体采集仍待验收。[原生图像采集](../reimplementation/scan-win32/REPORT.md#x86-winpe-原生-usbscan-图像采集)
