@@ -24,6 +24,7 @@ def main():
     path_tests = [ROOT / name for name in ('test_wdf_path_win32.c', 'test_wdf_selected_win32.c')]
     store_source = native / 'wdf_store_win32.c'
     binding_source = ROOT / 'test_ews_binding_win32.c'
+    usb_sources = [ROOT / 'test_ews_usb_win32.c', native / 'status_ews.c']
     include_flags = [part for path in (args.sdk_include / 'um', args.sdk_include / 'shared',
                                       args.crt_include, args.sdk_include / 'ucrt') for part in ('-isystem', path)]
     rc = args.resource_compiler or args.clang.with_name('llvm-rc')
@@ -40,10 +41,11 @@ def main():
                                'CompareStringOrdinal': 20, 'VerSetConditionMask': 16, 'VerifyVersionInfoW': 16,
                                'CreateFileW': 28, 'ReadFile': 20, 'CloseHandle': 4, 'GetFileAttributesW': 4,
                                'GetCommandLineW': 0, 'LocalFree': 4, 'WideCharToMultiByte': 32,
-                               'IsWow64Process': 8, 'GetCurrentProcess': 0},
+                               'IsWow64Process': 8, 'GetCurrentProcess': 0, 'DeviceIoControl': 32},
                    'user32': {'LoadStringW': 16},
                    'shell32': {'CommandLineToArgvW': 8},
-                   'cfgmgr32': {'CM_Locate_DevNodeW': 12, 'CM_Get_DevNode_Status': 16},
+                   'cfgmgr32': {'CM_Locate_DevNodeW': 12, 'CM_Get_DevNode_Status': 16,
+                                'CM_Get_Parent': 12, 'CM_Get_Device_IDW': 16},
                    'newdev': {'DiInstallDevice': 24},
                    'advapi32': {'OpenSCManagerW': 12, 'OpenServiceW': 12, 'QueryServiceStatusEx': 20,
                                 'CloseServiceHandle': 4, 'RegGetValueW': 28, 'RegOpenKeyExW': 20, 'RegCloseKey': 4},
@@ -59,7 +61,9 @@ def main():
                                 'SetupDiSetSelectedDriverW': 12, 'SetupCopyOEMInfW': 32,
                                 'SetupGetInfDriverStoreLocationW': 24, 'SetupUninstallOEMInfW': 12,
                                 'SetupDiGetDevicePropertyW': 32, 'SetupDiGetDeviceRegistryPropertyW': 28,
-                                'SetupDiSetClassInstallParamsW': 16, 'SetupDiCallClassInstaller': 12}}
+                                'SetupDiSetClassInstallParamsW': 16, 'SetupDiCallClassInstaller': 12,
+                                'SetupDiGetClassDevsW': 16, 'SetupDiEnumDeviceInterfaces': 20,
+                                'SetupDiGetDeviceInterfaceDetailW': 24}}
         commands, libraries = [], []
         for dll, exports in imports.items():
             definitions = output / (dll + '.def')
@@ -71,15 +75,17 @@ def main():
             commands.append([args.dlltool, '-m', machine, '-k', '-d', definitions, '-l', library])
         binding_tests = [binding_source] if arch == 'x86' else []
         objects = {source: output / (source.stem + '.obj')
-                   for source in [*sources, *path_tests, store_source, *binding_tests]}
+                   for source in [*sources, *path_tests, store_source, *binding_tests, *usb_sources]}
         for source, obj in objects.items():
             commands.append([args.clang, f'--target={target}-pc-windows-msvc', '-std=c11', '-O2',
                              '-Wall', '-Wextra', '-Werror', '-ffreestanding', '-fno-builtin',
                              '-fno-stack-protector', '-I', native, *include_flags, '-c', source, '-o', obj])
         probe = output / f'wdf-path-{arch}.exe'
         store = output / f'wdf-store-{arch}.exe'
+        usb = output / f'ews-usb-{arch}.exe'
         binaries = [(probe, 'mainCRTStartup', [*sources, *path_tests]),
-                    (store, 'wdfStoreMain', [store_source, native / 'wdf_path.c'])]
+                    (store, 'wdfStoreMain', [store_source, native / 'wdf_path.c']),
+                    (usb, 'ewsUsbMain', usb_sources)]
         binding = output / 'ews-binding-x86.exe'
         if binding_tests:
             binaries.append((binding, 'ewsBindingMain', [*sources, *binding_tests]))
@@ -94,7 +100,8 @@ def main():
         for command in links:
             subprocess.run(command, check=True, timeout=60, env=environment)
         receipt[arch] = {'probe': probe.name, 'sha256': hashlib.sha256(probe.read_bytes()).hexdigest(),
-                         'store_probe': store.name, 'store_sha256': hashlib.sha256(store.read_bytes()).hexdigest()}
+                         'store_probe': store.name, 'store_sha256': hashlib.sha256(store.read_bytes()).hexdigest(),
+                         'usb_probe': usb.name, 'usb_sha256': hashlib.sha256(usb.read_bytes()).hexdigest()}
         if binding_tests:
             receipt[arch].update(binding_probe=binding.name, binding_sha256=hashlib.sha256(binding.read_bytes()).hexdigest())
     fixtures = (args.output / 'fixtures').resolve()
@@ -130,7 +137,8 @@ def main():
         path.write_bytes((base_inf + sections).replace('\n', '\r\n').encode('ascii'))
         receipt['fixtures'][path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
     receipt['sources'] = {source.name: hashlib.sha256(source.read_bytes()).hexdigest()
-                          for source in [*sources, *path_tests, store_source, binding_source,
+                          for source in [*sources, *path_tests, store_source, binding_source, *usb_sources,
+                                         native / 'status_ews.h',
                                          native / 'wdf_path.h', native / 'wdf_version.h',
                                          native / 'wdf_preinstall.h']}
     (args.output / 'build-result.json').write_text(json.dumps(receipt, indent=2) + '\n')

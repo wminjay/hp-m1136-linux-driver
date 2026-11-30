@@ -23,6 +23,16 @@ LONG_HEADER = struct.Struct("<IIQ")
 BCD, MAX_PACKET, LONG_ID, LONG_BULK = (1 << bit for bit in (1, 4, 5, 6))
 CAPABILITIES = BCD | MAX_PACKET | LONG_ID | LONG_BULK
 STALL = 4
+EWS_GET = (b"GET /DevMgmt/ConsumableConfigDyn.xml HTTP/1.1\r\nCONTENT-LENGTH: 0\r\n"
+           b"USER-AGENT:hp Proxy/3.0\r\nHOST:localhost:3910\r\n\r\n")
+EWS_BODY = (
+    b'<ConsumableInfo xmlns="http://www.hp.com/schemas/imaging/con/ledm/'
+    b'consumableconfigdyn/2007/11/19"><SerialNumber '
+    b'xmlns="http://www.hp.com/schemas/imaging/con/dictionaries/1.0/">'
+    b'11360001</SerialNumber></ConsumableInfo>'
+)
+EWS_RESPONSE = (b"HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: "
+                + str(len(EWS_BODY)).encode("ascii") + b"\r\n\r\n" + EWS_BODY)
 
 
 def configuration(descriptor_type):
@@ -75,11 +85,17 @@ def endpoint_info(include_sizes):
 
 
 class Fixture:
-    def __init__(self, connection):
+    def __init__(self, connection, ews_http=False):
         self.connection = connection
         self.header = SHORT_HEADER
         self.capabilities = 0
         self.config = 0
+        self.ews_http = ews_http
+        self.ews_pending = b""
+
+    def configure(self, value):
+        self.config = value
+        self.ews_pending = b""
 
     def send(self, kind, packet_id, data=b""):
         self.connection.sendall(self.header.pack(kind, len(data), packet_id) + data)
@@ -156,15 +172,15 @@ class Fixture:
         if kind == 100:
             self.control(packet_id, data)
         elif kind in (101, 103):
-            self.stall_transfer(kind, packet_id, data)
+            self.transfer(kind, packet_id, data)
         elif kind == 3 and not data:
-            self.config = 0
+            self.configure(0)
             print("reset", flush=True)
         elif kind in (6, 7) and len(data) == (kind == 6):
             status = 0
             if kind == 6:
                 if data[0] in (0, 1):
-                    self.config = data[0]
+                    self.configure(data[0])
                 else:
                     status = STALL
                 print(f"set configuration {data[0]} status={status}", flush=True)
@@ -181,7 +197,7 @@ class Fixture:
         else:
             raise ValueError(f"unexpected usbredir type {kind} with {len(data)} bytes")
 
-    def stall_transfer(self, kind, packet_id, data):
+    def transfer(self, kind, packet_id, data):
         layout = "<BBH"
         if kind == 101:
             layout = "<BBHIH" if self.capabilities & LONG_BULK else "<BBHI"
@@ -191,15 +207,29 @@ class Fixture:
         if len(extra) == 2:
             length |= extra[1] << 16
             extra[1] = 0
-        data_length = 0 if endpoint & 128 else length
-        if len(data) != struct.calcsize(layout) + data_length:
+        outgoing = data[struct.calcsize(layout):]
+        if len(outgoing) != (0 if endpoint & 128 else length):
             raise ValueError("invalid transfer payload length")
-        self.send(kind, packet_id, struct.pack(layout, endpoint, STALL, 0, *extra))
+        status = STALL
+        completed = 0
+        incoming = b""
+        if self.ews_http and self.config and kind == 101 and not any(extra):
+            if endpoint == 0x02 and outgoing == EWS_GET and not self.ews_pending:
+                self.ews_pending = EWS_RESPONSE
+                status, completed = 0, length
+            elif endpoint == 0x82 and length and self.ews_pending:
+                incoming, self.ews_pending = self.ews_pending[:length], self.ews_pending[length:]
+                status, completed = 0, len(incoming)
+            if endpoint in (0x02, 0x82):
+                print(f"EWS bulk {endpoint:02x} requested={length} "
+                      f"completed={completed} status={status}", flush=True)
+        self.send(kind, packet_id, struct.pack(layout, endpoint, status, completed, *extra) + incoming)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--socket", type=Path, required=True, help="new local Unix socket")
+    parser.add_argument("--ews-http", action="store_true", help="serve the fixed synthetic EWS GET")
     args = parser.parse_args()
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
         listener.bind(str(args.socket))
@@ -209,7 +239,7 @@ def main():
             print(f"listening on {args.socket}", flush=True)
             connection, _ = listener.accept()
             with connection:
-                Fixture(connection).run()
+                Fixture(connection, args.ews_http).run()
         finally:
             args.socket.unlink(missing_ok=True)
 

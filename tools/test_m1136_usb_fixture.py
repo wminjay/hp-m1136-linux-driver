@@ -3,7 +3,9 @@ import struct
 import threading
 import unittest
 
-from m1136_usb_fixture import CAPABILITIES, CONTROL, Fixture, LONG_HEADER, SHORT_HEADER
+from m1136_usb_fixture import (
+    CAPABILITIES, CONTROL, EWS_GET, EWS_RESPONSE, Fixture, LONG_HEADER, SHORT_HEADER,
+)
 
 
 class FixtureWireTest(unittest.TestCase):
@@ -13,7 +15,10 @@ class FixtureWireTest(unittest.TestCase):
     def test_legacy_headers(self):
         self.exercise_peer(0, SHORT_HEADER, "<BBHI", (0,))
 
-    def exercise_peer(self, capabilities, header, bulk_format, bulk_extra):
+    def test_fixed_ews_get_and_response_lifetime(self):
+        self.exercise_peer(CAPABILITIES, LONG_HEADER, "<BBHIH", (0, 0), ews_http=True)
+
+    def exercise_peer(self, capabilities, header, bulk_format, bulk_extra, ews_http=False):
         server, client = socket.socketpair()
         with server, client:
             errors = []
@@ -21,7 +26,7 @@ class FixtureWireTest(unittest.TestCase):
             def serve():
                 try:
                     with server:
-                        Fixture(server).run()
+                        Fixture(server, ews_http).run()
                 except Exception as error:
                     errors.append(error)
 
@@ -69,6 +74,25 @@ class FixtureWireTest(unittest.TestCase):
                 send(101, packet_id, struct.pack(bulk_format, 0x82, 0, 512, *bulk_extra))
                 self.assertEqual(receive(), (101, packet_id,
                                              struct.pack(bulk_format, 0x82, 4, 0, *bulk_extra)))
+                if ews_http:
+                    def bulk(endpoint, length, outgoing=b"", status=0, actual=0, incoming=b""):
+                        send(101, packet_id, struct.pack(
+                            bulk_format, endpoint, 0, length, *bulk_extra) + outgoing)
+                        self.assertEqual(receive(), (101, packet_id, struct.pack(
+                            bulk_format, endpoint, status, actual, *bulk_extra) + incoming))
+
+                    bulk(0x02, len(EWS_GET), EWS_GET, actual=len(EWS_GET))
+                    bulk(0x02, len(EWS_GET), EWS_GET, status=4)
+                    bulk(0x82, 64, actual=64, incoming=EWS_RESPONSE[:64])
+                    tail = EWS_RESPONSE[64:]
+                    bulk(0x82, 512, actual=len(tail), incoming=tail)
+                    bulk(0x82, 512, status=4)
+                    bulk(0x02, len(EWS_GET), EWS_GET, actual=len(EWS_GET))
+                    send(3, 0)
+                    send(6, packet_id, b"\x01")
+                    self.assertEqual(receive(), (8, packet_id, b"\0\x01"))
+                    bulk(0x82, 512, status=4)
+                    bulk(0x02, 4, b"POST", status=4)
                 send(3, 0)
                 send(7, packet_id)
                 self.assertEqual(receive(), (8, packet_id, b"\0\0"))
