@@ -2,7 +2,7 @@
 
 ## lab53 的 CUPS 暂挂诊断
 
-从 `c936a05` 归档在 Pi ARMv6 原生构建常规 lab53。在私有 CUPS 使用包内后端验证了五种暂挂诊断和一笔成功作业。生产队列、服务调用、共享租约与 USB 缓存计数前后一致。候选已暂存。[构建回执](../../../toolchain/windows-driver-lab/pi-linux-status53.rr8Bqn/pi-build.txt) · [IPP 验证](../linux-print-status/REPORT.md)
+从 `c936a05` 的对应源码归档在 Pi ARMv6 的两个目录原生构建常规 lab53，所得安装包逐字节一致。在私有 CUPS 使用包内后端验证了五种暂挂诊断和一笔成功作业。生产队列、服务调用、共享租约与 USB 缓存计数前后一致。候选已暂存。[构建回执](../../../toolchain/windows-driver-lab/pi-linux-status53.rr8Bqn/pi-build.txt) · [独立复建](../../../toolchain/windows-driver-lab/pi-linux-status53.rr8Bqn/pi-rebuild.txt) · [IPP 验证](../linux-print-status/REPORT.md)
 
 - 安装包 SHA-256 为 `a5040d5be78ef417387ce1ec348064913ea921264b8eb8edfced67651e5dd6fd`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-linux-status53.rr8Bqn/m1136-independent_0.1.0~lab53_armhf.deb)
 - 源码 SHA-256 为 `1dd379db326519144eaa103fe7715545e905e0d21bf45190a2933eb6f470def5`。[对应源码](../../../toolchain/windows-driver-lab/pi-linux-status53.rr8Bqn/m1136-independent_0.1.0~lab53_source.tar.gz)
