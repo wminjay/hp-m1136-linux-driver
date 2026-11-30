@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+x86 WinPE 也已用同一份 0.2.0.8 测试签名包绑定虚拟 `MI_02` 并启动 USBSCAN。微型驱动和滤镜通过 COM 激活，采集探针通过跳过、取消、BMP 和 RAW 验收。卸载后两份 DLL 和类注册均移除，驱动清单恢复。x86 来宾写入测试证书时返回拒绝访问，完整 Windows 的签名信任、WIA 服务及实体采集仍待验收。[x86 WIA 验收](analysis/reimplementation/wia-installation/REPORT.md#测试签名候选在-x86-winpe-的绑定与回滚)
+
 x64 WinPE 已用签名 WIA 0.2.0.8 绑定虚拟 M1136 的 `MI_02`。在补齐隔离来宾缺失组件后，USBSCAN 启动，注册的微型驱动与滤镜均通过 COM 激活。采集探针从该接口取得 BMP 与 RAW，并确认取消和释放。卸载后驱动包、两个类注册及 DLL 均移除。完整 Windows WIA 服务及实体采集仍待验收。[WIA 绑定与回滚](analysis/reimplementation/wia-installation/REPORT.md#签名-wia-候选在-x64-winpe-的实际绑定)
 
 WIA 0.2.0.8 已通过原生 InfVerif 与 Inf2Cat。双架构目录签名的全部五个成员通过 Windows WinVerifyTrust，未信任和 DLL 篡改对照被拒绝。x64 驱动存储暂存与回滚通过。InfVerif 保留空 `Scan.Events` 节警告。完整 Windows 的 WIA 服务、客户端安装与采集仍待验收。[WIA 签名与暂存](analysis/reimplementation/print-signing/REPORT.md#wia-0208-原生目录签名与驱动存储)

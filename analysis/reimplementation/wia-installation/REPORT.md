@@ -1,5 +1,13 @@
 # 独立 WIA 扫描器安装候选
 
+## 测试签名候选在 x86 WinPE 的绑定与回滚
+
+在隔离的 x86 WinPE 19041 来宾中补入原版 `sti.inf`、`usbscan.sys` 和 `wiaservc.dll`。PnPUtil 将与 x64 验收逐字节相同的 0.2.0.8 测试签名包绑定到虚拟 M1136 的 `MI_02`，发布为 `oem0.inf`。设备状态为 Started，注册表服务为 `usbscan`。来宾写入测试证书返回 `0x80070005`，SetupAPI 将签名者列为 Unclassified。签名信任的验证见 x64 的原生 WinVerifyTrust 回执。[安装回执](../../../toolchain/windows-driver-lab/wia-signed-pnp-x86.C6rEU3/export/install.log) · [SetupAPI 回执](../../../toolchain/windows-driver-lab/wia-signed-pnp-x86.C6rEU3/export/setupapi.dev.log) · [签名信任](../print-signing/REPORT.md#wia-0208-原生目录签名与驱动存储)
+
+首次 COM 探针将微型驱动的 CLSID 抄错，返回 `0x80040154`。探针改用生产共享标识后，`CoCreateInstance` 为微型驱动和滤镜各取得一个 IUnknown 引用并释放。采集探针通过已绑定的 USBSCAN 完成跳过、取消与释放，并取得 78 字节 BMP 和 104 字节 RAW。两次完整采集均到达 100%，夹具记录确认取消后的两次采集分别释放端口。采集探针提供 WIA 回调和属性，来宾缺少 `stisvc` 注册。完整 Windows 的 WIA 服务和应用仍待验收。[COM 探针](../../../test_wia_pnp_com_win32.c) · [激活回执](../../../toolchain/windows-driver-lab/wia-signed-pnp-x86.C6rEU3/export/activation-corrected.log) · [采集回执](../../../toolchain/windows-driver-lab/wia-signed-pnp-x86.C6rEU3/export/scan.log) · [USB 记录](../../../toolchain/windows-driver-lab/wia-signed-pnp-x86.C6rEU3/fixture.log)
+
+PnPUtil 卸载并删除 `oem0.inf` 成功，两个 COM 类和 DLL 均已移除。来宾缺少 `fc`，因此导出卸载前后的驱动清单并在主机用 `cmp` 确认逐字节相同。实验来宾已关闭。本轮未执行实扫，用纸 0 张。[卸载回执](../../../toolchain/windows-driver-lab/wia-signed-pnp-x86.C6rEU3/export/result.txt) · [核验摘要](../../../toolchain/windows-driver-lab/wia-signed-pnp-x86.C6rEU3/verification.json)
+
 ## 签名 WIA 候选在 x64 WinPE 的实际绑定
 
 基线为 `d704000`。在 x64 WinPE 19041 的隔离磁盘副本中，将已测试签名的 WIA 0.2.0.8 交给 PnPUtil，并接入带合成序列号的虚拟 M1136。第一轮缺少 `sti.inf` 和 `usbscan.sys`，包可暂存但无法绑定。补入 Windows 10 安装映像的原版文件后，`MI_02` 选中 `oem0.inf`，USBSCAN 因 `0xC0000428` 未启动。随后在副本启用测试签名并重启，用同一 USBSCAN 二进制的已测试签名版本重新验收。主机对照两份 USBSCAN 的 Authenticode 摘要相同，生产 WIA INF 和 DLL 保持原签名包字节。[首轮输出](../../../toolchain/windows-driver-lab/wia-signed-pnp.iiNvXM/bind-result.png) · [补齐依赖结果](../../../toolchain/windows-driver-lab/wia-signed-pnp.iiNvXM/inbox-result.png) · [USBSCAN 摘要](../../../toolchain/windows-driver-lab/wia-signed-pnp.iiNvXM/usbscan-authenticode.txt)
