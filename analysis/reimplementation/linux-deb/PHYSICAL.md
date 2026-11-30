@@ -4,6 +4,8 @@
 
 ## 静置结束和窗口预检
 
+本轮静置最终回执已通过。下方记录的 `20261130-163916-faa6ab` 已在启动扫描进程前消费，根入口因打印接口 1.0 仍绑定 `usblp` 停止。原队列恢复空闲，同一静置回执再次通过。继续使用同一静置回执前，需要单独封存修订后的采集入口。[静置及失败回执](../linux-cutover/IDLE.md#五小时回执及首次采集入口)
+
 1. 等 `m1136-idle-observation-1796049950.timer` 写完结束样本。在首个封存采集前，用下方比较工具复核样本和当前缓存。通过后执行 [绑定同一静置回执的 150 dpi 封存采集包](../../../toolchain/windows-driver-lab/pi-post-idle-sealed.bGRmq6/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-163916-faa6ab/ssh.stdout)。确认报告记录 `post-idle-confirmed`、完整图像、已核验 RELEASE、原生关闭和旧服务恢复。[静置观察](../linux-cutover/IDLE.md) · [封存采集入口](../../../tools/scan_pi_capture_execute.py)
 
    ```sh
