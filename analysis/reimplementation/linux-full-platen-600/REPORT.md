@@ -97,3 +97,5 @@ Pi ARMv6 已用 lab55 的对应源码和 `--full-platen-600-rgb-candidate` 构�
 
 - 候选安装包 SHA-256 为 `4e91afea17b4c63095a0ea6ef7c58d6887ca11ba0a5cfc7789259ccff21b9bec`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-lab55-fullplaten.jeJ1T4/m1136-independent_0.1.0~lab55+fullplaten_armhf.deb)
 - 对应源码 SHA-256 为 `6965e071df48e915fafe478f519e0489a3e714aa141a7895b45ffb7526cd20b8`。[对应源码](../../../toolchain/windows-driver-lab/pi-lab55-fullplaten.jeJ1T4/m1136-independent_0.1.0~lab55+fullplaten_source.tar.gz) · [源码比较](../../../toolchain/windows-driver-lab/pi-lab55-fullplaten.jeJ1T4/source-comparison.txt)
+
+在 Pi 上用候选对应源码编译的 SANE 模块和解包后的 lineart8 完成交付。5100 × 7014 的高熵合成 PNG 在 253.386 秒内取得，16 次 HTTP 102 后返回 200。独立 C 解码器核对全部 107,314,200 个 RGB 字节，像素与 PNG 摘要均和先前的参考一致。候选与 lineart8 通过隔离升级、回退及卸载，USB 缓存计数为 86。首轮夹具缺少独立 PNG 解码器的源文件，补齐后从新目录复跑通过。实体 600 dpi 整幅采集仍待验收。[隔离复验](../../../toolchain/windows-driver-lab/pi-lab55-fullplaten.jeJ1T4/pi-fullsize-retry.txt)
