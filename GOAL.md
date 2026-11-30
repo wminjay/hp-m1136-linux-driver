@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+x86 和 x64 WinPE 的官方 TWAIN DSM 2.5.1 已通过复刻数据源、系统 USBSCAN 和虚拟 USB 扫描器完成整条原生传输。应用端取得 150 dpi、3×2 的 24 位 BMP，并核对所有像素和行填充。两架构正常关闭 DSM 及数据源。完整 Windows 安装、WIA 客户端与实体扫描仍待验收。[TWAIN USB 传输](analysis/reimplementation/twain-production-winpe/REPORT.md#winpe-官方-dsm-经-usbscan-采集图像)
+
 x86 和 x64 WinPE 已通过原生 USBSCAN 在图像传输中取消。两架构在解码第一行后发出 CANCEL，处理完下一帧的在途响应，再确认 ABORT 和 RELEASE。未发布残页，同一 USBSCAN 句柄重试后完整图像逐字节匹配。完整 Windows 客户端与实体设备仍待验收。[传输中取消](analysis/reimplementation/scan-win32/REPORT.md#winpe-图像传输中取消与重试)
 
 x86 和 x64 WinPE 已通过收到 START 应答后、读取图像前的取消与重试。复刻采集层确认 ABORT 和 RELEASE 后在原句柄采集一页 3×2 RGB，18 个字节全部匹配。[取消与重试](analysis/reimplementation/scan-win32/REPORT.md#winpe-原生-usbscan-取消和重试)

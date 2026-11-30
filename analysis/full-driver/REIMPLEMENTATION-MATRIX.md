@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+U01/S01–S06 的生产 TWAIN 数据源已在 x86 和 x64 WinPE 中通过官方 DSM 2.5.1 打开系统 USBSCAN，并从虚拟设备完成原生 DIB 传输。应用端验证 3×2、150 dpi 的像素与填充并写出 BMP，USB 日志记录完整采集及 RELEASE。完整 Windows 安装和实体扫描继续验收。[TWAIN USB 传输](../reimplementation/twain-production-winpe/REPORT.md#winpe-官方-dsm-经-usbscan-采集图像)
+
 U01/S03/S04 的 x86 和 x64 WinPE 已通过图像传输中取消。解码首行时下一份 ASP 图像帧尚未收齐。复刻采集层完成在途帧、处理 ABORT4 并确认 RELEASE1，未发布残页。原句柄随后的采集通过 18 字节 RGB 校验。完整 Windows 客户端与实体设备仍待验收。[传输中取消](../reimplementation/scan-win32/REPORT.md#winpe-图像传输中取消与重试)
 
 U01/S01–S04 的 x86 和 x64 WinPE 已验收原生 USBSCAN 取消与同句柄重试。CANCEL3 在 START 应答后发送，ABORT4 和 RELEASE1 确认结束，页面未发布。随后同一文件句柄读到匹配的 3×2 RGB。两架构也通过连续两次正常采集。完整 Windows TWAIN/WIA 与实体扫描仍待验收。[取消与重试](../reimplementation/scan-win32/REPORT.md#winpe-原生-usbscan-取消和重试)

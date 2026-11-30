@@ -1,4 +1,16 @@
-# WinPE x64 TWAIN 绑定数据源验收
+# WinPE TWAIN 绑定数据源验收
+
+## WinPE 官方 DSM 经 USBSCAN 采集图像
+
+用现有构建入口重建 x86 和 x64 的绑定数据源及应用探针，加载官方 TWAIN DSM 2.5.1。两架构均在 WinPE 将 Microsoft USBSCAN 绑定至 QEMU 虚拟 M1136 的 `MI_02`，再将同架构复刻数据源暂存到 DSM 的标准发现目录。x64 使用已验证的本地测试签名 USBSCAN 包。两份数据源和探针均通过验收包的 PE 和 SHA-256 校验。[双架构构建](../../../toolchain/windows-driver-lab/twain-usb-fixture/package/m1136-twain-dsm-lab.zip) · [USBSCAN 装载](../scan-win32/REPORT.md)
+
+应用通过 DSM 枚举、打开数据源并设置一次隐藏的原生 RGB 传输。探针选用 0.200×0.140 英寸的平板区域和 150 dpi，以匹配虚拟夹具协议设置。实际 USB 记录 GET、LOCK、SET、START、图像和 RELEASE。应用收到 `MSG_XFERREADY`，读取 `DAT_IMAGEINFO` 和 `DAT_IMAGENATIVEXFER`，在写 78 字节 BMP 前逐字节核对底向上 BGR 像素及每行三个零填充字节。两架构均完成 `ENDXFER` 并关闭数据源和 DSM，暂存目录清理成功。[x86 回执](../../../toolchain/windows-driver-lab/twain-usb-fixture/probe-x86.png) · [x64 回执](../../../toolchain/windows-driver-lab/twain-usb-fixture/probe-x64.png) · [x86 USB 日志](../../../toolchain/windows-driver-lab/twain-usb-fixture/usb-x86.log) · [x64 USB 日志](../../../toolchain/windows-driver-lab/twain-usb-fixture/usb-x64.log)
+
+从 x64 来宾磁盘以只读方式导出 BMP，在主机独立核对文件头、3×2 尺寸、24 位色深、每米 5906 像素及全部 24 个像素与填充字节。SHA-256 为 `ded3c404de985079ea4a6268da5c070f0e7ff6cf1596e24cf521aeaf8d96485c`。x86 另复跑普通枚举入口，读回 `CAP_XFERCOUNT=-1`，总线无新增扫描传输。[导出的 x64 BMP](../../../toolchain/windows-driver-lab/twain-usb-fixture/capture-x64.bmp) · [x86 普通枚举回执](../../../toolchain/windows-driver-lab/twain-usb-fixture/enum-x86.png)
+
+复现时用 `--scan-page` 启动 USB 夹具，在 WinPE 启动探针前设置 `M1136_TWAIN_FIXTURE_FRAME=1`，并为 `M1136_TWAIN_CAPTURE_PATH` 指定新文件。该模式使用固定的合成图像。完整 Windows 安装、实际扫描器及应用端 FILE、MEMORY 传输的 USB 路径仍待验收。
+
+## x64 发现及能力查询
 
 基线为 `0efb95f`。探针通过 Windows 的 `LoadLibraryExW` 在探针目录和系统目录中查找 `TWAINDSM.dll`。隔离环境可将可信的官方 DSM 放在探针旁，常规 Windows 安装也可使用系统目录中的 DSM。[双架构验收包](../twain-dsm-package/REPORT.md)
 
