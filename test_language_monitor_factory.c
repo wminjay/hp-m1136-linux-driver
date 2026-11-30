@@ -626,6 +626,62 @@ static void launch_scenario(struct lm_monitor *m,void *handle,const char *which)
   assert(m->close(handle));check_empty();
   assert(la.as_user==(!strcmp(which,"launch-two-jobs")?2u:1u)&&!la.as_self);
 }
+static int LM_CALL monitor2_lower_open(void *instance, const uint16_t *name, void **port) {
+  assert(instance == &f);
+  return monitor().open(name, port);
+}
+
+static uint32_t LM_CALL monitor2_lower_bidi(void *port, uint32_t access,
+                                           const uint16_t *action, void *request, void **response) {
+  assert(port && access == 7 && action == printer_name && request == &f);
+  *response = &h;
+  return 0;
+}
+
+static void monitor2_scenario(void) {
+  struct lmf_monitor_init init = {.bytes = sizeof(init)};
+  void *instance = &f;
+  assert(!InitializePrintMonitor2(NULL, &instance) && !instance && GetLastError() == 87);
+  assert(!InitializePrintMonitor2(&init, NULL) && GetLastError() == 87);
+  const struct lmf_monitor2 *table = InitializePrintMonitor2(&init, &instance);
+  assert(instance && table && table->bytes == sizeof(*table));
+  void *other_instance = NULL;
+  assert(InitializePrintMonitor2(&init, &other_instance) == table && other_instance != instance);
+  table->shutdown(other_instance);
+
+  const struct lm_monitor legacy = monitor();
+  struct lmf_monitor2 lower = {
+    .bytes = offsetof(struct lmf_monitor2, close), .open = monitor2_lower_open,
+    .start = legacy.start, .write = legacy.write, .read = legacy.read,
+    .end = legacy.end, .close = legacy.close, .data = legacy.data, .bidi = monitor2_lower_bidi,
+  };
+  void *handle = &f;
+  assert(!table->open_ex(instance, &f, port_name, printer_name, &handle, &lower) &&
+         !handle && GetLastError() == 3000);
+  lower.bytes = offsetof(struct lmf_monitor2, data);
+  assert(table->open_ex(instance, &f, port_name, printer_name, &handle, &lower));
+  void *response = &f;
+  assert(table->bidi(handle, 7, printer_name, &f, &response) == 50 && !response);
+  assert(table->close(handle));
+
+  lower.bytes = sizeof(lower);
+  assert(table->open_ex(instance, &f, port_name, printer_name, &handle, &lower));
+  lower.data = NULL;
+  lower.bidi = NULL;
+  assert(table->bidi(handle, 7, printer_name, &f, &response) == 0 && response == &h);
+  uint32_t out = 0, done = 0;
+  assert(table->data(handle, 42, NULL, NULL, 0, &out, sizeof(out), &done) && out == 123);
+  struct lm_doc1 doc = {doc_name, NULL, NULL};
+  f.read_mode = 1;
+  assert(table->start(handle, printer_name, 9, 1, &doc));
+  assert(table->write(handle, "modern-job", 10, &done) && done == 10);
+  assert(table->end(handle) && f.ends == 1 && strstr(f.output, "modern-job"));
+  assert(table->close(handle));
+  assert(table->bidi(handle, 7, printer_name, &f, &response) == 6 && !response);
+  table->shutdown(instance);
+  check_empty();
+}
+
 int main(int argc, char **argv) {
   assert(argc == 2);
   const char *which = argv[1];
@@ -639,7 +695,9 @@ int main(int argc, char **argv) {
     lower.timeouts = port_timeouts;
     f.timeout_fail = !strcmp(which, "timeout-fail");
   }
-  if (!strcmp(which, "legacy")) {
+  if (!strcmp(which, "monitor2")) {
+    monitor2_scenario();
+  } else if (!strcmp(which, "legacy")) {
     struct lm_monitor_legacy legacy;
     void *handle = NULL;
     assert(InitializeMonitorEx(NULL, &legacy));

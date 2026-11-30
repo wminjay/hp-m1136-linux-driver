@@ -4,7 +4,7 @@ import shutil,subprocess,tempfile,unittest
 from test_language_monitor_cache import SOURCES as CACHE_SOURCES
 ROOT=Path(__file__).resolve().parent;NATIVE=ROOT/'driver_reimplementation/native'
 SOURCES=(*CACHE_SOURCES,'language_monitor_ipc.c','language_monitor_shared.c','language_monitor_launch.c','language_monitor_factory.c')
-CASES=('table','open-close','invalid-handle','data','multi-port','module-fail','self-fail',
+CASES=('table','monitor2','open-close','invalid-handle','data','multi-port','module-fail','self-fail',
        'lower-open-fail','lower-open-uncertain','lower-start-fail','special','unidirectional',
        'two-jobs','tcp','bidi','deferred','timeouts','timeout-fail','legacy','notify','close-fail','tcp-two-jobs','tcp-then-bidi',
        'request-pjl','request-app','request-pjl-suffix','request-app-suffix','request-near',

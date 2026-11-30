@@ -1,5 +1,15 @@
 # Original monitor entry names and standard native lifecycle
 
+## 当前 Windows 的 MONITOR2 入口
+
+基线为 `f0de219`。新增 `InitializePrintMonitor2`，为每个语言监视器实例分配句柄，Shutdown 释放实例。OpenPortEx 核对下层回调表声明的长度，使用 Spooler 给出的下层实例调用 OpenPort。后续作业使用下层打开的端口句柄。双向请求由下层支持时直接转发，下层缺少该回调时返回 50。既有两个入口的名称和序号保持兼容。[监视器实现](../../../driver_reimplementation/native/language_monitor_factory.c) · [微软初始化契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/winsplp/nf-winsplp-initializeprintmonitor2) · [微软 OpenPortEx 契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/language-and-port-monitor-interaction)
+
+Windows SDK 10.0.26100.0 对照确认 x86 和 x64 MONITOR2 分别为 92 和 184 字节。两种架构的只读 WinPE 19041 来宾均成功加载新 DLL，核对三个入口、MONITOR2 实例创建和释放，并验证缺少 `spoolss.dll` 时两次 OpenPortEx 返回 126，输出句柄和工厂资源均清零。两次探针均退出 0。本机 25 项相关回归通过，新增场景覆盖较短下层表、打开后复制的回调、模拟作业和双向请求。[SDK 核对](../../../toolchain/windows-driver-lab/language-monitor2.cwEkLs/sdk-layout.log) · [x86 WinPE 回执](../../../toolchain/windows-driver-lab/language-monitor2.cwEkLs/x86-result.png) · [x64 WinPE 回执](../../../toolchain/windows-driver-lab/language-monitor2.cwEkLs/x64-result.png) · [回归源代码](../../../test_language_monitor_factory.c)
+
+两种架构分别重建，DLL 和探针逐字节相同。Pi 回归首轮因远程测试包遗漏两个夹具头文件而无法编译。补齐后，ARMv6 的 195 条命令全部通过，覆盖 55 项工厂测试、36 项 IPC 测试、44 项工作线程测试和额外并发复测。MONITOR2 使用模拟 Spooler，本轮回归未打开真实 USB 接口。[x86 重建](../../../toolchain/windows-driver-lab/language-monitor2.cwEkLs/x86-repeat-match.log) · [x64 重建](../../../toolchain/windows-driver-lab/language-monitor2.cwEkLs/x64-repeat-match.log) · [Pi 回执](pi-validation/20261130-040749-e8502d/ssh.stdout)
+
+打印签名包的 INF 关联、完整 Windows 中由 Spooler 发起的回调以及实体打印仍待验收。Pi 的只读恢复预检确认实体设备仍在上次扫描故障后的地址，原扫描占用仍在。本轮未启动实扫或打印。[Pi 恢复预检](../../../toolchain/windows-driver-lab/language-monitor2.cwEkLs/pi-recovery-check.log)
+
 ## WinPE 工厂入口与依赖清理
 
 基线为 `94a8bb2`。在两台隔离的 Windows 10 WinPE 19041 来宾中，从只读 ISO 加载现行语言监视器 DLL。x86 和 x64 探针均核对 `InitializeMonitorEx` 与 `InitializePrintMonitor` 的回调表、空工厂状态和状态进程启动计划，也确认错误管道名返回 123。[Win32 探针](../../../test_language_monitor_factory_windows.c) · [x86 控制台](../../../toolchain/windows-driver-lab/language-monitor-native.PeAtkJ/x86-final.png) · [x64 控制台](../../../toolchain/windows-driver-lab/language-monitor-native.PeAtkJ/x64-final.png)

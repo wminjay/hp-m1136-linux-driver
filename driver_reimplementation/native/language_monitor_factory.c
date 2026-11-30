@@ -14,6 +14,7 @@ struct lmf_port {
   char port_ansi[520];
   unsigned char document_frame[4096];
   int(LM_CALL *timeouts)(void *, const struct lm_timeouts *, uint32_t);
+  lmf_bidi_fn bidi;
   struct lm_state base;
   struct lms_state stream;
   struct lme_state end;
@@ -567,8 +568,9 @@ static int dispose(struct lmf_port *p) {
   return 1;
 }
 static int open_port(const uint16_t *port, const uint16_t *printer, void **out,
-                     const struct lm_monitor *lower, int upper) {
-  if (!port || !printer || !out || !lower || !lower->open || !lower->start ||
+                     const struct lm_monitor *lower, int upper,
+                     const struct lm_port_opener *opener, lmf_bidi_fn bidi) {
+  if (!port || !printer || !out || !lower || !(opener || lower->open) || !lower->start ||
       !lower->write || !lower->read || !lower->end || !lower->close) {
     SetLastError(3000);
     return 0;
@@ -588,6 +590,7 @@ static int open_port(const uint16_t *port, const uint16_t *printer, void **out,
   p->upper = (uint32_t)upper;
   copy(p->port_name, port, (n + 1) * 2);
   p->timeouts = lower->timeouts;
+  p->bidi = bidi;
   lock();
   p->next = factory.ports;
   factory.ports = p;
@@ -607,7 +610,9 @@ static int open_port(const uint16_t *port, const uint16_t *printer, void **out,
   if (!WideCharToMultiByte(0, 0, port, -1, p->port_ansi, sizeof(p->port_ansi),
                            NULL, NULL))
     goto failed;
-  if (!lm_open_win32(&p->base, lower, port, printer))
+  int opened = opener ? lm_open_monitor2_win32(&p->base, lower, port, printer, opener)
+                      : lm_open_win32(&p->base, lower, port, printer);
+  if (!opened)
     goto failed;
   if (upper) {
     p->all_done = CreateEventW(NULL, 1, 0, NULL);
@@ -678,12 +683,35 @@ failed: {
 }
 static int LM_CALL upper_open(const uint16_t *p, const uint16_t *q, void **h,
                               const struct lm_monitor *m) {
-  return open_port(p, q, h, m, 1);
+  return open_port(p, q, h, m, 1, NULL, NULL);
 }
 static int LM_CALL base_open(const uint16_t *p, const uint16_t *q, void **h,
                              const struct lm_monitor *m) {
-  return open_port(p, q, h, m, 0);
+  return open_port(p, q, h, m, 0, NULL, NULL);
 }
+
+/* Older port monitors may advertise a shorter MONITOR2 prefix. */
+#define MONITOR2_HAS(table, slot) ((table)->bytes >= offsetof(struct lmf_monitor2, slot) + sizeof((table)->slot))
+static int LM_CALL monitor2_open(void *instance, void *lower_instance, const uint16_t *port,
+                                const uint16_t *printer, void **out,
+                                const struct lmf_monitor2 *lower) {
+  if (out)
+    *out = NULL;
+  if (!instance || !lower || !MONITOR2_HAS(lower, close) || !lower->open) {
+    SetLastError(3000);
+    return 0;
+  }
+  const struct lm_port_opener opener = {lower->open, lower_instance};
+  const struct lm_monitor callbacks = {
+      .start = lower->start, .write = lower->write, .read = lower->read,
+      .end = lower->end, .close = lower->close,
+      .data = MONITOR2_HAS(lower, data) ? lower->data : NULL,
+      .timeouts = MONITOR2_HAS(lower, timeouts) ? lower->timeouts : NULL,
+  };
+  return open_port(port, printer, out, &callbacks, 1, &opener,
+                   MONITOR2_HAS(lower, bidi) ? lower->bidi : NULL);
+}
+#undef MONITOR2_HAS
 static void uncount(struct lmf_port *p) {
   if (!p->job_counted)
     return;
@@ -972,6 +1000,37 @@ static int LM_CALL close_port(void *handle) {
   unlock();
   SetLastError(5023);
   return 0;
+}
+static uint32_t LM_CALL monitor2_bidi(void *handle, uint32_t access, const uint16_t *action,
+                                     void *request, void **response) {
+  if (!response)
+    return 87;
+  *response = NULL;
+  struct lmf_port *p = enter(handle);
+  if (!p)
+    return GetLastError();
+  uint32_t status = p->bidi ? p->bidi(p->base.port, access, action, request, response) : 50;
+  (void)leave(p, 1);
+  return status;
+}
+static void LM_CALL monitor2_shutdown(void *instance) {
+  LocalFree(instance);
+}
+static const struct lmf_monitor2 monitor2_table = {
+    .bytes = sizeof(struct lmf_monitor2), .open_ex = monitor2_open, .start = start,
+    .write = write_port, .read = read_port, .end = end, .close = close_port,
+    .data = data_port, .shutdown = monitor2_shutdown, .bidi = monitor2_bidi,
+};
+const struct lmf_monitor2 *LM_CALL InitializePrintMonitor2(const struct lmf_monitor_init *init,
+                                                          void **instance) {
+  if (instance)
+    *instance = NULL;
+  if (!init || init->bytes < sizeof(*init) || !instance) {
+    SetLastError(87);
+    return NULL;
+  }
+  *instance = LocalAlloc(0x40, 1);
+  return *instance ? &monitor2_table : NULL;
 }
 static struct lm_monitor_ex upper_table = {
     sizeof(struct lm_monitor),

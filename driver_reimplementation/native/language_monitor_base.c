@@ -9,7 +9,7 @@ static int enter(struct lm_state *s) {
 }
 static int leave(struct lm_state *s,int result) {s->busy=0;return s->blocked?0:result;}
 static int bad_cleanup(struct lm_state *s) {s->blocked=1;return 0;}
-int LM_CALL lm_base_open(struct lm_state *s,const struct lm_backend *b,const void *lower,const uint16_t *port,const uint16_t *printer,uint32_t flags) {
+static int open_port(struct lm_state *s,const struct lm_backend *b,const void *lower,const uint16_t *port,const uint16_t *printer,uint32_t flags,const struct lm_port_opener *opener) {
     if(!s||!b||!lower||!b->set_error||!b->thread||!b->open_printer||!b->close_printer||!b->set_job||!b->copy_name)return 0;
     if(s->magic||s->port||s->printer||s->status_printer||s->blocked||s->busy) {b->set_error(b->context,INVALID_STATE);return 0;}
     zero(s,sizeof(*s));s->backend=*b;
@@ -19,11 +19,11 @@ int LM_CALL lm_base_open(struct lm_state *s,const struct lm_backend *b,const voi
         for(size_t i=0;i<9*sizeof(void *);i++)dst[i]=src[i];
         s->lower.configure=m->configure;s->lower.remove=m->remove;s->lower.data=m->data;s->lower.timeouts=m->timeouts;
     }
-    if(!s->lower.open) {b->set_error(b->context,INVALID_PARAMETER);return 0;}
+    if(opener?!opener->open:!s->lower.open) {b->set_error(b->context,INVALID_PARAMETER);return 0;}
     s->magic=LM_MAGIC;s->flags=flags;s->busy=1;
     (void)b->thread(b->context);
     if(printer)(void)b->copy_name(b->context,printer,(flags&LM_UNICODE)!=0,s->printer_name,sizeof(s->printer_name));
-    int result=s->lower.open(port,&s->port);
+    int result=opener?opener->open(opener->monitor,port,&s->port):s->lower.open(port,&s->port);
     if(!result) {if(s->port)s->blocked=1;else s->magic=0;return leave(s,result);}
     if(!s->port) {s->blocked=1;return leave(s,0);}s->port_owned=1;
     if(flags&LM_LEGACY_STATUS) {
@@ -33,6 +33,12 @@ int LM_CALL lm_base_open(struct lm_state *s,const struct lm_backend *b,const voi
         else if(ok)s->status_owned=1;
     }
     return leave(s,result);
+}
+int LM_CALL lm_base_open(struct lm_state *s,const struct lm_backend *b,const void *lower,const uint16_t *port,const uint16_t *printer,uint32_t flags) {
+    return open_port(s,b,lower,port,printer,flags,NULL);
+}
+int LM_CALL lm_base_open_monitor2(struct lm_state *s,const struct lm_backend *b,const struct lm_monitor *lower,const uint16_t *port,const uint16_t *printer,const struct lm_port_opener *opener) {
+    return open_port(s,b,lower,port,printer,LM_UNICODE|LM_NT,opener);
 }
 static int close_job(struct lm_state *s) {
     if(!s->printer_owned)return 1;

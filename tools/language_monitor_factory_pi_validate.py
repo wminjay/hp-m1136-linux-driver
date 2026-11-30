@@ -10,7 +10,9 @@ def main():
     stamp=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d-%H%M%S')+'-'+secrets.token_hex(3)
     work=ROOT/'analysis/reimplementation/language-monitor-factory/pi-validation'/stamp
     work.mkdir(mode=0o700,parents=True)
-    names=tuple('driver_reimplementation/native/'+n for n in SOURCES)+('test_language_monitor_factory.c','test_language_monitor_ipc.c','test_language_monitor_workers.c')
+    names=tuple('driver_reimplementation/native/'+n for n in SOURCES)+(
+        'test_language_monitor_factory.c','test_language_monitor_ipc.c','test_language_monitor_workers.c',
+        'test_language_monitor_shared_fakes.h','test_language_monitor_launch_fakes.h')
     files={n:(ROOT/n).read_bytes() for n in names}
     pins={n:hashlib.sha256(b).hexdigest() for n,b in files.items()}
     for n,b in files.items():

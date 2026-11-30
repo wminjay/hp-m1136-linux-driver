@@ -13,6 +13,10 @@
 #error "Windows x86/x64 or synthetic tests required"
 #endif
 struct lm_monitor;
+struct lm_port_opener {
+    int (LM_CALL *open)(void *,const uint16_t *,void **);
+    void *monitor;
+};
 struct lm_timeouts {uint32_t read_interval,read_multiplier,read_constant,write_multiplier,write_constant;};
 struct lm_monitor {
     int (LM_CALL *enum_ports)(const uint16_t *,uint32_t,void *,uint32_t,uint32_t *,uint32_t *);
@@ -77,6 +81,7 @@ struct lm_state {
 };
 /* lower is lm_monitor for LM_NT, otherwise lm_monitor_legacy. */
 int LM_CALL lm_base_open(struct lm_state *,const struct lm_backend *,const void *,const uint16_t *,const uint16_t *,uint32_t);
+int LM_CALL lm_base_open_monitor2(struct lm_state *,const struct lm_backend *,const struct lm_monitor *,const uint16_t *,const uint16_t *,const struct lm_port_opener *);
 int LM_CALL lm_base_start(struct lm_state *,const uint16_t *,uint32_t,uint32_t,const void *);
 int LM_CALL lm_base_write(struct lm_state *,const void *,uint32_t,uint32_t *);
 int LM_CALL lm_base_read(struct lm_state *,void *,uint32_t,uint32_t *);

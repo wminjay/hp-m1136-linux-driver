@@ -24,7 +24,7 @@ def main():
     for library,names in imports.items():
         if not x86:names=tuple(n.split('@')[0] for n in names)
         (work/(library+'.def')).write_text('LIBRARY '+('KERNEL32' if library=='client_kernel32' else library.upper())+'.dll\nEXPORTS\n'+''.join('    '+n+'\n' for n in names));run('imports-'+library,[a.dlltool,'-m',machine,*(['-k'] if x86 else []),'-d',library+'.def','-l',library+'.lib'])
-    exports=[('InitializeMonitorEx','InitializeMonitorEx',8),('InitializePrintMonitor','InitializePrintMonitor',4),('M1136LMFactorySnapshot','lmf_snapshot',4),('M1136LMPlanLaunch','lml_plan',16)];lines=[]
+    exports=[('InitializeMonitorEx','InitializeMonitorEx',8),('InitializePrintMonitor','InitializePrintMonitor',4),('M1136LMFactorySnapshot','lmf_snapshot',4),('M1136LMPlanLaunch','lml_plan',16),('InitializePrintMonitor2','InitializePrintMonitor2',8)];lines=[]
     for ordinal,(name,symbol,stack) in enumerate(exports,1):lines.append('    '+name+'='+('_'+symbol+'@'+str(stack) if x86 else symbol)+' @'+str(ordinal))
     (work/'base.def').write_text('LIBRARY m1136_language_monitor_factory_partial\nEXPORTS\n'+'\n'.join(lines)+'\n')
     link=['/nodefaultlib','/machine:'+a.arch,'/subsystem:windows,6.00','/dynamicbase','/nxcompat','/Brepro',*(['/safeseh'] if x86 else ['/highentropyva'])]

@@ -8,6 +8,7 @@ LM_IMPORT uint32_t LM_CALL GetCurrentThreadId(void);
 LM_IMPORT void LM_CALL SetLastError(uint32_t);
 LM_IMPORT int LM_CALL WideCharToMultiByte(uint32_t,uint32_t,const uint16_t *,int,char *,int,const char *,int *);
 int LM_CALL lm_open_win32(struct lm_state *,const struct lm_monitor *,const uint16_t *,const uint16_t *);
+int LM_CALL lm_open_monitor2_win32(struct lm_state *,const struct lm_monitor *,const uint16_t *,const uint16_t *,const struct lm_port_opener *);
 int LM_CALL lm_start_win32(struct lm_state *,const uint16_t *,uint32_t,uint32_t,const void *);
 int LM_CALL lm_write_win32(struct lm_state *,const void *,uint32_t,uint32_t *);
 int LM_CALL lm_read_win32(struct lm_state *,void *,uint32_t,uint32_t *);

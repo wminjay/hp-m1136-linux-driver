@@ -33,6 +33,9 @@ static int valid(struct lm_state *s) {if(s && s->magic==LM_MAGIC)return 1;SetLas
 int LM_CALL lm_open_win32(struct lm_state *s,const struct lm_monitor *lower,const uint16_t *port,const uint16_t *printer) {
     if(!s||!lower||!lower->open) {SetLastError(87);return 0;}return lm_base_open(s,&backend,lower,port,printer,LM_UNICODE|LM_NT);
 }
+int LM_CALL lm_open_monitor2_win32(struct lm_state *s,const struct lm_monitor *lower,const uint16_t *port,const uint16_t *printer,const struct lm_port_opener *opener) {
+    return lm_base_open_monitor2(s,&backend,lower,port,printer,opener);
+}
 int LM_CALL lm_start_win32(struct lm_state *s,const uint16_t *name,uint32_t job,uint32_t level,const void *info) {return valid(s)?lm_base_start(s,name,job,level,info):0;}
 int LM_CALL lm_write_win32(struct lm_state *s,const void *p,uint32_t n,uint32_t *done) {return valid(s)?lm_base_write(s,p,n,done):0;}
 int LM_CALL lm_read_win32(struct lm_state *s,void *p,uint32_t n,uint32_t *done) {return valid(s)?lm_base_read(s,p,n,done):0;}

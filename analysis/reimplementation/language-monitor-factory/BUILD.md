@@ -1,26 +1,37 @@
 # Original monitor entries and standard lifecycle, partial implementation
 
-The complete-driver objective remains open. This increment assembles the
-previous base/PJL/EndDoc/system/reader/queue/cache/IPC modules behind the two
-original exports. It is not ready to install over a production HP monitor.
-No Windows PE or original DLL has executed.
+The language monitor assembles the base, PJL, EndDoc, system, reader, queue,
+cache and IPC modules behind the original exports and the Windows 10
+MONITOR2 entry. The [report](REPORT.md) records the Windows PE checks and
+remaining Spooler and installation work.
 
-Build with `tools/build_language_monitor_factory_win32.py`, using the previous
-builder's explicit `--arch`, `--output`, `--clang`, `--dlltool`, `--linker`, and
-`--linker-library-path` arguments. There are 26 native inputs and 14 C objects.
-The partial DLL exports:
+Build with `tools/build_language_monitor_factory_win32.py` and supply
+`--arch`, `--output`, `--clang`, `--dlltool` and `--linker`. Use
+`--linker-library-path` when the linker dependencies require it. The 30 native
+inputs produce 16 C objects for the DLL.
 
 | Ordinal | Name | x86 stack bytes |
 |---|---|---:|
 | 1 | InitializeMonitorEx | 8 |
 | 2 | InitializePrintMonitor | 4 |
 | 3 | M1136LMFactorySnapshot | 4 |
+| 4 | M1136LMPlanLaunch | 16 |
+| 5 | InitializePrintMonitor2 | 8 |
 
 The first two names/ordinals match the original. The third is a provisional
 diagnostic returning six DWORDs: published ports, quarantined failed opens,
 broker references, broker state, outstanding count and connected clients.
 It is not an original API. The preceding 54 test-only exports are not exposed
 by this DLL. Both original entry tables remain in the module for its lifetime.
+
+On Windows 10, `InitializePrintMonitor2` publishes the MONITOR2 table and
+allocates a handle for each instance. Shutdown releases that handle. OpenPortEx
+passes the lower monitor instance to its OpenPort callback and copies the
+callbacks available within the lower monitor's advertised table size. It
+retains the returned lower port handle for subsequent calls. If the lower
+monitor implements SendRecvBidiDataFromPort, the adapter forwards the request
+and returns the lower callback's result. The current native checks and package
+status are in the [report](REPORT.md#当前-windows-的-monitor2-入口).
 
 InitializeMonitorEx copies the common 13-slot table. InitializePrintMonitor
 requires a nonempty registry-root argument and returns the NT MONITOREX table.
@@ -93,8 +104,9 @@ Host validation:
 python3 -m unittest -v test_language_monitor_factory test_language_monitor_ipc test_language_monitor_cache test_language_monitor_workers test_language_monitor_reply test_language_monitor_system test_language_monitor_end test_language_monitor_stream test_language_monitor
 ```
 
-The Windows executable only loads the DLL and probes the entry tables and empty
-diagnostic. It does not open a port or printer. Pi tests use real pthreads and
-synthetic Win32/spooler/pipe functions, with cache disabled through the acquired
-UTEnc setting; the unchanged cache has its separate format/file-model tests.
-None of these is Windows spooler, physical print, image or installation evidence.
+The Windows executable loads the DLL, calls the entry points and checks cleanup
+after OpenPortEx fails with the missing WinPE Spooler dependency. Pi tests use
+real pthreads and synthetic Win32, Spooler and pipe functions, with cache
+disabled through the acquired UTEnc setting. The cache has separate format
+and file tests. Full Spooler and physical printing still require device and
+queue validation.
