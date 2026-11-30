@@ -1,0 +1,175 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Offline service-transition model for the printpi cutover."""
+from contextlib import contextmanager, ExitStack
+from copy import deepcopy
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from tools import m1136_cutover as cutover
+
+
+class CutoverTests(unittest.TestCase):
+    def setUp(self):
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        self.directory = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        stack.enter_context(patch.object(cutover, 'CONTROL', self.directory))
+        self.journal = self.directory / cutover.ORIGINAL
+        self.original = ('cups.socket', 'cups.service')
+        self.rows = {
+            unit: dict(UnitFileState='enabled', FragmentPath=f'/lib/systemd/system/{unit}', DropInPaths='',
+                       ActiveState='active' if unit in self.original else 'inactive', LoadState='loaded')
+            for unit in cutover.UNITS
+        }
+        self.actions = []
+        self.fail_start = False
+        self.held = False
+        for name, kwargs in (
+            ('snapshot', dict(side_effect=lambda: deepcopy(self.rows))),
+            ('change', dict(side_effect=self.change)),
+            ('check_independent_setup', dict(return_value=(7, None))),
+            ('require_unclaimed', {}),
+            ('wait_for_independent', {}),
+            ('independent_idle', {}),
+            ('require_empty_spool', {}),
+            ('usb_lease', dict(side_effect=self.lease)),
+        ):
+            setattr(self, name, stack.enter_context(patch.object(cutover, name, **kwargs)))
+        self.survey = stack.enter_context(patch.object(cutover.legacy_status, 'survey'))
+        self.boot = stack.enter_context(patch.object(cutover.recovery, 'current_boot_id', return_value='narrow-boot-fixture'))
+        stack.enter_context(patch.object(cutover.recovery, 'root_receipt',
+                                         side_effect=lambda *args: (self.journal.read_bytes(), 0)))
+        stack.enter_context(patch.object(cutover.m1136_network, 'read_profile', return_value=None))
+
+    @contextmanager
+    def lease(self, path):
+        self.assertEqual(path, cutover.recovery.LEASE)
+        self.assertFalse(self.held)
+        self.held = True
+        try:
+            yield
+        finally:
+            self.held = False
+
+    def change(self, verb, units):
+        if not units:
+            return
+        self.assertTrue(self.journal.exists())
+        self.actions.append((verb, units, self.held))
+        if verb == 'start' and units == cutover.INDEPENDENT and self.fail_start:
+            self.rows[units[0]]['ActiveState'] = 'active'
+            self.rows[units[1]]['ActiveState'] = 'failed'
+            raise subprocess.CalledProcessError(1, ['systemctl'])
+        for unit in units:
+            self.rows[unit]['ActiveState'] = 'active' if verb == 'start' else 'inactive'
+
+    def units_active(self):
+        return cutover.active(self.rows)
+
+    def test_activate_then_restore_original_service_set(self):
+        self.assertEqual(cutover.activate()['result'], 'independent-active')
+        self.assertEqual(self.units_active(), cutover.INDEPENDENT)
+        self.survey.assert_called_once_with(scanner_inactive=True)
+        self.require_unclaimed.assert_called_once_with(7)
+        self.assertEqual(cutover.rollback()['result'], 'legacy-restored')
+        self.assertEqual(self.units_active(), self.original)
+        self.assertEqual(self.actions, [
+            ('stop', tuple(reversed(self.original)), True),
+            ('start', cutover.INDEPENDENT, True),
+            ('stop', cutover.INDEPENDENT, True),
+            ('start', self.original, False),
+        ])
+        self.assertFalse(self.journal.exists())
+        self.assertEqual(len(list(self.directory.glob('restored-*.json'))), 1)
+
+    def test_legacy_survey_rejection_never_stops_any_service(self):
+        self.survey.side_effect = ValueError('scanner busy')
+        with self.assertRaisesRegex(ValueError, 'scanner busy'):
+            cutover.activate()
+        self.assertFalse(self.journal.exists())
+        self.assertFalse(self.actions)
+
+    def test_partial_start_is_stopped_under_lease_before_legacy_guard_runs(self):
+        self.fail_start = True
+        with self.assertRaisesRegex(ValueError, 'legacy services restored'):
+            cutover.activate()
+        self.assertEqual(self.units_active(), self.original)
+        self.assertFalse(self.journal.exists())
+        self.assertEqual(self.actions[-3:], [
+            ('stop', cutover.INDEPENDENT[:1], True),
+            ('reset-failed', cutover.INDEPENDENT[1:], True),
+            ('start', self.original, False),
+        ])
+
+    def test_failed_readiness_uses_same_partial_start_cleanup(self):
+        self.wait_for_independent.side_effect = ValueError('scanner status unknown')
+        with self.assertRaisesRegex(ValueError, 'legacy services restored'):
+            cutover.activate()
+        self.assertEqual(self.actions[-2:], [('stop', cutover.INDEPENDENT, True), ('start', self.original, False)])
+
+    def test_rollback_does_not_stop_independent_while_work_is_pending(self):
+        cutover.activate()
+        self.independent_idle.side_effect = ValueError('scanner busy')
+        with self.assertRaisesRegex(ValueError, 'scanner busy'):
+            cutover.rollback()
+        self.assertTrue(self.journal.exists())
+        self.assertEqual(self.units_active(), cutover.INDEPENDENT)
+        self.assertEqual(len(self.actions), 2)
+
+    def test_rollback_after_interrupted_stop_restores_legacy(self):
+        cutover.activate()
+        self.rows[cutover.INDEPENDENT[0]]['ActiveState'] = 'inactive'
+        self.rows[cutover.INDEPENDENT[1]]['ActiveState'] = 'inactive'
+        self.rows['cups.socket']['ActiveState'] = 'active'
+        cutover.rollback()
+        self.assertEqual(self.units_active(), self.original)
+        self.assertEqual(self.actions[-1], ('start', ('cups.service',), False))
+
+    def test_pending_document_after_stop_retains_restoration_receipt(self):
+        cutover.activate()
+        self.require_empty_spool.side_effect = (None, ValueError('independent document'))
+        with self.assertRaisesRegex(ValueError, 'independent document'):
+            cutover.rollback()
+        self.assertFalse(self.units_active())
+        self.assertTrue(self.journal.exists())
+
+    def test_rollback_refuses_service_file_changes_and_another_boot(self):
+        cutover.activate()
+        self.rows['cups.socket']['UnitFileState'] = 'disabled'
+        with self.assertRaisesRegex(ValueError, 'configuration changed'):
+            cutover.rollback()
+        self.boot.return_value = 'different-boot'
+        with self.assertRaisesRegex(ValueError, 'another boot'):
+            cutover.rollback()
+        self.assertEqual(len(self.actions), 2)
+
+
+class ServiceReadinessTests(unittest.TestCase):
+    def test_checks_the_local_queue_and_scan_endpoints(self):
+        rows = dict.fromkeys(cutover.INDEPENDENT, {'ActiveState': 'active'})
+        status = (
+            b"<scan:ScannerStatus xmlns:scan='http://schemas.hp.com/imaging/escl/2011/05/03' "
+            b"xmlns:pwg='http://www.pwg.org/schemas/2010/12/sm'>"
+            b"<pwg:Version>2.0</pwg:Version><pwg:State>Idle</pwg:State><scan:Jobs/>"
+            b"</scan:ScannerStatus>"
+        )
+        with patch.object(cutover, 'command', side_effect=(
+                b'', b'device for M1136Independent: m1136usb:/printer\n', status)) as command:
+            cutover.independent_idle(rows, None, require_queue=True)
+        endpoints = [call.args for call in command.call_args_list]
+        self.assertEqual(endpoints[0], ('/usr/bin/lpstat', '-h', cutover.CUPS_SOCKET, '-W', 'not-completed', '-o'))
+        self.assertEqual(endpoints[2][-3:], ('--unix-socket', cutover.SCAN_SOCKET,
+                                           'http://localhost/eSCL/ScannerStatus'))
+
+    def test_unknown_independent_scan_state_stops_the_cutover(self):
+        rows = dict.fromkeys(cutover.INDEPENDENT, {'ActiveState': 'active'})
+        with patch.object(cutover, 'command', side_effect=(b'', b'incomplete')), self.assertRaisesRegex(
+                ValueError, 'scanner reports work or unknown'):
+            cutover.independent_idle(rows, None)
+
+
+if __name__ == '__main__':
+    unittest.main()
