@@ -27,6 +27,7 @@ def main():
     need(receipt['ssh_wait']==0 and not (prepared/'ssh.stderr').read_bytes() and
          receipt['ssh.stdout']==dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()),'completed build receipt')
     built=json.loads(raw)
+    need(built.get('build_only',False) is False,'build-only evidence does not prepare a settings execution')
     need(built['stage']=='scan-settings-build-reviewed' and built['fake_scenarios']==37 and
          built['production_executions']==0 and all(c['returncode']==0 for c in built['commands']),'reviewed real binary')
     for name in SOURCES:

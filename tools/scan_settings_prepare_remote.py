@@ -24,7 +24,12 @@ for name,encoded in FILES.items():
         'driver_reimplementation/__init__.py','driver_reimplementation/loader.py','driver_reimplementation/scanner_settings.py',
         'driver_reimplementation/scanner_wire.py','driver_reimplementation/scanner_transport.py',
         'driver_reimplementation/scanner_session.py','driver_reimplementation/scanner_completion.py',
-        'driver_reimplementation/scanner_linux.py','test_scanner_linux.py'),'source inventory')
+        'driver_reimplementation/scanner_linux.py','driver_reimplementation/scanner_bridge.py',
+        'driver_reimplementation/scanner_capture.py','driver_reimplementation/scanner_capture_files.py',
+        'driver_reimplementation/scanner_capture_profile.py','driver_reimplementation/scanner_capture_run.py',
+        'driver_reimplementation/scanner_configure.py','driver_reimplementation/scanner_rows.py',
+        'driver_reimplementation/scanner_transport_simulation.py','test_scanner_capture.py',
+        'test_scanner_linux.py'),'source inventory')
     data=base64.b64decode(encoded,validate=True);pins[name]=hashlib.sha256(data).hexdigest()
     (work/name).parent.mkdir(mode=0o700,parents=True,exist_ok=True)
     with (work/name).open('xb') as stream:stream.write(data);stream.flush();os.fsync(stream.fileno())
@@ -53,11 +58,13 @@ run('library-compile',shared+[str(work/'scanner_usb_linux.c'),'-lusb-1.0','-o',s
 library=(work/'libscan_usb_linux.so').read_bytes();(work/'libscan_usb_linux.so').chmod(0o500)
 need(library[:6]==b'\x7fELF\x01\x01' and int.from_bytes(library[16:18],'little')==3 and
      int.from_bytes(library[18:20],'little')==40,'ARM32 shared library')
+exports=run('library-exports',['/usr/bin/nm','-D','--defined-only',str(work/'libscan_usb_linux.so')]).decode('ascii')
+exported_symbols=sorted(line.split()[-1] for line in exports.splitlines() if line.strip())
 # The C fake fixture is also needed at its original package path by Python's
 # integration test compiler. These are ordinary source copies, never libusb.
 native=work/'driver_reimplementation/native';native.mkdir(mode=0o700)
 for name in ('scanner_usb_linux.c','scanner_usb_linux.h'):(native/name).write_bytes((work/name).read_bytes())
-program='import sys,json,unittest;sys.path.insert(0,'+repr(str(work))+');r=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromName("test_scanner_linux"));print(json.dumps(dict(tests=r.testsRun,success=r.wasSuccessful(),skips=len(r.skipped))));sys.exit(not r.wasSuccessful() or r.testsRun!=6 or bool(r.skipped))'
+program='import sys,json,unittest;sys.path.insert(0,'+repr(str(work))+');r=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromName("test_scanner_linux"));print(json.dumps(dict(tests=r.testsRun,success=r.wasSuccessful(),skips=len(r.skipped))));sys.exit(not r.wasSuccessful() or r.testsRun!='+str(MODEL_TEST_COUNT)+' or bool(r.skipped))'
 python_result=json.loads(run('python-native-fake-tests',['/usr/bin/python3.11','-I','-S','-B','-c',program],allow_stderr=True))
 usb=Path('/sys/bus/usb/devices/1-1.3')
 for leaf,value in dict(idVendor='03f0',idProduct='042a',serial='000000000QHDAGR6PR1a',devpath='1.3',busnum='1',
@@ -65,10 +72,15 @@ for leaf,value in dict(idVendor='03f0',idProduct='042a',serial='000000000QHDAGR6
 address=int((usb/'devnum').read_text())
 need(1<=address<=127 and hashlib.sha256((usb/'descriptors').read_bytes()).hexdigest()==
      'e4969af455a2367264e76ae2a3ca9d45928224fadd4c54938ffeb212585b1f20','descriptor cache')
-need(not any(os.path.lexists('/sys/bus/usb/devices/1-1.3:1.%d/driver'%i) for i in range(3)),'bound driver')
+for index in range(3):
+    driver=usb.parent/f'{usb.name}:1.{index}'/'driver'
+    if os.path.lexists(driver):
+        need(BUILD_ONLY and index==0 and driver.is_symlink() and driver.lstat().st_uid==0 and
+             driver.resolve(strict=True)==Path('/sys/bus/usb/drivers/usblp'),'bound driver')
 result=dict(stage='scan-settings-build-reviewed',directory=str(work),source_pins=pins,
     backend_sha256=hashlib.sha256(binary).hexdigest(),backend_bytes=len(binary),address=address,commands=commands,
-    library_sha256=hashlib.sha256(library).hexdigest(),library_bytes=len(library),python_binding_tests=python_result,
+    library_sha256=hashlib.sha256(library).hexdigest(),library_bytes=len(library),library_exports=exported_symbols,
+    build_only=BUILD_ONLY,python_binding_tests=python_result,
     fake_scenarios=37,production_executions=0,usb_opened=False,services_modified=False,root_invocations=0)
 (work/'build-result.json').write_text(json.dumps(result,sort_keys=True)+'\n')
 print(json.dumps(result,sort_keys=True),flush=True)

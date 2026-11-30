@@ -32,6 +32,7 @@ def model_suite(profile):
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--native-build',type=Path,required=True)
     parser.add_argument('--profile',choices=(CONFIGURE_1200,RGB_1200.configuration))
+    parser.add_argument('--address',type=int,choices=range(1,128),metavar='USB_ADDRESS')
     args=parser.parse_args();os.umask(0o077)
     built=args.native_build.resolve(strict=True)
     package.need(built.parent==(ROOT/'analysis/reimplementation/scan-usb/pi-build').resolve(strict=True),'known native build evidence')
@@ -58,7 +59,7 @@ def main():
     known=json.loads((source.parent.parent/'assessment.json').read_bytes())
     package.need(hashlib.sha256(files['template.bin']).hexdigest()==known['settings_sha256'],'observed settings snapshot')
     rect=ScanRect(*(CONFIGURE_1200_RECT if args.profile is not None else (0,0,100,100)))
-    prepared=dict(capture=plan(files['template.bin'],rect,profile=args.profile),address=native['address'],
+    prepared=dict(capture=plan(files['template.bin'],rect,profile=args.profile),address=args.address or native['address'],
                   library_sha256=native['library_sha256'],library_bytes=native['library_bytes'],output_name='scan-config-run-'+stamp)
     for name,data in files.items():
         target=work/'package'/name;target.parent.mkdir(mode=0o700,parents=True,exist_ok=True);target.write_bytes(data)
