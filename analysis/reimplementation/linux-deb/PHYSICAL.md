@@ -73,7 +73,7 @@ printf '%s  %s\n' \
 
 ## 高分辨率独立采集
 
-首个静置后采集确认 RELEASE 和原服务恢复后，600 dpi RGB8 整平板与 1200 dpi Gray8 小选区可以各自使用已审查的封存入口。两种准备包在同一个独立构建目录，原打印服务活跃且设备地址仍为 4 时适用。若已切换到候选服务，先完成回退。[本机封存执行程序复核](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/local-physical-program-review.txt)
+首个静置后采集确认 RELEASE 和原服务恢复后，600 dpi RGB8 整平板与 1200 dpi Gray8 小选区可以各自使用已审查的封存入口。两种准备包在同一个独立构建目录，原打印服务活跃且设备地址仍为 4 时适用。若已切换到候选服务，先完成回退。Pi 核对了三份准备包的目录均为 uid 1000 所有、权限 0700，尚无 `root-control` 记录，独立像素核验所需的 Pillow 已可加载。[本机封存执行程序复核](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/local-physical-program-review.txt) · [Pi 目录及依赖复核](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-sealed-unspent.txt)
 
 - 600 dpi 使用整平板包 `20261130-154751-15b71e`。按设备报告宽高核验完整像素、原始帧、协议 RELEASE、原生关闭和旧服务恢复。[600 dpi 准备回执](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-154751-15b71e/ssh.stdout)
 - 1200 dpi 先运行配置包 `20261130-155102-96b268` 的 GET、LOCK、SET 和 RELEASE。取得同一连接的成功配置回执后，以该回执生成单次采集包并复核，再测 START、实际图像和释放。[1200 dpi 配置准备回执](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/builder/analysis/reimplementation/scan-config/preparation/20261130-155102-96b268/ssh.stdout) · [生成单次采集包的命令](../scan-config/REPORT.md#1200-dpi-灰度选区采集资格)

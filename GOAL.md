@@ -6,6 +6,8 @@ lab55 的独立 CUPS 修复了 PDF 页码范围与多页合一组合时的源页
 
 lab54 的 SANE 灰度和彩色对比度在 Pi ARMv6 经真实 `scanimage` 验证，六组输出与原厂映射的合成对照逐字节一致。lineart8 的隔离 eSCL 整幅合成彩扫完整交付，600 dpi 整幅及对比度仍待实扫。[对比度](analysis/reimplementation/linux-sane-backend/REPORT.md#sane-灰度和彩色对比度) · [整幅候选](analysis/reimplementation/linux-full-platen-600/REPORT.md#lineart8-原生-armv6-候选)
 
+lineart9 的 eSCL 亮度和对比度已用 Debian Bookworm 的真实 SANE 网络客户端完成六次隔离扫描。另核对了默认与显式中性结果、管理员设置以及九种无效请求在采集前退出。Pi 已用对应 libxml2 和 ICU SDK 通过链接测试，lineart9 原生构建进行中。实体窗口仍以复核过的 lab55／lineart8 为准。[网络亮度和对比度](analysis/reimplementation/linux-airsane-service/TONE.md) · [实体窗口](analysis/reimplementation/linux-deb/PHYSICAL.md)
+
 Pi ARMv6 的 lab53 通过私有 CUPS 验证了 USB 缺失、忙和残留占用等五种暂挂情形。提示存入当次 IPP 作业，成功作业照常完成。候选仍在暂存，生产队列和 USB 缓存计数一致。[打印状态](analysis/reimplementation/linux-print-status/REPORT.md) · [lab53 候选](analysis/reimplementation/linux-deb/REPORT.md#lab53-的-cups-暂挂诊断)
 
 Pi 已在实体 USB 重连后恢复打印，并经独立 eSCL 完成 75 dpi 灰度整幅及 600 dpi 彩色选区。两份 PNG 像素与原始 USB 帧一致，原打印服务已恢复。独立 CUPS 在 Pi 实体端口断开后核对恢复，重连解除测试占用并拦截原作业号。实体活动传输的部分完成仍待验收。[实扫与回滚](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md#整机断电后的恢复与-75600-dpi-实扫) · [打印恢复](analysis/reimplementation/linux-print-reconnect/REPORT.md)
