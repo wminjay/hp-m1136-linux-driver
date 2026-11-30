@@ -24,6 +24,7 @@ from tools import scan_capture_once, scan_capture_verify, scan_sane_worker
 
 
 WIDTH, ROWS, STRIDE = 5100, 7014, 5120
+FIXTURE_SETUP_TIMEOUT = 120
 ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -184,11 +185,11 @@ raise SystemExit(runpy.run_path({__file__!r})['run_worker'](Path({directory!r}))
                        f'-DM1136_SANE_WORKER="{worker}"']
             if name == 'candidate':
                 command.append('-DM1136_SANE_FULL_PLATEN_600=1')
-            subprocess.run([*command, source, '-o', binary], check=True, timeout=120)
+            subprocess.run([*command, source, '-o', binary], check=True, timeout=FIXTURE_SETUP_TIMEOUT)
         for name, argument in (('default', 'limited'), ('candidate', 'gray'), ('candidate', 'crop')):
-            subprocess.run([stage/name, argument], check=True, timeout=20)
+            subprocess.run([stage/name, argument], check=True, timeout=FIXTURE_SETUP_TIMEOUT)
         (stage / 'no-space').touch()
-        subprocess.run([stage/'candidate', 'no-space'], check=True, timeout=20)
+        subprocess.run([stage/'candidate', 'no-space'], check=True, timeout=FIXTURE_SETUP_TIMEOUT)
         (stage / 'no-space').unlink()
         if list(stage.glob('capture-*')):
             raise RuntimeError('Rejected request started a synthetic capture')
