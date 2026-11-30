@@ -52,8 +52,8 @@ def prepare_execution(prepared,source_kind):
     sentinel='\nsys.stdout.buffer.write(';package.need(bootstrap.count(sentinel)==1,'known source loader boundary')
     program=bootstrap.split(sentinel)[0]+'\nsources='+repr(roots)+'\n'
     program+='for name in '+repr(ROOT_MODULES)+':\n'
-    program+=' source=bytes.fromhex(sources[name]);m=types.ModuleType(name);m.__package__="tools";m.__file__="<sealed:"+name+">"\n'
-    program+=' sys.modules[name]=m;setattr(sys.modules["tools"],name.split(".")[-1],m);exec(compile(source,m.__file__,"exec"),m.__dict__)\n'
+    program+=' parent,leaf=name.rsplit(".",1);source=bytes.fromhex(sources[name]);m=types.ModuleType(name);m.__package__=parent;m.__file__="<sealed:"+name+">"\n'
+    program+=' sys.modules[name]=m;setattr(sys.modules[parent],leaf,m);exec(compile(source,m.__file__,"exec"),m.__dict__)\n'
     program+='executor=sys.modules["tools.scan_capture_root"]\n'
     program+='result=executor.run('+repr(ready['directory'])+','+repr(ready['package_sha256'])+','+repr(source_kind)+')\n'
     program+='print(json.dumps(result,sort_keys=True),flush=True)\nraise SystemExit(executor.exit_status(result))\n'

@@ -91,7 +91,7 @@ class LinuxBackend:
     The default transfer budget is 64 MiB / 65536 calls. A recorder may
     discard the saved prefix of the evidence without resetting either limit.
     """
-    def __init__(self,library,address,*,byte_budget=None):
+    def __init__(self,library,address,*,byte_budget=None,call_budget=None):
         if type(library) is not Library:raise TypeError('Pinned Library required')
         integer(address,1,127,'Fresh device address required')
         if len(_LIVE)>=32:raise RuntimeError('Native backend ownership budget')
@@ -99,6 +99,7 @@ class LinuxBackend:
         self._thread=threading.current_thread();self._busy=False;self._claimed=False;self._failed=False;self._closed=False
         self._byte_budget=MAX_BYTES if byte_budget is None else integer(
             byte_budget,1,MAX_RESERVED_BYTES,'Native scan byte budget')
+        self._call_budget=MAX_CALLS if call_budget is None else integer(call_budget,1,MAX_CALLS,'Native scan call budget')
         self._pending=None;self._spill=b'';self._history=[];self._reserved=0;self._calls=0
         _LIVE[id(self)]=self
 
@@ -176,7 +177,7 @@ class LinuxBackend:
             # Keep each SCAN IN within a single libusb usbfs bulk URB, including
             # on controllers that split larger requests and queue continuations.
             capacity=min(((max_bytes+511)//512)*512,USBFS_READ_BLOCK)
-            if self._calls>=MAX_CALLS or self._reserved+capacity>self._byte_budget:
+            if self._calls>=self._call_budget or self._reserved+capacity>self._byte_budget:
                 self._failed=True;return ReadResult(b'',error='native-evidence-budget')
             self._reserved+=capacity
             code,r,raw=self._transfer('read',(C.c_ubyte*capacity)(),timeout_ms)
@@ -191,7 +192,7 @@ class LinuxBackend:
             if self._failed:raise RuntimeError('Native backend stopped')
             if self._spill:
                 self._failed=True;return WriteResult(0,error='pending-input-before-write')
-            if self._calls>=MAX_CALLS or self._reserved+len(data)>self._byte_budget:
+            if self._calls>=self._call_budget or self._reserved+len(data)>self._byte_budget:
                 self._failed=True;return WriteResult(0,error='native-evidence-budget')
             self._reserved+=len(data)
             code,r,_=self._transfer('write',(C.c_ubyte*len(data)).from_buffer_copy(data),timeout_ms)

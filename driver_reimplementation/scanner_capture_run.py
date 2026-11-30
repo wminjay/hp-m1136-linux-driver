@@ -17,6 +17,7 @@ from .scanner_settings import ScanJobSettings,ScanRect
 from .scanner_session import Phase,Outcome
 from .scanner_transport import BoundedChannel,Policy,Lease,TransportFault
 from .scanner_wire import WireHeader,MAGIC
+from . import scanner_capture_profile as full_platen
 
 
 OBSERVATION_BATCH_BYTES = 1024 * 1024
@@ -38,28 +39,31 @@ def json_fact(value):
 def monotonic_ms():return time.monotonic_ns()//1_000_000
 
 
-def plan(template,rect,expected_rows=None,expected_width=None,*,mode='Gray8',dpi=150):
+def plan(template,rect,expected_rows=None,expected_width=None,*,mode='Gray8',dpi=150,profile=None):
     if type(template) is not bytes:raise TypeError('Immutable reviewed settings required')
-    settings=flatbed_settings(ScanJobSettings.from_wire(template),rect,mode,dpi=dpi)
+    settings=flatbed_settings(ScanJobSettings.from_wire(template),rect,mode,dpi=dpi,profile=profile)
     # Constructing the capture validates explicit pixel expectations without I/O.
-    SinglePageCapture(settings,None,lambda:0,expected_rows=expected_rows,expected_width=expected_width)
+    SinglePageCapture(settings,None,lambda:0,expected_rows=expected_rows,expected_width=expected_width,
+                      profile=profile,frame_sink=lambda _:None,row_sink=lambda _:None)
     schema = 'm1136-one-rgb-scan-v1' if mode == 'RGB8' else 'm1136-one-gray-scan-v1'
-    return dict(schema=schema,template_sha256=hashlib.sha256(template).hexdigest(),
+    prepared=dict(schema=schema,template_sha256=hashlib.sha256(template).hexdigest(),
                 settings_sha256=hashlib.sha256(settings.to_wire()).hexdigest(),resolution_dpi=dpi,mode=mode,source='Flatbed',
                 rect=[rect.top,rect.left,rect.bottom,rect.right],expected_rows=expected_rows,expected_width=expected_width,
                 physical_roi_verified=False,automatic_retry=False)
+    if profile is not None:prepared['profile']=profile
+    return prepared
 
 
 def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=None,expected_width=None,stop=lambda:False,
-        mode='Gray8',dpi=150,before_lock=lambda:None):
-    prepared=plan(template,rect,expected_rows,expected_width,mode=mode,dpi=dpi)
-    settings=flatbed_settings(ScanJobSettings.from_wire(template),rect,mode,dpi=dpi)
+        mode='Gray8',dpi=150,before_lock=lambda:None,profile=None,capture_backend_factory=None):
+    prepared=plan(template,rect,expected_rows,expected_width,mode=mode,dpi=dpi,profile=profile)
+    settings=flatbed_settings(ScanJobSettings.from_wire(template),rect,mode,dpi=dpi,profile=profile)
     capture=None;query=None;backend=None;query_backend=None;cancel_requested=False
     frame_cursor=0;native_cursors={};native_discarded={}
     result=dict(result='scan-not-completed',plan=prepared,scan_may_have_started=False,protocol_complete=False,
                 protocol_ownership='none',local_closed=False,physical_roi_verified=False,safe_to_retry=False,
                 settings_comparison='projected-set-v1')
-    with CaptureFiles(output,full_color=(dpi>=300 and mode=='RGB8')) as files, PixelSpool(files) as pixels:
+    with CaptureFiles(output,full_color=(dpi>=300 and mode=='RGB8'),full_platen_candidate=profile==full_platen.NAME) as files, PixelSpool(files) as pixels:
         files.put('plan.json',encoded(prepared));files.put('reviewed-template.bin',template);files.put('requested-settings.bin',settings.to_wire())
         files.event('attempt-reserved',template_sha256=prepared['template_sha256'],settings_sha256=prepared['settings_sha256'])
         def advance():
@@ -133,7 +137,7 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                 files.event('settings-channel-close-intent');query.close(clock()+5000);native('query',query_backend)
                 discard_synced('query',query_backend)
                 try:
-                    fresh_settings = flatbed_settings(ScanJobSettings.from_wire(reply.payload), rect, mode, dpi=dpi)
+                    fresh_settings = flatbed_settings(ScanJobSettings.from_wire(reply.payload), rect, mode, dpi=dpi,profile=profile)
                 except ValueError as exc:
                     raise SettingsChanged('Device settings no longer support the reviewed scan') from exc
                 if fresh_settings != settings:
@@ -144,9 +148,9 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=
                     result.update(result='cancelled-after-settings',cancel_requested=True)
                 else:
                     before_lock()
-                    backend=backend_factory()
+                    backend=(backend_factory if capture_backend_factory is None else capture_backend_factory)()
                     capture=SinglePageCapture(settings,backend,clock,expected_rows=expected_rows,expected_width=expected_width,
-                                              frame_sink=record_frame,row_sink=pixels.append)
+                                              frame_sink=record_frame,row_sink=pixels.append,profile=profile)
                     files.event('scan-channel-open-intent');capture.begin();native('capture',backend)
                     discard_synced('capture',backend)
                     for _ in range(20000):

@@ -17,6 +17,7 @@ import struct
 from driver_reimplementation.scanner_capture_run import plan,run
 from driver_reimplementation.scanner_capture import PROFILES,RESOLUTIONS
 from driver_reimplementation.scanner_settings import ScanRect
+from driver_reimplementation import scanner_capture_profile as full_platen
 from driver_reimplementation.usb_lease import usb_lease
 
 
@@ -66,7 +67,10 @@ def require_paused(address):
 
 
 def execute_capture(output, data, rect, address, library_path, library_pin, device_lock, *,
-                    mode, dpi, expected_width=None, expected_rows=None, admit=None):
+                    mode, dpi, expected_width=None, expected_rows=None, admit=None, profile=None):
+    candidate=full_platen.selected(profile,mode,dpi,(rect.top,rect.left,rect.bottom,rect.right))
+    if candidate:
+        plan(data,rect,expected_rows,expected_width,mode=mode,dpi=dpi,profile=profile)
     resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.umask(0o077)
     stopped=False
     def stop(signum,frame):
@@ -76,11 +80,18 @@ def execute_capture(output, data, rect, address, library_path, library_pin, devi
     try:
         with usb_lease(device_lock) as lease:
             (require_paused if admit is None else admit)(address)
+            if candidate:
+                full_platen.require_capture_space(Path(output).parent)
             from driver_reimplementation.scanner_linux import Library,LinuxBackend
             library=Library(library_path.resolve(strict=True),library_pin)
+            capture_backend_factory = None
+            if candidate:
+                capture_backend_factory=lambda:LinuxBackend(
+                    library,address,byte_budget=full_platen.NATIVE_BYTES,call_budget=full_platen.NATIVE_CALLS)
             lease.begin('scan-query')
             result=run(output,data,rect,lambda:LinuxBackend(library,address),expected_rows=expected_rows,expected_width=expected_width,
-                       stop=lambda:stopped,mode=mode,dpi=dpi,before_lock=lambda:lease.begin('scan'))
+                       stop=lambda:stopped,mode=mode,dpi=dpi,before_lock=lambda:lease.begin('scan'),profile=profile,
+                       capture_backend_factory=capture_backend_factory)
             if (result['result'] in (*CANCELLED, 'scan-complete-and-closed',
                                      'settings-changed-before-lock','scan-rejected-and-closed') and
                     result['protocol_ownership']=='none' and result['local_closed'] and result['query_local_closed'] and
@@ -100,19 +111,21 @@ def main(argv=None):
     parser.add_argument('--roi',type=int,nargs=4,metavar=('TOP','LEFT','BOTTOM','RIGHT'),required=True)
     parser.add_argument('--mode',choices=tuple(PROFILES),default='Gray8')
     parser.add_argument('--dpi',type=int,choices=RESOLUTIONS,default=150)
+    parser.add_argument('--profile',choices=(full_platen.NAME,))
     parser.add_argument('--expected-width',type=int);parser.add_argument('--expected-rows',type=int)
     parser.add_argument('--source-kind',choices=('non-sensitive','empty'))
     parser.add_argument('--execute',action='store_true')
     args=parser.parse_args(argv)
     data=read_template(args.template,args.template_sha256);rect=ScanRect(*args.roi)
-    preview=plan(data,rect,args.expected_rows,args.expected_width,mode=args.mode,dpi=args.dpi)
+    preview=plan(data,rect,args.expected_rows,args.expected_width,mode=args.mode,dpi=args.dpi,profile=args.profile)
     if not 1<=args.address<=127:raise ValueError('Current device address required')
     if not args.execute:
         print(json.dumps(dict(result='scan-plan-only',plan=preview,address=args.address,output=str(args.output),
             library_sha256=args.library_sha256,native_library_loaded=False,device_opened=False),sort_keys=True));return 0
     if args.source_kind is None:raise ValueError('Non-sensitive original/empty-glass information required')
     result=execute_capture(args.output,data,rect,args.address,args.library,args.library_sha256,args.device_lock,
-                           mode=args.mode,dpi=args.dpi,expected_width=args.expected_width,expected_rows=args.expected_rows)
+                           mode=args.mode,dpi=args.dpi,expected_width=args.expected_width,expected_rows=args.expected_rows,
+                           profile=args.profile)
     # Image and wire bytes remain in the private directory. The caller receives
     # only metadata after the writer has closed its known files and directory.
     print(json.dumps(dict(result,source_kind_declared=args.source_kind),sort_keys=True),flush=True)

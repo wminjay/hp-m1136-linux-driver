@@ -50,6 +50,7 @@ args=['--template',str(work/'template.bin'),'--template-sha256',PLAN['capture'][
       '--address',str(PLAN['address']),'--output',str(parent/PLAN['output_name']),'--roi',*map(str,PLAN['capture']['rect'])]
 if PLAN['capture']['mode']=='RGB8':args.extend(('--mode','RGB8'))
 if PLAN['capture']['resolution_dpi']!=150:args.extend(('--dpi',str(PLAN['capture']['resolution_dpi'])))
+if PLAN['capture'].get('profile') is not None:args.extend(('--profile',PLAN['capture']['profile']))
 preview_program='import sys;sys.path.insert(0,'+repr(str(work))+');from tools.scan_capture_once import main;raise SystemExit(main('+repr(args)+'))'
 preview=subprocess.run(('/usr/bin/python3.11','-I','-S','-B','-c',preview_program),stdin=subprocess.DEVNULL,
     stdout=subprocess.PIPE,stderr=subprocess.PIPE,cwd='/',close_fds=True,env={'PATH':'/usr/bin:/bin','LC_ALL':'C'})

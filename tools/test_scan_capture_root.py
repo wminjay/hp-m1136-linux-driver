@@ -115,7 +115,10 @@ class ScanWindowTests(unittest.TestCase):
                 roots=dict.fromkeys(execute.ROOT_MODULES,'')
                 roots['tools.scan_capture_root']=(inspect.getsource(capture.exit_status)
                                                 +f'\ndef run(*args): return {receipt!r}\n').encode().hex()
-                bootstrap='import sys,json,types\nsys.modules["tools"]=types.ModuleType("tools")\nsys.stdout.buffer.write(b"")'
+                bootstrap=('import sys,json,types\n'
+                           'for p in ("driver_reimplementation","tools"):\n'
+                           ' sys.modules[p]=types.ModuleType(p)\n'
+                           'sys.stdout.buffer.write(b"")')
                 ready=dict(directory='/nonexistent-test',package_sha256='a'*64)
                 with patch.object(execute,'review_prepared',return_value=(ready,b'',roots)), \
                         patch.object(execute.client,'bootstrap',return_value=bootstrap):

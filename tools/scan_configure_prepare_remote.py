@@ -38,7 +38,7 @@ from tools import scan_configure_package as package
 manifest=package.manifest(files,PLAN);package_pin=hashlib.sha256(manifest).hexdigest()
 (work/'package.json').write_bytes(manifest);(work/'package.json').chmod(0o400)
 package.verify(work,package_pin)
-program='import sys,json,unittest;sys.path.insert(0,'+repr(str(models))+');r=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromNames(("test_scanner_capture","test_scanner_capture_run","test_scan_capture_verify","test_scanner_configure")));print(json.dumps(dict(tests=r.testsRun,success=r.wasSuccessful(),skips=len(r.skipped))));sys.exit(not r.wasSuccessful() or r.testsRun!=36 or bool(r.skipped))'
+program='import sys,json,unittest;sys.path.insert(0,'+repr(str(models))+');r=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromNames(("test_scanner_capture","test_scanner_capture_run","test_scan_capture_verify","test_scanner_configure")));print(json.dumps(dict(tests=r.testsRun,success=r.wasSuccessful(),skips=len(r.skipped))));sys.exit(not r.wasSuccessful() or r.testsRun!='+str(MODEL_TEST_COUNT)+' or bool(r.skipped))'
 tested=subprocess.run(('/usr/bin/python3.11','-I','-S','-B','-c',program),stdin=subprocess.DEVNULL,
     stdout=subprocess.PIPE,stderr=subprocess.PIPE,cwd='/',close_fds=True,env={'PATH':'/usr/bin:/bin','LC_ALL':'C'})
 (models/'tests.stdout').write_bytes(tested.stdout);(models/'tests.stderr').write_bytes(tested.stderr)

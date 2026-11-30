@@ -12,6 +12,7 @@ from .scanner_transport import Policy,Lease
 from .scanner_settings import ScanJobSettings,ScanRect
 from .scanner_wire import Frame,WireHeader,MAGIC
 from .scanner_rows import Layout,RowAssembler,RowSpec,RowSummary
+from . import scanner_capture_profile as full_platen
 
 
 PROFILES = {'Gray8': (6, 0, Layout.GRAY8), 'RGB8': (10, 1, Layout.BRG8_LINES)}
@@ -19,7 +20,7 @@ LAYOUTS = {(code, color): layout for code, color, layout in PROFILES.values()}
 RESOLUTIONS = (75, 150, 300, 600)
 
 
-def flatbed_settings(template, rect, mode='Gray8', *, dpi=150):
+def flatbed_settings(template, rect, mode='Gray8', *, dpi=150, profile=None):
     """Preserve unknown words while selecting the flatbed mode and ROI.
 
     Coordinates remain hundredths of an inch. The initial flatbed profile is
@@ -37,7 +38,8 @@ def flatbed_settings(template, rect, mode='Gray8', *, dpi=150):
         raise ValueError('Rectangle/source outside the initial flatbed profile')
     if type(dpi) is not int or dpi not in RESOLUTIONS:
         raise ValueError('Supported flatbed resolutions are 75, 150, 300 and 600 dpi')
-    _check_pixel_budget(rect, dpi)
+    full = full_platen.selected(profile,mode,dpi,(rect.top,rect.left,rect.bottom,rect.right))
+    _check_pixel_budget(rect, dpi, full_platen.PIXELS if full else _pixel_limit(dpi))
     return template.with_words({0x0c:dpi,0x3c:layout_code,0x40:rect.top,0x44:rect.left,0x48:rect.bottom,
                                 0x4c:rect.right,0x60:color})
 
@@ -46,10 +48,10 @@ def _pixel_limit(dpi):
     return (9 if dpi >= 300 else 4) * 1024 * 1024
 
 
-def _check_pixel_budget(rect, dpi):
+def _check_pixel_budget(rect, dpi, limit):
     width = ((rect.right - rect.left) * dpi + 99) // 100
     height = ((rect.bottom - rect.top) * dpi + 99) // 100
-    if width * height > _pixel_limit(dpi):
+    if width * height > limit:
         raise ValueError('Requested scan area exceeds the pixel budget at this resolution')
 
 
@@ -100,20 +102,33 @@ class SinglePageCapture:
     EndJob, acknowledged protocol RELEASE and a known local channel close.
     """
     def __init__(self,settings,backend,clock,*,expected_rows=None,expected_width=None,limits=Limits(),policy=Policy(),
-                 frame_sink=None,row_sink=None):
+                 frame_sink=None,row_sink=None,profile=None):
         if (type(settings) is not ScanJobSettings or settings.resolution_dpi not in RESOLUTIONS or
             (settings.layout_code, settings.color_flag) not in LAYOUTS or settings.source_selector_bits!=0):
             raise ValueError('Explicit Gray8 or RGB8 flatbed settings required')
         rect=settings.requested_rect
         if not 0<=rect.top<rect.bottom<=1169 or not 0<=rect.left<rect.right<=850:
             raise ValueError('ROI outside initial flatbed profile')
-        _check_pixel_budget(rect, settings.resolution_dpi)
+        color=bool(settings.color_flag)
+        self.full_platen=full_platen.selected(profile,'RGB8' if color else 'Gray8',settings.resolution_dpi,
+                                              (rect.top,rect.left,rect.bottom,rect.right))
+        self._pixel_limit=full_platen.PIXELS if self.full_platen else _pixel_limit(settings.resolution_dpi)
+        self._wire_limit = (32 if settings.resolution_dpi >= 300 and color else 16) * 1024 * 1024
+        self._max_rows=10000
+        if self.full_platen:
+            if frame_sink is None or row_sink is None:
+                raise ValueError('Full platen candidate requires spooled frames and pixels')
+            self._wire_limit=full_platen.WIRE_BYTES
+            self._max_rows=full_platen.MAX_ROWS
+            policy=Policy(max_payload=full_platen.FRAME_PAYLOAD)
+        _check_pixel_budget(rect, settings.resolution_dpi, self._pixel_limit)
         if expected_rows is not None and (type(expected_rows) is not int or not 1<=expected_rows<=10000):
             raise ValueError('Positive explicit expected row count or None required')
         if expected_width is not None and (type(expected_width) is not int or not 1<=expected_width<=65536):
             raise ValueError('Positive explicit expected pixel width or None required')
-        self._pixel_limit = _pixel_limit(settings.resolution_dpi)
-        self._wire_limit = (32 if settings.resolution_dpi >= 300 and settings.color_flag else 16) * 1024 * 1024
+        if self.full_platen and ((expected_width is not None and not full_platen.MIN_WIDTH<=expected_width<=full_platen.MAX_WIDTH)
+                                 or (expected_rows is not None and not full_platen.MIN_ROWS<=expected_rows<=full_platen.MAX_ROWS)):
+            raise ValueError('Expected dimensions outside full platen candidate bounds')
         if expected_width and expected_rows and expected_width * expected_rows > self._pixel_limit:
             raise ValueError('Expected dimensions exceed the pixel budget')
         self.settings=settings;self.clock=clock;self.expected_rows=expected_rows;self.expected_width=expected_width
@@ -152,7 +167,7 @@ class SinglePageCapture:
     def _frame(self,frame):
         self._frame_sink(frame)
         self._frame_count+=1;self._wire_bytes+=32+len(frame.payload)
-        if self._wire_bytes>self._wire_limit or self._frame_count>8192:raise CaptureFault('Capture evidence budget exceeded')
+        if self._wire_bytes>self._wire_limit or self._frame_count>full_platen.FRAMES:raise CaptureFault('Capture evidence budget exceeded')
 
     def _content(self,frame):
         op=frame.header.operation
@@ -165,10 +180,14 @@ class SinglePageCapture:
                 raise CaptureFault('Device reported different selected scan settings')
         elif op==5:
             block=frame.image()
-            if self.expected_width is not None and block.header.width_pixels!=self.expected_width:
+            width=block.header.width_pixels
+            if self.expected_width is not None and width!=self.expected_width:
                 raise CaptureFault('Reported pixel width differs from explicit expected width')
             if self.assembler is None:
-                self.assembler=RowAssembler(RowSpec(self.layout,block.header.width_pixels,block.header.observed_plane_stride()),max_rows=10000)
+                stride=block.header.observed_plane_stride()
+                if self.full_platen and (not full_platen.MIN_WIDTH<=width<=full_platen.MAX_WIDTH or stride>full_platen.MAX_STRIDE):
+                    raise CaptureFault('Reported image width or stride outside full platen candidate bounds')
+                self.assembler=RowAssembler(RowSpec(self.layout,width,stride),max_rows=self._max_rows)
             self.assembler.push_frame(frame)
             while (row:=self.assembler.pop_row()) is not None:
                 self._row_sink(row.pixels)
@@ -179,6 +198,8 @@ class SinglePageCapture:
             if self.assembler is None:raise CaptureFault('EndPage without image rows')
             self.summary=self.assembler.finish(expected_rows=self.expected_rows)
             if self.summary.rows==0:raise CaptureFault('Empty page')
+            if self.full_platen and not full_platen.geometry_ok(self.assembler.spec.width,self.summary.rows):
+                raise CaptureFault('Reported image dimensions outside full platen candidate bounds')
 
     def step(self):
         if not self._begun or (self.failure is not None and not self._cleaning_up):

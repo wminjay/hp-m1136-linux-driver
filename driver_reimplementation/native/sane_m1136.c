@@ -18,6 +18,14 @@
 #ifndef M1136_SANE_WORKER
 #define M1136_SANE_WORKER "/usr/bin/m1136-sane-capture-worker"
 #endif
+#ifndef M1136_SANE_FULL_PLATEN_600
+#define M1136_SANE_FULL_PLATEN_600 0
+#endif
+
+/* Keep these bounds in sync with scanner_capture_profile.py. The package
+ * builds this separate candidate only when explicitly requested. */
+enum { FULL_WIDTH_MIN = 5000, FULL_WIDTH_MAX = 5200, FULL_ROWS_MIN = 6900, FULL_ROWS_MAX = 7100,
+       FULL_PIXEL_LIMIT = 36u * 1024u * 1024u, FULL_SPOOL_BYTES = 112u * 1024u * 1024u };
 
 #define API(name) sane_m1136_##name
 enum { COUNT, MODE, RESOLUTION, LEFT, TOP, RIGHT, BOTTOM, SOURCE, THRESHOLD, OPTION_COUNT };
@@ -299,16 +307,30 @@ static int spawn_worker(pid_t *child, const posix_spawn_file_actions_t *actions,
     return error;
 }
 
-static SANE_Status acquire(struct scanner *s, size_t limit) {
+static SANE_Status acquire(struct scanner *s, size_t limit, int full_platen) {
     char dpi[16], edges[4][16];
     snprintf(dpi, sizeof(dpi), "%d", s->dpi);
     for (size_t i = 0; i < 4; ++i)
         snprintf(edges[i], sizeof(edges[i]), "%d", s->edges[i]);
     unsigned components = s->mode == MODE_COLOR ? 3 : 1;
-    char *args[] = {M1136_SANE_WORKER, components == 3 ? "RGB8" : "Gray8", dpi, edges[1], edges[0], edges[3], edges[2], NULL};
+    char *args[] = {M1136_SANE_WORKER, components == 3 ? "RGB8" : "Gray8", dpi, edges[1], edges[0], edges[3], edges[2],
+                    NULL, NULL, NULL};
     char *env[] = {"PATH=/usr/bin:/bin", "LANG=C", "LC_ALL=C", NULL};
+    int spool = -1;
+    if (full_platen) {
+        args[7] = "--profile";
+        args[8] = "full-platen-600-rgb-v1";
+        spool = open_spool();
+        if (spool < 0 || posix_fallocate(spool, 0, FULL_SPOOL_BYTES) != 0) {
+            if (spool >= 0) close(spool);
+            return SANE_STATUS_IO_ERROR;
+        }
+    }
     int output[2];
-    if (pipe2(output, O_CLOEXEC) != 0) return SANE_STATUS_IO_ERROR;
+    if (pipe2(output, O_CLOEXEC) != 0) {
+        if (spool >= 0) close(spool);
+        return SANE_STATUS_IO_ERROR;
+    }
     posix_spawn_file_actions_t actions;
     int error = posix_spawn_file_actions_init(&actions);
     pid_t child;
@@ -322,22 +344,27 @@ static SANE_Status acquire(struct scanner *s, size_t limit) {
     close(output[1]);
     if (error) {
         close(output[0]);
+        if (spool >= 0) close(spool);
         return SANE_STATUS_IO_ERROR;
     }
 
     SANE_Status result = SANE_STATUS_IO_ERROR;
     unsigned char header[16], extra;
     int sent = 0, status = 0;
-    int spool = -1;
     SANE_Parameters frame;
     if (read_pipe(s, child, &sent, output[0], header, sizeof(header)) == sizeof(header) &&
         !memcmp(header, "M113", 4) && big_word(header + 12) == components) {
         uint32_t width = big_word(header + 4), height = big_word(header + 8);
-        if (width && width <= 65536 && height && height <= 10000 && width <= limit / height) {
-            spool = open_spool();
+        int candidate_geometry = width >= FULL_WIDTH_MIN && width <= FULL_WIDTH_MAX &&
+                                 height >= FULL_ROWS_MIN && height <= FULL_ROWS_MAX;
+        if (width && width <= 65536 && height && height <= 10000 && width <= limit / height &&
+            (!full_platen || candidate_geometry)) {
+            size_t size = (size_t)width * height * components;
+            if (spool < 0) spool = open_spool();
             if (spool >= 0 &&
-                spool_image(s, child, &sent, output[0], spool, width, (size_t)width * height * components) == 0 &&
-                read_pipe(s, child, &sent, output[0], &extra, 1) == 0) {
+                spool_image(s, child, &sent, output[0], spool, width, size) == 0 &&
+                read_pipe(s, child, &sent, output[0], &extra, 1) == 0 &&
+                (!full_platen || ftruncate(spool, (off_t)size) == 0)) {
                 parameters(s, width, height, &frame);
                 result = SANE_STATUS_GOOD;
             }
@@ -382,10 +409,12 @@ SANE_Status API(start)(SANE_Handle handle) {
     s->cancelled = 0;
     SANE_Parameters plan;
     API(get_parameters)(s, &plan);
-    size_t limit = (s->dpi >= 300 ? 9u : 4u) * 1024u * 1024u;
+    int full_platen = M1136_SANE_FULL_PLATEN_600 && s->mode == MODE_COLOR && s->dpi == 600 &&
+                      s->edges[0] == 0 && s->edges[1] == 0 && s->edges[2] == 850 && s->edges[3] == 1169;
+    size_t limit = full_platen ? FULL_PIXEL_LIMIT : (s->dpi >= 300 ? 9u : 4u) * 1024u * 1024u;
     if (!plan.pixels_per_line || !plan.lines || (size_t)plan.pixels_per_line > limit / (unsigned)plan.lines)
         return SANE_STATUS_INVAL;
-    return acquire(s, limit);
+    return acquire(s, limit, full_platen);
 }
 
 SANE_Status API(read)(SANE_Handle handle, SANE_Byte *data, SANE_Int maximum, SANE_Int *length) {

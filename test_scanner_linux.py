@@ -127,10 +127,10 @@ class NativeBinding(unittest.TestCase):
 
     def test_discard_does_not_reset_native_byte_or_call_budgets(self):
         self.finish()
-        for byte_budget, call_budget in ((512, 65536), (65536, 2)):
-            with self.subTest(byte_budget=byte_budget, call_budget=call_budget), \
-                 patch('driver_reimplementation.scanner_linux.MAX_CALLS', call_budget):
-                backend = LinuxBackend(self.library,4,byte_budget=byte_budget)
+        for byte_budget, max_calls, call_budget in ((512, 65536, None), (65536, 2, None), (65536, 65536, 2)):
+            with self.subTest(byte_budget=byte_budget, max_calls=max_calls, call_budget=call_budget), \
+                 patch('driver_reimplementation.scanner_linux.MAX_CALLS', max_calls):
+                backend = LinuxBackend(self.library,4,byte_budget=byte_budget,call_budget=call_budget)
                 handle = backend.claim(5000).handle
                 try:
                     self.assertEqual(len(backend.read(handle,132,5000).data),132)

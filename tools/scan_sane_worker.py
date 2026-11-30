@@ -15,6 +15,7 @@ from driver_reimplementation.print_cups_usb import device_address
 from driver_reimplementation.scanner_capture import PROFILES, RESOLUTIONS
 from driver_reimplementation.scanner_capture_run import plan
 from driver_reimplementation.scanner_settings import ScanRect
+from driver_reimplementation import scanner_capture_profile as full_platen
 from driver_reimplementation.usb_lease import UsbUnavailable
 from tools.scan_capture_once import (CANCELLED, ScanWindowBusy, execute_capture, read_template,
                                      require_legacy_idle, require_pi_account, require_scanner_identity)
@@ -61,13 +62,19 @@ def configured_pin(directory):
         os.close(fd)
 
 
-def send_pixels(path, receipt, mode, stream):
+def send_pixels(path, receipt, mode, stream, *, profile=None):
     extension, components, magic = ('ppm', 3, 'P6') if mode == 'RGB8' else ('pgm', 1, 'P5')
     width, height = receipt['width'], receipt['height']
     if type(width) is not int or type(height) is not int or not 1 <= width <= 65536 or not 1 <= height <= 10000:
         raise OSError('Invalid captured image geometry')
     prefix = f'{magic}\n{width} {height}\n255\n'.encode('ascii')
-    if width * height > 9 * 1024 * 1024:
+    if profile is None:
+        allowed=width*height<=9*1024*1024
+    else:
+        plan=receipt['plan']
+        allowed=profile==plan.get('profile') and full_platen.selected(
+            profile,mode,plan['resolution_dpi'],plan['rect']) and full_platen.geometry_ok(width,height)
+    if not allowed:
         raise OSError('Captured image exceeds the worker limit')
     pixel_bytes = width * height * components
     offsets = range(0, pixel_bytes, PIXEL_BLOCK_BYTES)
@@ -109,6 +116,7 @@ def main(argv=None):
     parser.add_argument('mode', choices=tuple(PROFILES))
     parser.add_argument('dpi', type=int, choices=RESOLUTIONS)
     parser.add_argument('roi', type=int, nargs=4)
+    parser.add_argument('--profile', choices=(full_platen.NAME,))
     parser.add_argument('--library', type=Path, required=True)
     parser.add_argument('--library-sha256', required=True)
     parser.add_argument('--device-lock', type=Path, required=True)
@@ -116,7 +124,7 @@ def main(argv=None):
     try:
         data = read_template(CONFIG / 'sane-template.bin', configured_pin(CONFIG))
         rect = ScanRect(*args.roi)
-        plan(data, rect, mode=args.mode, dpi=args.dpi)
+        plan(data, rect, mode=args.mode, dpi=args.dpi, profile=args.profile)
     except (FileNotFoundError, PermissionError):
         return ACCESS
     except ValueError:
@@ -134,12 +142,12 @@ def main(argv=None):
         address = device_address()
         output = state / f'capture-{token_hex(16)}'
         receipt = execute_capture(output, data, rect, address, args.library, args.library_sha256, args.device_lock,
-                                  mode=args.mode, dpi=args.dpi, admit=admit_service if service else None)
+                                  mode=args.mode, dpi=args.dpi, admit=admit_service if service else None, profile=args.profile)
         if receipt['result'] in CANCELLED:
             return CANCEL
         if receipt['result'] != 'scan-complete-and-closed':
             return IO_ERROR
-        send_pixels(output, receipt, args.mode, sys.stdout.buffer)
+        send_pixels(output, receipt, args.mode, sys.stdout.buffer, profile=args.profile)
         return 0
     except (FileNotFoundError, PermissionError):
         return ACCESS

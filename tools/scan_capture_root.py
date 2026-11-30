@@ -20,6 +20,7 @@ from tools import print_first_page_live_status as live
 from tools import print_first_page_issue as issue
 from tools import scan_capture_package as package
 from tools import scan_capture_verify as verifier
+from driver_reimplementation import scanner_capture_profile as full_platen
 
 
 def exit_status(result):
@@ -53,6 +54,9 @@ def run(directory,package_pin,source_kind):
          p['capture']['resolution_dpi'] in (75,150,300,600) and
          re.fullmatch('scan-capture-run-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}',p['output_name']),'fixed capture parameters')
     output=path.parent/p['output_name'];need(not output.exists() and not output.is_symlink(),'new output required')
+    capture=p['capture']
+    if full_platen.selected(capture.get('profile'),capture['mode'],capture['resolution_dpi'],capture['rect']):
+        full_platen.require_capture_space(output.parent)
     result=dict(result='scan-window-not-completed',services_restored=False,child_spawned=False,source_kind_declared=source_kind)
     with ExitStack() as stack:
         fd=os.open(path,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC);stack.callback(os.close,fd)
@@ -123,6 +127,7 @@ def run(directory,package_pin,source_kind):
                   '--roi',*map(str,p['capture']['rect']),'--execute']
             if p['capture']['mode']=='RGB8':args.extend(('--mode','RGB8'))
             if p['capture']['resolution_dpi']!=150:args.extend(('--dpi',str(p['capture']['resolution_dpi'])))
+            if p['capture'].get('profile') is not None:args.extend(('--profile',p['capture']['profile']))
             lease=Path('/var/lib/m1136-independent/usb.lease')
             if lease.exists():args.extend(('--device-lock',str(lease)))
             for option,name in (('--expected-width','expected_width'),('--expected-rows','expected_rows')):

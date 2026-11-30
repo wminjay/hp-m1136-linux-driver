@@ -7,7 +7,8 @@ import secrets
 from tools.print_pi_first_page_prepare import ROOT,exchange,save
 
 MODULES=('__init__','loader','scanner_settings','scanner_wire','scanner_rows','scanner_session',
-         'scanner_transport','scanner_completion','scanner_bridge','scanner_transport_simulation','scanner_capture')
+         'scanner_transport','scanner_completion','scanner_bridge','scanner_transport_simulation','scanner_capture',
+         'scanner_capture_profile')
 
 
 def main():

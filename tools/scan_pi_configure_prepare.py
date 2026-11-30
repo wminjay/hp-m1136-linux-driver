@@ -14,7 +14,9 @@ from tools import print_first_page_root_client as client
 from tools import scan_configure_package as package
 from tools.print_pi_first_page_prepare import ROOT,exchange,save
 
-ROOT_MODULES=('tools.scan_capture_package','tools.scan_capture_verify','tools.scan_configure_package','tools.scan_configure_verify','tools.scan_configure_root')
+ROOT_MODULES=('driver_reimplementation.scanner_capture_profile','tools.scan_capture_package','tools.scan_capture_verify',
+              'tools.scan_configure_package','tools.scan_configure_verify','tools.scan_configure_root')
+MODEL_TEST_COUNT=57
 MODEL_SOURCES=('test_scanner_capture.py','test_scanner_capture_run.py','test_scan_capture_verify.py',
     'driver_reimplementation/scanner_transport_simulation.py','tools/scan_capture_package.py','tools/scan_capture_verify.py','test_scanner_configure.py')
 
@@ -51,9 +53,10 @@ def main():
         '\nMODELS='+repr({n:base64.b64encode(d).decode() for n,d in models.items()})+
         '\nRUN_NAME='+repr('scan-config-package-'+stamp)+'\nMODEL_NAME='+repr('scan-config-model-entry-'+stamp)+
         '\nNATIVE_DIRECTORY='+repr(native['directory'])+'\nNATIVE_PIN='+repr(native['library_sha256'])+
-        '\nNATIVE_BYTES='+str(native['library_bytes'])+'\nPLAN='+repr(prepared)+'\n').encode()
+        '\nNATIVE_BYTES='+str(native['library_bytes'])+'\nPLAN='+repr(prepared)+
+        '\nMODEL_TEST_COUNT='+str(MODEL_TEST_COUNT)+'\n').encode()
     program+=(ROOT/'tools/scan_configure_prepare_remote.py').read_bytes()
-    return 0 if exchange(work,program,scope='uid1000 configuration-only package copy, 36 synthetic entry/file/receipt cases, CLI plan only, sysfs cache; no native library load/root/services/scan')==0 else 1
+    return 0 if exchange(work,program,scope='uid1000 configuration-only package copy, synthetic entry/file/receipt cases, CLI plan only, sysfs cache; no native library load/root/services/scan')==0 else 1
 
 
 if __name__=='__main__':raise SystemExit(main())

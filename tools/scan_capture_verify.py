@@ -12,6 +12,7 @@ import re
 import stat
 import struct
 
+from driver_reimplementation import scanner_capture_profile as full_platen
 from tools.scan_capture_package import read,need
 
 
@@ -52,7 +53,7 @@ def identity(info):
 
 class Artifacts:
     """Hash the inventory once, then read only the same private file versions."""
-    def __init__(self, directory, inventory, expected_ids, full_color, total_limit):
+    def __init__(self, directory, inventory, expected_ids, image_limit, total_limit):
         self.directory = directory
         self.inventory = inventory
         self.expected_ids = expected_ids
@@ -60,7 +61,7 @@ class Artifacts:
         self.check_inventory()
         total = 0
         for name,fact in inventory.items():
-            limit = (32 if full_color and name in ('image.ppm','pixels.partial') else 16) * MiB
+            limit = image_limit if name in ('image.ppm','pixels.partial') else 16*MiB
             need('/' not in name and type(fact['bytes']) is int and 0<=fact['bytes']<=limit and
                  total+fact['bytes']<=total_limit,'bounded flat artifact')
             with self.open(name, maximum=limit, initial=True) as (source,before):
@@ -126,28 +127,33 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
     color = plan['mode'] == 'RGB8'
     dpi = plan['resolution_dpi']
     need(type(dpi) is int and dpi in (75,150,300,600),'capture plan resolution')
+    candidate=full_platen.selected(plan.get('profile'),plan['mode'],dpi,plan['rect'])
     full_color = dpi >= 300 and color
-    total_limit = (96 if full_color else 64)*MiB
-    pixel_limit = (9 if dpi >= 300 else 4)*MiB
+    total_limit = full_platen.ARTIFACT_BYTES if candidate else (96 if full_color else 64)*MiB
+    image_limit = full_platen.IMAGE_BYTES if candidate else (32 if full_color else 16)*MiB
+    manifest_limit = full_platen.MANIFEST_BYTES if candidate else 4*MiB
+    entry_limit = full_platen.ARTIFACTS if candidate else 20000
+    pixel_limit = full_platen.PIXELS if candidate else (9 if dpi >= 300 else 4)*MiB
     fd=os.open(output,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
     try:
         s=os.fstat(fd);need((s.st_uid,s.st_gid,stat.S_IMODE(s.st_mode))==(*expected_ids,0o700),'private scan output')
-        manifest=read(fd,'manifest.json',4*MiB,0o600,owner=expected_ids[0],group=expected_ids[1])
+        manifest=read(fd,'manifest.json',manifest_limit,0o600,owner=expected_ids[0],group=expected_ids[1])
         need(hashlib.sha256(manifest).hexdigest()==external['manifest_sha256'],'external manifest receipt')
         inventory=json.loads(manifest)
-        need(inventory['schema']=='m1136-scan-artifacts-v1' and len(inventory['files'])<=20000,'artifact inventory')
+        need(inventory['schema']=='m1136-scan-artifacts-v1' and len(inventory['files'])<=entry_limit,'artifact inventory')
         del manifest
-        files=Artifacts(fd,inventory['files'],expected_ids,full_color,total_limit)
-        checked=verify_artifacts(files,external,wait,plan,color,dpi,pixel_limit)
+        files=Artifacts(fd,inventory['files'],expected_ids,image_limit,total_limit)
+        checked=verify_artifacts(files,external,wait,plan,color,dpi,pixel_limit,candidate,entry_limit)
         files.check_inventory()
         return checked
     finally:
         os.close(fd)
 
 
-def verify_pixels(files,parsed,result,layout,components,extension,magic,pixel_limit):
+def verify_pixels(files,parsed,result,layout,components,extension,magic,pixel_limit,candidate):
     width=result['width'];height=result['height']
     need(type(width) is int and type(height) is int and width>0 and height>0,'pixel geometry')
+    need(not candidate or full_platen.geometry_ok(width,height),'full platen candidate pixel geometry')
     raster=[];stride=None;source_bytes=0
     for operation,payload_size,name in parsed:
         if operation!=5:continue
@@ -155,7 +161,8 @@ def verify_pixels(files,parsed,result,layout,components,extension,magic,pixel_li
         with files.open(name) as (source,_):
             source.seek(32)
             h=struct.unpack('>6I',source.read(24))
-        need(h[0]==layout and h[3]==1 and h[4]==width and width<=h[5]<=65536,'8-bit image layout')
+        stride_limit=full_platen.MAX_STRIDE if candidate else 65536
+        need(h[0]==layout and h[3]==1 and h[4]==width and width<=h[5]<=stride_limit,'8-bit image layout')
         if stride is None:stride=h[5]
         need(h[5]==stride,'stable row stride')
         raster.append((name,payload_size-24))
@@ -193,7 +200,7 @@ def verify_pixels(files,parsed,result,layout,components,extension,magic,pixel_li
     return width,height
 
 
-def verify_artifacts(files,external,wait,plan,color,dpi,pixel_limit):
+def verify_artifacts(files,external,wait,plan,color,dpi,pixel_limit,candidate,entry_limit):
     result=json.loads(files.read_small('result.json',65536,'closed scan result binding'))
     need(all(external.get(k)==v for k,v in result.items()) and result['plan']==plan and
          result['native_pending'] is False and result['local_closed'] is True and result['query_local_closed'] is True and
@@ -214,10 +221,11 @@ def verify_artifacts(files,external,wait,plan,color,dpi,pixel_limit):
     images = files.inventory.keys() & {'image.pgm', 'image.ppm'}
     need(images == ({f'image.{extension}'} if normal else set()),'completed image inventory')
     contexts={};last_facts={};received={};writes={};frames=[];intents=[];markers=[];cancellations=[]
-    need(0<files.size('events.jsonl')<=4*MiB,'event order')
+    event_limit=full_platen.EVENT_BYTES if candidate else 4*MiB
+    need(0<files.size('events.jsonl')<=event_limit,'event order')
     with files.open('events.jsonl') as (source,_):
         for sequence,line in enumerate(event_lines(source,files.size('events.jsonl'))):
-            need(sequence<20000,'event order')
+            need(sequence<entry_limit,'event order')
             event=json.loads(line)
             need(event['sequence']==sequence,'event order')
             kind=event['event']
@@ -286,6 +294,11 @@ def verify_artifacts(files,external,wait,plan,color,dpi,pixel_limit):
                  markers==['settings-match-return', 'cancelled-after-settings'], 'cancel after known settings close')
     else:
         need(set(contexts)=={'query','capture'}, 'fresh matching GET and capture contexts')
+        if candidate:
+            need(len(contexts['capture'])<=full_platen.NATIVE_CALLS+1 and len(frames)<=full_platen.FRAMES and
+                 sum(files.size(name) for name in frames)<=full_platen.WIRE_BYTES and
+                 all(files.size(name)<=32+full_platen.FRAME_PAYLOAD for name in frames),
+                 'full platen candidate evidence budget')
         need(stream_digest(files.blocks(received.get('capture',[])))==stream_digest(files.blocks(frames)),
              'native IN and parsed frames differ')
         counts=[];operations=[]
@@ -314,7 +327,7 @@ def verify_artifacts(files,external,wait,plan,color,dpi,pixel_limit):
                 need(words[3]==dpi and words[15]==layout and
                      words[24]==int(color) and ((words[14]>>8)&0xff)==0 and
                      tuple(words[16:20])==tuple(plan['rect']),'observed scan settings differ from plan')
-            width,height=verify_pixels(files,parsed_records,result,layout,components,extension,magic,pixel_limit)
+            width,height=verify_pixels(files,parsed_records,result,layout,components,extension,magic,pixel_limit,candidate)
             if plan['expected_rows'] is not None:need(height==plan['expected_rows'],'expected rows')
             if plan['expected_width'] is not None:need(width==plan['expected_width'],'expected width')
         elif rejected:

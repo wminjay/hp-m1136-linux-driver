@@ -127,7 +127,7 @@ class SaneWorkerTest(unittest.TestCase):
                     self.assertEqual(args[1:2], (template,))
                     self.assertEqual((args[2].top,args[2].left,args[2].bottom,args[2].right), (20,10,70,110))
                     self.assertEqual((args[3],args[4],args[6]), (6,Path('/pinned.so'),Path('/lease')))
-                    self.assertEqual(kwargs, {'mode':'RGB8','dpi':300,'admit':None})
+                    self.assertEqual(kwargs, {'mode':'RGB8','dpi':300,'admit':None,'profile':None})
                     output = struct.pack('>4sIII', b'M113', 3, 2, 3) + bytes(range(18)) if expected == 0 else b''
                     self.assertEqual(worker.sys.stdout.buffer.getvalue(), output)
 

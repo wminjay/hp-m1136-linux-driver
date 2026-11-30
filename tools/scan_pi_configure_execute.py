@@ -16,7 +16,7 @@ import secrets
 
 from tools import scan_configure_package as package
 from tools import print_first_page_root_client as client
-from tools.scan_pi_configure_prepare import ROOT_MODULES
+from tools.scan_pi_configure_prepare import MODEL_TEST_COUNT,ROOT_MODULES
 from tools.print_pi_first_page_prepare import ROOT,exchange,save
 
 
@@ -28,7 +28,7 @@ def review_prepared(prepared):
                  receipt['ssh.stdout']==dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()),'completed preparation receipt')
     rows=[json.loads(line) for line in raw.splitlines()]
     package.need(len(rows)==2 and rows[0]['stage']=='configure-entry-model-tests' and rows[0]['returncode']==0,'actual model tests')
-    ready=rows[1];package.need(ready['stage']=='configure-entry-prepared' and ready['model_tests']==dict(tests=36,success=True,skips=0) and
+    ready=rows[1];package.need(ready['stage']=='configure-entry-prepared' and ready['model_tests']==dict(tests=MODEL_TEST_COUNT,success=True,skips=0) and
         ready['execution_consumed'] is False and ready['root_invocations']==0 and ready['scan_started'] is False,'reviewed capture entry')
     files={name:(prepared/'package'/name).read_bytes() for name in package.FILES if name!='libscan_usb_linux.so'}
     for name in package.SOURCES:package.need((ROOT/name).read_bytes()==files[name],'source differs from prepared capture')
@@ -51,8 +51,8 @@ def prepare_execution(prepared):
     sentinel='\nsys.stdout.buffer.write(';package.need(bootstrap.count(sentinel)==1,'known source loader boundary')
     program=bootstrap.split(sentinel)[0]+'\nsources='+repr(roots)+'\n'
     program+='for name in '+repr(ROOT_MODULES)+':\n'
-    program+=' source=bytes.fromhex(sources[name]);m=types.ModuleType(name);m.__package__="tools";m.__file__="<sealed:"+name+">"\n'
-    program+=' sys.modules[name]=m;setattr(sys.modules["tools"],name.split(".")[-1],m);exec(compile(source,m.__file__,"exec"),m.__dict__)\n'
+    program+=' parent,leaf=name.rsplit(".",1);source=bytes.fromhex(sources[name]);m=types.ModuleType(name);m.__package__=parent;m.__file__="<sealed:"+name+">"\n'
+    program+=' sys.modules[name]=m;setattr(sys.modules[parent],leaf,m);exec(compile(source,m.__file__,"exec"),m.__dict__)\n'
     program+='result=sys.modules["tools.scan_configure_root"].run('+repr(ready['directory'])+','+repr(ready['package_sha256'])+')\n'
     program+='print(json.dumps(result,sort_keys=True),flush=True)\nraise SystemExit(0 if result["result"]=="scan-config-window-finished" else 2)\n'
     ast.parse(program,feature_version=(3,11));package.need(len(program.encode())<120000,'root argument byte bound')
