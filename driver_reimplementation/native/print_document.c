@@ -108,13 +108,13 @@ struct pd_document *pd_doc_start(const struct pd_services *s,void *printer,const
 uint32_t pd_doc_ready(struct pd_document *d) {return d&&!d->failed;}
 uint32_t pd_doc_reset(struct pd_document *d,const unsigned char *dm,uint32_t prefix) {
     if(d->failed||d->page)return error(d,5023);
-    d->abort_surface=NULL; /* ResetPDEV has no live SURFOBJ argument. */
     unsigned char *next=mode_copy(d,dm,prefix);if(!next)return 0;
     uint32_t n=(d->pending?d->dm_tag_offset:44)+tag_size(2,next,prefix);
     unsigned char *p=allocate(d,n);if(!p) {release(d,next);return 0;}
     if(d->pending)copy(p,d->pending,d->dm_tag_offset);
     else {scalar(p+40,0,1,4);}
     tag(p+(d->pending?d->dm_tag_offset:44),3,1,2,next,prefix);
+    d->abort_surface=NULL; /* ResetPDEV has no live SURFOBJ argument. */
     if(!d->pending&&!packet(d,5,0,p,n)) {release(d,p);release(d,next);return 0;}
     release(d,d->dm);d->dm=next;d->dm_bytes=prefix;
     if(d->pending) {release(d,d->pending);d->pending=p;d->pending_bytes=n;}

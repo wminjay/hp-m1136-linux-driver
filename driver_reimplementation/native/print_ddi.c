@@ -132,14 +132,24 @@ uint32_t PD_CALL DrvResetPDEV(void *old_handle,void *new_handle) {
     if(!old||!next||old->closing||next->closing)return 0;
     if(old==next)return 1;
     if(next->document)return 0;
+    uint16_t *inherited_address=NULL;
     if(!next->address[0]&&old->address[0]) {
-        uint16_t *p=next->services.allocate(next->services.context,old->address_bytes);if(!p)return 0;
-        copy(p,old->address,old->address_bytes);release(next,next->address);next->address=p;next->address_bytes=old->address_bytes;
+        inherited_address=next->services.allocate(next->services.context,old->address_bytes);
+        if(!inherited_address)return 0;
+        copy(inherited_address,old->address,old->address_bytes);
     }
     if(old->document) {
         uint32_t prefix=le16(next->devmode+68)+next->config.private_offset;
-        if(!pd_doc_reset(old->document,next->devmode,prefix))return 0;
+        if(!pd_doc_reset(old->document,next->devmode,prefix)) {
+            release(next,inherited_address);
+            return 0;
+        }
         next->document=old->document;old->document=NULL;
+    }
+    if(inherited_address) {
+        release(next,next->address);
+        next->address=inherited_address;
+        next->address_bytes=old->address_bytes;
     }
     return 1;
 }

@@ -1,5 +1,13 @@
 # 打印文档 DDI 与原 ZIMF 位图记录
 
+## 失败后的 PDEV 迁移与重试
+
+基线为 `e3816b5`。旧版先把端口地址复制到新 PDEV，再尝试迁移文档。新回归确认，活跃页令迁移失败时，旧版仍替换了新 PDEV 的空地址。修订暂存地址副本，文档迁移失败就释放副本，迁移成功才一并交接地址和文档。没有输出发生的失败可在旧文档上完成当前页或重试。[DrvResetPDEV 契约](https://learn.microsoft.com/en-us/windows/win32/api/winddi/nf-winddi-drvresetpdev) · [失败复现](../../../toolchain/windows-driver-lab/print-ddi-reset.na9sdZ/before.stderr)
+
+故障测试覆盖活跃页、DEVMODE 分配失败、重置记录分配失败和重置记录部分写入后失败。前 3 种故障恢复后均可迁移并完成两页文档。部分写入后失败时，原文档只能通过中止释放，新 PDEV 保持原地址且没有取得文档，后续迁移尝试没有再次写入。[回归源码](../../../test_print_ddi_cases.c)
+
+主机优化与 ASan/UBSan、Pi ARMv6 的 O0/O2 以及 x86/x64 WinPE 均通过相同文档模型。10 份既有参考文档的 46 页及其中 3 次正常切换仍逐字节一致。两个 WinPE 探针也加载对应候选 DLL，并通过一次实际 PDEV 资源迁移。四个故障场景由输出和分配替身触发。双架构打印候选已重建并核对包内摘要。完整 Windows 应用的 ResetDC 和实际 Spooler 作业仍待验收。本轮用纸 0 张。[主机结果](../../../toolchain/windows-driver-lab/print-ddi-reset.na9sdZ/host/validation.json) · [Pi 结果](../../../toolchain/windows-driver-lab/print-ddi-reset.na9sdZ/pi/validation.json) · [x86 WinPE](../../../toolchain/windows-driver-lab/print-ddi-reset.na9sdZ/result86.png) · [x64 WinPE](../../../toolchain/windows-driver-lab/print-ddi-reset.na9sdZ/result64.png) · [候选清单](../../../toolchain/windows-driver-lab/print-ddi-reset.na9sdZ/package/manifest.json)
+
 ## Windows 文档 DDI 续写已确认的短写
 
 基线为 `c272b96`。文档 DDI 使用 `WritePrinter` 返回的已写字节数推进 ZIMF 缓冲区。成功短写后只发送剩余部分，每次写入前检查取消。失败、零字节成功或超过请求的计数都会使文档进入失败状态。回归覆盖部分已写入后的取消和下层失败，失败后没有后续输出。[WritePrinter 契约](https://learn.microsoft.com/en-us/windows/win32/printdocs/writeprinter) · [文档核心](../../../driver_reimplementation/native/print_document.c)

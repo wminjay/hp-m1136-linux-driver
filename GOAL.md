@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+文档 DDI 在跨页切换 PDEV 时，只有文档迁移成功才提交继承的端口地址。页面进行中或内存分配失败时，旧文档仍可继续或重试。配置记录部分写入后失败则禁止续写。完整 Windows 应用的 ResetDC 和队列仍待验收。[PDEV 迁移失败与恢复](analysis/reimplementation/print-ddi-document/REPORT.md#失败后的-pdev-迁移与重试)
+
 独立 IMF 打印处理器现在核对 ZIMF 索引里的页数、记录位置和每页边界。索引与实际记录不符时，在打开输出端口前拒绝作业。原厂记录的 9 份索引和 46 组页边界均符合该规则，x86/x64 Windows 候选已重建。[ZIMF 作业索引](analysis/reimplementation/print-zimf-job/REPORT.md#核对-zimf-文档索引)
 
 Windows 文档 DDI 现在按已确认的写入量续写 ZIMF。零进度、越界计数或写入失败会终止文档，分段间取消也会停止输出。10 个参考文档的 46 页逐字节相符，主机、Pi ARMv6 及 x86/x64 WinPE 均通过文档模型。双架构独立打印候选已重建，完整 Windows 队列仍待验收。[文档短写修复](analysis/reimplementation/print-ddi-document/REPORT.md#windows-文档-ddi-续写已确认的短写)

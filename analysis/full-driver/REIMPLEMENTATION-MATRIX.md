@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P01/P02 的 PDEV 迁移在失败时保留新设备原地址和旧文档所有权。四个故障场景分别验证活跃页、两处分配失败及配置记录短写后失败。实际 Windows 应用的 ResetDC 调用与队列验收仍待完成。[PDEV 迁移失败与恢复](../reimplementation/print-ddi-document/REPORT.md#失败后的-pdev-迁移与重试)
+
 P01/P04 的 IMF 转换器已按接收的记录核对 ZIMF 文档索引。损坏的索引会在打开输出端口前被拒绝，9 份原厂索引覆盖的 46 页均符合该规则。完整 Windows 的安装与原生 Spooler 验收仍待完成。[ZIMF 作业索引](../reimplementation/print-zimf-job/REPORT.md#核对-zimf-文档索引)
 
 P01/P04 的文档 DDI 处理已确认的短写并逐段检查取消。x86 和 x64 WinPE 的合成输出覆盖 46 页，并逐字节核对 ZIMF。实际 GDI 队列调用、Spooler 消费及实体打印仍待验收。[文档短写修复](../reimplementation/print-ddi-document/REPORT.md#windows-文档-ddi-续写已确认的短写)
