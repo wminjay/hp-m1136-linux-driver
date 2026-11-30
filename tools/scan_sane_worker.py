@@ -18,7 +18,7 @@ from driver_reimplementation.scanner_settings import ScanRect
 from driver_reimplementation import scanner_capture_profile as full_platen
 from driver_reimplementation.usb_lease import UsbUnavailable
 from tools.scan_capture_once import (CANCELLED, ScanWindowBusy, execute_capture, read_template,
-                                     require_legacy_idle, require_pi_account, require_scanner_identity)
+                                     require_legacy_idle, require_paused, require_pi_account, require_scanner_identity)
 
 CONFIG = Path('/etc/m1136-independent')
 STATE = Path('/var/lib/m1136-independent/sane')
@@ -143,8 +143,6 @@ def main(argv=None):
         return IO_ERROR
     try:
         service = os.geteuid() != MAINTENANCE_UID
-        if live_1200 and not service:
-            return ACCESS
         if service:
             require_scan_service()
         state = SERVICE_STATE if service else STATE
@@ -155,7 +153,7 @@ def main(argv=None):
         output = state / f'capture-{token_hex(16)}'
         if live_1200:
             receipt = scan_sane_1200.execute(output, data, rect, address, args.library, args.library_sha256,
-                                             args.device_lock, admit=admit_service)
+                                             args.device_lock, admit=admit_service if service else require_paused)
             pixels, profile = output / 'capture', full_platen.CAPTURE_1200
         else:
             receipt = execute_capture(output, data, rect, address, args.library, args.library_sha256, args.device_lock,

@@ -100,14 +100,32 @@ def native_negotiation(path):
 def run(stage, args):
     log = stage / 'worker.log'
     worker = stage / 'worker'
+    if args.modeled_maintenance:
+        capture = f"""
+sys.path.insert(0, {str(ROOT)!r})
+from test_scan_sane_1200 import Service1200Test
+fixture = Service1200Test()
+fixture.setUp()
+try:
+    fixture.args[:len(sys.argv)-1] = sys.argv[1:]
+    sys.stdout.buffer.write(fixture.check_maintenance_scan())
+finally:
+    fixture.doCleanups()
+"""
+        pixels = (bytes(range(250)) * 4 + bytes(range(200))) * 1200
+    else:
+        capture = f"""
+size = {PIXEL_BYTES}
+pixels = (bytes(range(256)) * ((size+255)//256))[:size]
+sys.stdout.buffer.write(struct.pack('>4sIII', b'M113', 1200, 1200, 1) + pixels)
+"""
+        pixels = (bytes(range(256)) * ((PIXEL_BYTES+255)//256))[:PIXEL_BYTES]
     worker.write_text(f"""#!/usr/bin/python3
 import json, struct, sys
 with open({str(log)!r}, 'a') as stream:
     print(json.dumps(sys.argv[1:]), file=stream)
 assert sys.argv[1:] == {WORKER_ARGS!r}, sys.argv
-size = {PIXEL_BYTES}
-pixels = (bytes(range(256)) * ((size+255)//256))[:size]
-sys.stdout.buffer.write(struct.pack('>4sIII', b'M113', 1200, 1200, 1) + pixels)
+{capture}
 """)
     worker.chmod(0o500)
     (stage / 'dll.conf').write_text('m1136\n')
@@ -153,7 +171,6 @@ sys.stdout.buffer.write(struct.pack('>4sIII', b'M113', 1200, 1200, 1) + pixels)
     child = scan('--mode=Gray', '--gray-1200-roi', '--resolution=1200')
     assert child.returncode == 0, child.stderr
     header = re.match(rb'P5\n(?:#[^\n]*\n)*1200 1200\n255\n', child.stdout)
-    pixels = (bytes(range(256)) * ((PIXEL_BYTES+255)//256))[:PIXEL_BYTES]
     assert header and child.stdout[header.end():] == pixels, child.stdout[:100]
     assert [json.loads(line) for line in log.read_text().splitlines()] == [WORKER_ARGS]
     print(f'Gray fixed-ROI scanimage: one service-profile worker, {len(pixels)} exact pixels')
@@ -163,5 +180,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--scanimage', default='scanimage')
     parser.add_argument('--sane-include', type=Path, default=Path('/usr/include'))
+    parser.add_argument('--modeled-maintenance', action='store_true',
+                        help='run the real Python maintenance planner and verifier against modeled USB')
     with TemporaryDirectory(prefix='m1136-sane-1200-') as directory:
         run(Path(directory), parser.parse_args())

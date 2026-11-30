@@ -19,7 +19,7 @@ from driver_reimplementation.scanner_wire import ImageDataHeader
 from test_scan_capture_verify import RecordedBackend
 from test_scanner_capture import frame, stream
 from test_scanner_configure import OBSERVED, ROI_1200
-from tools import scan_sane_1200 as candidate, scan_sane_worker as worker
+from tools import scan_capture_once, scan_sane_1200 as candidate, scan_sane_worker as worker
 
 
 class Service1200Test(unittest.TestCase):
@@ -35,6 +35,10 @@ class Service1200Test(unittest.TestCase):
         self.active = False
         self.backends = []
         self.arguments = []
+        self.service_admission = Mock()
+        self.legacy_idle = Mock()
+        self.account_check = Mock(side_effect=lambda _:self.assertTrue(self.active))
+        self.device_check = Mock()
         self.addCleanup(os.umask, os.umask(0o077))
         self.pixels = (bytes(range(250)) * 4 + bytes(range(200))) * 1200
         self.requested = flatbed_settings(ScanJobSettings.from_wire(OBSERVED), ROI_1200, 'Gray8',
@@ -47,7 +51,8 @@ class Service1200Test(unittest.TestCase):
     def writes(self, index):
         return [event[1] for event in self.backends[index].events if event[0] == 'write']
 
-    def run_worker(self, *, identity=None, stopped=lambda:False, config_release=True, fresh=None, replacements=()):
+    def run_worker(self, *, maintenance=False, identity=None, stopped=lambda:False, config_release=True, fresh=None,
+                   replacements=()):
         @contextmanager
         def lease(path):
             self.assertFalse(self.active)
@@ -91,10 +96,14 @@ class Service1200Test(unittest.TestCase):
                 (candidate.resource, 'setrlimit', Mock()),
                 (scanner_linux, 'Library', lambda *_:self.library),
                 (scanner_linux, 'LinuxBackend', backend),
-                (worker, 'SERVICE_STATE', self.state),
-                (worker, 'MAINTENANCE_UID', -1),
+                (worker, 'SERVICE_STATE', self.state / 'unused-service' if maintenance else self.state),
+                (worker, 'STATE', self.state if maintenance else self.state / 'unused'),
+                (worker, 'MAINTENANCE_UID', os.geteuid() if maintenance else -1),
                 (worker, 'require_scan_service', Mock()),
-                (worker, 'admit_service', Mock()),
+                (worker, 'admit_service', self.service_admission),
+                (scan_capture_once, 'require_pi_account', self.account_check),
+                (scan_capture_once, 'require_legacy_idle', self.legacy_idle),
+                (scan_capture_once, 'require_scanner_identity', self.device_check),
                 (worker, 'read_template', lambda *_:OBSERVED),
                 (worker, 'configured_pin', lambda _:'0'*64),
                 (worker, 'device_address', lambda:4),
@@ -124,6 +133,54 @@ class Service1200Test(unittest.TestCase):
         self.assertTrue(proof['verification']['protocol_released'])
         self.assertEqual(proof['verification']['manifest_sha256'], result['qualification_manifest_sha256'])
         self.assertEqual(result['verification']['classification'], 'known-scan-normal')
+
+    def check_maintenance_scan(self):
+        status, data = self.run_worker(maintenance=True)
+        self.assertEqual(status, 0)
+        self.assertEqual(data, struct.pack('>4sIII', b'M113', 1200, 1200, 1) + self.pixels)
+        self.assertEqual(self.account_check.call_args_list, [call(1000), call(1000)])
+        self.assertEqual(self.legacy_idle.call_count, 2)
+        self.assertEqual(self.device_check.call_args_list, [call(4), call(4)])
+        self.service_admission.assert_not_called()
+        self.assertEqual(self.writes(1), [header(0), header(7,100), self.requested, header(1)])
+        self.assertEqual(self.writes(3), [header(0), header(7,100), self.requested, header(2), header(1)])
+        self.lease.settle.assert_called_once_with()
+        return data
+
+    def test_maintenance_scan_checks_paused_admission_inside_the_lease(self):
+        self.check_maintenance_scan()
+
+    def test_maintenance_busy_prevents_any_native_call(self):
+        self.legacy_idle.side_effect = worker.ScanWindowBusy('Legacy service still active')
+        self.assertEqual(self.run_worker(maintenance=True), (worker.BUSY, b''))
+        self.account_check.assert_called_once_with(1000)
+        self.assertFalse(self.backends)
+        self.assertFalse(self.out.exists())
+        self.assertEqual(self.lease.method_calls, [])
+
+    def test_maintenance_rechecks_paused_services_before_the_fresh_get(self):
+        self.legacy_idle.side_effect = [None, worker.ScanWindowBusy('Legacy service resumed')]
+        self.assertEqual(self.run_worker(maintenance=True), (worker.BUSY, b''))
+        self.assertEqual(len(self.backends), 2)
+        self.assertEqual(self.writes(1)[-1], header(1))
+        self.assertTrue((self.out / 'qualification.json').is_file())
+        self.assertFalse((self.out / 'capture').exists())
+        self.lease.settle.assert_not_called()
+
+    def test_maintenance_rejects_nonprivate_state(self):
+        self.state.chmod(0o750)
+        self.assertEqual(self.run_worker(maintenance=True), (worker.ACCESS, b''))
+        self.account_check.assert_not_called()
+        self.assertFalse(self.backends)
+        self.assertFalse(self.out.exists())
+
+    def test_maintenance_requires_the_admitted_host_and_account(self):
+        self.account_check.side_effect = PermissionError('Wrong host or account')
+        self.assertEqual(self.run_worker(maintenance=True), (worker.ACCESS, b''))
+        self.account_check.assert_called_once_with(1000)
+        self.legacy_idle.assert_not_called()
+        self.assertFalse(self.backends)
+        self.assertFalse(self.out.exists())
 
     def test_missing_release_cannot_proceed_or_settle(self):
         self.assertEqual(self.run_worker(config_release=False), (worker.IO_ERROR, b''))
@@ -165,14 +222,13 @@ class Service1200Test(unittest.TestCase):
         self.assertEqual(len(self.backends), 3)
         self.lease.settle.assert_called_once_with()
 
-    def test_profile_cannot_use_maintenance_uid_or_unreviewed_set(self):
-        for replacements, code in (
-            (((worker, 'MAINTENANCE_UID', os.geteuid()),), worker.ACCESS),
-            (((worker, 'read_template', lambda *_:ScanJobSettings.from_wire(OBSERVED)
-               .with_words({0x20:1}).to_wire()),), worker.INVALID),
-        ):
-            with self.subTest(code=code):
-                self.assertEqual(self.run_worker(replacements=replacements), (code, b''))
+    def test_profile_cannot_use_unreviewed_set(self):
+        def unreviewed(*_):
+            return ScanJobSettings.from_wire(OBSERVED).with_words({0x20:1}).to_wire()
+        for maintenance in (False, True):
+            with self.subTest(maintenance=maintenance):
+                status = self.run_worker(maintenance=maintenance, replacements=((worker, 'read_template', unreviewed),))
+                self.assertEqual(status, (worker.INVALID, b''))
                 self.assertFalse(self.backends)
                 self.assertFalse(self.out.exists())
 
