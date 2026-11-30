@@ -3,8 +3,10 @@
 from contextlib import contextmanager, ExitStack
 from copy import deepcopy
 from pathlib import Path
+import stat
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -148,6 +150,24 @@ class CutoverTests(unittest.TestCase):
 
 
 class ServiceReadinessTests(unittest.TestCase):
+    def test_cli_selects_root_working_directory_for_legacy_status(self):
+        with tempfile.TemporaryDirectory() as path, ExitStack() as stack:
+            stack.enter_context(patch.object(cutover, 'CONTROL', Path(path)))
+            stack.enter_context(patch.object(cutover.os, 'uname', return_value=SimpleNamespace(
+                sysname='Linux', nodename='printpi', machine='armv6l')))
+            stack.enter_context(patch.object(cutover.os, 'geteuid', return_value=0))
+            stack.enter_context(patch.object(cutover.os, 'fstat', return_value=SimpleNamespace(
+                st_uid=0, st_mode=stat.S_IFDIR | 0o700)))
+            chdir = stack.enter_context(patch.object(cutover.os, 'chdir'))
+
+            def activate():
+                chdir.assert_called_once_with('/')
+                return {}
+
+            stack.enter_context(patch.object(cutover, 'activate', side_effect=activate))
+            stack.enter_context(patch('builtins.print'))
+            self.assertEqual(cutover.main(['activate']), 0)
+
     def test_checks_the_local_queue_and_scan_endpoints(self):
         rows = dict.fromkeys(cutover.INDEPENDENT, {'ActiveState': 'active'})
         status = (

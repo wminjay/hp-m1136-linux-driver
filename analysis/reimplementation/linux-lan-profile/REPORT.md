@@ -2,7 +2,7 @@
 
 ## Mac PDF 到实体 USB
 
-Pi 保持 lab33，仅在维护窗口为 `M1136Independent` 开启共享并监听 `1631`。访问规则限于本次 Mac 的地址。Mac 通过 IPP 提交已校验的低覆盖率 A4 PDF，单面一份。独立 CUPS 的作业 `M1136Independent-5` 依次执行 `pdftopdf`、`gstoraster`、`rastertom1136` 和 `m1136usb`，状态为 `completed`。USB 尝试记录为 3079 字节，SHA-256 `9838d32c97c3a51e88a5105c884e0d6215bd80c7a16d09af5358d959e25243a0`，与此前独立解码的单页流一致。CUPS 返回的纸张完成计数为 0，纸面以现场观察为准。[单页解码](../print-cups-single-sheet/REPORT.md) · [Mac 提交](../../../toolchain/windows-driver-lab/pi-ipp-physical.iL4qp3/submit.log) · [Pi 结果](../../../toolchain/windows-driver-lab/pi-ipp-physical.iL4qp3/pi-final.log)
+Pi 保持 lab33，仅在维护窗口为 `M1136Independent` 开启共享并监听 `1631`。访问规则限于本次 Mac 的地址。Mac 通过 IPP 提交已校验的低覆盖率 A4 PDF，单面一份。独立 CUPS 的作业 `M1136Independent-5` 依次执行 `pdftopdf`、`gstoraster`、`rastertom1136` 和 `m1136usb`，状态为 `completed`。USB 尝试记录为 3079 字节，SHA-256 `9838d32c97c3a51e88a5105c884e0d6215bd80c7a16d09af5358d959e25243a0`，与此前独立解码的单页流一致。CUPS 的纸张完成计数为 0，用户在现场确认实际输出一张且标记完整。实体尺寸尚未量测。[单页解码](../print-cups-single-sheet/REPORT.md) · [Mac 提交](../../../toolchain/windows-driver-lab/pi-ipp-physical.iL4qp3/submit.log) · [Pi 结果](../../../toolchain/windows-driver-lab/pi-ipp-physical.iL4qp3/pi-final.log)
 
 完整 `Get-Printer-Attributes` 返回了队列空闲、接收作业及 PDF 支持，但 Mac 的通用测试脚本报告 CUPS 私有的 `printer-type` 枚举值 0。实际 `Print-Job` 与 `Get-Job-Attributes` 通过。窗口结束后，独立队列关闭共享，`1631` 停止监听，临时 LAN 配置已移除，原 `HP_M1136` 继续通过 `631` 接收作业。共享 USB 占用文件为空。[IPP 状态](../../../toolchain/windows-driver-lab/pi-ipp-physical.iL4qp3/printer-before.log) · [恢复回执](../../../toolchain/windows-driver-lab/pi-ipp-physical.iL4qp3/window.log)
 

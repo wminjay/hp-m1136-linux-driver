@@ -218,6 +218,7 @@ def main(argv=None):
         host = os.uname()
         require((host.sysname, host.nodename, host.machine, os.geteuid()) == ('Linux', 'printpi', 'armv6l', 0),
                 'Requires root on the fixed ARMv6 printpi')
+        os.chdir('/')
         CONTROL.mkdir(mode=0o700, exist_ok=True)
         fd = os.open(CONTROL, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
         try:

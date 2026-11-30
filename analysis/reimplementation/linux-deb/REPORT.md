@@ -1,5 +1,11 @@
 # Pi 独立驱动 Debian 安装候选
 
+## lab38 原生重建与维护窗口
+
+Pi ARMv6 用同一份对应源码、CUPS 开发头文件、GCC 12.2.0 和构建时间戳 `1796047628` 重建两次，两个 ARMHF 包逐字节一致。二进制 SHA-256 为 `6519b916ee57203368a7ebd8921d0ef90c87f48601d0b23eefc21e604c494e7a`，源码归档为 `b007e37f61ea15c60020cf5d6eeaa01af076a44f56c9c8ba13c5f8a7e4b08559`。解包后验证 `m1136-cutover`、`m1136-print-recover` 入口和单次状态查询计划。[安装包](../../../toolchain/windows-driver-lab/pi-linux-lab38.zQaNJO/m1136-independent_0.1.0~lab38_armhf.deb) · [源码归档](../../../toolchain/windows-driver-lab/pi-linux-lab38.zQaNJO/m1136-independent_0.1.0~lab38_source.tar.gz) · [构建记录](../../../toolchain/windows-driver-lab/pi-linux-lab38.zQaNJO/pi-build.log)
+
+lab38 和 lineart6 安装后，首次执行从登录目录发起，旧队列身份检查要求工作目录为 `/`，切换在改变服务前中止。以根目录重试通过。工具启用两项独立服务，核对 `m1136usb:/printer`、PPD `0.3`、默认普通纸和 eSCL 空闲，再恢复三项原 CUPS 单元。随后新版 `--printer-status` 实体读取了 PJL 状态码 `10407`、`ONLINE=TRUE` 和一条独立设备通知。Windows 参考监视器没有映射该状态码，结果保留原始设备字段。USB 接口已释放，占用归零。首次失败已在源码中修正，命令入口会先切换工作目录。本地 150 项相关回归通过。[首次拒绝](../../../toolchain/windows-driver-lab/pi-linux-lab38.zQaNJO/pi-verify-live.log) · [实机切换与状态记录](../../../toolchain/windows-driver-lab/pi-linux-lab38.zQaNJO/pi-verify-live-root-cwd.log)
+
 ## lab32 对应源码重建
 
 Pi ARMv6 从核对过摘要的对应源码归档重建安装包。新目录生成的 ARMHF 安装包与已部署的 lab32 逐字节一致，SHA-256 为 `4a3823e039c042aa810f013aa4b23c9be950a4f96e8e2699d6bf261b1ddaf156`。两次构建使用同一套 CUPS 开发头文件与归档时间戳。[源码归档](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/lab32/m1136-independent_0.1.0~lab32_source.tar.gz) · [重建回执](../../../toolchain/windows-driver-lab/mac-native-physical.yO3ZHG/lab32/rebuild.txt)
