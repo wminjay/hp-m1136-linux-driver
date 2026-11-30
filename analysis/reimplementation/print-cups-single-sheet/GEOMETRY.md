@@ -36,4 +36,6 @@ python3 analysis/reimplementation/print-cups-single-sheet/measure_rulers.py "$ve
 
 按标称 600 dpi 换算时，1 像素约为 0.0423 mm。对照 2363／2362 像素得出的比例含印刷和扫描两个系统的尺度，标注与阈值波动仅反映数字量测。600 dpi 的请求和像素数无法独自证明扫描器校准。若已有同平面、同方向且位置接近的独立长度参考，可分别按 `标尺像素间距 × 参考实际长度 ÷ 参考像素间距` 换算，另记参考尺寸和读数误差。也可直接用独立实物直尺量原纸两端刻线的中心距离。以上参考量测尚无回执。
 
+Pi ARMv6 的预置 Pillow 也通过倾斜、距中心偏移、浅灰墨迹和裁剪拒绝的合成验证。[ARMv6 量测模型](../../../toolchain/windows-driver-lab/pi-printed-rulers.mTSMlI/pi-ruler-model.txt)
+
 不以 A4 标称边长作精密标定。按 ISO 216 常规裁切许可，210 mm 和 297 mm 两个尺寸各允许偏差 2 mm，足以给按纸边归一化的 100 mm 读数引入约 0.95 mm 和 0.67 mm 的误差。完整平板请求覆盖标称 215.90 × 296.926 mm，纸张尺寸、摆放和扫描器可用边缘都可能影响两侧是否入图。保留标尺结果作为一次量测，纸边缺失时不推算实际纸边距、进纸平移或绝对印刷比例。 [ISO 216:2007](https://www.iso.org/standard/36631.html) · [EN ISO 216 裁切允差](https://www.iteh.eu/catalog/standards/cen/1627f460-418a-49c5-ad08-968cac6736d4/en-iso-216-2007)

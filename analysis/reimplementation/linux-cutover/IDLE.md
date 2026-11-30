@@ -6,4 +6,6 @@
 
 计时器完成后，使用 `--compare BEFORE AFTER --check-current` 核对两份回执和当前缓存采样，再从同一连接执行已有实体通过记录的 150 dpi 灰度小选区。该次操作可复用测试页，用于验证空闲后能正常采集和释放。保存的观察结论与观察结束后发生的设备操作可分别核对。计数变化或新枚举会中断该段连续空闲。Pi 上已暂存带实时检查的脚本，单次只读采样的地址仍为 4、传输计数仍为 86。五小时观察及随后的实体操作仍在等待验证。[当前只读采样](../../../toolchain/windows-driver-lab/pi-lab40-lifecycle.Q03PMF/idle-current-verification.log)
 
-首次扫描已按地址 4 暂存 150 dpi Gray8、原点起始的 1 英寸方形区域。Pi 通过 48 项封存入口模型及 CLI 预览，实际执行仍为未消费。此次准备未打开 USB 或切换打印服务。[一次性采集准备](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-154237-a1f435/ssh.stdout)
+首次扫描为地址 4 的 150 dpi Gray8、原点起始 1 英寸方形区域。新版一次性包以 `--after-idle /var/tmp/m1136-natural-idle.ev45zH` 固定同一观察目录。root 入口在消费一次性包前读取两份样本和当前 USB 缓存，在暂停服务并确认设备节点无持有者后再取样。后一次核对失败时，恢复已暂停的服务，采集子进程不会启动。成功的第二次核对与子进程启动记录存入同一 root 日志。
+
+新版包在 Pi 通过 48 项封存入口模型及 CLI 预览。本机已核对 102,207 字节的实际封存入口与准备摘要，验证执行尚未消费。此次准备未打开 USB 或切换服务。[新版准备回执](../../../toolchain/windows-driver-lab/pi-post-idle-sealed.bGRmq6/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-163916-faa6ab/ssh.stdout) · [原准备回执](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-154237-a1f435/ssh.stdout)
