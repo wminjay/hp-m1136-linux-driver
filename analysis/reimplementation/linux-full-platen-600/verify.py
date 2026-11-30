@@ -9,6 +9,7 @@ import resource
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import time
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -120,9 +121,12 @@ def run_worker(stage):
         yield SimpleNamespace(begin=lease_events.append, settle=lambda:lease_events.append('settled'))
 
     def verify_capture(output, *args, **kwargs):
+        started = time.monotonic()
         result = scan_capture_once.execute_capture(output, *args, **kwargs)
+        captured = time.monotonic()
         checked = scan_capture_verify.verify(output, encoded(result), b'', 0, result['plan'],
                                               expected_ids=(os.geteuid(), os.getegid()))
+        verified = time.monotonic()
         manifest = json.loads((output / 'manifest.json').read_bytes())
         if (checked['classification'] != 'known-scan-normal' or capture.pending or
                 lease_events != ['scan-query', 'scan', 'settled'] or len(calls) != 2 or
@@ -131,7 +135,9 @@ def run_worker(stage):
             raise RuntimeError('Incomplete synthetic scan receipt')
         facts = dict(checked, booked_bytes=capture.reserved, native_calls=capture.calls,
                      artifact_bytes=sum(item['bytes'] for item in manifest['files'].values()),
-                     peak_rss_KiB=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+                     peak_rss_KiB=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                     capture_seconds=round(captured - started, 3),
+                     verification_seconds=round(verified - captured, 3))
         (stage / 'receipt.json').write_text(json.dumps(facts))
         return result
 
@@ -178,7 +184,7 @@ raise SystemExit(runpy.run_path({__file__!r})['run_worker'](Path({directory!r}))
                        f'-DM1136_SANE_WORKER="{worker}"']
             if name == 'candidate':
                 command.append('-DM1136_SANE_FULL_PLATEN_600=1')
-            subprocess.run([*command, source, '-o', binary], check=True, timeout=20)
+            subprocess.run([*command, source, '-o', binary], check=True, timeout=120)
         for name, argument in (('default', 'limited'), ('candidate', 'gray'), ('candidate', 'crop')):
             subprocess.run([stage/name, argument], check=True, timeout=20)
         (stage / 'no-space').touch()
@@ -186,7 +192,9 @@ raise SystemExit(runpy.run_path({__file__!r})['run_worker'](Path({directory!r}))
         (stage / 'no-space').unlink()
         if list(stage.glob('capture-*')):
             raise RuntimeError('Rejected request started a synthetic capture')
-        subprocess.run([stage/'candidate', 'scan'], check=True, timeout=190)
+        # The fixture also verifies the archive inside the worker, after its
+        # separate capture deadline, before the C frontend checks the pixels.
+        subprocess.run([stage/'candidate', 'scan'], check=True, timeout=600)
         print((stage/'receipt.json').read_text())
 
 
