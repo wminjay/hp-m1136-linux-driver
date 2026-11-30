@@ -39,6 +39,8 @@ Debian Bookworm ARM64 容器在禁用网络和设备挂载的情况下从九个�
 
 Pi 从九个补丁构建并打包了 `0.4.16+lineart9`。候选 ELF 为 ARMv6 硬浮点，链接 `libxml2.so.2`，程序 SHA-256 为 `51dbd35f2c6a242bfaf06f2d040425f460f8c13a445c1e36dc42a8a69b178bea`。安装包 SHA-256 为 `d938b7033fa2a1adfc16787195a11b32df725a682b9e3b015976556893aca02a`，带九个补丁和对应上游源码。`dpkg-shlibdeps` 报告 ARM C++ ABI 符号警告，Pi 上的 `ldd -r` 核对通过。[构建与依赖](../../../toolchain/windows-driver-lab/pi-escl-tone9.B2Jyx0/pi-build.txt) · [ARM 安装包](../../../toolchain/windows-driver-lab/pi-escl-tone9.B2Jyx0/m1136-independent-airsane-lineart_0.4.16+lineart9_armhf.deb)
 
+在 Pi 新目录从该 Debian 包内的上游源码和九个补丁独立重建。首轮链接的构建时间与历史 ELF 不同。将原构建时间 `2026-11-30T17:37:31Z` 固定为 `SOURCE_DATE_EPOCH=1796060251`，并将临时源码前缀映射到原记录路径后，重建的 ELF 与原候选逐字节一致，`ldd -r` 也通过。[第一次独立构建](../../../toolchain/windows-driver-lab/pi-escl-tone9.B2Jyx0/pi-rebuild.txt) · [原时间重放](../../../toolchain/windows-driver-lab/pi-escl-tone9.B2Jyx0/pi-replay-installed-build-time.txt)
+
 Pi 上的 `sane-utils` 和 `libsane1` 包为 Bookworm `1.2.1-2`。`scanimage -V` 报告的后端版本为 1.1.1。用实际解包的 AirSane 二进制隔离复验，六次客户端交付均为预期的 16,875 字节，九种无效请求均在启动 worker 前拒绝，共十二次成功调用的原始像素和参数匹配。实体 M1136 和移动客户端仍待验收。[ARMv6 客户端回执](../../../toolchain/windows-driver-lab/pi-escl-tone9.B2Jyx0/pi-tone-verification.txt)
 
 同一包内二进制通过精确文档交付、五类文档失败、HTTP 102、线稿及选区回归，13 种无效选区阻止采集，三个有效选区包含 5100 × 7014 的 600 dpi 整幅合成图。lab55 与 lineart9 成对通过隔离升级、回退和卸载。首轮回归启动时缺少输出目录参数和 C 夹具，补齐后从新目录执行通过。USB 缓存计数为 86。[文档和选区回归及成对安装](../../../toolchain/windows-driver-lab/pi-escl-tone9.B2Jyx0/pi-tone-regression-retry.txt)
