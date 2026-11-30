@@ -105,7 +105,9 @@ sudo -n /bin/sh -eu -c '
 
 1200 dpi 配置包为 `20261130-200307-a08107`，采集包为 `20261130-200406-9576e4`。两包的原生库及完整 SET 摘要相同，采集包通过 `qualified_by` 精确绑定配置包。配置先验证 GET、LOCK、SET 和 RELEASE，恢复旧服务后复核资格回执和设备，再运行采集。[配置准备](../../../toolchain/windows-driver-lab/pi-post-idle-driver-binding.FZgyn4/builder/analysis/reimplementation/scan-config/preparation/20261130-200307-a08107/ssh.stdout) · [采集准备](../../../toolchain/windows-driver-lab/pi-post-idle-driver-binding.FZgyn4/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-200406-9576e4/ssh.stdout) · [配对和程序摘要](../../../toolchain/windows-driver-lab/pi-post-idle-driver-binding.FZgyn4/local-1200-new-pair-review.txt)
 
-以下命令在 `toolchain/windows-driver-lab/pi-post-idle-driver-binding.FZgyn4/builder` 执行。
+配置及采集均已各执行一次并通过，实际得到 1200 × 1200 的灰度 PGM，原 CUPS 自动恢复。[设备回执](../scan-config/REPORT.md#1200-dpi-实机资格与采集)
+
+以下命令保留为操作记录。
 
 ```sh
 PYTHONPATH=. python3 -B -m tools.scan_pi_configure_execute \

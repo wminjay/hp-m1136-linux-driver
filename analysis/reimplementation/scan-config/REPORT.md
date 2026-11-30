@@ -85,3 +85,9 @@ python3 -m tools.scan_pi_capture_execute \
 [仅包内源码的Pi复建](source-only-pi/20261126-182808-f84286/ssh.stdout)已通过：全新普通用户目录从ZIP解出source，使用GCC重建12,476字节库，与实机所用库逐字节一致；36项合成检查再通过。该复建没有root、实际库加载、USB或服务修改。[最终核验](final-check.json)还检查94项前序输入、源码包和当前源摘要、全部收据以及报告链接。
 
 本轮只关闭 S02/S04 中这一个配置/锁定/释放的真实链路子门槛。START、图像/行重组、启动后 CANCEL/ABORT、断连/闲置恢复、更多参数与实际像素仍未验收。未知传输/释放状态不会获得恢复分类；当前入口不是通用失败恢复器。Windows TWAIN/WIA/spooler/安装、其余 SDK/UI 与全包变体继续开放，完整驱动目标不缩减。
+
+## 1200 dpi 实机资格与采集
+
+Pi 以 `20261130-200307-a08107` 执行 1200 dpi Gray8 小选区配置。设备确认完整 SET；入口在 START 前结束并确认协议 RELEASE，完成资格回执，原 CUPS 活跃集已自动恢复。[配置结果](../../../toolchain/windows-driver-lab/pi-post-idle-driver-binding.FZgyn4/builder/analysis/reimplementation/scan-config/execution/20261130-201817-a25877/ssh.stdout)
+
+`20261130-200406-9576e4` 绑定该资格回执、同一开机、USB 连接和同一 SET。设备实际返回 1200 × 1200 图像，独立核验全部 437 项文件，包括原始图像数据、PGM、协议释放和原生关闭。采集入口退出 0，原 CUPS 活跃集自动恢复。独立量测实体选区的物理长度仍待进行。[采集及恢复](../../../toolchain/windows-driver-lab/pi-post-idle-driver-binding.FZgyn4/builder/analysis/reimplementation/scan-usb/capture-execution/20261130-201959-a4a0be/ssh.stdout)
