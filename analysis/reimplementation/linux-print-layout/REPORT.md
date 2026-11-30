@@ -1,0 +1,39 @@
+# Linux CUPS PDF layout verification
+
+A private Bookworm CUPS scheduler rendered 21 synthetic PDF jobs into 26 A4 impressions. The lab captured the 1-bit 600 dpi CUPS raster immediately before `rastertom1136` and the final ZJS written to a file backend. JBIG-KIT 2.2 decoded every ZJS bitmap to the exact CUPS raster, with A4 paper ID 9, 4800 × 6827 pixels and one copy on every impression. The ARM64 container had private loopback and no USB backend. The result covers software rendering for single-document `application/pdf`, with physical feed, ruler dimensions, and client-specific behavior still open.
+
+| IPP job | Result |
+| --- | --- |
+| Landscape A4 PDF with default job options | The asymmetric landscape page reaches the raster rotated by 90° for the printer's feed axes. |
+| Portrait A4 PDF with `orientation-requested` 3–6 and default PDF auto-rotation | 3 and 5 give identical output. 4 and 6 give identical output with the two marks rotated 180° from the 3/5 result. Both `print-scaling=none` and `fit` reproduce the pairing. |
+| Portrait A4 PDF with `orientation-requested` 3–6, `print-scaling=fit`, and Boolean `pdfAutoRotate=false` | Four distinct layouts with the expected mark directions. `pdfAutoRotate` is a cups-filters option supplied with IPP attribute fidelity disabled. |
+| `print-scaling=none` and `fit` for a 200 × 300 pt PDF | The large 80 × 60 pt source rectangle is 667 × 501 pixels with `none` and 1822 × 1367 with `fit`, consistent with the PPD's 819.24 pt imageable height at 600 dpi. |
+| `page-ranges=2-3` on four distinct input pages | Two impressions exactly match input pages 2 and 3 of the unfiltered selection. |
+| `page-ranges=2-3` with `number-up=2` | The scheduler accepts the job and emits source pages **3 and 4**, the exact second impression of 2-up without ranges. A PDF preselected to pages 2 and 3 gives the intended content and distinct bytes. Changing `number-up-layout` from `lrtb` to `rltb` reverses the two tiles. |
+
+The asymmetric markers identify original content after rotation and scaling. The combined range and 2-up job, the second unrestricted 2-up impression, and the preselected 2-up control have decoded bitmap SHA-256 values as follows.
+
+| Output | SHA-256 |
+| --- | --- |
+| `page-ranges=2-3`, 2-up, `lrtb` | `529c31df0215b560cb973099efe8fa09fd91efccb611c6f5eb813bdd0480af76` |
+| 2-up, second impression | `529c31df0215b560cb973099efe8fa09fd91efccb611c6f5eb813bdd0480af76` |
+| PDF containing input pages 2 and 3, 2-up | `8c8a51048421d8216d231c89b20e98a0abe97d8ebb764adf8a804652873c4d08` |
+
+## CUPS routing
+
+RFC 8011 specifies input-page selection before imposition. Bookworm's `pdftopdf` parses `page-ranges` and tests the range against the imposed page counter in `processPDFTOPDF`. Its auto-rotation runs before imposition and explicit final rotation. Both behaviors occur upstream of the product's CUPS Raster filter. The Debian `1.28.17-3+deb12u2` patch series includes no corresponding PDF processor change. [RFC 8011 section 5.2.7](https://www.rfc-editor.org/rfc/rfc8011.html#section-5.2.7), [cups-filters 1.28.17 PDF processing](https://github.com/OpenPrinting/cups-filters/blob/1.28.17/filter/pdftopdf/pdftopdf_processor.cc#L143-L169), [cups-filters range check during imposition](https://github.com/OpenPrinting/cups-filters/blob/1.28.17/filter/pdftopdf/pdftopdf_processor.cc#L317-L350), [Debian patch archive](https://deb.debian.org/debian/pool/main/c/cups-filters/cups-filters_1.28.17-3+deb12u2.debian.tar.xz).
+
+The installed PPD routes CUPS Raster to `rastertom1136` and delegates PDF handling to the distribution's filter chain. The source contains a per-job `pdfAutoRotate` override. The range predicate has no corresponding option for input-page numbering. Clients can select input pages in the submitted PDF before requesting 2-up, as demonstrated by the control. Applying a different auto-rotation policy to all jobs also affects PDF files whose page orientation is already encoded. [cups-filters 1.28.17 job options](https://github.com/OpenPrinting/cups-filters/blob/1.28.17/filter/pdftopdf/pdftopdf.cc#L622-L639), [native PPD](../../../driver_reimplementation/native/m1136-cups.ppd).
+
+## Replay
+
+From the repository root on a host with the Lima `default` VM and the Bookworm lab image installed:
+
+```sh
+sh analysis/reimplementation/linux-print-layout/replay.sh
+sh analysis/reimplementation/linux-print-layout/replay.sh --require-conformance
+```
+
+The first command reports recognized limitations as `KNOWN FAILURE` and exits 0 if the complete pixel checks pass. The conformance invocation exits 1 while any recognized limitation is present. Unexpected output and raster corruption fail both modes.
+
+The replay archives project revision `c37e30d43a9206a441cb8ac235bafaab30afeaae` and checks the local JBIG-KIT 2.2 archive against SHA-256 `3302109c93b7befbffa3cfe8bceb4355f19dea0ee7dcb5f33710b1648bf6645c`. The lab image `m1136-ipp-envelope-env:local` was ARM64 image ID `sha256:f3fc71c06aaa93d51c5bd525066f31ba4bbecd8bed9141ab2ebf3c4169350dab`. A compatible Debian Bookworm image can be prepared with `cups`, `cups-ipp-utils`, `cups-filters`, `ghostscript`, `libcups2-dev`, `libcupsimage2-dev`, `gcc`, `libc6-dev`, and `python3`, then supplied as `M1136_LAYOUT_IMAGE`. The measured versions were CUPS `2.4.2-3+deb12u10`, cups-filters `1.28.17-3+deb12u2`, and Ghostscript `10.0.0~dfsg-11+deb12u9`. The trace is stored locally in `toolchain/windows-driver-lab/local-ipp-layout.20261130/replay.txt`.

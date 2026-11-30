@@ -1,0 +1,87 @@
+#!/bin/sh
+set -eu
+test "${M1136_ISOLATED_AUDIT:-}" = 1
+export LC_ALL=C
+dpkg-query -W cups cups-filters ghostscript
+root=/tmp/m1136-layout
+chmod 755 "$root"
+src=$root/source/driver_reimplementation/native
+for d in config cache spool state temp capture serverbin serverbin/filter serverbin/backend source; do
+    mkdir -p "$root/$d"
+done
+chown lp:lp "$root/temp" "$root/capture"
+cc -std=c11 -O2 -Wall -Wextra -Werror "$src/print_cups_filter.c" "$src/print_job.c" -lcups -o "$root/real-filter"
+ln -s /usr/lib/cups/daemon "$root/serverbin/daemon"
+for f in pdftopdf gstoraster pdftops pstops; do
+    if [ -x "/usr/lib/cups/filter/$f" ]; then
+        ln -s "/usr/lib/cups/filter/$f" "$root/serverbin/filter/$f"
+    fi
+done
+cat > "$root/serverbin/filter/rastertom1136" <<'END'
+#!/bin/bash
+set -euo pipefail
+base=/tmp/m1136-layout
+printf '%s\n' "$5" > "$base/capture/$1.options"
+if [ "$#" -eq 6 ]; then
+    tee "$base/capture/$1.ras" < "$6" | "$base/real-filter" "$1" "$2" "$3" "$4" "$5"
+else
+    tee "$base/capture/$1.ras" | "$base/real-filter" "$@"
+fi
+END
+cat > "$root/serverbin/backend/m1136capture" <<'END'
+#!/bin/sh
+if [ "$#" -eq 0 ]; then
+    printf 'direct m1136capture:/printer "M1136 local test" "M1136 file capture"\n'
+elif [ "$#" -eq 6 ]; then
+    cat "$6" > "/tmp/m1136-layout/capture/$1.zjs"
+else
+    cat > "/tmp/m1136-layout/capture/$1.zjs"
+fi
+END
+chmod 755 "$root/serverbin/backend/m1136capture" "$root/serverbin/filter/rastertom1136"
+cat > "$root/cups-files.conf" <<END
+AccessLog stderr
+ErrorLog stderr
+PageLog stderr
+CacheDir $root/cache
+RequestRoot $root/spool
+StateDir $root/state
+TempDir $root/temp
+ServerRoot $root/config
+ServerBin $root/serverbin
+DataDir /usr/share/cups
+Printcap $root/printcap
+CreateSelfSignedCerts No
+FileDevice No
+END
+cat > "$root/cupsd.conf" <<END
+Listen 127.0.0.1:8631
+Listen $root/cups.sock
+Browsing Off
+WebInterface No
+LogLevel debug2
+PreserveJobHistory Yes
+PreserveJobFiles No
+<Location />
+  Order deny,allow
+  Allow localhost
+</Location>
+<Location /admin>
+  Order deny,allow
+  Allow localhost
+</Location>
+END
+/usr/sbin/cupsd -t -c "$root/cupsd.conf" -s "$root/cups-files.conf" > "$root/config.log" 2>&1
+/usr/sbin/cupsd -f -c "$root/cupsd.conf" -s "$root/cups-files.conf" > "$root/scheduler.log" 2>&1 &
+pid=$!
+trap 'kill "$pid" >/dev/null 2>&1 || :; wait "$pid" || :' EXIT
+for tick in 1 2 3 4 5; do [ ! -S "$root/cups.sock" ] || break; sleep 1; done
+export CUPS_SERVER="$root/cups.sock"
+lpadmin -p M1136 -E -v m1136capture:/printer -P "$src/m1136-cups.ppd" -o printer-is-shared=true -o printer-error-policy=abort-job
+cd "$root"
+archive=source/jbigkit-2.2.tar.gz
+printf '%s  %s\n' 3302109c93b7befbffa3cfe8bceb4355f19dea0ee7dcb5f33710b1648bf6645c "$archive" | sha256sum -c
+tar -xzf "$archive" -C source
+ref=source/jbigkit-2.2/libjbig
+cc -std=c11 -O2 -I"$ref" source/tools/print_jbig_decode_reference.c "$ref/jbig.c" "$ref/jbig_ar.c" -o decode-jbig
+PYTHONPATH=source python3 verify.py "$@"
