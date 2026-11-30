@@ -38,7 +38,7 @@ lab45 将 USB 归档、像素暂存、SANE 交付和独立核验改为分块。P
 
 1200 dpi RGB8 固定一英寸选区的仅配置入口已通过 Pi 实机。首次实体采集收到 START 应答、请求设置及页开始事件，随后首个图像等待超时，设备 RELEASE 未确认。保留扫描占用以便恢复，图像验收待继续。[RGB8 实机采集](analysis/reimplementation/scan-config/RGB-1200.md#1200-dpi-rgb8-首次实体采集)
 
-1200 dpi Gray8 右缘纵带的内部模型在 Pi ARMv6 逐行核对 1200 × 14,028 PGM 的全部像素。隔离 `scanimage` 经真实 C SANE 和 Python 分块输出复现同一校验摘要。末行缺失且摘要重算的输出被拒绝。ARM64 隔离 eSCL 另核对完整 PNG、像素、1200 dpi 密度、作业状态，以及预留磁盘失败时的终止。Pi ARMv6 eSCL 和纵带实体采集待验收。[灰度纵带模型](analysis/reimplementation/scan-config/GRAY-1200-STRIP.md#隔离-sane-客户端) · [纵带 eSCL](analysis/reimplementation/linux-airsane-service/GRAY-STRIP.md)
+1200 dpi Gray8 右缘纵带的内部模型在 Pi ARMv6 逐行核对 1200 × 14,028 PGM 的全部像素。隔离 `scanimage` 经真实 C SANE 和 Python 分块输出复现同一校验摘要。末行缺失且摘要重算的输出被拒绝。ARM64 和 Pi ARMv6 隔离 eSCL 均核对完整 PNG、像素、1200 dpi 密度、作业状态，以及预留磁盘失败时的终止。纵带实体采集待验收。[灰度纵带模型](analysis/reimplementation/scan-config/GRAY-1200-STRIP.md#隔离-sane-客户端) · [纵带 eSCL](analysis/reimplementation/linux-airsane-service/GRAY-STRIP.md)
 
 1200 dpi RGB8 底缘横带在 ARM64 离线模型中拼接 10,200 × 1,200 三色面。隔离 `scanimage` 复现全部 36,720,000 个 RGB 字节。末尾一个样本被改动并重算摘要的 PPM 仍被拒绝。ARMv6、实体尺寸和 eSCL 接入待验收。[彩色横带模型](analysis/reimplementation/scan-config/RGB-1200-BOTTOM-STRIP.md)
 
