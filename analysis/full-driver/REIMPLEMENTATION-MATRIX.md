@@ -6,6 +6,8 @@ S07 的 Windows 应用验收已增加 1 位和 8 位 RAW，主机按指定深度
 
 W02 的完整 Windows 合并介质已纳入当前打印与 WIA 候选及原生 USBSCAN 验证过的 TWAIN 包。ISO 已核对 91 个文件，来宾实测仍开放。[合并验收介质](../reimplementation/windows-lab-external/REPORT.md#打印-0111-与-wia-0209-合并验收介质)
 
+G04 新增打印 0.1.1.1 对应源码归档，102 份输入及说明全部核对，隔离重建的 12 个驱动文件与签名包相同。完整组合发行仍待验收。[打印对应源码](../reimplementation/print-installation/REPORT.md#0111-对应源码与隔离重建)
+
 P02/P04 的 Windows 队列验收已加入 RAW 和 IMF 的 `GetPrinterDataW` 查询以及提交前和完成后的回执比较。本机 P/Invoke 替身、队列回滚与主机证据核验通过。完整 Windows 上的实际 Spooler 调用仍待验收。[队列能力查询](../reimplementation/print-installation/REPORT.md#从实际队列查询打印处理器能力)
 
 W02 的打印候选 0.1.1.1 已在 x64 WinPE 完成双架构目录生成与 12 项 WinVerifyTrust 检查。SetupAPI 暂存、成员读回和回滚通过。完整 Windows 的注册和队列作业仍待验收。[新版签名与回滚](../reimplementation/print-installation/REPORT.md#0111-测试签名与驱动存储回滚)

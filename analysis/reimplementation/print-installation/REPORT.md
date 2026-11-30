@@ -1,5 +1,11 @@
 # Windows M1136 独立打印安装候选
 
+## 0.1.1.1 对应源码与隔离重建
+
+源码 ZIP 收录 x86 和 x64 的打印设备、队列配置、RAW/IMF 处理器、语言监视器和状态程序的编译输入，以及 INF、SDD、构建脚本和 GPL 版本 2 全文。逐项核对 102 份源码和说明的摘要。从已解压的 ZIP 独立重新打包，两份归档逐字节一致，SHA-256 为 `8e81079eeb6672e65964c6d9856ff7d5efd5d02b5a10865956d15101c801d8db`。[重建说明](SOURCE.md) · [源码 ZIP](../../../toolchain/windows-driver-lab/print-corresponding-source.6wLPAq/m1136-print-0.1.1.1-source.zip)
+
+从最终 ZIP 解压后在隔离目录用 Clang 20.1.2、LLD 23.1.6 和 pefile 2024.8.26 编译并组包。12 个驱动成员和清单均与 0.1.1.1 原候选逐字节相同。全部成员也与已测试签名包的文件及 WinVerifyTrust 验收清单一致。源码包未包含驱动二进制、微软 SDK、证书或原厂文件。Windows 运行和实体打印沿用各自的验收门槛。[重建回执](../../../toolchain/windows-driver-lab/print-corresponding-source.6wLPAq/verification.json) · [编译日志](../../../toolchain/windows-driver-lab/print-corresponding-source.6wLPAq/final-rebuild.log)
+
 ## 从实际队列查询打印处理器能力
 
 基线为 `c87f0fe`。文件端口验收新增 `-RequireProcessorCaps`，用 `GetPrinterDataW` 从已核对的本地 IMF 队列读取 `PrintProcCaps_RAW` 和 `PrintProcCaps_IMF`。提交前和完成后分别核对短缓冲区返回的 36 字节需求，以及 16 和 36 字节的两版结构。回执保存返回字节。主机的 `--print-processor-caps` 要求两次观察均完整，且与同一回执中的签名处理器及队列绑定相符。验收脚本即使在查询失败时也会进入原有回滚流程。[来宾命令](../print-signing/WINDOWS-LAB.md) · [探针源码](../print-signing/PrintProcessorProbe.cs) · [Microsoft 能力查询契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/winsplp/nf-winsplp-getprintprocessorcapabilities)
