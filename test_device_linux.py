@@ -12,23 +12,28 @@ from driver_reimplementation.device_linux import DeviceLibrary,DeviceBackend
 ROOT=Path(__file__).resolve().parent
 
 
+def build_fake_library(path):
+    headers=ROOT/'analysis/reference-source/libusb-1.0.26/libusb'
+    if not (headers/'libusb.h').is_file():headers=Path('/usr/include/libusb-1.0')
+    command=[shutil.which('cc'),'-std=c11','-Wall','-Wextra','-Werror','-DDU_OFFLINE_TEST','-fPIC','-shared',
+        '-I'+str(ROOT/'driver_reimplementation/native'),'-I'+str(headers),
+        str(ROOT/'driver_reimplementation/native/device_usb_linux.c'),str(ROOT/'test_device_usb_linux.c'),'-o',str(path)]
+    result=subprocess.run(command,capture_output=True,timeout=45)
+    if result.returncode:raise AssertionError(result.stderr.decode(errors='replace'))
+    path.chmod(0o500)
+    library=DeviceLibrary(path,hashlib.sha256(path.read_bytes()).hexdigest())
+    for name,args in (('du_fake_scenario',[C.c_int]),('du_fake_channel',[C.c_uint]),('du_fake_input',[C.c_void_p,C.c_int])):
+        function=getattr(library.api,name);function.argtypes=args;function.restype=None
+    return library
+
+
 class Binding(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.directory=tempfile.TemporaryDirectory(prefix='m1136-device-binding-')
         cls.addClassCleanup(cls.directory.cleanup)
         cls.path=Path(cls.directory.name)/'backend.so'
-        headers=ROOT/'analysis/reference-source/libusb-1.0.26/libusb'
-        if not (headers/'libusb.h').is_file():headers=Path('/usr/include/libusb-1.0')
-        command=[shutil.which('cc'),'-std=c11','-Wall','-Wextra','-Werror','-DDU_OFFLINE_TEST','-fPIC','-shared',
-            '-I'+str(ROOT/'driver_reimplementation/native'),'-I'+str(headers),
-            str(ROOT/'driver_reimplementation/native/device_usb_linux.c'),str(ROOT/'test_device_usb_linux.c'),'-o',str(cls.path)]
-        result=subprocess.run(command,capture_output=True,timeout=45)
-        if result.returncode:raise AssertionError(result.stderr.decode(errors='replace'))
-        cls.path.chmod(0o500);cls.pin=hashlib.sha256(cls.path.read_bytes()).hexdigest()
-        cls.library=DeviceLibrary(cls.path,cls.pin)
-        for name,args in (('du_fake_scenario',[C.c_int]),('du_fake_channel',[C.c_uint]),('du_fake_input',[C.c_void_p,C.c_int])):
-            function=getattr(cls.library.api,name);function.argtypes=args;function.restype=None
+        cls.library=build_fake_library(cls.path)
 
     def open(self,channel):
         self.library.api.du_fake_scenario(0);self.library.api.du_fake_channel(channel)

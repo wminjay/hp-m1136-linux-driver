@@ -92,7 +92,11 @@ int libusb_attach_kernel_driver(libusb_device_handle *h,int i) {
 int libusb_claim_interface(libusb_device_handle *h,int i) {
     (void)h;assert(i==(int)channel);return scenario==12 || scenario==53 || scenario==55?LIBUSB_ERROR_BUSY:0;
 }
-int libusb_release_interface(libusb_device_handle *h,int i) {(void)h;assert(i==(int)channel);releases++;return scenario==30 || scenario==41?LIBUSB_ERROR_IO:0;}
+int libusb_release_interface(libusb_device_handle *h,int i) {
+    (void)h;assert(i==(int)channel);releases++;
+    if (scenario==42) return LIBUSB_ERROR_NO_DEVICE;
+    return scenario==30 || scenario==41?LIBUSB_ERROR_IO:0;
+}
 int libusb_get_configuration(libusb_device_handle *h,int *c) {(void)h;*c=scenario==13?2:1;return scenario==19?LIBUSB_ERROR_IO:0;}
 int libusb_control_transfer(libusb_device_handle *h,uint8_t type,uint8_t req,uint16_t value,uint16_t index,
                            unsigned char *data,uint16_t length,unsigned timeout) {
@@ -130,6 +134,7 @@ int libusb_bulk_transfer(libusb_device_handle *h,unsigned char ep,unsigned char 
     if (scenario==26) *count=7;
     if (scenario==27) *count=-2;
     if (scenario==28) *count=length+1;
+    if (scenario==42) {*count=0;return LIBUSB_ERROR_NO_DEVICE;}
     return 0;
 }
 int main(void) {
