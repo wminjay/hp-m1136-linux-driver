@@ -8,7 +8,7 @@ lab55 的独立 CUPS 修复了 PDF 页码范围与多页合一组合时的源页
 
 lab54 的 SANE 灰度和彩色对比度在 Pi ARMv6 经真实 `scanimage` 验证，六组输出与原厂映射的合成对照逐字节一致。lineart8 的隔离 eSCL 整幅合成彩扫完整交付，600 dpi 整幅及对比度仍待实扫。[对比度](analysis/reimplementation/linux-sane-backend/REPORT.md#sane-灰度和彩色对比度) · [整幅候选](analysis/reimplementation/linux-full-platen-600/REPORT.md#lineart8-原生-armv6-候选)
 
-lineart9 的 eSCL 亮度和对比度已用 Pi ARMv6 实际安装包和系统 SANE 客户端完成六次隔离扫描，另核对了默认值、管理员设置及九种无效请求。Pi 已从随包源码重建历史安装包，重放原时间后逐字节一致。常规 lab56 与原 lineart9 的单次实体色调入口已按摘要暂存。自然静置后的首个 USB 事务仍由 150 dpi 灰度采集封存入口完成。[网络亮度和对比度](analysis/reimplementation/linux-airsane-service/TONE.md) · [实体窗口](analysis/reimplementation/linux-deb/PHYSICAL.md)
+lineart9 的 eSCL 亮度和对比度已用 Pi ARMv6 实际安装包和系统 SANE 客户端完成六次隔离扫描，另核对了默认值、管理员设置及九种无效请求。常规 lab56 与 lineart9 的实机灰度色调验证完成，296 × 300 图像全部像素与原始数据独立换算一致，接口释放和服务回退已核对。Pi 已从随包源码重建历史安装包，重放原时间后逐字节一致。新打包入口两次独立 ARMv6 构建的整包也逐字节一致。[网络亮度和对比度](analysis/reimplementation/linux-airsane-service/TONE.md) · [实体窗口](analysis/reimplementation/linux-deb/PHYSICAL.md) · [可复现构建](analysis/reimplementation/linux-airsane-service/REPRODUCIBLE.md#pi-原生可复现包)
 
 Pi ARMv6 的 lab53 通过私有 CUPS 验证了 USB 缺失、忙和残留占用等五种暂挂情形。提示存入当次 IPP 作业，成功作业照常完成。候选仍在暂存，生产队列和 USB 缓存计数一致。[打印状态](analysis/reimplementation/linux-print-status/REPORT.md) · [lab53 候选](analysis/reimplementation/linux-deb/REPORT.md#lab53-的-cups-暂挂诊断)
 
