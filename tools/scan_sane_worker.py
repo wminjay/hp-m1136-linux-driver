@@ -26,6 +26,7 @@ MAINTENANCE_UID = 1000
 CGROUP_FILE = Path('/proc/self/cgroup')
 SERVICE_CGROUP = '0::/system.slice/m1136-airsaned.service'
 IO_ERROR, BUSY, ACCESS, INVALID, CANCEL = 2, 3, 4, 5, 130
+PIXEL_BLOCK_BYTES = 64 * 1024
 
 
 def require_scan_service():
@@ -66,15 +67,40 @@ def send_pixels(path, receipt, mode, stream):
     if type(width) is not int or type(height) is not int or not 1 <= width <= 65536 or not 1 <= height <= 10000:
         raise OSError('Invalid captured image geometry')
     prefix = f'{magic}\n{width} {height}\n255\n'.encode('ascii')
-    expected = width * height * components + len(prefix)
     if width * height > 9 * 1024 * 1024:
         raise OSError('Captured image exceeds the worker limit')
+    pixel_bytes = width * height * components
+    offsets = range(0, pixel_bytes, PIXEL_BLOCK_BYTES)
+    digest = hashlib.sha256(prefix)
+    checkpoints = []
     with (path / f'image.{extension}').open('rb') as image:
-        data = image.read(expected + 1)
-    if len(data) != expected or not data.startswith(prefix) or hashlib.sha256(data).hexdigest() != receipt[f'{extension}_sha256']:
-        raise OSError('Captured image differs from its receipt')
-    stream.write(struct.pack('>4sIII', b'M113', width, height, components))
-    stream.write(memoryview(data)[len(prefix):])
+        if image.read(len(prefix)) != prefix:
+            raise OSError('Captured image differs from its receipt')
+        for offset in offsets:
+            length = min(PIXEL_BLOCK_BYTES, pixel_bytes - offset)
+            block = image.read(length)
+            if len(block) != length:
+                raise OSError('Captured image differs from its receipt')
+            digest.update(block)
+            checkpoints.append(digest.digest())
+        if image.read(1) or digest.hexdigest() != receipt[f'{extension}_sha256']:
+            raise OSError('Captured image differs from its receipt')
+
+        # Verify all input before the header, then transmit only blocks that
+        # still match that verification. The SANE backend checks worker exit
+        # before publishing any image.
+        image.seek(len(prefix))
+        digest = hashlib.sha256(prefix)
+        stream.write(struct.pack('>4sIII', b'M113', width, height, components))
+        for offset, verified in zip(offsets, checkpoints):
+            length = min(PIXEL_BLOCK_BYTES, pixel_bytes - offset)
+            block = image.read(length)
+            digest.update(block)
+            if len(block) != length or digest.digest() != verified:
+                raise OSError('Captured image changed during delivery')
+            stream.write(block)
+        if image.read(1):
+            raise OSError('Captured image changed during delivery')
     stream.flush()
 
 

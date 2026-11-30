@@ -35,6 +35,63 @@ class SaneWorkerTest(unittest.TestCase):
                             worker.send_pixels(root, receipt, mode, stream)
                         self.assertEqual(stream.getvalue(), b'')
 
+    def test_multi_block_images_are_verified_before_the_header_and_streamed_exactly(self):
+        class RecordingStream(BytesIO):
+            def __init__(self):
+                super().__init__()
+                self.sizes = []
+
+            def write(self, data):
+                self.sizes.append(len(data))
+                return super().write(data)
+
+        width, height = 513, 257
+        for mode, extension, magic, components in (('Gray8', 'pgm', 'P5', 1), ('RGB8', 'ppm', 'P6', 3)):
+            with self.subTest(mode=mode), TemporaryDirectory() as directory:
+                root = Path(directory)
+                pixel_bytes = width * height * components
+                pixels = (bytes(range(256)) * ((pixel_bytes + 255) // 256))[:pixel_bytes]
+                pnm = f'{magic}\n{width} {height}\n255\n'.encode('ascii') + pixels
+                path = root / f'image.{extension}'
+                path.write_bytes(pnm)
+                receipt = dict(width=width, height=height, **{f'{extension}_sha256': hashlib.sha256(pnm).hexdigest()})
+                stream = RecordingStream()
+                worker.send_pixels(root, receipt, mode, stream)
+                self.assertEqual(stream.getvalue(), struct.pack('>4sIII', b'M113', width, height, components) + pixels)
+                full, tail = divmod(pixel_bytes, worker.PIXEL_BLOCK_BYTES)
+                self.assertEqual(stream.sizes, [16, *([worker.PIXEL_BLOCK_BYTES] * full), tail])
+
+                path.write_bytes(pnm[:-1] + bytes([pnm[-1] ^ 1]))
+                stream = RecordingStream()
+                with self.assertRaisesRegex(OSError, 'differs from its receipt'):
+                    worker.send_pixels(root, receipt, mode, stream)
+                self.assertEqual(stream.sizes, [])
+
+    def test_pixels_changed_after_the_header_are_not_forwarded(self):
+        width, height = 512, 256
+        prefix = b'P5\n512 256\n255\n'
+        pixels = b'A' * (width * height)
+        pnm = prefix + pixels
+        receipt = dict(width=width, height=height, pgm_sha256=hashlib.sha256(pnm).hexdigest())
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / 'image.pgm'
+            path.write_bytes(pnm)
+
+            class MutatingStream(BytesIO):
+                def write(self, data):
+                    if not self.tell():
+                        with path.open('r+b') as file:
+                            file.seek(len(prefix) + worker.PIXEL_BLOCK_BYTES)
+                            file.write(b'B')
+                    return super().write(data)
+
+            stream = MutatingStream()
+            with self.assertRaisesRegex(OSError, 'changed during delivery'):
+                worker.send_pixels(root, receipt, 'Gray8', stream)
+            self.assertEqual(stream.getvalue(), struct.pack('>4sIII', b'M113', width, height, 1)
+                             + pixels[:worker.PIXEL_BLOCK_BYTES])
+
     def test_worker_uses_existing_capture_and_maps_busy_cancel_and_failure(self):
         template = settings().to_wire()
         cases = [
