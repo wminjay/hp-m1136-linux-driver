@@ -34,7 +34,7 @@ lab45 将 USB 归档、像素暂存、SANE 交付和独立核验改为分块。P
 
 1200 dpi 固定灰度选区的配置入口已接到一次性执行和独立回执核验。配置模型确认 GET、LOCK、SET 和 RELEASE，配置入口禁止 START。独立采集入口须取得同引导、同设备和同设置的一次性配置回执。在合成验证中，1200 dpi Gray8 已核对原始像素、行跨度和释放。独立 CUPS 同时新增省墨和边缘增强选项，四种组合通过 macOS 和 Pi ARMv6 原生 CUPS 离线验收，默认 ZJS 与旧版逐字节一致。1200 dpi 配置和固定选区采集已在实体设备通过，取得 1200 × 1200 PGM。服务工作进程离线验证了在同一 USB 租约内重新确认配置、恢复新采集并核对原始像素。可选 SANE 灰度预设已在真实 Bookworm scanimage 中协商 1200 dpi 并复现全部合成像素。Pi 原生 lab60 通过真机 scanimage，1200 × 1200 灰度全部像素与 USB 原始数据一致，两阶段结算后恢复原打印队列。lineart11 的显式 1200 dpi eSCL 请求已用真实 AirSane／SANE 的离线路径核对全部合成像素，lab61 服务启动器已在 Pi 原生构建。Pi 上的 lab61／lineart11 经显式 eSCL 票据返回 1200 × 1200 灰度 PNG，逐像素匹配原始 USB 数据，原服务恢复且临时开关清理。更多 1200 dpi 区域、模式及打印纸面效果仍待验收。[固定 1200 dpi eSCL](analysis/reimplementation/linux-airsane-service/FIXED-1200.md)[Pi 客户端实机](analysis/reimplementation/linux-sane-backend/1200-ROI.md#pi-armv6-实体-scanimage-验收)[1200 dpi 工作进程](analysis/reimplementation/scan-config/SERVICE-1200.md)[1200 dpi 实机资格与采集](analysis/reimplementation/scan-config/REPORT.md#1200-dpi-实机资格与采集) · [打印质量选项](analysis/reimplementation/linux-print-quality/REPORT.md)
 
-1200 dpi RGB8 固定一英寸选区的仅配置入口已通过 Pi 实机。设备确认同一模板的 RGB8 SET 并 RELEASE，未发送 START。根回执独立回读，原服务恢复。RGB8 小选区图像和大范围继续验收。[RGB8 实机资格](analysis/reimplementation/scan-config/RGB-1200.md#1200-dpi-rgb8-实机设置资格)
+1200 dpi RGB8 固定一英寸选区的仅配置入口已通过 Pi 实机。首次实体采集收到 START 应答、请求设置及页开始事件，随后首个图像等待超时，设备 RELEASE 未确认。保留扫描占用以便恢复，图像验收待继续。[RGB8 实机采集](analysis/reimplementation/scan-config/RGB-1200.md#1200-dpi-rgb8-首次实体采集)
 
 AirSane lineart7 已在 Pi ARMv6 原生构建并通过隔离 eSCL 验收。完整 RGB 和一位线稿 PNG 与源像素一致，五种短、长或无进展输入返回空的 HTTP 503，延迟输入先返回 102 再交付完整图像。另用真实候选 SANE 与 AirSane 校验 600 dpi 整幅合成 PNG，分行解码的 107,314,200 个像素字节与源摘要一致。候选留在暂存目录，实体链路仍待验收。[严格 eSCL 验收](analysis/reimplementation/linux-airsane-service/REPORT.md#平板图像核对后再发送-nextdocument)
 
