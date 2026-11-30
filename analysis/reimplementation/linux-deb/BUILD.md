@@ -10,7 +10,7 @@ python3 tools/build_m1136_linux_deb.py \
   --output "./m1136-independent_${release_version}_armhf.deb"
 ```
 
-When using extracted development packages, pass `--cups-include` and `--qpdf-include` with the corresponding `usr/include` directories. The filter links to `libcups.so.2` and `libqpdf.so.29` from the native runtime. The Debian package metadata records the runtime dependencies. The AirSane systemd unit calls `/usr/local/bin/airsaned` and uses the `saned` account. The local scan configuration uses the printer's reviewed settings file and its digest, supplied separately by the administrator.
+When using extracted development packages, pass `--cups-include` and `--qpdf-include` with the corresponding `usr/include` directories. The filter links to `libcups.so.2` and `libqpdf.so.29` from the native runtime. The Debian package metadata records the runtime dependencies. The AirSane systemd unit uses the `saned` account. Its launcher prefers the installed companion at `/usr/lib/m1136-independent/airsaned-lineart` and otherwise uses `/usr/local/bin/airsaned`. The local scan configuration uses the printer's reviewed settings file and its digest, supplied separately by the administrator.
 
 See the source headers for license notices and `driver_reimplementation/licenses/JBIG-GPL-2.0.txt` for the GNU GPL text accompanying the JBIG code. CUPS, SANE, libusb, and AirSane remain separate projects with their own license terms. The source archive contains the independent package code, configuration templates, and build recipe.
 
