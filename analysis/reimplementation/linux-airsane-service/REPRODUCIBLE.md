@@ -40,3 +40,5 @@ cmp "$scratch/first/airsaned" "$scratch/second prefix/airsaned"
 首包的控制字段与已验收的 lineart9 一致。直接解包验证 ELF 动态链接，并在隔离网络和 USB 节点的命名空间运行 Pi 的实际 `scanimage`。六个 eSCL 色调结果各与 16,875 字节参考匹配，12 个采集进程输入摘要均一致，九种无效票据均在采集前拒绝。测试前后实体 USB 缓存计数为 86。[Pi 新包色调回归](../../../toolchain/windows-driver-lab/pi-lineart9-portable.LgFWSK/pi-portable-packaged-tone.txt)
 
 从 Pi 回读首包并核对全部 15 个安装文件及其 `md5sums`。与历史包比较，内容差异仅为 ELF 本身及更新它的校验表，控制字段、源码、补丁和文档文本一致。新的打包入口使用 `umask 022`，三个许可证或说明文件从旧包的 `0600` 变为 `0644`。新包的 ar 与 tar 时间均为 `1793620743`，所有归档项目仍归 root。[首个 ARMhf 可复现包](../../../toolchain/windows-driver-lab/pi-lineart9-portable.LgFWSK/armv6-portable-first/m1136-independent-airsane-lineart_0.4.16+lineart9_armhf.deb) · [逐文件和时间核验](../../../toolchain/windows-driver-lab/pi-lineart9-portable.LgFWSK/armv6-portable-first/package-readback-final.txt)
+
+该包与常规 lab56 在 Pi 的隔离 dpkg 根通过成对升级、回退、再安装、依赖保护和卸载。生产队列摘要、服务进程、租约和 USB 缓存通过首尾比较。实体窗口仍使用其已固定的历史 lineart9 摘要。[可复现包的隔离安装回执](../../../toolchain/windows-driver-lab/pi-lineart9-portable.LgFWSK/pi-portable-isolated-lifecycle.txt)
