@@ -8,6 +8,12 @@ lineart12 在 lineart11 之后应用右缘纵带补丁，构建入口只输出�
 
 ```sh
 tools/rebuild_m1136_airsane.sh --lineart12 --binary "$upstream" "$candidate"
+digest=$(sha256sum "$candidate" | cut -d ' ' -f 1)
+python3 analysis/reimplementation/linux-airsane-service/verify_escl_gray_strip.py "$candidate" "$digest"
 ```
 
 第 12 个补丁 SHA-256 为 `4ab1350aa9dd06bb1695beb097fa200556cf3b98e86ab342f3e5f2c022041ee7`。无网络和 USB 设备的 Bookworm ARM64 构建生成 SHA-256 `09052af374fb7a5354c6fab1aacaecbf7419a1b85a2eddc6383e8ad2bcf3045a` 的候选 ELF。旧的固定方形和 75–600 dpi eSCL 回归在该版本通过。[固定方形夹具](verify_escl_1200.py)
+
+隔离回放经真实 AirSane、C SANE 和 Python 分块输出返回 16,886,433 字节的 Gray8 PNG。独立 libpng 读取确认 1200×14,028、完整 EOF 和双轴每米 47,244 像素。全部 16,833,600 个样本的标准 PGM 摘要为 `be216e4aa5a426cd6f85b06fa97613d70787bdab5378fff6e3446586bfbd0f82`，与 1,708 项源数据回执一致。取图期间观测到 Processing／0，HTTP 200 后为 Completed／1，第二次取图返回 404。
+
+功能关闭、仅开旧方形档、严格交付关闭及 12 种无效票据返回空 404。缺少 SANE 预设和模拟的 20 MiB 预留失败返回空 503。所有失败作业均为 Aborted／0，worker 启动数为零。各配置的能力发现响应逐字节一致。[隔离测试](verify_escl_gray_strip.py) · [ARM64 构建与回放](../../../toolchain/windows-driver-lab/gray-strip-escl.KoyUIm/arm64-build-replay.txt)
