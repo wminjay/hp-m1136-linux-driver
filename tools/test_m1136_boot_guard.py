@@ -37,7 +37,7 @@ class BootGuardTests(unittest.TestCase):
         self.assertIn(message, stream.getvalue())
 
     def record(self, stack, mode=stat.S_IFREG | 0o600):
-        self.receipt.touch(mode=0o600)
+        self.receipt.write_text('{}')
         actual = Path.lstat
 
         def root_record(path):
@@ -62,7 +62,7 @@ class BootGuardTests(unittest.TestCase):
             self.record(stack)
             self.usb.side_effect = OSError('USB operation needs reconciliation')
             self.reject('USB operation needs reconciliation', independent=True)
-        self.links.assert_called_once_with(complete=True)
+        self.links.assert_called_once_with(complete=True, override=None)
         self.usb.assert_called_once_with(self.lease)
 
     def test_incomplete_boot_links_fail_before_lease_check(self):

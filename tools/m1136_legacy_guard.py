@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Check the selected startup mode and USB lease before service activation."""
 import argparse
+import json
 from pathlib import Path
 import stat
 
@@ -29,7 +30,14 @@ def main(argv=None):
                 raise ValueError('Invalid independent startup receipt')
             if mode.exists(receipt.with_name(mode.RESTORING)):
                 raise ValueError('Conflicting startup and restoration receipts')
-            mode.check_links(complete=True)
+            with receipt.open('rb') as stream:
+                raw = stream.read(65537)
+            if len(raw) > 65536:
+                raise ValueError('Independent startup receipt exceeds its size limit')
+            record = json.loads(raw)
+            if not isinstance(record, dict):
+                raise ValueError('Invalid independent startup receipt')
+            mode.check_links(complete=True, override=record.get('airsane_override'))
         elif enabled or mode.exists(boot_link):
             raise ValueError('Independent service boot mode blocks legacy activation')
         with usb_lease(args.lease):

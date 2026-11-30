@@ -41,8 +41,10 @@ def change(verb, units):
 
 def snapshot(*, allow_masked=False):
     rows = recovery.service_states(UNITS)
+    displaced = allow_masked and mode.exists(mode.override_backup())
     require(rows.keys() == set(UNITS) and all(
-        (row['LoadState'] == 'loaded' or allow_masked and unit in LEGACY and row['LoadState'] == 'masked')
+        (row['LoadState'] == 'loaded' or allow_masked and unit in LEGACY and row['LoadState'] == 'masked'
+         or displaced and unit == mode.OVERRIDE and row['LoadState'] == 'not-found')
         and row['ActiveState'] in ('active', 'inactive', 'failed') and not row.get('Job')
         for unit, row in rows.items()), 'Service state changing or incomplete')
     return rows
@@ -159,27 +161,39 @@ def reload_manager():
     command('/usr/bin/systemctl', 'daemon-reload')
 
 
+def require_visible_configuration(rows, saved, override):
+    observed = configuration(rows)
+    displaced = override is not None and mode.exists(mode.override_backup())
+    visible = (unit for unit in UNITS if rows[unit]['LoadState'] == 'loaded'
+               and not (displaced and unit == mode.OVERRIDE))
+    require(all(observed[unit] == saved[unit] for unit in visible), 'Service configuration changed during cutover')
+
+
 def enable_on_boot():
     record, _ = receipt()
     require(not mode.exists(CONTROL / mode.RESTORING), 'Finish restoring legacy boot mode first')
     pending = mode.exists(CONTROL / mode.BOOT)
     with usb_lease(recovery.LEASE):
+        if pending:
+            recorded, _ = receipt(mode.BOOT)
+            override = recorded.pop('airsane_override', None)
+            require(recorded == record, 'The boot and runtime cutover receipts differ')
+        else:
+            override = mode.existing_override()
+        mode.check_links(fresh=not pending, override=override)
         before = snapshot(allow_masked=pending)
         require_active(before, INDEPENDENT)
-        saved = record['configuration']
-        observed = configuration(before)
-        loaded = (unit for unit in UNITS if before[unit]['LoadState'] == 'loaded')
-        require(all(observed[unit] == saved[unit] for unit in loaded), 'Service configuration changed since cutover')
+        require_visible_configuration(before, record['configuration'], override)
+        if not pending and override is not None:
+            require(before[mode.OVERRIDE]['FragmentPath'] == str(mode.SYSTEMD / mode.OVERRIDE),
+                    'Systemd is not using the local AirSane unit')
         profile = m1136_network.read_profile(m1136_network.CONFIG)
         independent_idle(before, profile, require_queue=True)
-        mode.check_links(fresh=not pending)
-        if pending:
-            require(receipt(mode.BOOT)[0] == record, 'The boot and runtime cutover receipts differ')
-        else:
-            recovery.save(CONTROL, mode.BOOT, record)
-        mode.enable_links()
+        if not pending:
+            recovery.save(CONTROL, mode.BOOT, dict(record, airsane_override=override))
+        mode.enable_links(override)
         reload_manager()
-        mode.check_links(complete=True)
+        mode.check_links(complete=True, override=override)
         after = snapshot(allow_masked=True)
         require_active(after, INDEPENDENT)
         require(all(after[unit]['LoadState'] == after[unit]['UnitFileState'] == 'masked' for unit in LEGACY),
@@ -194,27 +208,25 @@ def disable_on_boot():
     require(enabled != restoring, 'Expected exactly one active boot cutover receipt')
     name = mode.BOOT if enabled else mode.RESTORING
     record, original = receipt(name, this_boot=False)
+    override = record.get('airsane_override')
     with usb_lease(recovery.LEASE):
+        mode.check_links(fresh=not enabled, override=override)
         before = snapshot(allow_masked=enabled)
         saved = record['configuration']
-        observed = configuration(before)
-        loaded = (unit for unit in UNITS if before[unit]['LoadState'] == 'loaded')
-        require(all(observed[unit] == saved[unit] for unit in loaded), 'Service configuration changed during cutover')
+        require_visible_configuration(before, saved, override)
         if enabled:
-            mode.check_links()
             profile = (m1136_network.read_profile(m1136_network.CONFIG)
                        if INDEPENDENT[1] in active(before) else None)
             independent_idle(before, profile)
             require_empty_spool()
             stop_independent(before, original, allow_masked=True)
             require_empty_spool()
-            mode.disable_links()
+            mode.disable_links(override)
             reload_manager()
             require(configuration(snapshot()) == saved, 'Original systemd configuration was not restored')
             (CONTROL / mode.BOOT).rename(CONTROL / mode.RESTORING)
             mode.sync_directory(CONTROL)
         else:
-            mode.check_links(fresh=True)
             require(not set(active(before)) & set(INDEPENDENT), 'Independent service restarted during rollback')
     # Legacy CUPS and AirSane validate this same lease on startup.
     current = active(snapshot())

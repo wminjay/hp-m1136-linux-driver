@@ -2,6 +2,7 @@
 """Offline service-transition model for the printpi cutover."""
 from contextlib import contextmanager, ExitStack
 from copy import deepcopy
+import os
 from pathlib import Path
 import stat
 import subprocess
@@ -48,6 +49,7 @@ class CutoverTests(unittest.TestCase):
         self.systemd = self.directory / 'systemd'
         (self.systemd / 'multi-user.target.wants').mkdir(parents=True)
         stack.enter_context(patch.object(cutover.mode, 'SYSTEMD', self.systemd))
+        stack.enter_context(patch.object(cutover.mode, 'OWNER', os.getuid()))
         stack.enter_context(patch.object(cutover.mode, 'require_root_directory'))
         stack.enter_context(patch.object(cutover.mode, 'link_matches',
                                          side_effect=lambda path, target: path.is_symlink() and
@@ -186,12 +188,63 @@ class CutoverTests(unittest.TestCase):
         self.assertTrue(override.is_file())
         self.assertFalse((self.directory / cutover.mode.BOOT).exists())
 
+    def local_airsane(self):
+        path = self.systemd / cutover.mode.OVERRIDE
+        path.write_text('[Service]\nExecStart=/opt/local/airsaned\n')
+        path.chmod(0o640)
+        self.rows[cutover.mode.OVERRIDE]['FragmentPath'] = str(path)
+        return path
+
+    def test_local_airsane_keeps_its_original_file_inode_and_mode_after_rollback(self):
+        path = self.local_airsane()
+        initial = cutover.mode.override_identity(path)
+        cutover.activate()
+        cutover.enable_on_boot()
+        self.assertTrue(path.is_symlink())
+        self.assertEqual(cutover.mode.override_identity(cutover.mode.override_backup()), initial)
+        cutover.mode.check_links(complete=True)
+        self.boot.return_value = 'next-boot'
+        cutover.disable_on_boot()
+        self.assertEqual(cutover.mode.override_identity(path), initial)
+        self.assertFalse(cutover.mode.override_backup().exists())
+
+    def test_local_airsane_move_interrupted_before_mask_is_reversible(self):
+        path = self.local_airsane()
+        initial = cutover.mode.override_identity(path)
+        cutover.activate()
+
+        def partial(override):
+            self.assertEqual(initial, override)
+            path.rename(cutover.mode.override_backup())
+            raise OSError('interrupted before AirSane mask')
+
+        with patch.object(cutover.mode, 'enable_links', side_effect=partial), self.assertRaisesRegex(
+                OSError, 'interrupted before AirSane mask'):
+            cutover.enable_on_boot()
+        self.rows[cutover.mode.OVERRIDE]['LoadState'] = 'not-found'
+        self.boot.return_value = 'next-boot'
+        for unit in cutover.INDEPENDENT:
+            self.rows[unit]['ActiveState'] = 'inactive'
+        cutover.disable_on_boot()
+        self.assertEqual(cutover.mode.override_identity(path), initial)
+        self.assertEqual(self.units_active(), self.original)
+
+    def test_local_airsane_backup_tamper_refuses_rollback(self):
+        self.local_airsane()
+        cutover.activate()
+        cutover.enable_on_boot()
+        cutover.mode.override_backup().write_text('[Service]\nExecStart=/usr/bin/false\n')
+        with self.assertRaisesRegex(ValueError, 'Unexpected legacy AirSane backup'):
+            cutover.disable_on_boot()
+        self.assertEqual(self.units_active(), cutover.INDEPENDENT)
+
     def test_partial_promotion_can_be_reversed_without_restarting_independent(self):
         cutover.activate()
         boot_links = cutover.mode.boot_links()
         path, target = boot_links[0]
 
-        def partial():
+        def partial(override):
+            self.assertIsNone(override)
             path.symlink_to(target)
             raise OSError('power loss before publishing boot link')
 
