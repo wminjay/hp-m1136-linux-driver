@@ -7,3 +7,9 @@
 本机实际 CUPS 将 11 个 PPD 选择分别由一页合成 PDF 转换为 Raster。独立滤镜组装 ZJS，后端验证字段 6 和纸型等固定字段。JBIG-KIT 独立解码确认所有选项的像素相同。三页混合作业保留 262、2、0 的顺序。四个不支持的编码使全部作业输出为 0 字节。以基线 PPD 和滤镜生成的普通纸作业为 503 字节，与候选逐字节一致，SHA-256 是 `2d5078422fceb2b88183296c76fb010dd82d29858936b9339cece9c681fba495`。
 
 本机 CUPS 验证了 `MediaType=Labels` 和 `media=A4,Labels`。直调 macOS `cupsfilter` 提交裸 `media-type` 或 `media-col` 时会使用普通纸。Pi 队列接收 IPP 属性及其对 PPD 的投影仍待实测。在临时目录运行实际的队列准备脚本，以替身提供账户权限、GNU 移动参数和网络配置，核对了全新队列、原始 0.2 模板、自定义模板和重复初始化。87 项相关回归通过。Pi ARMv6 构建、介质与纸型的实体组合、进纸和纸面仍待验收。本轮用纸 0 张。[离线验证脚本](validate.py)
+
+## Pi ARMv6 隔离 IPP 验证
+
+在 Pi 上从已构建的 lab45 解包 PPD 和原生滤镜，用 CUPS 私有调度器提交 14 个作业。调度器只监听回环和私有套接字，唯一后端只把 ZJS 写入本地文件。11 项 PPD 选择与 `media=A4,Labels` 均得到预期的 ZJS 介质编码。通过 IPP `media-col` 提交 A4 尺寸与 `media-type=labels` 也得到标签编码 265。把相同 `media-type` 放在作业属性组顶层时，CUPS 返回成功但输出普通纸编码 0。
+
+14 个作业均为 3079 字节、一页 A4、一份，CUPS USB 后端的格式检查通过。除页头介质字段外，其他 ZJS 数据块与已核验的普通纸样张完全一致。生产队列配置、服务调用、共享占用、USB 地址和传输计数前后相同，实体用纸 0 张。各介质的实体走纸与纸面仍待验收。[Pi 实测回执](../../../toolchain/windows-driver-lab/pi-print-media45.aYQ26r/pi.log)

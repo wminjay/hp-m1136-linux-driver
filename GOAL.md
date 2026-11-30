@@ -4,7 +4,7 @@
 
 Pi 已在实体 USB 重连后恢复打印，并经独立 eSCL 完成 75 dpi 灰度整幅及 600 dpi 彩色选区。两份 PNG 像素与原始 USB 帧一致，原打印服务已恢复。独立 CUPS 在 Pi 实体端口断开后核对恢复，重连解除测试占用并拦截原作业号。实体活动传输的部分完成仍待验收。[实扫与回滚](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md#整机断电后的恢复与-75600-dpi-实扫) · [打印恢复](analysis/reimplementation/linux-print-reconnect/REPORT.md)
 
-Mac 经独立 CUPS／USB 提交单面 A4 样张，用户确认一张成品和标记完整。lab38 在 Pi 双构建一致，后续 lab40 原生安装候选已通过临时切换、管理状态读取及服务回滚。介质投影已通过 CUPS 原生离线转换，实体介质、纸面量测、长期空闲及重启恢复仍待验收。[网络打印](analysis/reimplementation/linux-lan-profile/REPORT.md#mac-pdf-到实体-usb) · [Pi 安装候选](analysis/reimplementation/linux-deb/REPORT.md#lab40-安装包与对应源码) · [介质投影](analysis/reimplementation/linux-print-media/REPORT.md)
+Mac 经独立 CUPS／USB 提交单面 A4 样张，用户确认一张成品和标记完整。lab38 在 Pi 双构建一致，后续 lab40 原生安装候选已通过临时切换、管理状态读取及服务回滚。隔离 Pi CUPS 核对了 11 项 PPD 介质选择和 IPP `media-col` 的标签输出，实体介质与纸面量测仍待验收。[网络打印](analysis/reimplementation/linux-lan-profile/REPORT.md#mac-pdf-到实体-usb) · [Pi 安装候选](analysis/reimplementation/linux-deb/REPORT.md#lab40-安装包与对应源码) · [介质投影](analysis/reimplementation/linux-print-media/REPORT.md#pi-armv6-隔离-ipp-验证)
 
 Pi ARMv6 的 lab43 用实体 SANE 验证 25% 和 75% 线稿阈值，位图与各次 Gray8 原图逐位一致。SANE 回传已分块校验和输出。600 dpi 整幅与 1200 dpi 的采集内存及实机范围仍需验证。[SANE 实扫与预算](analysis/reimplementation/linux-sane-backend/REPORT.md)
 
