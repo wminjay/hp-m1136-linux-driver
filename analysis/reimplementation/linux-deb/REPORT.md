@@ -1,5 +1,9 @@
 # Pi 独立驱动 Debian 安装候选
 
+## 当前 Pi 验收组合
+
+本机验收包包含常规 lab55、lineart9、可选的 lab55 整平板驱动及两个驱动源码归档。常规和整平板驱动分别与 lineart9 通过 Pi ARMv6 隔离升级、回退及卸载。验收包在本机装配两次所得字节一致，另在新目录解包复核每个 SHA-256。归档 SHA-256 为 `a89471d4a48dffd974e1425d9e44f9a0b6ff11b923aa45889d75f6600b542607`。它面向项目现用的已配置 Pi，实体及发布范围仍在验收。[下载验收包](../../../toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/m1136-independent-armhf-lab55-lineart9-candidate.tar.gz) · [解包回执](../../../toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/readback.txt) · [整平板与 lineart9 联合验证](../../../toolchain/windows-driver-lab/pi-lab55-lineart9-combined.lHzlvX/pi-pair-and-600.txt)
+
 ## lab55 的 PDF 源页选择
 
 从 `708bf02` 对应源码在 Pi ARMv6 原生构建 lab55。私有 CUPS 的 PDF 入口在多页合一前选择指定源页，再交由系统 `pdftopdf` 拼版。包内筛选器的 SHA-256 为 `cd736a0eb6e08f47a7171a9950ae20e4015e641db4e417dc40054136295f12d3`，与已经在 Pi 通过文件和管道输入对照的独立编译结果一致。包内 ELF 为 ARMv6 硬浮点，实际解析的动态库包含 `libqpdf.so.29`。[布局修复](../linux-print-layout/REPORT.md#independent-schedulers-pdf-input-ranges) · [原生构建和依赖](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-build.txt)
