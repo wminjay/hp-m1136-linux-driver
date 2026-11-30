@@ -41,6 +41,8 @@ Pi 从九个补丁构建并打包了 `0.4.16+lineart9`。候选 ELF 为 ARMv6 �
 
 在 Pi 新目录从该 Debian 包内的上游源码和九个补丁独立重建。首轮链接的构建时间与历史 ELF 不同。将原构建时间 `2026-11-30T17:37:31Z` 固定为 `SOURCE_DATE_EPOCH=1796060251`，并将临时源码前缀映射到原记录路径后，重建的 ELF 与原候选逐字节一致，`ldd -r` 也通过。[第一次独立构建](../../../toolchain/windows-driver-lab/pi-escl-tone9.B2Jyx0/pi-rebuild.txt) · [原时间重放](../../../toolchain/windows-driver-lab/pi-escl-tone9.B2Jyx0/pi-replay-installed-build-time.txt)
 
+用随包打包脚本将原 ELF 和重建 ELF 分别重新打包，固定归档时间后两份 Debian 包均为 `e945f6299009fefc79b2b457f1e0e758fc7ed8d5cfd595e42e4af362e68098a2`。再逐项核对重建包的控制及数据成员，重放历史包的 tar 文件时间和 ar 容器时间，得到与最初 `d938b703…` 逐字节一致的完整 Debian 包。重放使用历史归档的时间元数据，包内容来自重新编译和打包。[历史时间清单](../../../toolchain/windows-driver-lab/pi-escl-tone9.B2Jyx0/original-deb-timestamps.txt) · [源码至历史归档的完整回执](../../../toolchain/windows-driver-lab/pi-escl-tone9.B2Jyx0/pi-replay-installed-build-time.txt)
+
 Pi 上的 `sane-utils` 和 `libsane1` 包为 Bookworm `1.2.1-2`。`scanimage -V` 报告的后端版本为 1.1.1。用实际解包的 AirSane 二进制隔离复验，六次客户端交付均为预期的 16,875 字节，九种无效请求均在启动 worker 前拒绝，共十二次成功调用的原始像素和参数匹配。实体 M1136 和移动客户端仍待验收。[ARMv6 客户端回执](../../../toolchain/windows-driver-lab/pi-escl-tone9.B2Jyx0/pi-tone-verification.txt)
 
 同一包内二进制通过精确文档交付、五类文档失败、HTTP 102、线稿及选区回归，13 种无效选区阻止采集，三个有效选区包含 5100 × 7014 的 600 dpi 整幅合成图。lab55 与 lineart9 成对通过隔离升级、回退和卸载。首轮回归启动时缺少输出目录参数和 C 夹具，补齐后从新目录执行通过。USB 缓存计数为 86。[文档和选区回归及成对安装](../../../toolchain/windows-driver-lab/pi-escl-tone9.B2Jyx0/pi-tone-regression-retry.txt)

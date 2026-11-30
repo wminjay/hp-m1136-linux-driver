@@ -2,6 +2,10 @@
 
 ## 当前 Pi 验收组合
 
+lab56 验收包包含常规驱动、可选整平板驱动、两份对应源码及已验收的 lineart9。四个驱动包在 Pi 解包核对，lab56 与各自的 lab55 对应版本仅有两个维护 Python 模块不同，lab56 的两个变体之间仅有 SANE 共享库不同。每个新版包内实际解包的模块各通过八项回归。验收归档装配两次所得字节一致，另在新目录解包校验全部六项。归档 SHA-256 为 `aab745dfd97ec84778d481994b751ede47579df108cdacdbbed6999f3321b2d0`。[lab56 验收包](../../../toolchain/windows-driver-lab/linux-armhf-lab56-candidate.MegLxE/m1136-independent-armhf-lab56-lineart9-candidate.tar.gz) · [解包回执](../../../toolchain/windows-driver-lab/linux-armhf-lab56-candidate.MegLxE/readback.txt) · [Pi 包内容核对](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/pi-payload-and-full-lifecycle.txt)
+
+## lab55 验收归档及依赖
+
 本机验收包包含常规 lab55、lineart9、可选的 lab55 整平板驱动及两个驱动源码归档。常规和整平板驱动分别与 lineart9 通过 Pi ARMv6 隔离升级、回退及卸载。验收包在本机装配两次所得字节一致，另在新目录解包复核每个 SHA-256。归档 SHA-256 为 `a89471d4a48dffd974e1425d9e44f9a0b6ff11b923aa45889d75f6600b542607`。它面向项目现用的已配置 Pi，实体及发布范围仍在验收。[下载验收包](../../../toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/m1136-independent-armhf-lab55-lineart9-candidate.tar.gz) · [解包回执](../../../toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/readback.txt) · [整平板与 lineart9 联合验证](../../../toolchain/windows-driver-lab/pi-lab55-lineart9-combined.lHzlvX/pi-pair-and-600.txt) · [源码与许可清单](LICENSES.md)
 
 在实际 ARMv6 Pi 上读取三个归档的控制字段，并用现用系统的 APT 索引分别模拟升级两种组合。两次均只计划升级独立驱动和 AirSane，零新增、零移除。记录了包括 libusb `2:1.0.26-1` 和 QPDF `11.3.0-1+deb12u1` 在内的 19 个已装运行依赖或建议包。此项验收覆盖现用 Pi 的依赖解析。[APT 模拟回执](../../../toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/pi-apt-runtime-simulation.txt)
@@ -15,6 +19,8 @@ Pi 的 `lp` 以及带 `lp`、`scanner` 组的 `saned` 均具备 USB 节点和共
 lab56 和整平板变体用同一源码在 Pi 暂存。与 lab55 对应源码逐字节比较，70 项中只改了两个维护模块和构建说明。归档在 Pi 通过 SHA-256 校验并开始原生构建。[源码归档对比](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/source-comparison.txt) · [原生构建记录](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/pi-build.txt)
 
 常规 lab56 与 lineart9 已在 Pi 的独立 dpkg 根完成升级、回退、再安装、依赖保护和卸载。测试首尾比对了生产包、队列摘要、USB 缓存计数和服务进程，隔离根内也核对了租约及打印记录跨升级的保存行为。常规包 SHA-256 为 `4efd8c6b72c7e700325cd642d2a0e0a17074f287fa333a370cce6a926fcf6379`。[成对验证](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/pi-standard-lifecycle.txt)
+
+整平板 lab56 与同一 lineart9 在另一个独立 dpkg 根完成相同验收。整平板包 SHA-256 为 `d006e25f34ec8faa451fbcead6f96fbc51394e1ac77adb00e1ee98cf29e48057`。四份驱动包的 ELF 标记均为 ARMv6 硬浮点，包内 `md5sums` 全部核对通过。整个过程中生产 USB 缓存计数均为 86。[整平板成对验证与四包对照](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/pi-payload-and-full-lifecycle.txt)
 
 ## lab55 的 PDF 源页选择
 
