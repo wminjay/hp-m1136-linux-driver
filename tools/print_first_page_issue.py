@@ -247,7 +247,40 @@ def borrow_registry(scope,capsule):
         finally:active=False
 
 
-def device_holders(scope):
+def scan_interface_identity(base):
+    """Describe the same physical interfaces and any registered print node."""
+    device=os.path.realpath(base,strict=True)
+    interfaces=[]
+    print_node=None
+    for index in range(3):
+        name='1-1.3:1.%d'%index
+        interface=os.path.realpath('/sys/bus/usb/devices/'+name,strict=True)
+        info=os.stat(interface,follow_symlinks=False)
+        need(interface==device+'/'+name and stat.S_ISDIR(info.st_mode) and info.st_uid==0 and
+             read_file(interface+'/bInterfaceNumber',16).strip()==b'%02x'%index and
+             read_file(interface+'/bInterfaceClass',16).strip()==(b'07' if index==0 else b'ff'),
+             'fixed scanner interface metadata')
+        interfaces.append((info.st_dev,info.st_ino))
+        driver=interface+'/driver'
+        try:binding=os.lstat(driver)
+        except FileNotFoundError:continue
+        need(index==0 and stat.S_ISLNK(binding.st_mode) and binding.st_uid==0 and
+             os.path.realpath(driver,strict=True)=='/sys/bus/usb/drivers/usblp',
+             'interface remains bound outside the fixed usblp print binding')
+        with os.scandir(interface+'/usbmisc') as entries:
+            entry=next(entries,None)
+            need(entry is not None and re.fullmatch(r'lp(?:0|[1-9][0-9]{0,2})',entry.name) and
+                 next(entries,None) is None,'fixed usblp registration')
+        leaf=entry.name;minor=int(leaf[2:]);node=interface+'/usbmisc/'+leaf
+        info=os.stat(node,follow_symlinks=False)
+        need(minor<=255 and stat.S_ISDIR(info.st_mode) and info.st_uid==0 and
+             os.path.realpath('/sys/class/usbmisc/'+leaf,strict=True)==node and
+             read_file(node+'/dev',32).strip()==b'180:%d'%minor,'fixed usblp character identity')
+        print_node=(os.makedev(180,minor),(info.st_dev,info.st_ino),identity(binding))
+    return tuple(interfaces),print_node
+
+
+def device_holders(scope,*,scanner=False):
     """Root metadata census only. No USB open, payload, reset, signal or command."""
     address=scope['device']['address']; base='/sys/bus/usb/devices/1-1.3/'
     expected={'idVendor':'03f0','idProduct':'042a','serial':'000000000QHDAGR6PR1a','devpath':'1.3',
@@ -255,10 +288,14 @@ def device_holders(scope):
     def target():
         for leaf,value in expected.items():need(read_file(base+leaf,128).strip()==value.encode(),'physical port metadata changed')
         need(sha(read_file(base+'descriptors',103)).hex()=='e4969af455a2367264e76ae2a3ca9d45928224fadd4c54938ffeb212585b1f20','descriptor cache')
-        for i in range(3):need(not os.path.lexists('/sys/bus/usb/devices/1-1.3:1.%d/driver'%i),'interface remains bound')
+        scan_identity=None
+        if scanner:
+            scan_identity=scan_interface_identity(base)
+        else:
+            for i in range(3):need(not os.path.lexists('/sys/bus/usb/devices/1-1.3:1.%d/driver'%i),'interface remains bound')
         s=os.lstat('/dev/bus/usb/001/%03d'%address)
         need(stat.S_ISCHR(s.st_mode) and s.st_rdev==os.makedev(189,address-1),'USB node identity')
-        return (s.st_dev,s.st_ino,s.st_rdev,s.st_ctime_ns)
+        return (s.st_dev,s.st_ino,s.st_rdev,s.st_ctime_ns),scan_identity
     def names(path,limit):
         result=set()
         with os.scandir(path) as entries:
@@ -272,6 +309,8 @@ def device_holders(scope):
             for tid in names('/proc/%d/task'%pid,2048-len(result)):result.add((pid,tid))
         need(result,'empty process census'); return result
     before=target(); tasks=roster(); visits=0
+    guarded={before[0][2]}
+    if scanner and before[1][1] is not None:guarded.add(before[1][1][0])
     for pid,tid in sorted(tasks):
         directory=os.open('/proc/%d/task/%d/fd'%(pid,tid),os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
         try:
@@ -279,7 +318,7 @@ def device_holders(scope):
                 for entry in entries:
                     need(entry.name.isascii() and entry.name.isdecimal() and visits<32768,'fd census bound')
                     visits+=1; s=os.stat(entry.name,dir_fd=directory)
-                    need(not(stat.S_ISCHR(s.st_mode) and s.st_rdev==os.makedev(189,address-1)),'USB holder remains')
+                    need(not(stat.S_ISCHR(s.st_mode) and s.st_rdev in guarded),'USB holder remains')
         finally:os.close(directory)
     after_tasks=roster()
     need(target()==before,'USB node identity changed during holder census')
@@ -292,7 +331,11 @@ def device_holders(scope):
             local=int(fields[1].split(b':')[-1],16); remote=int(fields[2].split(b':')[-1],16)
             if {local,remote}&{631,8090,6566}:
                 need(fields[3] in (b'06',b'07'),'printer/scanner listener or connection remains')
-    return dict(processes=len({p for p,t in tasks}),tasks=len(tasks),fd_metadata_visits=visits,node_identity=before)
+    report=dict(processes=len({p for p,t in tasks}),tasks=len(tasks),fd_metadata_visits=visits,node_identity=before[0])
+    if scanner:
+        need(target()==before,'USB scan identity changed during socket census')
+        report['scan_interface_identity']=before[1]
+    return report
 
 
 def boot_digest():

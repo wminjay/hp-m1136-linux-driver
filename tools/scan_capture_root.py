@@ -152,7 +152,7 @@ def run(directory,package_pin,source_kind):
                 reply=window.control('stop',name);log('stop-return',unit=name,**reply)
                 need(reply==dict(returncode=0,stdout_bytes=0,stderr_bytes=0) and states()[name]['ActiveState']=='inactive','service stop')
             need(all(row['ActiveState']=='inactive' for row in states().values()),'paused units')
-            paused=issue.device_holders({'device':{'address':p['address']}})
+            paused=issue.device_holders({'device':{'address':p['address']}},scanner=True)
             log('paused-census',**paused)
             package.verify(directory,package_pin,allow_control=True)
             args=['--template',str(path/'template.bin'),'--template-sha256',p['capture']['template_sha256'],
@@ -203,11 +203,12 @@ def run(directory,package_pin,source_kind):
             package.verify(directory,package_pin,allow_control=True)
             need(all(row['ActiveState']=='inactive' for row in states().values()),'service activated during capture')
             log('known-child-cleanup',**checked)
-            cleanup=issue.device_holders({'device':{'address':p['address']}})
+            cleanup=issue.device_holders({'device':{'address':p['address']}},scanner=True)
             log('cleanup-census',**cleanup)
+            need(all(paused[key]==cleanup[key] for key in ('node_identity','scan_interface_identity')),
+                 'same USB node and interface bindings throughout capture')
             if roi_1200:
-                need(boot_id==current_boot_id() and paused['node_identity']==cleanup['node_identity'],
-                     'same boot and USB node throughout 1200 dpi capture')
+                need(boot_id==current_boot_id(),'same boot throughout 1200 dpi capture')
             final=restore_services()
             result['services_restored']=True
             log('window-finished',verification=checked,units=final)
