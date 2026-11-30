@@ -7,6 +7,8 @@
 - 安装包 SHA-256 为 `a5040d5be78ef417387ce1ec348064913ea921264b8eb8edfced67651e5dd6fd`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-linux-status53.rr8Bqn/m1136-independent_0.1.0~lab53_armhf.deb)
 - 源码 SHA-256 为 `1dd379db326519144eaa103fe7715545e905e0d21bf45190a2933eb6f470def5`。[对应源码](../../../toolchain/windows-driver-lab/pi-linux-status53.rr8Bqn/m1136-independent_0.1.0~lab53_source.tar.gz)
 
+Pi 隔离 dpkg 根验证了当前 lab33／lineart5 到 lab53／lineart8 的成对升级、回退、再升级及卸载。已有开机接管或正在回退时禁止降级，配套包仍安装时禁止单独卸载驱动。模拟 USB 占用和防重传回执的 inode、权限与摘要一致，生产服务调用、安装版本、USB 缓存和原队列文件的前后快照一致。[成对生命周期](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-lifecycle-lab53-lineart8.txt)
+
 ## lab51 固定纸型候选
 
 Pi ARMv6 从 `4d08a51` 的同一源码归档在两个私有目录构建，所得 lab51 安装包逐字节相同。全部 18 种固定纸型通过包内滤镜、真实 CUPS 和独立 JBIG 解码。与 lineart7 成对升级、回退和卸载通过隔离 dpkg 复验，已启用开机模式和回退进行中的降级均被拦截。生产服务调用、队列配置和 USB 缓存保持一致。现场继续运行 lab33／lineart5，lab51 留在暂存目录供后续实体窗口。[纸型核验](../linux-print-paper-sizes/REPORT.md) · [复建回执](../../../toolchain/windows-driver-lab/pi-linux-fixed51.NuFVj8/pi-rebuild.txt) · [成对生命周期](../../../toolchain/windows-driver-lab/pi-linux-fixed51.NuFVj8/pi-lifecycle.txt)

@@ -8,7 +8,7 @@
 
 ## 对应源码构建与合成测试
 
-当前候选使用 lab48，可在 ARMv6 构建目录按下方命令重建。缺少系统 CUPS 开发头文件时，使用 `--cups-include` 指定已缓存的开发头文件目录。
+首次通过完整合成采集的 lab48 可在 ARMv6 构建目录按下方命令重建。缺少系统 CUPS 开发头文件时，使用 `--cups-include` 指定已缓存的开发头文件目录。
 
 ```sh
 python3 tools/build_m1136_linux_deb.py --version '0.1.0~lab48' \
@@ -81,4 +81,10 @@ python3 -u analysis/reimplementation/linux-full-platen-600/verify_escl_regions.p
 - ARM 安装包 SHA-256 为 `f5da173a03fd09b8d344fad080b3baa931b118cde9516cb7508c6d058233282c`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/m1136-independent_0.1.0~lab52+fullplaten_armhf.deb)
 - 对应源码 SHA-256 为 `8ff816bdebacbfd7df68f4236b7d71815119125f0237b4d53266be62d12b8d8a`。[对应源码](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/m1136-independent_0.1.0~lab52+fullplaten_source.tar.gz) · [Pi 构建](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-lab52-build.txt)
 
-用 `669c6fc` 的精确几何 SANE 源码复编成私有模块后，Pi ARMv6 上同一个 lineart7 程序再次正确投影显式整幅请求。解码像素摘要及 107,517,133 字节 PNG 的文件摘要与原试验完全一致。并行编译期间，HTTP 在 350.131 秒的取图过程中发出 21 次 102，再以准确长度交付完整文档。USB 传输计数仍为 86。lineart8 的 ARMv6 编译及组合复验正在独立目录运行。[兼容复验回执](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-lineart7-new-sane.txt)
+用 `669c6fc` 的精确几何 SANE 源码复编成私有模块后，Pi ARMv6 上同一个 lineart7 程序再次正确投影显式整幅请求。解码像素摘要及 107,517,133 字节 PNG 的文件摘要与原试验完全一致。并行编译期间，HTTP 在 350.131 秒的取图过程中发出 21 次 102，再以准确长度交付完整文档。USB 传输计数仍为 86。[兼容复验回执](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-lineart7-new-sane.txt)
+
+### lineart8 原生 ARMv6 候选
+
+Pi 从固定的 AirSane 源码与八份补丁构建 lineart8。编译产物 SHA-256 为 `ab5211b7631c97888cbb92f695d2a6d9b6bd911814c59f15df81528335beaeee`，安装包 SHA-256 为 `9643d7d45db75761525bb57ef04175f7aa2108753705540c42d498dccc52d340`。对应源码、补丁和重建说明随包提供。[原生构建](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-build.txt) · [安装包](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/m1136-independent-airsane-lineart_0.4.16+lineart8_armhf.deb)
+
+在同一 Pi 上，13 种坏选区均返回空文档并且无 worker；150 dpi 默认、300 dpi 偏移及显式 600 dpi 整幅均返回精确尺寸的 PNG，整幅为 5100 × 7014。实验整幅使用私有 SANE 和合成输入。常规候选 lab53 与 lineart8 通过隔离安装及原样回退。实机整幅仍待验收。[ARMv6 组合验证](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-lineart8-verification.txt) · [成对回退](../../../toolchain/windows-driver-lab/pi-escl-regions.PJhyWs/pi-lifecycle-lab53-lineart8.txt)
