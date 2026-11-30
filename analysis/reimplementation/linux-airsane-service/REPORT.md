@@ -12,6 +12,8 @@ Pi ARMv6 已从同一上游归档与七份补丁原生构建 lineart7。首次�
 
 从包内解出的程序在私有套接字通过 ARMv6 合成测试。五种短、长或无进展输入均返回空的 HTTP 503，RGB 和一位线稿 PNG 数值完整，延迟响应依次返回 HTTP 102 和 200。安装候选 SHA-256 为 `d90fff4f2ea6c4128ce4174f6209b4f92add2b2ae179d8ca08c327f07386df4a`。候选仍在暂存目录，实体链路待验收。[ARM 安装候选](../../../toolchain/windows-driver-lab/pi-airsane-exact.OqpWnK/m1136-independent-airsane-lineart_0.4.16+lineart7_armhf.deb) · [ARMv6 隔离回执](../../../toolchain/windows-driver-lab/pi-airsane-exact.OqpWnK/pi-lineart7-smoke.log)
 
+Pi ARMv6 又用同一 lineart7 实际程序和从 `951ef54` 编译的候选 SANE 模块交付一份 600 dpi 整幅合成文档。eSCL 显式选区正确传入完整平板 RGB8 工作进程。已核对 5100 × 7014、107,314,200 个原始像素字节，libpng 分行解码后摘要与源像素相同。HTTP 响应先发出九次 102，随后用带准确长度的 200 交付 107,517,133 字节 PNG，耗时 148.202 秒。作业报完成一页，重复取图返回 404。USB 传输计数保持 86。工作进程使用合成输入，实体采集及端到端耗时仍待验证。[复跑入口](lineart7-smoke/README.md#整幅彩色文档) · [ARMv6 整幅合成回执](../../../toolchain/windows-driver-lab/pi-escl-full-size.ajx90b/pi-full-escl.txt)
+
 ## 省略宽高时按当前扫描源选区
 
 基线为 `1a23d2d`。用 Pi 上的 AirSane 现装版和从 lab36 源码编译的 SANE 后端进行隔离 eSCL 测试。能力接口公布 75、150、300 和 600 dpi。600 dpi 请求省略宽高时，首轮仍返回 200。合成工作进程收到的区域只有 `[0,0,584,425]` 百分之一英寸。旧版把以 300 dpi 表示的扫描源尺寸当成了请求分辨率下的像素数。明确指定的偏移选区已按原坐标传入。[首轮 eSCL 回执](../../../toolchain/windows-driver-lab/pi-escl-resolution.pyorCm/baseline.txt)
