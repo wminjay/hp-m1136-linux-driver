@@ -29,6 +29,17 @@ static const struct paper *select_paper(const cups_page_header2_t *header) {
     return NULL;
 }
 
+static int supported_media(unsigned type) {
+    /* ZJS media codes from the Windows profile, with the existing CUPS plain code. */
+    switch (type) {
+        case 0: case 258: case 282: case 262: case 283: case 2:
+        case 265: case 513: case 514: case 515: case 512:
+            return 1;
+        default:
+            return 0;
+    }
+}
+
 struct raster_input {
     FILE *file;
     unsigned char sync[4];
@@ -61,7 +72,7 @@ static int read_page(cups_raster_t *raster, const cups_page_header2_t *header,
         header->HWResolution[0] != 600 || header->HWResolution[1] != 600 ||
         header->cupsBitsPerPixel != header->cupsBitsPerColor || header->cupsNumColors != 1 ||
         header->cupsColorOrder != CUPS_ORDER_CHUNKED || header->Duplex || header->ManualFeed ||
-        header->MediaPosition || header->cupsMediaType ||
+        header->MediaPosition ||
         header->cupsBytesPerLine != (black_bits ? black_bytes : paper->width)) return 0;
 
     unsigned char gray[MAX_WIDTH];
@@ -120,9 +131,13 @@ static const char *convert(FILE *file) {
             error = "Unsupported raster paper size or geometry";
             goto done;
         }
+        if (!supported_media(header.cupsMediaType)) {
+            error = "Unsupported raster media type";
+            goto done;
+        }
         unsigned stride = (paper->width + 31) / 32 * 4;
         struct pj_page page = {{bitmap, stride * paper->height, stride * 8, paper->height, 128, PJ_TWO_LINE_TP},
-                               paper->width, 600, 600, paper->zjs, 7, 0, 0};
+                               paper->width, 600, 600, paper->zjs, 7, header.cupsMediaType, 0};
         if (!read_page(raster, &header, bitmap, paper, stride)) {
             error = "Unsupported raster color format, settings or incomplete pixels";
             goto done;

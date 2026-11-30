@@ -179,6 +179,23 @@ class CupsUsbTests(unittest.TestCase):
             self.submit(cups.PROLOGUE + zjs.encode_stream((start, wrong_paper, letter_bih, *rest)))
         self.factory.assert_not_called()
 
+    def test_supported_media_reaches_usb_and_unknown_media_does_not(self):
+        chunks = list(zjs.decode_stream(JOB[len(cups.PROLOGUE):]))
+        head = chunks[1]
+
+        def with_media(value):
+            items = tuple(zjs.UIntItem(6, value) if item.identifier == 6 else item for item in head.items)
+            chunks[1] = zjs.Chunk(head.kind, items, head.data)
+            return cups.PROLOGUE + zjs.encode_stream(tuple(chunks))
+
+        for excluded in (1, 267, 516, 0xffffffff):
+            with self.subTest(media=excluded), self.assertRaisesRegex(ValueError, 'page fields'):
+                self.submit(job=with_media(excluded))
+        self.factory.assert_not_called()
+        heavy = with_media(262)
+        self.assertEqual(self.submit(job=heavy), cups.OK)
+        self.device.write.assert_called_once_with(self, heavy, 10000)
+
     def test_shared_intent_is_present_during_write_and_cleared_after_close(self):
         path = self.state / 'shared'
         with path.open('w+b') as shared, patch.object(cups, 'usb_lease', return_value=nullcontext(UsbLease(shared.fileno()))):

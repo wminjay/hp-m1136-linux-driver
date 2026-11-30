@@ -44,7 +44,21 @@ PRINTER
     trap - EXIT
 fi
 test -r "$state/config/printers.conf"
-test -r "$state/config/ppd/M1136Independent.ppd"
+queue_ppd="$state/config/ppd/M1136Independent.ppd"
+test -r "$queue_ppd"
+
+# Refresh the unmodified 0.2 template in an existing queue. A customized
+# PPD may contain administrator defaults or options and stays in place.
+if [ ! -L "$queue_ppd" ] && ! cmp -s "$queue_ppd" "$model"; then
+    digest=$(sha256sum < "$queue_ppd")
+    if [ "${digest%% *}" = 3325d837790e883fac9cb4895444a015b94f3882c8539eaddc7478a68c417efa ]; then
+        updated=$(mktemp "$state/config/ppd/.M1136Independent.XXXXXX")
+        trap 'rm -f -- "$updated"' EXIT
+        install -m 644 "$model" "$updated"
+        mv -fT -- "$updated" "$queue_ppd"
+        trap - EXIT
+    fi
+fi
 
 cat > "$run/cups-files.conf" <<CONFIG
 User lp

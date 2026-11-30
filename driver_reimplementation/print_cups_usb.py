@@ -25,6 +25,7 @@ SIZE_LIMIT = zjs.MAX_STREAM
 EMPTY_END = (zjs.Chunk(zjs.END_JBIG, (), b''), zjs.Chunk(zjs.END_PAGE, (), b''))
 USB_PORT = Path('/sys/bus/usb/devices/1-1.3')
 PAGE_GEOMETRY = {9: (4800, 6827), 2: (4928, 6400), 3: (4928, 8200)}
+MEDIA_TYPES = frozenset((0, 258, 282, 262, 283, 2, 265, 513, 514, 515, 512))
 
 
 def device_address(port=USB_PORT):
@@ -52,19 +53,20 @@ def check_job(job):
     start = zjs.Chunk(zjs.START_DOC, tuple(zjs.UIntItem(a, b) for a, b in ((1, 0), (0, 0), (2, 1))), b'')
     if len(chunks) < 7 or chunks[0] != start or chunks[-1] != zjs.Chunk(zjs.END_DOC, (), b''):
         raise ValueError('Incomplete M1136 document')
-    fixed_fields = {5: 7, 6: 0, 7: 1, 8: 600, 9: 600, 16: 1, 22: 1, 23: 0}
+    fixed_fields = {5: 7, 7: 1, 8: 600, 9: 600, 16: 1, 22: 1, 23: 0}
     cursor = 1
     while cursor < len(chunks) - 1:
         head, bih = chunks[cursor:cursor + 2]
         fields = {item.identifier: item.value for item in head.items if item.identifier != 4}
         copies = [item.value for item in head.items if item.identifier == 4]
         paper = fields.get(3)
+        media = fields.get(6)
         geometry = PAGE_GEOMETRY.get(paper)
         if (head.kind != zjs.START_PAGE or head.data or len(head.items) != 14 or geometry is None or
-                len(copies) != 1 or not 1 <= copies[0] <= 999):
+                media not in MEDIA_TYPES or len(copies) != 1 or not 1 <= copies[0] <= 999):
             raise ValueError('Unexpected M1136 CUPS page fields')
         width, height = geometry
-        if fields != {**fixed_fields, 3: paper, 12: width, 13: height, 17: width, 18: height}:
+        if fields != {**fixed_fields, 3: paper, 6: media, 12: width, 13: height, 17: width, 18: height}:
             raise ValueError('Unexpected M1136 CUPS page fields')
         if (bih.kind != zjs.JBIG_BIH or bih.items or len(bih.data) != zjs.BIH.size or
                 zjs.BIH.unpack(bih.data) != (0, 0, 1, 0, width, height, 128, 0, 0, 3, 92)):

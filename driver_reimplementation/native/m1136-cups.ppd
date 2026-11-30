@@ -1,6 +1,6 @@
 *PPD-Adobe: "4.3"
 *FormatVersion: "4.3"
-*FileVersion: "0.2"
+*FileVersion: "0.3"
 *LanguageVersion: English
 *LanguageEncoding: ISOLatin1
 *PCFileName: "M1136PPD.PPD"
@@ -57,3 +57,19 @@
 *DefaultColorModel: Black
 *ColorModel Black/Black and White: "<</cupsColorSpace 3 /cupsColorOrder 0 /cupsBitsPerColor 1>>setpagedevice"
 *CloseUI: *ColorModel
+
+*OpenUI *MediaType/Media Type: PickOne
+*OrderDependency: 40 AnySetup *MediaType
+*DefaultMediaType: Plain
+*MediaType Plain/Plain Paper: "<</MediaType(Plain)/cupsMediaType 0>>setpagedevice"
+*MediaType Light/Light (60-74 g/m2): "<</MediaType(Light)/cupsMediaType 258>>setpagedevice"
+*MediaType MidWeight/Mid-Weight (96-110 g/m2): "<</MediaType(MidWeight)/cupsMediaType 282>>setpagedevice"
+*MediaType Heavy/Heavy (111-130 g/m2): "<</MediaType(Heavy)/cupsMediaType 262>>setpagedevice"
+*MediaType ExtraHeavy/Extra Heavy (131-175 g/m2): "<</MediaType(ExtraHeavy)/cupsMediaType 283>>setpagedevice"
+*MediaType Transparency/Transparency: "<</MediaType(Transparency)/cupsMediaType 2>>setpagedevice"
+*MediaType Labels/Labels: "<</MediaType(Labels)/cupsMediaType 265>>setpagedevice"
+*MediaType Letterhead/Letterhead: "<</MediaType(Letterhead)/cupsMediaType 513>>setpagedevice"
+*MediaType Preprinted/Preprinted: "<</MediaType(Preprinted)/cupsMediaType 514>>setpagedevice"
+*MediaType Prepunched/Prepunched: "<</MediaType(Prepunched)/cupsMediaType 515>>setpagedevice"
+*MediaType Color/Colored Paper: "<</MediaType(Color)/cupsMediaType 512>>setpagedevice"
+*CloseUI: *MediaType
