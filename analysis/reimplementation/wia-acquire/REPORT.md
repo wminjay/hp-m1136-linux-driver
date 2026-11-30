@@ -10,6 +10,13 @@ x86 和 x64 WinPE 均加载同架构 Microsoft USBSCAN，x64 沿用隔离快照�
 
 ## WIA 跳过平板项
 
+### WinPE WIA 跳过、取消和重试
+
+沿用原生 USBSCAN 验收，同一探针新增 `GetNextStream` 返回 `WIA_STATUS_SKIP_ITEM` 和进度回调返回 `S_FALSE` 两个用例。双架构的跳过均返回 `S_OK`，无进度回调，也无 ASP 命令。取消均在第二次进度回调触发。两份夹具日志均记录 START2、CANCEL3 和 RELEASE1，夹具以 ABORT4 回复取消。两种用例都通过 IStream 末尾位置及零字节读取确认输出为空，回调引用和采集占用释放。初版探针对空流读取限定了单一成功返回值，最终改用流长度和实际读取字节验证。[x86 回执](../../../toolchain/windows-driver-lab/wia-usb-callback/current-x86.png) · [x64 回执](../../../toolchain/windows-driver-lab/wia-usb-callback/probe-x64.png)
+
+原 USBSCAN 句柄紧接着完成 BMP 和 RAW 采集，两条成功路径的图片和回调回读均通过。WinPE 仍由探针提供 WIA 服务属性和应用回调。完整 Windows WIA 服务与实体取消待验收。[x86 USB 记录](../../../toolchain/windows-driver-lab/wia-usb-callback/usb-x86.log) · [x64 USB 记录](../../../toolchain/windows-driver-lab/wia-usb-callback/usb-x64.log)
+
+
 `0.2.0.8` 处理取流时的 `WIA_STATUS_SKIP_ITEM`。单页平板请求在采集前收到跳过就结束当前项并返回 `S_OK`。应用取消仍返回 `S_FALSE`，失败 HRESULT 保留。取流、回调接口查询或进度通知返回未定义的成功值时会报 `E_UNEXPECTED`。如果取流或回调接口查询在非 `S_OK` 时同时交出指针，驱动保留未确认的引用并阻断后续使用。[GetNextStream 契约](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wiamindr_lh/nf-wiamindr_lh-iwiaminidrvtransfercallback-getnextstream) · [Microsoft 扫描示例](https://github.com/Microsoft/Windows-driver-samples/blob/main/wia/ProdScan/ScanJobs.cpp) · [实现](../../../driver_reimplementation/native/wia_acquire.c)
 
 旧版复现跳过状态上冒及两处未定义成功码被当作采集结果。新版在跳过后核对零 USB 请求、零应用写入和已释放的应用资源，随后在同一会话中生成并独立解码完整 BMP。主机通过 29 项相关测试，优化版和 ASan/UBSan 分别覆盖 113 个采集场景和 52 份生成图像。完整 Windows 服务中的跳过和连续下载待验收。[旧版复现](../../../toolchain/windows-driver-lab/wia-stream-skip.ycT37U/baseline.txt) · [主机回归](../../../toolchain/windows-driver-lab/wia-stream-skip.ycT37U/host-tests.txt)

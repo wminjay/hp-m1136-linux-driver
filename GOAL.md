@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+x86 和 x64 WinPE 的 WIA 采集层已验收应用跳过与取消。跳过时没有发送 ASP 扫描命令，启动后取消则收到 ABORT 并完成 RELEASE。两个输出流均为空，原 USBSCAN 句柄随后完成 BMP 和 RAW 采集。完整 Windows WIA 服务与实体扫描仍待验收。[WIA 跳过、取消和重试](analysis/reimplementation/wia-acquire/REPORT.md#winpe-wia-跳过取消和重试)
+
 x86 和 x64 WinPE 的 WIA 采集层已通过系统 USBSCAN，将虚拟设备的 BMP 和 RAW 写入 Windows IStream。两种格式逐字节核对像素与行填充，回调达到 100%，同一句柄的两个作业均完成 RELEASE。探针提供测试属性和应用回调，完整 Windows 的 WIA 服务、COM 注册与实体扫描仍待验收。[WIA USB 采集](analysis/reimplementation/wia-acquire/REPORT.md#winpe-经-usbscan-的-wia-bmp-与-raw-流)
 
 x86 和 x64 WinPE 的官方 TWAIN DSM 已通过 FILE、MEMORY 和 NATIVE 三种方式从虚拟 USBSCAN 采集。文件头、像素和行填充通过检查，内存传输的缓冲区边界保持完好。每种方式均完成设备释放和数据源关闭。完整 Windows 安装、WIA 客户端和实体扫描仍待验收。[三种 USB 传输](analysis/reimplementation/twain-production-winpe/REPORT.md#winpe-经-usbscan-的文件和内存传输)

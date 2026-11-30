@@ -336,6 +336,9 @@ class Fixture:
         if self.scan_settings and self.config and kind == 101 and not any(extra):
             if endpoint == 0x05 and self.scan_write(outgoing):
                 status, completed = 0, length
+                if length == 32:
+                    operation = struct.unpack_from(">I", outgoing, 4)[0]
+                    print(f"SCAN ASP command {operation}", flush=True)
             elif endpoint == 0x85 and length:
                 incoming = self.scan_read(length)
                 if incoming:

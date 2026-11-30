@@ -8,9 +8,11 @@ WA_IMPORT void *WA_CALL CreateEventW(void *,int32_t,int32_t,const uint16_t *);
 WA_IMPORT int32_t WA_CALL CloseHandle(void *);
 WA_IMPORT uint32_t WA_CALL GetLastError(void);
 
+enum callback_case { SKIP, CANCEL, BMP, RAW };
 static struct {
     struct imf_stream *stream;
     uint32_t refs,calls,percent,bytes,depth,datatype;
+    enum callback_case test;
 } probe;
 static unsigned item;
 
@@ -107,6 +109,7 @@ static int32_t WA_CALL next(void *self,int32_t flags,const uint16_t *leaf,const 
     (void)self;
     if(flags || !text_equal(leaf,u"Flatbed") || !text_equal(full,u"Fixture\\Flatbed") || *out)
         return WA_INVALIDARG;
+    if(probe.test==SKIP)return (int32_t)0x00210009u; /* WIA_STATUS_SKIP_ITEM */
     probe.stream->vt->add_ref(probe.stream);
     *out=probe.stream;
     return 0;
@@ -121,6 +124,7 @@ static int32_t WA_CALL progress(void *self,int32_t flags,const struct wq_params 
     probe.calls++;
     probe.percent=(uint32_t)status->percent;
     probe.bytes=(uint32_t)status->transferred;
+    if(probe.test==CANCEL && probe.calls==2)return 1; /* S_FALSE */
     return 0;
 }
 
@@ -156,6 +160,16 @@ static int stream_matches(int raw)
     return 1;
 }
 
+static int stream_empty(void)
+{
+    unsigned char byte=0xa5;
+    uint32_t bytes=1;
+    uint64_t end=UINT64_MAX;
+    struct imf_stream *stream=probe.stream;
+    return !stream->vt->seek(stream,0,2,&end) && !end &&
+           stream->vt->read(stream,&byte,1,&bytes)>=0 && !bytes && byte==0xa5;
+}
+
 uint32_t exercise_wia_usb(const uint16_t *path,void (*report)(const char *,uint32_t))
 {
     static struct wh_state hardware;
@@ -171,7 +185,12 @@ uint32_t exercise_wia_usb(const uint16_t *path,void (*report)(const char *,uint3
     hardware.ready=1;
     wq_win32_configure(&state);
     uint32_t status=0;
-    for(int raw=0;raw<=1 && !status;raw++) {
+    static const char *const result_labels[]={
+        "WIA skip result ","WIA cancel result ","WIA BMP acquisition result ","WIA RAW acquisition result "
+    };
+    for(unsigned step=SKIP;step<=RAW && !status;step++) {
+        int raw=step==RAW;
+        probe.test=(enum callback_case)step;
         probe.refs=1;
         probe.calls=probe.percent=probe.bytes=probe.depth=0;
         probe.datatype=raw?6:3;
@@ -181,16 +200,23 @@ uint32_t exercise_wia_usb(const uint16_t *path,void (*report)(const char *,uint3
             .format=raw?wa_format_raw:wa_format_bmp,.tymed=2,.callback=&callback};
         int32_t error=1;
         hr=wq_acquire(&state,&hardware,&item,2,&transfer,&error);
-        report(raw?"WIA RAW acquisition result ":"WIA BMP acquisition result ",(uint32_t)hr);
+        report(result_labels[step],(uint32_t)hr);
+        report("WIA callback progress calls ",probe.calls);
         report("WIA callback progress percent ",probe.percent);
         report("WIA stream bytes ",probe.bytes);
         if(state.blocked || hardware.blocked || hardware.acquiring || state.work)
             return (uint32_t)WA_UNEXPECTED;
-        if(hr || error || probe.refs!=1 || !probe.calls || probe.percent!=100 || probe.depth!=24 ||
-           probe.bytes!=(raw?104u:78u) || transfer.width!=3 || transfer.lines!=2 || transfer.depth!=24 ||
-           transfer.xres!=150 || transfer.yres!=150 || transfer.row_bytes!=12 ||
-           transfer.item_size!=(int32_t)probe.bytes || !stream_matches(raw))
-            status=hr?(uint32_t)hr:13;
+        if(error || probe.refs!=1 || probe.depth!=24)status=13;
+        else if(step==SKIP || step==CANCEL) {
+            unsigned cancelled=step==CANCEL;
+            int empty=stream_empty();
+            report("WIA output stream empty ",empty);
+            if(hr!=(int32_t)cancelled || probe.calls!=(cancelled?2u:0u) || probe.percent ||
+               probe.bytes || transfer.item_size || !empty)status=13;
+        } else if(hr || !probe.calls || probe.percent!=100 || probe.bytes!=(raw?104u:78u) ||
+                  transfer.width!=3 || transfer.lines!=2 || transfer.depth!=24 || transfer.xres!=150 ||
+                  transfer.yres!=150 || transfer.row_bytes!=12 || transfer.item_size!=(int32_t)probe.bytes ||
+                  !stream_matches(raw))status=hr?(uint32_t)hr:13;
         if(probe.stream->vt->release(probe.stream) && !status)status=13;
         probe.stream=NULL;
     }
