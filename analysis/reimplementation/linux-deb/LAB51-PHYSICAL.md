@@ -1,14 +1,17 @@
 # lab51 和 lineart7 临时实机验收
 
-保留已准备的封存 150 dpi 灰度采集作为静置后的首个 USB 事务。它验收并释放资源后，另开窗口，用 lab51 和 lineart7 验证一份已知原稿的 eSCL 灰度图。可在同一候选窗口随后做两次只读 EWS 查询。窗口不提交打印作业。
+保留已准备的封存 150 dpi 灰度采集作为静置后的首个 USB 事务。它验收并释放资源后，另开窗口，用 lab51 和 lineart7 验证一份已知原稿的 eSCL 灰度图。eSCL 回退后可另开全停服务的暂停窗口，做两次只读 EWS 查询。各窗口均不提交打印作业。
 
 ## 静置结束和窗口预检
 
-1. 等 `m1136-idle-observation-1796049950.timer` 写完结束样本。在首个封存采集前复核静置样本和当前缓存。通过后只执行已审查的 150 dpi 封存采集包。确认完整图像、已核验 RELEASE、原生关闭和旧服务恢复。 [静置基线](../../../toolchain/windows-driver-lab/pi-lab40-lifecycle.Q03PMF/idle-observation.log) · [封存采集](../../../tools/scan_pi_capture_execute.py)
+1. 等 `m1136-idle-observation-1796049950.timer` 写完结束样本。在首个封存采集前，用另行暂存的比较工具复核样本和当前缓存。通过后只执行已审查的 150 dpi 封存采集包。确认完整图像、已核验 RELEASE、原生关闭和旧服务恢复。 [静置基线](../../../toolchain/windows-driver-lab/pi-lab40-lifecycle.Q03PMF/idle-observation.log) · [比较工具暂存回执](../../../toolchain/windows-driver-lab/pi-lab40-lifecycle.Q03PMF/idle-current-verification.log) · [封存采集](../../../tools/scan_pi_capture_execute.py)
 
    ```sh
    idle=/var/tmp/m1136-natural-idle.ev45zH
-   /usr/bin/python3 -I -B "$idle/observer.py" \
+   check=/var/tmp/m1136-idle-check-8e91869.py
+   printf '%s  %s\n' def7133eea803160d14e086273b4613a8fc3eb22b992426a75805d55430315d2 "$check" |
+     sha256sum -c - &&
+   /usr/bin/python3 -I -B "$check" \
      --compare "$idle/before.json" "$idle/after.json" --check-current
    ```
 
@@ -33,15 +36,24 @@ printf '%s  %s\n' \
 
 四项匹配后以 root 执行 `dpkg -i "$new_driver" "$new_escl"`。核对版本 `0.1.0~lab51` 和 `0.4.16+lineart7`，以及空的 `dpkg -V m1136-independent m1136-independent-airsane-lineart` 与 `dpkg --audit`。运行 `/usr/sbin/m1136-cutover activate`。核对仅两个独立服务 active，私有 CUPS 套接字 `/run/m1136-independent-cups/cups.sock` 上的 `M1136Independent` 使用 `m1136usb:/printer` 且无未完成作业，私有 eSCL 套接字 `/run/m1136-independent-airsane/eSCL.sock` 的 `ScannerStatus` 为 Idle 且无非终态作业。重新核对相同开机、USB 连接和空租约。 [成对安装与降级回执](../../../toolchain/windows-driver-lab/pi-linux-fixed51.NuFVj8/pi-lifecycle.txt)
 
-## 一次 eSCL 作业和可选查询
+## 一次 eSCL 作业
 
 1. 使用私有套接字提交一次 `POST /eSCL/ScanJobs`。票据为 `Platen`、`Grayscale8`、150 dpi、`image/png`，区域单位为 `escl:ThreeHundredthsOfInches`，X/Y offset 均 300，宽高均 600。预期设备选区 `[100,100,300,300]`。保留请求、HTTP 201 头和本站相对的 `/eSCL/ScanJobs/<UUID>`。此前该选区实际协商为 296 × 300，本次使用设备实报几何。 [历史灰度选区](../linux-airsane-service/REPORT.md)
 2. 对该位置的 `/NextDocument` 执行一次 GET。复用 [已实扫的 eSCL 请求模板](../../../toolchain/windows-driver-lab/pi-escl-live-dpi.vkv9vv_x/series.py)，仅保留此票据并跳过用于 404 测试的第二次 NextDocument。保留全部 HTTP 头和私有 PNG。允许零次或多次 HTTP 102，最终应为 HTTP 200 和 PNG。检查设备回到 Idle、该作业 Completed 且 ImagesCompleted 为 1。
 3. 找到 `/var/lib/m1136-independent-airsane` 的当次唯一新增 `capture-*`。按原有 `capture-path`、`document.bin`、`document.headers`、`job.headers`、`ticket.json` 布局调用 [已实扫的独立核验器](../../../toolchain/windows-driver-lab/pi-escl-live-dpi.vkv9vv_x/verify.py)。它核对 GET、LOCK、SET、START、RELEASE 和两个原生 context 的关闭，从原始帧去除行填充，要求 PGM 和 PNG 全部像素相同。只取回摘要和核验回执，图片和原始帧保存在 Pi 私有目录。
-4. 若扫描已结算且两项服务仍空闲、USB 连接一致、共享锁为空，可以普通账户各执行一次 `m1136-management --product-config --address "$address" --output "$ews_config" --execute` 和 `m1136-management --product-usage --address "$address" --output "$ews_usage" --execute`。使用两个新的私有输出目录。保留各次退出码、标准输出、标准错误及原始回包，核对固定 GET、完整 HTTP 状态、从原始响应重算的值及接口释放。完整 404 或 XML 诊断按设备结果保留。未结算的原生返回使后续查询暂停。 [管理回执校验](../../../tools/management_verify.py) · [只读端点定义](../../../driver_reimplementation/management_protocol.py)
 
-## 恢复日常服务
+## 回退 eSCL 服务
 
-先确认同一开机、USB 租约为空且无未完成打印或扫描作业。在候选工具仍安装时执行 `/usr/sbin/m1136-cutover rollback`，核对 `legacy-restored`。若切换失败后已自动恢复，核对其活跃集与归档回执。待独立服务停止、控制回执归档且 USB 已结算后，恢复备份的独立队列与 PPD 并执行 `dpkg -i "$old_driver" "$old_escl"`。如守护条件阻止回退，保留占用、候选包和现场回执。
+先确认同一开机、USB 租约为空且无未完成打印或扫描作业。在候选工具仍安装时执行 `/usr/sbin/m1136-cutover rollback`，核对 `legacy-restored`、原有活跃集和归档回执。若切换失败后已自动恢复，核对同样的证据。如守护条件阻止回退，保留占用、候选包和现场回执。
+
+## 可选 EWS 暂停窗口
+
+保留 lab51／lineart7，确认 eSCL 已回退，两个独立服务均为 inactive。复用已在 lab40 实测的管理暂停顺序。保持客户端停止提交，确认旧队列无未完成作业、旧 AirSane 已停止、USB 仍为同一连接且租约为空。执行 `systemctl stop cups.socket cups.path cups.service` 后，核对全部六个相关 unit 均为 inactive、无待处理作业，USB 节点无持有者。管理入口自身还会检查四项旧服务、设备身份和共享租约。 [实测暂停、查询与恢复](../../../toolchain/windows-driver-lab/pi-linux-lab40.P5LAZy/pi-verify-live-retry.log) · [管理入口](../../../tools/management_once.py)
+
+以 uid 1000 的 `jamie` 各执行一次 `m1136-management --product-config --address "$address" --output "$ews_config" --execute` 和 `m1136-management --product-usage --address "$address" --output "$ews_usage" --execute`。两个输出路径分别使用私有父目录下尚不存在的子路径。每次核对退出码、计划中的一条固定 GET、私有原始 HTTP 回包、重算值和接口释放。完整 404 或 XML 诊断按设备结果记录。第一条查询结算且共享租约再次确认为空后才执行第二条。查询结束且已提交的请求均结算后，用 `systemctl start cups.socket cups.path cups.service` 恢复原活跃集并核对队列空闲。如出现未结算占用，保留现场并暂停后续查询和服务恢复。 [回执校验](../../../tools/management_verify.py) · [两条固定 GET](../../../driver_reimplementation/management_protocol.py)
+
+## 恢复旧软件包
+
+待独立服务停止、控制回执归档、原活跃集已恢复且 USB 已结算后，还原备份的独立队列与 PPD，执行 `dpkg -i "$old_driver" "$old_escl"`。
 
 最后核对 lab33、lineart5、`dpkg -V`、`dpkg --audit`、原始活跃集、unit 配置和队列摘要。旧 CUPS `HP_M1136` 应空闲、接收作业，打印尝试清单和摘要应与窗口前一致。检查相同 USB 连接和原 lease inode，长度为零。 [切换与回滚语义](../linux-cutover/REPORT.md)
