@@ -1,18 +1,29 @@
 # 独立 PRINT/EWS 管理读取已在 Pi 跑通
 
+## lab56 产品配置和总印次的实体 USB 验收
+
+2026-11-30（太平洋时间），在 Pi ARMv6 上从校验过的 lab56 安装包解出管理入口。以普通用户在同一个服务暂停窗口执行两项只读查询，每项发送一次固定 EWS GET。独立核验确认实际请求逐字节正确、进程退出码为 0、原始 HTTP 回包重新解析一致、接口成功释放，且无标准错误。序列号等原始标识保留在 Pi 私有目录。
+
+| 端点 | 请求／回包字节 | 设备回复 | 独立核验清单 SHA-256 |
+| --- | ---: | --- | --- |
+| `ProductConfigDyn.xml` | 147／5196 | HTTP 200，型号、产品编号、序列号和服务 ID 均有值 | `9a4ab786417b2c30b0f9e5592f3efb4b7b53434b8e3eefb2ef5ca677b7208986` |
+| `ProductUsageDyn.xml` | 146／2203 | HTTP 200，总印次 5789 | `299755aeb82234eb6324c1afbdd122c6d344cb6956385c95872a89678a7aebb7` |
+
+初次普通用户解包得到属主为 jamie、权限为 0555 的原生库，加载器在打开 USB 前拒绝，传输计数仍为 8139。恢复原队列后改为由 root 解包，以安装态的 root:root／0555 核对库及摘要，并在下一窗口前先验证普通用户能加载该库。成功窗口的 USB 传输计数从 8139 到 8150。窗口结束后，原 CUPS 三个单元全部恢复，`HP_M1136` 空闲并接收作业，USB 租约为原 inode 且为空，lab33 和 lineart5 仍为已安装版本。两项管理读取用纸 0 张。[查询摘要](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/physical-ews-receipt/pi-window.txt) · [恢复后检查](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/physical-ews-receipt/pi-window-postcheck.txt)
+
 ## EWS 产品配置的设备标识
 
 `m1136-management --product-config` 在 EWS 接口发送一条固定的 `GET /DevMgmt/ProductConfigDyn.xml`。结果保留 `ProductInformation` 中的 `MakeAndModel`、`SerialNumber`、`ProductNumber` 和 `ServiceID`。缺失或空字段为 `null`，重复字段产生解析诊断。其他组、同名的其他命名空间及未知字段留在原始响应中。HTTP 错误保留状态码。[协议实现](../../../driver_reimplementation/management_protocol.py) · [Linux 管理入口](../../../tools/management_once.py)
 
 8854 字节的 M1136 实机发现回包登记该端点及 2009/03/16 修订。原 x86 `mvhlewsi.dll` 的 `GetPrinterInformationA`（`0x100127c0`）经 `GetPage` 调用 `GetResource`（`0x1000d3c0`）发送 GET，解析函数 `0x10006cc0` 读取上述四项。x64 `GetPrinterInformationA`（`0x180016110`）使用同一路径。HP 也以该端点验证 USB 连接设备的 Web Jetadmin 读取。[实机发现归档](../../../toolchain/windows-driver-lab/pi-ews-live.Lp2sC5/raw-and-receipts.tar.gz) · [HP Web Jetadmin 文档](https://kaas.hpcloud.hp.com/pdf-public/pdf_2788027_en-US-1.pdf#page=17)
 
-本机通过 61 项管理与设备协议回归。覆盖单次固定 GET、拆分 HTTP/XML、4 个标识字段、原始回执和接口释放，以及 HTTP 404 与畸形 XML。六种既有查询计划逐字节一致。M1136 的实际 ProductConfigDyn 响应和字段仍待设备空闲时验证。
+本机通过 61 项管理与设备协议回归。覆盖单次固定 GET、拆分 HTTP/XML、4 个标识字段、原始回执和接口释放，以及 HTTP 404 与畸形 XML。六种既有查询计划逐字节一致。实体回包见下方的 lab56 验收。
 
 ## EWS 打印总印次
 
 `m1136-management --product-usage` 在 EWS 接口发送一条固定的 `GET /DevMgmt/ProductUsageDyn.xml`。M1136 实机发现清单登记 2007/12/11 修订，原 x86 与 x64 `HPM1210SU.DLL` 通过 `GetPage` 读取同一路径，并提取 `PrinterSubunit/dd:TotalImpressions`。当前实现仅读取该字段，保留设备文本及原始 HTTP 响应。明确的十进制零按零报告，缺失与非数值报告分别保留其缺失状态或原文。重复或嵌套计数器返回解析诊断。[实机发现归档](../../../toolchain/windows-driver-lab/pi-ews-live.Lp2sC5/raw-and-receipts.tar.gz) · [协议实现](../../../driver_reimplementation/management_protocol.py)
 
-本机通过 63 项管理与设备协议回归，覆盖唯一 GET、一致的原生回执及接口释放、其它子单元忽略、空值、未知字符串、歧义以及 HTTP 404。本轮未访问 Pi 或设备，实体 ProductUsageDyn 回包仍待采集。
+本机通过 63 项管理与设备协议回归，覆盖唯一 GET、一致的原生回执及接口释放、其它子单元忽略、空值、未知字符串、歧义以及 HTTP 404。实体回包见下方的 lab56 验收。
 
 Pi ARMv6 在隔离 Python 进程通过其中 57 项运行、驱动协议和设备协议测试。两个新 CLI 选项在库路径不存在时仍正确返回计划，未生成采集目录。USB 传输计数前后均为 86。[ARMv6 管理核验](../../../toolchain/windows-driver-lab/pi-ews-management.aOKczZ/pi-ews-verified.txt)
 

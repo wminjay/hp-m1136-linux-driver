@@ -28,7 +28,7 @@ lab45 将 USB 归档、像素暂存、SANE 交付和独立核验改为分块。P
 
 AirSane lineart7 已在 Pi ARMv6 原生构建并通过隔离 eSCL 验收。完整 RGB 和一位线稿 PNG 与源像素一致，五种短、长或无进展输入返回空的 HTTP 503，延迟输入先返回 102 再交付完整图像。另用真实候选 SANE 与 AirSane 校验 600 dpi 整幅合成 PNG，分行解码的 107,314,200 个像素字节与源摘要一致。候选留在暂存目录，实体链路仍待验收。[严格 eSCL 验收](analysis/reimplementation/linux-airsane-service/REPORT.md#平板图像核对后再发送-nextdocument)
 
-lab49 常规版在 Pi ARMv6 两次构建逐字节一致，与 lineart7 在隔离根验证成对升级、回退和卸载。SANE 另新增 75／150 dpi 预览，Pi 的原生前端与真实 scanimage 已通过合成像素验证。管理入口增加产品配置和总印次两个已由原厂证据定位的 EWS 只读查询，回归通过，实体回复仍待核对。[安装候选](analysis/reimplementation/linux-deb/REPORT.md#lab49-常规候选的成对升级和回退) · [SANE 预览](analysis/reimplementation/linux-sane-backend/REPORT.md#sane-预览) · [管理查询](analysis/reimplementation/management-usb/REPORT.md)
+lab49 常规版在 Pi ARMv6 两次构建逐字节一致，与 lineart7 在隔离根验证成对升级、回退和卸载。SANE 另新增 75／150 dpi 预览，Pi 的原生前端与真实 scanimage 已通过合成像素验证。管理入口增加产品配置和总印次两个 EWS 只读查询。lab56 在 Pi 上通过实体 USB 验收，两项均返回 HTTP 200，设备总印次为 5789，接口释放及原队列恢复已核对。[安装候选](analysis/reimplementation/linux-deb/REPORT.md#lab49-常规候选的成对升级和回退) · [SANE 预览](analysis/reimplementation/linux-sane-backend/REPORT.md#sane-预览) · [管理查询](analysis/reimplementation/management-usb/REPORT.md)
 
 Pi ARMv6 的 lab51 用真实 CUPS 和独立 JBIG 解码核对了 18 种固定纸型。对应源码两次构建逐字节一致，与 lineart7 的隔离成对升级和回退通过。八种既有输出与 lab50 逐字节一致，实体进纸、介质及纸面尺寸仍待验证。SANE 的 Gray8／RGB8 亮度与预览已在 Pi 上经真实客户端通过合成验证。两个新增只读 EWS 查询也通过 Pi 回归与入口预览。[纸型验收](analysis/reimplementation/linux-print-paper-sizes/REPORT.md#ppd-06-的其余十种固定纸型) · [亮度验收](analysis/reimplementation/linux-sane-backend/REPORT.md#sane-灰度和彩色亮度)
 

@@ -83,6 +83,8 @@ sudo -n /bin/sh -eu -c '
 
 以 uid 1000 的 `jamie` 各执行一次 `m1136-management --product-config --address "$address" --output "$ews_config" --execute` 和 `m1136-management --product-usage --address "$address" --output "$ews_usage" --execute`。两个输出路径分别使用私有父目录下尚不存在的子路径。每次核对退出码、计划中的一条固定 GET、私有原始 HTTP 回包、重算值和接口释放。完整 404 或 XML 诊断按设备结果记录。第一条查询结算且共享租约再次确认为空后才执行第二条。查询结束且已提交的请求均结算后，用 `systemctl start cups.socket cups.path cups.service` 恢复原活跃集并核对队列空闲。如出现未结算占用，保留现场并暂停后续查询和服务恢复。 [回执校验](../../../tools/management_verify.py) · [两条固定 GET](../../../driver_reimplementation/management_protocol.py)
 
+lab56 已按此顺序从隔离解包目录完成两项查询，窗口无需安装或替换现用软件包。以 root 解包保留原生库的安装态属主及权限，普通用户执行包内 Python 管理入口并显式使用系统共享租约。两次取得 HTTP 200，原 CUPS 状态复原。[实体查询及恢复](../management-usb/REPORT.md#lab56-产品配置和总印次的实体-usb-验收)
+
 ## 恢复旧软件包
 
 待独立服务停止、控制回执归档、原活跃集已恢复且 USB 已结算后，还原备份的独立队列与 PPD，执行 `dpkg -i "$old_driver" "$old_escl"`。
