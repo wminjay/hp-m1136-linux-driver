@@ -109,6 +109,31 @@ class NativeBinding(unittest.TestCase):
         with self.assertRaises(RuntimeError):self.backend.write(self.handle,bytes(15),5000)
         self.assertEqual(len([e for e in self.backend.history if e.operation=='write']),1)
 
+    def test_discarding_saved_evidence_keeps_unconsumed_input(self):
+        first = self.backend.read(self.handle,32,5000)
+        saved = self.backend.history
+        self.backend.discard_history(len(saved))
+        self.assertEqual(self.backend.history, ())
+        self.assertEqual(saved[-1].data[:32], first.data)
+        self.assertEqual(self.backend.read(self.handle,100,5000).data, saved[-1].data[32:])
+        self.assertEqual(self.backend.history, ())
+        with self.assertRaises(ValueError):
+            self.backend.discard_history(1)
+
+    def test_discard_does_not_reset_native_byte_or_call_budgets(self):
+        self.finish()
+        for byte_budget, call_budget in ((512, 65536), (65536, 2)):
+            with self.subTest(byte_budget=byte_budget, call_budget=call_budget), \
+                 patch('driver_reimplementation.scanner_linux.MAX_CALLS', call_budget):
+                backend = LinuxBackend(self.library,4,byte_budget=byte_budget)
+                handle = backend.claim(5000).handle
+                try:
+                    self.assertEqual(len(backend.read(handle,132,5000).data),132)
+                    backend.discard_history(2)
+                    self.assertEqual(backend.read(handle,132,5000).error,'native-evidence-budget')
+                finally:
+                    self.assertTrue(backend.close(handle,5000).released)
+
     def test_unknown_error_count_is_not_exposed_as_known(self):
         self.library.api.su_fake_scenario(24)
         result=self.backend.write(self.handle,bytes(32),5000)
