@@ -165,6 +165,7 @@ PRODUCT_CONFIG_NAMESPACES = tuple(
     f'http://www.hp.com/schemas/imaging/con/ledm/productconfigdyn/{version}'
     for version in ('2007/11/05', '2009/03/16')
 )
+HP_DATA_DICTIONARY = '{http://www.hp.com/schemas/imaging/con/dictionaries/1.0/}'
 PRODUCT_CONFIG_FIELDS = (
     ('MakeAndModel', 'make_and_model'),
     ('SerialNumber', 'serial_number'),
@@ -182,15 +183,30 @@ def parse_product_config_xml(data: bytes) -> dict:
     information = [node for node in root if node.tag in groups]
     if len(information) > 1:
         raise ValueError('Duplicate ProductInformation group')
-    dictionary = '{http://www.hp.com/schemas/imaging/con/dictionaries/1.0/}'
     result = {}
     for tag, key in PRODUCT_CONFIG_FIELDS:
-        fields = information[0].findall(dictionary + tag) if information else []
+        fields = information[0].findall(HP_DATA_DICTIONARY + tag) if information else []
         value = (fields[0].text or '').strip() if fields else ''
         if len(fields) > 1 or (fields and len(fields[0])) or len(value) > 128:
             raise ValueError(f'Invalid product configuration {tag} field')
         result[key] = value or None
     return result
+
+
+def parse_product_usage_xml(data: bytes) -> dict:
+    """Read the original PrinterSubunit counter and preserve its reported text."""
+    namespace = '{http://www.hp.com/schemas/imaging/con/ledm/productusagedyn/2007/12/11}'
+    root = _parse_xml(data, 'product usage')
+    if root.tag != namespace + 'ProductUsageDyn':
+        raise ValueError('Not a ProductUsageDyn document')
+    fields = root.findall(f'.//{namespace}PrinterSubunit/{HP_DATA_DICTIONARY}TotalImpressions')
+    if len(fields) > 1 or (fields and len(fields[0])):
+        raise ValueError('Invalid or ambiguous printer TotalImpressions field')
+    raw = (fields[0].text or '').strip() if fields else None
+    if raw is not None and len(raw) > 128:
+        raise ValueError('Printer TotalImpressions field exceeds the receipt budget')
+    total = int(raw) if raw is not None and re.fullmatch(r'[0-9]+', raw) else None
+    return dict(total_impressions=total, total_impressions_raw=raw)
 
 
 def parse_media_handling_xml(data: bytes) -> dict:

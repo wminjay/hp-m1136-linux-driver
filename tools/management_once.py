@@ -34,11 +34,13 @@ def main(argv=None):
     query.add_argument('--printer-status',action='store_true',help='read only PJL INFO STATUS with notice and code details')
     query.add_argument('--product-status',action='store_true',help='read only the EWS product status endpoint')
     query.add_argument('--product-config',action='store_true',help='read product identifiers from the EWS configuration endpoint')
+    query.add_argument('--product-usage',action='store_true',help='read only EWS printer total impressions')
     query.add_argument('--media-handling',action='store_true',help='read only the EWS media handling endpoint')
     query.add_argument('--discovery-tree',action='store_true',help='list resources reported by the EWS discovery endpoint')
     query.add_argument('--scanner-status',action='store_true',help='read only the EWS scanner status endpoint')
     parser.add_argument('--execute',action='store_true');args=parser.parse_args(argv)
-    selection = dict(product_status=args.product_status, product_config=args.product_config, media_handling=args.media_handling,
+    selection = dict(product_status=args.product_status, product_config=args.product_config, product_usage=args.product_usage,
+                     media_handling=args.media_handling,
                      discovery_tree=args.discovery_tree, scanner_status=args.scanner_status,
                      printer_status=args.printer_status)
     if type(args.address) is not int or not 1<=args.address<=127:raise ValueError('Fresh device address required')

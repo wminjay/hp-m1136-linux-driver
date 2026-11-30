@@ -6,7 +6,15 @@
 
 8854 字节的 M1136 实机发现回包登记该端点及 2009/03/16 修订。原 x86 `mvhlewsi.dll` 的 `GetPrinterInformationA`（`0x100127c0`）经 `GetPage` 调用 `GetResource`（`0x1000d3c0`）发送 GET，解析函数 `0x10006cc0` 读取上述四项。x64 `GetPrinterInformationA`（`0x180016110`）使用同一路径。HP 也以该端点验证 USB 连接设备的 Web Jetadmin 读取。[实机发现归档](../../../toolchain/windows-driver-lab/pi-ews-live.Lp2sC5/raw-and-receipts.tar.gz) · [HP Web Jetadmin 文档](https://kaas.hpcloud.hp.com/pdf-public/pdf_2788027_en-US-1.pdf#page=17)
 
-本机通过 61 项管理与设备协议回归。覆盖单次固定 GET、拆分 HTTP/XML、4 个标识字段、原始回执和接口释放，以及 HTTP 404 与畸形 XML。六种既有查询计划逐字节一致。M1136 的实际 ProductConfigDyn 响应和字段仍待设备空闲时验证。发现清单也登记了 `ProductUsageDyn.xml`，原 `HPM1210SU.DLL` 读取 `PrinterSubunit/TotalImpressions`，对应设备回包仍待取得。
+本机通过 61 项管理与设备协议回归。覆盖单次固定 GET、拆分 HTTP/XML、4 个标识字段、原始回执和接口释放，以及 HTTP 404 与畸形 XML。六种既有查询计划逐字节一致。M1136 的实际 ProductConfigDyn 响应和字段仍待设备空闲时验证。
+
+## EWS 打印总印次
+
+`m1136-management --product-usage` 在 EWS 接口发送一条固定的 `GET /DevMgmt/ProductUsageDyn.xml`。M1136 实机发现清单登记 2007/12/11 修订，原 x86 与 x64 `HPM1210SU.DLL` 通过 `GetPage` 读取同一路径，并提取 `PrinterSubunit/dd:TotalImpressions`。当前实现仅读取该字段，保留设备文本及原始 HTTP 响应。明确的十进制零按零报告，缺失与非数值报告分别保留其缺失状态或原文。重复或嵌套计数器返回解析诊断。[实机发现归档](../../../toolchain/windows-driver-lab/pi-ews-live.Lp2sC5/raw-and-receipts.tar.gz) · [协议实现](../../../driver_reimplementation/management_protocol.py)
+
+本机通过 63 项管理与设备协议回归，覆盖唯一 GET、一致的原生回执及接口释放、其它子单元忽略、空值、未知字符串、歧义以及 HTTP 404。本轮未访问 Pi 或设备，实体 ProductUsageDyn 回包仍待采集。
+
+实体比较可在同一空闲窗口和相同 USB 地址下，先执行一次 `m1136-management --product-usage --address <current> --output <new-private-ews-dir> --execute`，再执行一次默认管理计划 `m1136-management --address <current> --output <new-private-pjl-dir> --execute` 取得其中的 PJL PAGECOUNT。保留两个输出、进程退出状态、接口释放回执以及前后队列和共享 USB 占用。按 `PRODUCT_USAGE.response` 与 `PAGECOUNT.response` 独立重算两个结果，记录是否相等及有效值之差。一次空闲窗口内的相等读数只证明当次观察一致，缺失、诊断和不相等均原样记录。
 
 ## Linux 单次打印机状态查询
 

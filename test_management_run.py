@@ -12,9 +12,10 @@ from unittest.mock import patch
 from driver_reimplementation.management_run import (run,plan,QUERIES,PRODUCT_STATUS_QUERIES,
                                                      MEDIA_HANDLING_QUERIES,DISCOVERY_TREE_QUERIES,
                                                      SCANNER_STATUS_QUERIES,PRINTER_STATUS_QUERIES,
-                                                     PRODUCT_CONFIG_QUERIES)
+                                                     PRODUCT_CONFIG_QUERIES,PRODUCT_USAGE_QUERIES)
 from driver_reimplementation.management_protocol import (product_status_reply,media_handling_reply,
-                                                           discovery_tree_reply,scanner_status_reply,product_config_reply)
+                                                           discovery_tree_reply,scanner_status_reply,product_config_reply,
+                                                           product_usage_reply)
 from driver_reimplementation.scanner_transport import ClaimResult,ReadResult,WriteResult,CloseResult
 from driver_reimplementation.scanner_capture_files import encoded
 from tools.management_verify import verify
@@ -132,6 +133,61 @@ class Runner(unittest.TestCase):
         wrong_root = self.product_config_response(b'').replace(b'cfg:ProductConfigDyn', b'cfg:ProductStatusDyn')
         self.assertEqual(product_config_reply(wrong_root), dict(http_status=200, **missing,
                          response_error='Not a ProductConfigDyn document'))
+
+    @staticmethod
+    def product_usage_response(fields):
+        body = (b'<ProductUsageDyn xmlns="http://www.hp.com/schemas/imaging/con/ledm/productusagedyn/2007/12/11" '
+                b'xmlns:dd="http://www.hp.com/schemas/imaging/con/dictionaries/1.0/" xmlns:other="urn:test">'
+                b'<ScannerSubunit><dd:TotalImpressions>99</dd:TotalImpressions></ScannerSubunit>'
+                b'<PrinterSubunit><other:TotalImpressions>98</other:TotalImpressions>'
+                b'<Other><dd:TotalImpressions>97</dd:TotalImpressions></Other>'
+                + fields + b'</PrinterSubunit></ProductUsageDyn>')
+        return (b'HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: ' + str(len(body)).encode()
+                + b'\r\n\r\n' + body)
+
+    def test_product_usage_cli_one_fixed_ews_get_and_audited_receipt(self):
+        args = ['--library', str(self.output / 'unavailable.so'), '--library-sha256', '0' * 64,
+                '--address', '4', '--output', str(self.output), '--product-usage']
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            self.assertEqual(main(args), 0)
+        selected = plan(product_usage=True)
+        self.assertEqual(json.loads(stdout.getvalue()), dict(result='management-plan-only', plan=selected,
+                                                            native_library_loaded=False, device_opened=False))
+        self.assertFalse(self.output.exists())
+        self.assertEqual(selected['queries'][0]['channel'], 1)
+        with self.assertRaisesRegex(ValueError, 'at most one'):
+            plan(product_config=True, product_usage=True)
+        reply = self.product_usage_response(b'<dd:TotalImpressions> 005761 </dd:TotalImpressions>')
+        backend = Fake(1, queries=PRODUCT_USAGE_QUERIES, replies=(reply,))
+        result = run(self.output, lambda channel: backend, clock=lambda: 0, product_usage=True)
+        self.assertEqual(backend.writes, [PRODUCT_USAGE_QUERIES[0][2]])
+        self.assertEqual(backend.writes[0].splitlines()[0], b'GET /DevMgmt/ProductUsageDyn.xml HTTP/1.1')
+        self.assertEqual(result['values'], {'PRODUCT_USAGE': dict(http_status=200, total_impressions=5761,
+                                                                 total_impressions_raw='005761')})
+        self.assertTrue(result['usb_settled'])
+        self.assertEqual((self.output / 'PRODUCT_USAGE.response').read_bytes(), reply)
+        checked = verify(self.output, encoded(result), b'', 0, selected, expected_ids=(os.getuid(), os.getgid()))
+        self.assertEqual(checked['classification'], 'management-normal')
+
+    def test_product_usage_distinguishes_zero_missing_unknown_and_bad_responses(self):
+        def read(field):
+            return product_usage_reply(self.product_usage_response(field))
+        self.assertIsNone(product_usage_reply(self.product_usage_response(b'')[:-1]))
+        self.assertEqual(read(b''), dict(http_status=200, total_impressions=None, total_impressions_raw=None))
+        for raw, numeric in ((b'0', 0), (b'', None), (b'unknown', None), (b'-1', None), (b'1.5', None)):
+            with self.subTest(raw=raw):
+                field = b'<dd:TotalImpressions>' + raw + b'</dd:TotalImpressions>'
+                expected = dict(http_status=200, total_impressions=numeric, total_impressions_raw=raw.decode())
+                self.assertEqual(read(field), expected)
+        for fields in (b'<dd:TotalImpressions><Other>3</Other></dd:TotalImpressions>',
+                       b'<dd:TotalImpressions>7</dd:TotalImpressions>' * 2):
+            with self.subTest(fields=fields):
+                self.assertEqual(read(fields), dict(http_status=200, total_impressions=None, total_impressions_raw=None,
+                                                    response_error='Invalid or ambiguous printer TotalImpressions field'))
+        not_found = b'HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n'
+        self.assertEqual(product_usage_reply(not_found), dict(http_status=404, total_impressions=None,
+                                                               total_impressions_raw=None))
 
     def test_printer_status_cli_plan_and_complete_single_print_exchange(self):
         args = ['--library', str(self.output / 'unavailable.so'), '--library-sha256', '0' * 64,
