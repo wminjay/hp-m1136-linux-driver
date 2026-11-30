@@ -5,14 +5,22 @@ GET is followed by LOCK/SET, then local pre-start cancellation and RELEASE.
 The backend guard permits only the exact reviewed wire segments. This is not
 an image capture, a settings readback test or a rollback of persistent defaults.
 """
-from .scanner_capture import gray150_settings
-from .scanner_capture_run import run as capture_run,plan,monotonic_ms
+from .scanner_capture import flatbed_settings
+from .scanner_capture_profile import CONFIGURE_1200
+from .scanner_capture_run import run as capture_run,plan as capture_plan,monotonic_ms
 from .scanner_settings import ScanJobSettings
 from .scanner_transport import WriteResult
 from .scanner_wire import WireHeader,MAGIC
 
 
 def header(operation,size=0):return WireHeader((MAGIC,operation,0,0,0,size,0,0)).to_wire()
+
+
+def plan(template,rect,*,profile=None):
+    if profile not in (None,CONFIGURE_1200):
+        raise ValueError('Unsupported configuration-only profile')
+    dpi=1200 if profile==CONFIGURE_1200 else 150
+    return capture_plan(template,rect,dpi=dpi,profile=profile)
 
 
 class ConfigurationBackend:
@@ -46,9 +54,10 @@ class ConfigurationBackend:
     def close(self,handle,timeout_ms):return self.backend.close(handle,timeout_ms)
 
 
-def run(output,template,rect,backend_factory,*,clock=monotonic_ms):
-    plan(template,rect)  # Validate before any file or backend creation.
-    settings=gray150_settings(ScanJobSettings.from_wire(template),rect).to_wire()
+def run(output,template,rect,backend_factory,*,clock=monotonic_ms,profile=None):
+    prepared=plan(template,rect,profile=profile)  # Validate before any file or backend creation.
+    dpi=prepared['resolution_dpi']
+    settings=flatbed_settings(ScanJobSettings.from_wire(template),rect,dpi=dpi,profile=profile).to_wire()
     sequences=((header(6),),(header(0),header(7,100),settings,header(1)))
     guarded=[]
     def factory():
@@ -57,7 +66,8 @@ def run(output,template,rect,backend_factory,*,clock=monotonic_ms):
     # SET's header and payload must have fully returned before requesting the
     # existing session's cancellation. The SET ACK then offers RELEASE directly.
     def stop():return len(guarded)==2 and guarded[1].position>=3
-    result=capture_run(output,template,rect,factory,clock=clock,stop=stop)
+    result=capture_run(output,template,rect,factory,clock=clock,stop=stop,dpi=dpi,profile=profile,
+                       configuration_only=profile==CONFIGURE_1200)
     complete=(result['result']=='scan-cancelled-and-closed' and len(guarded)==2 and
               guarded[1].position==4 and result['protocol_ownership']=='none' and
               result['local_closed'] and not result['native_pending'] and not result['scan_may_have_started'])

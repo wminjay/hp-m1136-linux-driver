@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 import stat
 
+from driver_reimplementation.scanner_capture_profile import configure_1200_selected
+
 DRIVER_MODULES=('__init__','loader','scanner_settings','scanner_wire','scanner_rows','scanner_session','scanner_transport',
     'scanner_completion','scanner_bridge','scanner_linux','scanner_capture','scanner_capture_files','scanner_capture_profile',
     'scanner_capture_run','scanner_configure','usb_lease')
@@ -24,9 +26,22 @@ def need(value,reason):
 def encoded(value):return (json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=True)+'\n').encode()
 
 
+def configuration_arguments(capture):
+    profile=capture.get('profile')
+    need(capture.get('expected_rows') is None and capture.get('expected_width') is None,
+         'configuration package cannot select image dimensions')
+    if profile is None:
+        need(capture['resolution_dpi']==150 and capture['mode']=='Gray8','default configuration profile')
+        return []
+    need(configure_1200_selected(profile,capture['mode'],capture['resolution_dpi'],capture['rect']),
+         'reviewed 1200 dpi configuration profile')
+    return ['--profile',profile,'--device-lock','/var/lib/m1136-independent/usb.lease']
+
+
 def manifest(files,plan):
     need(set(files)==set(FILES),'fixed capture package inventory')
     need(all(type(data) is bytes and len(data)<=1000000 for data in files.values()),'package file bound')
+    configuration_arguments(plan['capture'])
     return encoded(dict(schema='m1136-configure-package-v1',plan=plan,
         files={name:dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),mode=0o500 if name.endswith('.so') else 0o400)
                for name,data in sorted(files.items())}))

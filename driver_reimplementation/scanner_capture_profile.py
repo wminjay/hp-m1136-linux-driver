@@ -23,6 +23,19 @@ MANIFEST_BYTES = 8 * MIB
 FREE_BYTES = 576 * MIB
 FREE_INODES = 34000
 
+CONFIGURE_1200 = 'gray-1200-roi-configure-v1'
+CONFIGURE_1200_RECT = (100, 100, 200, 200)
+CONFIGURE_1200_NATIVE_BYTES = 128 * 1024
+CONFIGURE_1200_NATIVE_CALLS = 256
+
+
+def configure_1200_selected(profile, mode, dpi, rect):
+    if profile != CONFIGURE_1200:
+        return False
+    if mode != 'Gray8' or type(dpi) is not int or dpi != 1200 or tuple(rect) != CONFIGURE_1200_RECT:
+        raise ValueError('1200 dpi configuration requires the fixed Gray8 one-inch ROI')
+    return True
+
 
 def selected(profile, mode, dpi, rect):
     if profile is None:

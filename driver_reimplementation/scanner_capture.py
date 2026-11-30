@@ -7,7 +7,7 @@ height. The caller must coordinate the device and preserve failed evidence.
 """
 from dataclasses import dataclass
 from .scanner_bridge import ScanBridge,BridgeFault
-from .scanner_session import Limits,Phase,Outcome
+from .scanner_session import Limits,Phase,Outcome,Operation
 from .scanner_transport import Policy,Lease
 from .scanner_settings import ScanJobSettings,ScanRect
 from .scanner_wire import Frame,WireHeader,MAGIC
@@ -36,9 +36,11 @@ def flatbed_settings(template, rect, mode='Gray8', *, dpi=150, profile=None):
         not 0<=rect.top<rect.bottom<=min(b.bottom,1169) or
         not 0<=rect.left<rect.right<=min(b.right,850) or rect.top<b.top or rect.left<b.left):
         raise ValueError('Rectangle/source outside the initial flatbed profile')
-    if type(dpi) is not int or dpi not in RESOLUTIONS:
+    edges=(rect.top,rect.left,rect.bottom,rect.right)
+    configure=full_platen.configure_1200_selected(profile,mode,dpi,edges)
+    if type(dpi) is not int or (dpi not in RESOLUTIONS and not configure):
         raise ValueError('Supported flatbed resolutions are 75, 150, 300 and 600 dpi')
-    full = full_platen.selected(profile,mode,dpi,(rect.top,rect.left,rect.bottom,rect.right))
+    full = not configure and full_platen.selected(profile,mode,dpi,edges)
     _check_pixel_budget(rect, dpi, full_platen.PIXELS if full else _pixel_limit(dpi))
     return template.with_words({0x0c:dpi,0x3c:layout_code,0x40:rect.top,0x44:rect.left,0x48:rect.bottom,
                                 0x4c:rect.right,0x60:color})
@@ -103,15 +105,22 @@ class SinglePageCapture:
     """
     def __init__(self,settings,backend,clock,*,expected_rows=None,expected_width=None,limits=Limits(),policy=Policy(),
                  frame_sink=None,row_sink=None,profile=None):
-        if (type(settings) is not ScanJobSettings or settings.resolution_dpi not in RESOLUTIONS or
+        if (type(settings) is not ScanJobSettings or
             (settings.layout_code, settings.color_flag) not in LAYOUTS or settings.source_selector_bits!=0):
             raise ValueError('Explicit Gray8 or RGB8 flatbed settings required')
         rect=settings.requested_rect
         if not 0<=rect.top<rect.bottom<=1169 or not 0<=rect.left<rect.right<=850:
             raise ValueError('ROI outside initial flatbed profile')
         color=bool(settings.color_flag)
-        self.full_platen=full_platen.selected(profile,'RGB8' if color else 'Gray8',settings.resolution_dpi,
-                                              (rect.top,rect.left,rect.bottom,rect.right))
+        mode='RGB8' if color else 'Gray8'
+        edges=(rect.top,rect.left,rect.bottom,rect.right)
+        dpi=settings.resolution_dpi
+        self.configuration_only=full_platen.configure_1200_selected(profile,mode,dpi,edges)
+        if dpi not in RESOLUTIONS and not self.configuration_only:
+            raise ValueError('Explicit supported scan resolution required')
+        if self.configuration_only and (expected_rows is not None or expected_width is not None):
+            raise ValueError('Configuration-only access does not specify image dimensions')
+        self.full_platen=not self.configuration_only and full_platen.selected(profile,mode,dpi,edges)
         self._pixel_limit=full_platen.PIXELS if self.full_platen else _pixel_limit(settings.resolution_dpi)
         self._wire_limit = (32 if settings.resolution_dpi >= 300 and color else 16) * 1024 * 1024
         self._max_rows=10000
@@ -150,6 +159,8 @@ class SinglePageCapture:
         if not self._begun or (self.failure is not None and not self._cleaning_up) or not self.state.send_pending:
             raise RuntimeError('No unsent command')
         intent=self.bridge.intent
+        if self.configuration_only and intent.operation == Operation.START:
+            raise CaptureFault('1200 dpi configuration profile prohibits START')
         return Frame(WireHeader((MAGIC,int(intent.operation),0,0,0,len(intent.payload),0,0)),intent.payload)
 
     def begin(self):

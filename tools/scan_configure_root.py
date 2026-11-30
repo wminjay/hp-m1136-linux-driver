@@ -59,7 +59,9 @@ def run(directory,package_pin):
                     if not restoring:stopped.add(name)
             return rows
         try:
-            original=window.snapshot();status=live.survey()
+            original=window.snapshot()
+            scanner_inactive=p['capture'].get('profile') is not None and original['airsaned.service']['ActiveState']=='inactive'
+            status=live.survey(scanner_inactive=True) if scanner_inactive else live.survey()
             need(window.snapshot()==original and status['queue_coverage']=='pinned-cups-2.4.2-valid-active-job-list','live idle bookends')
             log('window-begin',package_sha256=package_pin,units=original,configuration_only=True,
                 queue_coverage=status['queue_coverage'],output=str(output))
@@ -73,7 +75,7 @@ def run(directory,package_pin):
             args=['--template',str(path/'template.bin'),'--template-sha256',p['capture']['template_sha256'],
                   '--library',str(path/'libscan_usb_linux.so'),'--library-sha256',p['library_sha256'],
                   '--address',str(p['address']),'--output',str(output),
-                  '--roi',*map(str,p['capture']['rect']),'--execute']
+                  '--roi',*map(str,p['capture']['rect']),*package.configuration_arguments(p['capture']),'--execute']
             program='import sys;sys.path.insert(0,'+repr(str(path))+');from tools.scan_configure_once import main;raise SystemExit(main('+repr(args)+'))'
             out=os.open('child.stdout',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=root);stack.callback(os.close,out)
             err=os.open('child.stderr',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=root);stack.callback(os.close,err)

@@ -80,7 +80,8 @@ print(json.dumps(dict(stage='scan-config-root-returned',root_wait=child.returnco
  root_stderr=err.decode('ascii','replace')),sort_keys=True),flush=True)
 raise SystemExit(child.returncode if child.returncode else bool(err))
 '''
-    return 0 if exchange(work,remote,scope='one independent no-START 150dpi Gray8 configuration transaction; root idle/pause/holder checks; uid1000 GET match, LOCK, SET, deliberate pre-start cancellation, RELEASE and close; exact frame/count verification before service restore; no image, defaults, reset or retry')==0 else 1
+    dpi=ready['plan']['capture']['resolution_dpi']
+    return 0 if exchange(work,remote,scope=f'one independent no-START {dpi}dpi Gray8 configuration transaction; root idle/pause/holder checks; uid1000 GET match, LOCK, SET, deliberate pre-start cancellation, RELEASE and close; exact frame/count verification before service restore; no image, defaults, reset or retry')==0 else 1
 
 
 if __name__=='__main__':raise SystemExit(main())

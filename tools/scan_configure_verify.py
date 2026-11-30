@@ -1,23 +1,35 @@
 """Require exact GET/LOCK/SET/RELEASE evidence before restoring services."""
 import json,os,struct
 from contextlib import ExitStack
+from driver_reimplementation.scanner_capture_profile import CONFIGURE_1200
 from tools.scan_capture_package import read,need
 from tools.scan_capture_verify import verify as verify_capture
 
 
 def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
-    checked=verify_capture(output,stdout,stderr,wait,plan,expected_ids=expected_ids)
+    checked=verify_capture(output,stdout,stderr,wait,plan,expected_ids=expected_ids,configuration_only=True)
     external=json.loads(stdout)
-    if checked['classification']=='known-settings-changed-before-lock':
+    changed=checked['classification']=='known-settings-changed-before-lock'
+    exact=plan.get('profile')==CONFIGURE_1200
+    if changed:
         need(external.get('configuration_only') is True and external.get('configuration_complete') is False and
              external.get('guarded_segment_counts')==[1],'configuration stopped before LOCK')
-        return dict(checked,set_acknowledged=False,start_sent=False,protocol_released=False)
-    need(wait==130 and external.get('configuration_only') is True and external.get('configuration_complete') is True and
-         external.get('scan_may_have_started') is False and external.get('guarded_segment_counts')==[1,4],
-         'configuration-only cancelled process')
+    else:
+        need(wait==130 and external.get('configuration_only') is True and external.get('configuration_complete') is True and
+             external.get('scan_may_have_started') is False and external.get('guarded_segment_counts')==[1,4],
+             'configuration-only cancelled process')
     with ExitStack() as stack:
         fd=os.open(output,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC);stack.callback(os.close,fd)
         def take(name):return read(fd,name,1024*1024,0o600,owner=expected_ids[0],group=expected_ids[1])
+        def header(operation,size=0):
+            return struct.pack('>8I',0x41535001,operation,0,0,0,size,0,0)
+        if exact:
+            need(take('query-command.bin')==header(6) and
+                 take('query-reply.bin')==header(6,100)+take('device-settings.bin'),
+                 'exact 1200 dpi GET command and reply')
+        need(not any(n.endswith(('.pgm','.ppm','.partial')) for n in os.listdir(fd)),'no image artifact')
+        if changed:
+            return dict(checked,set_acknowledged=False,start_sent=False,protocol_released=False)
         events=[json.loads(line) for line in take('events.jsonl').splitlines()];commands=[];replies=[]
         for event in events:
             if event['event'] in ('command-intent','frame-return'):
@@ -27,6 +39,10 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
              'exact no-START commands and acknowledgements')
         need(commands[0][1]==commands[2][1]==b'' and commands[1][1]==take('requested-settings.bin') and
              len(commands[1][1])==100,'configuration payload')
-        need(not any(n.endswith(('.pgm','.partial')) for n in os.listdir(fd)),'no image artifact')
+        if exact:
+            out=[take(event['file']) for event in events if event['event']=='command-intent']
+            acknowledgements=[take(event['file']) for event in events if event['event']=='frame-return']
+            need(out==[header(0),header(7,100)+take('requested-settings.bin'),header(1)] and
+                 acknowledgements==[header(0),header(7),header(1)],'exact 1200 dpi configuration wire sequence')
     return dict(checked,classification='known-settings-acknowledged-released-without-start',
                 set_acknowledged=True,start_sent=False,protocol_released=True)

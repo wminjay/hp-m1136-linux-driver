@@ -47,7 +47,8 @@ print(json.dumps(dict(stage='configure-entry-model-tests',returncode=tested.retu
 need(tested.returncode==0,'capture entry model tests')
 args=['--template',str(work/'template.bin'),'--template-sha256',PLAN['capture']['template_sha256'],
       '--library',str(work/'libscan_usb_linux.so'),'--library-sha256',NATIVE_PIN,
-      '--address',str(PLAN['address']),'--output',str(parent/PLAN['output_name']),'--roi',*map(str,PLAN['capture']['rect'])]
+      '--address',str(PLAN['address']),'--output',str(parent/PLAN['output_name']),'--roi',*map(str,PLAN['capture']['rect']),
+      *package.configuration_arguments(PLAN['capture'])]
 preview_program='import sys;sys.path.insert(0,'+repr(str(work))+');from tools.scan_configure_once import main;raise SystemExit(main('+repr(args)+'))'
 preview=subprocess.run(('/usr/bin/python3.11','-I','-S','-B','-c',preview_program),stdin=subprocess.DEVNULL,
     stdout=subprocess.PIPE,stderr=subprocess.PIPE,cwd='/',close_fds=True,env={'PATH':'/usr/bin:/bin','LC_ALL':'C'})

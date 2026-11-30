@@ -55,7 +55,9 @@ def plan(template,rect,expected_rows=None,expected_width=None,*,mode='Gray8',dpi
 
 
 def run(output,template,rect,backend_factory,*,clock=monotonic_ms,expected_rows=None,expected_width=None,stop=lambda:False,
-        mode='Gray8',dpi=150,before_lock=lambda:None,profile=None,capture_backend_factory=None):
+        mode='Gray8',dpi=150,before_lock=lambda:None,profile=None,capture_backend_factory=None,configuration_only=False):
+    if profile==full_platen.CONFIGURE_1200 and not configuration_only:
+        raise ValueError('The 1200 dpi profile is available only through configuration')
     prepared=plan(template,rect,expected_rows,expected_width,mode=mode,dpi=dpi,profile=profile)
     settings=flatbed_settings(ScanJobSettings.from_wire(template),rect,mode,dpi=dpi,profile=profile)
     capture=None;query=None;backend=None;query_backend=None;cancel_requested=False

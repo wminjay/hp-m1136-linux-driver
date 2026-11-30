@@ -121,13 +121,20 @@ class Artifacts:
         return self.read_small(name,32+maximum,error)[32:]
 
 
-def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
+def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000),configuration_only=False):
     need(type(wait) is int and wait in (0,2,130) and type(stdout) is bytes and len(stdout)<=65536 and stderr==b'','owned scan process receipts')
     external=json.loads(stdout)
     color = plan['mode'] == 'RGB8'
     dpi = plan['resolution_dpi']
-    need(type(dpi) is int and dpi in (75,150,300,600),'capture plan resolution')
-    candidate=full_platen.selected(plan.get('profile'),plan['mode'],dpi,plan['rect'])
+    configure=full_platen.configure_1200_selected(plan.get('profile'),plan['mode'],dpi,plan['rect'])
+    need(type(dpi) is int and (dpi in (75,150,300,600) or configure and configuration_only),
+         'capture plan resolution')
+    if configure:
+        need(plan['expected_width'] is None and plan['expected_rows'] is None and
+             external.get('configuration_only') is True and external.get('scan_may_have_started') is False and
+             external.get('result') in ('settings-changed-before-lock','scan-cancelled-and-closed'),
+             '1200 dpi configuration-only receipt')
+    candidate=not configure and full_platen.selected(plan.get('profile'),plan['mode'],dpi,plan['rect'])
     full_color = dpi >= 300 and color
     total_limit = full_platen.ARTIFACT_BYTES if candidate else (96 if full_color else 64)*MiB
     image_limit = full_platen.IMAGE_BYTES if candidate else (32 if full_color else 16)*MiB
@@ -250,6 +257,8 @@ def verify_artifacts(files,external,wait,plan,color,dpi,pixel_limit,candidate,en
             elif kind=='cancel-request-return':cancellations.append(event['accepted'])
     for key,items in contexts.items():
         need(items[0]=='open' and items[-1]=='close' and items.count('open')==items.count('close')==1,'one context lifecycle')
+        if plan.get('profile')==full_platen.CONFIGURE_1200:
+            need(len(items)<=full_platen.CONFIGURE_1200_NATIVE_CALLS+1,'1200 dpi native call budget')
         last=last_facts[key]
         need(all(last[k]==1 for k in ('claimed','release_attempted','release_returned','close_returned','exit_returned')) and
              last['release_rc']==0,'normal native context cleanup')

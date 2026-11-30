@@ -1,5 +1,13 @@
 # 独立扫描设置、资源锁定与释放的实机验证
 
+## 1200 dpi 灰度选区配置资格
+
+单独选择 `gray-1200-roi-configure-v1` 才启用 1200 dpi 设置。该模式只接受 Gray8 和 `[100,100,200,200]` 百分之一英寸的平板选区。以历史实机 GET 的 100 字节正文为模板，保留未涉及的字段。独立核验器逐字节检查 GET6、LOCK0、SET7、RELEASE1 的原始命令和成功回执。本模式在提交层禁止 START，并在两个 USB context 分别限制为 128 KiB、256 次原生操作。执行需要独占 USB 租约和新输出目录。封存维护执行到一次性入口后即不能重用同一份准备包。[配置入口](../../../tools/scan_configure_once.py) · [回执核验](../../../tools/scan_configure_verify.py)
+
+62 项普通进程模型通过，包括历史模板的 SET 正文 SHA-256 `0f39c347283ea86c02564aac6139fc00e2178d07f35984a53bd45c3f841d961d`、错误选区、重新计算摘要后仍被拒绝的畸形回执、提前拒绝 START、原生限额及租约归还。封存执行程序也在本机通过生成和语法检查。本轮未操作 Pi 或扫描器。
+
+实机配置验证可在受支持的旧服务维护窗口内，由 `tools.scan_pi_configure_prepare --native-build <fresh-build> --profile gray-1200-roi-configure-v1` 准备并审查当次包，再由 `tools.scan_pi_configure_execute --prepared <prepared-dir>` 执行一次。两者通过 `python -m` 调用。该封存窗口当前要求旧 CUPS 服务活动。1200 dpi 图像采集仍需独立验证 START、像素布局、实际宽高和字节数、本机及协议释放。SANE 和 eSCL 公开分辨率继续以 600 dpi 为上限。[准备入口](../../../tools/scan_pi_configure_prepare.py) · [执行入口](../../../tools/scan_pi_configure_execute.py)
+
 ## lab32 启动后取消与下一作业
 
 在 Pi 上通过已安装的独立采集命令发起 150 dpi A4 灰度扫描。验证程序持有实际采集子进程的 pidfd，观察 START 意图后向该进程发送一次 SIGTERM。原始 USB 帧给出 START 应答，设备收到 CANCEL3 后回 ABORT4，再确认 RELEASE1。父进程实测退出码为 130，协议所有权和共享 USB 占用归零。保留 1,004,400 个部分像素供核验，完整 PGM 未生成。[实体取消回执](../../../toolchain/windows-driver-lab/pi-scan-active-cancel.G8H8Dh/pi-cancel.txt) · [信号及复核](../../../toolchain/windows-driver-lab/pi-scan-active-cancel.G8H8Dh/pi-reverify.txt)
