@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+W02 的 Windows 10 x64 EWS 候选已在带 WMI 和 NetFX 的隔离 WinPE 中用原生 Inf2Cat 生成目录。可签名性检查通过，导出后已核对 INF 和 SYS 成员摘要。测试签名和 x64 安装、加载仍待验收。[原生目录生成](../reimplementation/ews-kernel-legacy/REPORT.md#x64-winpe-目录生成环境)
+
 U02/W02 的 x86 WinPE 的原厂与复刻 EWS 驱动均返回相同的 USBCCGP 功能描述符和三个 UTF-16 字符串。复刻版通过恰好足够及短一个字节的缓冲区验收。[描述符契约](../reimplementation/ews-usb-fixture/REPORT.md#x86-winpe-描述符返回契约)
 
 U02/W02 的 原厂 x86/x64 与复刻 x86 的空闲中断对照通过。选择器 2 的 40 ms 和 120 ms 均读回成功，挂起请求在调用方等待 800 ms 后仍可显式取消。已核对默认的队列等待行为。[空闲中断对照](../reimplementation/ews-usb-fixture/REPORT.md#中断超时选择器的原厂对照)

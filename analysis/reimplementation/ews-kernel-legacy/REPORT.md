@@ -1,5 +1,13 @@
 # EWS 内核：x86 与 Windows 7 构建增量
 
+## x64 WinPE 目录生成环境
+
+用微软重新发布的 Windows 10 2004 WinPE 附加组件准备 amd64 en-US 实验环境。两个原始 CAB 的长度及 SHA-1 与微软引导程序的清单一致，另固定 SHA-256。根据两个 MSI 的 File、Component、Directory 和 Media 表提取一个 19041.1 WIM，以及 WMI、NetFX 的中立和 en-US 资源包。再次提取的五项文件和收据逐字节一致。修改过的 CAB 在生成输出前被拒绝。[微软 WinPE 附加组件来源](https://learn.microsoft.com/en-us/windows-hardware/get-started/adk-install#other-adk-downloads) · [提取脚本](../../../tools/prepare_winpe_netfx.py) · [来源与摘要](../../../toolchain/windows-driver-lab/ews-winpe-netfx/media/sources.json)
+
+从微软下载站点的 Windows 10 2004 WinPE 附加组件 `Installers` 目录取得 `6d3c63e785ac9ac618ae3f1416062098.cab` 与 `9722214af0ab8aa9dffb6cfdafd937b7.cab`。用 `tools/prepare_winpe_netfx.py --adk-layout <CAB目录> --output <新目录> --extractor <7zz>` 解包。在隔离 Windows 里将 WIM 应用到专用磁盘，按 WMI、WMI 英文资源、NetFX、NetFX 英文资源的顺序用 DISM 装入，再用 BCDBoot 生成平面启动项。[微软平面启动流程](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/winpe-install-on-a-hard-drive--flat-boot-or-non-ram) · [可选组件说明](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/winpe-add-packages--optional-components-reference)
+
+DISM 在隔离 x64 WinPE 10.0.19041.1288 中应用了 19041.1 WIM，安装四个组件包，并为实验磁盘建立启动项。该磁盘启动到 x64 WinPE 后，原生 WDK Inf2Cat 对未经修改的 19041 工具包 x64 EWS 候选执行 `/os:10_VB_X64 /verbose`，可签名性校验无错误和警告，进程退出 0，生成 1178 字节的 `m1136ews.cat`。关机后只读挂载实验磁盘，确认 INF 和 SYS 与输入逐字节一致，并核对目录中 INF 的 SHA-256 和 SYS 的 Authenticode SHA-256。目录文件待测试签名，候选 x64 的 PnP 绑定与加载仍待验收。[DISM 与启动回执](../../../toolchain/windows-driver-lab/ews-winpe-netfx/setup-final.png) · [Inf2Cat 日志](../../../toolchain/windows-driver-lab/ews-winpe-netfx/export/inf2cat.log) · [目录与成员摘要](../../../toolchain/windows-driver-lab/ews-winpe-netfx/catalog-verification.json) · [Inf2Cat 目标列表](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/inf2cat)
+
 ## EWS 签名验收介质
 
 现有 Windows 签名流程可为一个 EWS 构建目标准备独立介质。打包时核对当前源码、构建收据、INF 的架构和 KMDF 版本，以及 SYS 的 PE 架构、原生子系统和最低系统版本。每张 ISO 只为对应架构和系统运行 Inf2Cat，随后可用已有证书给 `m1136ews.cat` 签名，并验证 INF 和 SYS 都是该目录的成员。[重建与来宾命令](../print-signing/WINDOWS-LAB.md#ews-kernel-catalog) · [微软 Inf2Cat](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/inf2cat) · [微软 PnP 驱动包测试签名](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/test-signing-driver-packages)
