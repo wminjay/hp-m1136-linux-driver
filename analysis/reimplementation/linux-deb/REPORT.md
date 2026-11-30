@@ -6,6 +6,12 @@
 
 归档两次装配逐字节一致。从新目录解包，八个交付文件均通过校验。归档 SHA-256 为 `8e5627ece0f3f5c745b2cfc12e2bcc4b03aa40bccdc0d3eaad06187779cde202`。[新版验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab61-candidate.XhmtmU/m1136-independent-armhf-lab57-lab61-lineart11-candidate.tar.gz) · [归档校验](../../../toolchain/windows-driver-lab/linux-armhf-lab61-candidate.XhmtmU/readback.txt) · [Pi 成对验收](../../../toolchain/windows-driver-lab/pi-lineart11-native.7v6zja/pi-paired-lifecycle.txt) · [1200 dpi 实机](../linux-airsane-service/FIXED-1200.md#pi-上的-1200-dpi-固定选区实机-escl)
 
+### lab62 的首图等待与断线恢复候选
+
+Pi ARMv6 从 `09e3fed` 的 73 个源文件构建 `0.1.0~lab62+roi1200`。源码归档从干净解包目录重建后逐字节相同，SHA-256 为 `e3b39d7e29e94ee755650ac7f9d52254876eb5f108968c2c3a615e12ece89dac`。ARM 包 SHA-256 为 `63979a6c89acbffc6c635cd10bc7eb0a7b2f29630214f69ac01a467e8aa7dc95`，取回后核对一致。包内共享库导出 `su_read_first_image`，恢复命令与已提交源码一致，依赖探测器包含在包内。包内模块可从隔离解包目录加载。[对应源码](../../../toolchain/windows-driver-lab/pi-lab62-scan-recovery.ZTBut0/m1136-independent_0.1.0~lab62+roi1200_source.tar.gz) · [ARMv6 包](../../../toolchain/windows-driver-lab/pi-lab62-scan-recovery.ZTBut0/m1136-independent_0.1.0~lab62+roi1200_armhf.deb) · [原生构建](../../../toolchain/windows-driver-lab/pi-lab62-scan-recovery.ZTBut0/pi-native-build.txt)
+
+lab62 与 lineart11 在 Pi 的独立 dpkg 根通过成对升级、回退、再安装和卸载。开机标记拦截了降级请求，配套依赖拦截了单独卸载。隔离租约与作业回执的摘要和 inode 一致，生产包、服务调用、USB 连接及传输计数、队列配置和租约快照一致。生产仍为 lab33／lineart5，本候选的彩扫实机复测待恢复设备后继续。[Pi 成对验收](../../../toolchain/windows-driver-lab/pi-lab62-scan-recovery.ZTBut0/pi-paired-lifecycle.txt) · [彩扫回归](../scan-config/RGB-1200.md#首个图像帧的等待期限)
+
 ## 历史 lab60 与 lineart10 组合
 
 当前组合包含常规 lab57、可选 lab60 整平板及 1200 dpi 选区变体、lineart10 和对应源码。lab57 和 lab60 分别在 Pi ARMv6 的两个隔离 dpkg 根与 lineart10 成对通过升级、回退、再安装、卸载和依赖保护。开机接管标记阻止了降级，清除隔离标记后可回退。USB 租约及打印记录在隔离根保留原 inode 和内容。生产软件包、USB 计数、队列摘要和服务调用 ID 前后一致。
