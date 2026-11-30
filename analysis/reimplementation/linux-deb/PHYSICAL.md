@@ -38,6 +38,8 @@
 
 常规 lab56 和 lineart9 的额外现场预检同样通过。它使用这组候选和原有两份回退包，生产队列为空闲，空租约及 USB 连接复核通过。该结果为另行安排的实际 eSCL 亮度与对比度窗口确认包及现场准备。[lab56／lineart9 预检回执](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/pi-physical-readiness-new-pair.txt)
 
+Pi 的 root 私有回退快照保存了独立队列配置和 PPD，以及旧服务、软件包、打印尝试和租约信息。将两份配置复制到另一私有目录作回退演练，逐字节比对，并核对文件模式、所有权和修改时间。另以普通用户载入从 lab56 解出的实际切换和状态模块，18 项离线切换模型通过。现场运行前仍需重新记录实时活跃集和 USB 缓存。[回退文件演练](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/pi-rollback-copy-rehearsal.txt) · [Pi 包内切换模块模型](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/pi-lab56-cutover-model.txt)
+
 ```sh
 old_driver=/var/tmp/m1136-airsane-cancel.PUjhVa/m1136-independent_0.1.0~lab33_armhf.deb
 old_escl=/var/tmp/m1136-airsane-session.dWRtKh/m1136-independent-airsane-lineart_0.4.16+lineart5_armhf.deb
