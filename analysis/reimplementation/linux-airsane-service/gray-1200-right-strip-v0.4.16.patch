@@ -1,0 +1,268 @@
+--- a/server/scanjob.h
++++ b/server/scanjob.h
+@@ -19,6 +19,7 @@
+ #ifndef SCANJOB_H
+ #define SCANJOB_H
+ 
++#include <functional>
+ #include <string>
+ 
+ #include "optionsfile.h"
+@@ -49,7 +50,8 @@
+   const std::string& uuid() const;
+   const std::string& documentFormat() const;
+ 
+-  bool beginTransfer();
++  size_t documentReserveBytes() const;
++  bool beginTransfer(const std::function<bool()>& prepareDocument = {});
+   bool finishTransfer(std::ostream&, bool exact = false);
+   ScanJob& cancel();
+ 
+--- a/server/scanjob.cpp
++++ b/server/scanjob.cpp
+@@ -135,7 +135,7 @@
+   return true;
+ }
+ 
+-bool fixed1200Ticket(const xmlNode* root)
++bool fixed1200Ticket(const xmlNode* root, bool rightStrip)
+ {
+   if (!elementNamed(root, "ScanSettings") || !inNamespace(root, M1136Tone::xmlNamespace))
+     return false;
+@@ -159,19 +159,19 @@
+       scalarText(field(root, "InputSource", pwgNamespace)) == "Platen" &&
+       scalarText(field(root, "DocumentFormat", pwgNamespace)) == "image/png" &&
+       scalarText(field(region, "ContentRegionUnits", pwgNamespace)) == "escl:ThreeHundredthsOfInches" &&
+-      scalarText(field(region, "XOffset", pwgNamespace)) == "300" &&
+-      scalarText(field(region, "YOffset", pwgNamespace)) == "300" &&
++      scalarText(field(region, "XOffset", pwgNamespace)) == (rightStrip ? "2250" : "300") &&
++      scalarText(field(region, "YOffset", pwgNamespace)) == (rightStrip ? "0" : "300") &&
+       scalarText(field(region, "Width", pwgNamespace)) == "300" &&
+-      scalarText(field(region, "Height", pwgNamespace)) == "300";
++      scalarText(field(region, "Height", pwgNamespace)) == (rightStrip ? "3507" : "300");
+ }
+ 
+-bool fixed1200Enabled()
++bool fixed1200Enabled(const char* optIn)
+ {
+   const auto enabled = [](const char* name) {
+     const char* value = std::getenv(name);
+     return value && std::strcmp(value, "1") == 0;
+   };
+-  return enabled("M1136_AIRSANE_FIXED_GRAY_1200") && enabled("M1136_AIRSANE_STRICT_DOCUMENT");
++  return enabled(optIn) && enabled("M1136_AIRSANE_STRICT_DOCUMENT");
+ }
+ 
+ struct ScanSettingsXml
+@@ -302,7 +302,7 @@
+   void closeSession();
+   void finishCancellation();
+ 
+-  bool beginTransfer();
++  bool beginTransfer(const std::function<bool()>& prepareDocument);
+   bool finishTransfer(std::ostream&, bool exact);
+ 
+   bool isPending() const;
+@@ -325,6 +325,7 @@
+   bool mDuplex;
+   bool mCheckRegion;
+   bool mFixed1200 = false;
++  bool mRightStrip1200 = false;
+   std::array<int, M1136Tone::count> mTone = {M1136Tone::unspecified, M1136Tone::unspecified};
+   double mLeft_px, mTop_px, mWidth_px, mHeight_px;
+ 
+@@ -443,8 +444,21 @@
+     const auto root = document ? xmlDocGetRootElement(document.get()) : nullptr;
+     const auto resolution = ticketResolution(root);
+     mFixed1200 = resolution == TicketResolution::high;
+-    if (!root || resolution == TicketResolution::invalid || !ScanSettingsXml::getTone(root, mTone) ||
+-        (mFixed1200 && (!fixed1200Enabled() || !fixed1200Ticket(root) || options.synthesize_gray))) {
++    const bool validTone = root && ScanSettingsXml::getTone(root, mTone);
++    bool validHighResolution = true;
++    if (mFixed1200) {
++      const bool square = fixed1200Enabled("M1136_AIRSANE_FIXED_GRAY_1200") && fixed1200Ticket(root, false);
++      mRightStrip1200 = fixed1200Enabled("M1136_AIRSANE_GRAY_1200_RIGHT_STRIP") && fixed1200Ticket(root, true);
++      validHighResolution = (square || mRightStrip1200) && !options.synthesize_gray;
++      if (mRightStrip1200) {
++        for (int& value : mTone) {
++          if (value != M1136Tone::unspecified && value != M1136Tone::normal)
++            validHighResolution = false;
++          value = M1136Tone::normal;
++        }
++      }
++    }
++    if (!validTone || resolution == TicketResolution::invalid || !validHighResolution) {
+       mImagesCompleted = 0;
+       mKind = single;
+       mStateReason = PWG_INVALID_SCAN_TICKET;
+@@ -467,6 +481,11 @@
+   }
+ 
+   const auto region_value = [&](const char* name) {
++    if (mRightStrip1200) {
++      if (std::strcmp(name, "XOffset") == 0) return 2250.0;
++      if (std::strcmp(name, "YOffset") == 0) return 0.0;
++      if (std::strcmp(name, "Height") == 0) return 3507.0;
++    }
+     if (mFixed1200)
+       return 300.0;
+     if (!mCheckRegion)
+@@ -622,8 +641,9 @@
+   if (mLineart)
+     return;
+   if (!mColorScan) {
+-    std::clog << "using grayscale gamma of " << options.gray_gamma << std::endl;
+-    initGammaTable(options.gray_gamma);
++    const auto gamma = mRightStrip1200 ? 1.0 : options.gray_gamma;
++    std::clog << "using grayscale gamma of " << gamma << std::endl;
++    initGammaTable(gamma);
+   }
+   else {
+     std::clog << "using color gamma of " << options.color_gamma << std::endl;
+@@ -833,31 +853,45 @@
+         "</scan:JobInfo>\r\n";
+ }
+ 
++size_t
++ScanJob::documentReserveBytes() const
++{
++  // Includes Gray8 filter bytes, zlib overhead and PNG chunk framing for
++  // up to 1280 by 14200 samples, including poorly compressible images.
++  return p->mRightStrip1200 ? 20 * 1024 * 1024 : 0;
++}
++
+ bool
+-ScanJob::beginTransfer()
++ScanJob::beginTransfer(const std::function<bool()>& prepareDocument)
+ {
+   struct : WorkerThread::Callable
+   {
+     void onCall() override
+     {
+-      result = p->beginTransfer();
++      result = p->beginTransfer(*prepareDocument);
+     }
+     bool result = false;
+     Private* p = nullptr;
++    const std::function<bool()>* prepareDocument = nullptr;
+   } functionCall;
+   functionCall.p = p;
++  functionCall.prepareDocument = &prepareDocument;
+   std::lock_guard<std::mutex> lock(p->mTransferMutex);
+   p->mWorkerThread.executeSynchronously(functionCall);
+   return functionCall.result;
+ }
+ 
+ bool
+-ScanJob::Private::beginTransfer()
++ScanJob::Private::beginTransfer(const std::function<bool()>& prepareDocument)
+ {
+   if (mCancelRequested && isPending())
+     finishCancellation();
+   if (!atomicTransition(pending, processing))
+     return false;
++  if (prepareDocument && !prepareDocument()) {
++    updateStatus(SANE_STATUS_IO_ERROR);
++    return false;
++  }
+   if (!mpSession) {
+     const auto status = openSession();
+     if (status != SANE_STATUS_GOOD) {
+@@ -900,7 +934,7 @@
+       if (mScanSource.empty() || mColorMode.empty() || mColorScan ||
+           !opt[SANE_NAME_SCAN_SOURCE].set_string_value(mScanSource) ||
+           !opt[SANE_NAME_SCAN_MODE].set_string_value(mColorMode) ||
+-          !opt["gray-1200-roi"].press_button())
++          !opt[mRightStrip1200 ? "gray-1200-right-strip" : "gray-1200-roi"].press_button())
+         return SANE_STATUS_INVAL;
+     } else {
+       opt[SANE_NAME_SCAN_SOURCE] = mScanSource;
+@@ -917,17 +951,20 @@
+         continue;
+       const double percent = (mTone[index] - M1136Tone::normal) / 10.0;
+       auto& option = opt[M1136Tone::controls[index].option];
+-      if (!M1136Tone::usable(option) || !option.set_numeric_value(percent))
++      if (!M1136Tone::usable(option) || !option.set_numeric_value(percent) ||
++          (mRightStrip1200 && option.numeric_value() != 0.0))
+         return SANE_STATUS_INVAL;
+     }
+     if (mFixed1200) {
+-      const auto exact_edge = [&](const char* name, double value) {
++      const auto exact_edge = [&](const char* name, int hundredths) {
+         const auto& edge = opt[name];
+-        return edge.is_fixed() && edge.unit() == SANE_UNIT_MM &&
+-            edge.numeric_value() == SANE_UNFIX(SANE_FIX(value));
++        const auto fixed = static_cast<SANE_Word>(int64_t(hundredths) * 254 * 65536 / 1000);
++        return edge.is_fixed() && edge.unit() == SANE_UNIT_MM && edge.numeric_value() == SANE_UNFIX(fixed);
+       };
+-      if (!exact_edge(SANE_NAME_SCAN_TL_X, 25.4) || !exact_edge(SANE_NAME_SCAN_TL_Y, 25.4) ||
+-          !exact_edge(SANE_NAME_SCAN_BR_X, 50.8) || !exact_edge(SANE_NAME_SCAN_BR_Y, 50.8) ||
++      if (!exact_edge(SANE_NAME_SCAN_TL_X, mRightStrip1200 ? 750 : 100) ||
++          !exact_edge(SANE_NAME_SCAN_TL_Y, mRightStrip1200 ? 0 : 100) ||
++          !exact_edge(SANE_NAME_SCAN_BR_X, mRightStrip1200 ? 850 : 200) ||
++          !exact_edge(SANE_NAME_SCAN_BR_Y, mRightStrip1200 ? 1169 : 200) ||
+           !opt[SANE_NAME_SCAN_RESOLUTION].set_numeric_value(mRes_dpi) ||
+           opt[SANE_NAME_SCAN_RESOLUTION].numeric_value() != mRes_dpi)
+         return SANE_STATUS_INVAL;
+@@ -1095,8 +1132,10 @@
+     else
+       pEncoder->setColorspace(ImageEncoder::Grayscale);
+     auto p = mpSession->parameters();
++    const bool stripGeometry = p->pixels_per_line >= 1100 && p->pixels_per_line <= 1280 &&
++        p->lines >= 13800 && p->lines <= 14200 && p->bytes_per_line == p->pixels_per_line;
+     if (exact && (!p->last_frame || p->pixels_per_line <= 0 || p->pixels_per_line > 65536 ||
+-                  p->lines <= 0 || p->lines > 10000 || p->bytes_per_line <= 0 ||
++                  (mRightStrip1200 ? !stripGeometry : p->lines <= 0 || p->lines > 10000) || p->bytes_per_line <= 0 ||
+                   p->bytes_per_line > 65536 * 3 || p->depth != (mLineart ? 1 : 8) ||
+                   p->format != (mColorScan || synthesize ? SANE_FRAME_RGB : SANE_FRAME_GRAY))) {
+       updateStatus(SANE_STATUS_IO_ERROR);
+--- a/server/server.cpp
++++ b/server/server.cpp
+@@ -29,6 +29,7 @@
+ #include <regex>
+ #include <sstream>
+ #include <iomanip>
++#include <memory>
+ #include <fcntl.h>
+ #include <unistd.h>
+ 
+@@ -675,19 +676,34 @@
+       } else {
+         const bool exact = mStrictDocument && job->kind() == ScanJob::single;
+         if (exact) {
+-          const int fd = openScanDocument();
+-          if (fd < 0) {
++          const auto reserveBytes = job->documentReserveBytes();
++          int fd = -1;
++          std::unique_ptr<fdbuf> spool;
++          std::iostream document(nullptr);
++          const auto openDocument = [&] {
++            fd = openScanDocument();
++            if (fd < 0)
++              return false;
++            spool.reset(new fdbuf(fd));
++            if (reserveBytes && ::posix_fallocate(fd, 0, reserveBytes) != 0)
++              return false;
++            document.rdbuf(spool.get());
++            return true;
++          };
++          if (!reserveBytes && !openDocument()) {
+             response.setStatus(HttpServer::HTTP_SERVICE_UNAVAILABLE);
+             response.send();
+             return;
+           }
+-          fdbuf spool(fd);
+-          std::iostream document(&spool);
++          const std::function<bool()> prepareDocument = reserveBytes ?
++              std::function<bool()>(openDocument) : std::function<bool()>();
+           off_t length = 0;
+           bool staged = waitForScan(request, response, [&] {
+-            if (!job->beginTransfer() || !job->finishTransfer(document, true))
++            if (!job->beginTransfer(prepareDocument) || !job->finishTransfer(document, true))
+               return false;
+             length = ::lseek(fd, 0, SEEK_CUR);
++            // posix_fallocate may leave an unwritten tail. Only the encoded
++            // bytes up to the current position are sent.
+             return length > 0 && ::lseek(fd, 0, SEEK_SET) == 0;
+           });
+           if (staged) {

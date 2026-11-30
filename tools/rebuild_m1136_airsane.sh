@@ -5,7 +5,13 @@ set -eu
 
 lineart10=false
 lineart11=false
-if [ "${1:-}" = --lineart11 ]; then
+lineart12=false
+if [ "${1:-}" = --lineart12 ]; then
+    lineart10=true
+    lineart11=true
+    lineart12=true
+    shift
+elif [ "${1:-}" = --lineart11 ]; then
     lineart10=true
     lineart11=true
     shift
@@ -14,13 +20,17 @@ elif [ "${1:-}" = --lineart10 ]; then
     shift
 fi
 if [ "$#" -lt 3 ]; then
-    printf 'Usage: %s [--lineart10|--lineart11] --binary|--deb UPSTREAM_ARCHIVE OUTPUT [CMAKE_OPTION ...]\n' "$0" >&2
+    printf 'Usage: %s [--lineart10|--lineart11|--lineart12] --binary|--deb UPSTREAM_ARCHIVE OUTPUT [CMAKE_OPTION ...]\n' "$0" >&2
     exit 2
 fi
 mode=$1
 case "$mode" in
     --binary) ;;
     --deb)
+        if [ "$lineart12" = true ]; then
+            printf 'lineart12 is an isolated binary-only fixture.\n' >&2
+            exit 2
+        fi
         if [ "$(dpkg --print-architecture)" != armhf ] || [ "$(uname -m)" != armv6l ]; then
             printf 'Debian package output requires a native ARMv6 armhf host.\n' >&2
             exit 2
@@ -83,6 +93,11 @@ if [ "$lineart11" = true ]; then
     (cd "$patch_dir" && printf '%s  %s\n' \
         4e72d141611a81fdaa446e77a4643fde139db188e0f1d0a996810b2582053953 fixed-gray-1200-v0.4.16.patch | sha256sum -c -)
     patch --batch --forward --fuzz=0 -d "$source_dir" -p1 < "$patch_dir/fixed-gray-1200-v0.4.16.patch"
+fi
+if [ "$lineart12" = true ]; then
+    (cd "$patch_dir" && printf '%s  %s\n' \
+        4ab1350aa9dd06bb1695beb097fa200556cf3b98e86ab342f3e5f2c022041ee7 gray-1200-right-strip-v0.4.16.patch | sha256sum -c -)
+    patch --batch --forward --fuzz=0 -d "$source_dir" -p1 < "$patch_dir/gray-1200-right-strip-v0.4.16.patch"
 fi
 
 # Upstream's version.cmake probes Git. The pinned archive is a release
