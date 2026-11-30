@@ -87,10 +87,15 @@ class NativeBinding(unittest.TestCase):
                 self.assertTrue(receipt['local_closed'] and receipt['query_local_closed'])
                 self.assertFalse(receipt['protocol_complete'] or receipt['scan_may_have_started'] or receipt['native_pending'])
                 self.assertEqual(receipt['protocol_ownership'], 'none')
-                self.assertEqual([entry.operation for entry in backend.history], ['open','write','read','close'])
                 self.assertEqual((output/'query-reply.bin').read_bytes(), reply)
                 self.assertEqual((output/'query-native-000002.bin').read_bytes(), incoming)
                 events = [json.loads(line) for line in (output/'events.jsonl').read_bytes().splitlines()]
+                records = [entry for entry in events if entry['event'] == 'native-return']
+                self.assertEqual([(entry['context'], entry['index'], entry['operation']) for entry in records],
+                                 [('query', 0, 'open'), ('query', 1, 'write'),
+                                  ('query', 2, 'read'), ('query', 3, 'close')])
+                if run is capture:
+                    self.assertEqual(backend.history, ())
                 self.assertEqual([entry['bytes'] for entry in events if entry['event']=='unexpected-settings-tail'], [len(tail)])
                 self.assertFalse(any(entry['event']=='command-intent' for entry in events))
 
