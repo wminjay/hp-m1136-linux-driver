@@ -8,6 +8,10 @@
 
 双架构签名介质读回 30 个文件。实际验收脚本的 `Read-SignedWia` 预检接受签名目录、INF、两个微型驱动和两个滤镜。安装和证据核验的 26 项主机回归通过。0.2.0.9 在完整 Windows 上的 PnP 绑定、WIA 服务、应用下载和实体扫描仍待验收。[验收介质](../../../toolchain/windows-driver-lab/wia-depth-signing.yUbsNW/signing-media/media-result.json) · [PowerShell 预检](../../../toolchain/windows-driver-lab/wia-depth-signing.yUbsNW/powershell-preflight.json)
 
+x64 WinPE 随后把同一签名包绑定到虚拟 M1136 的 `MI_02`。设备状态为 Started，服务为 `usbscan`。从 System32 读回的两个 DLL 与签名包逐字节相同，两个 COM 类都能创建。通过已绑定 USBSCAN 的采集探针核对跳过、取消和四份完整输出，BMP 为 78 字节，彩色 RAW 为 104 字节，1 位和 8 位 RAW 各为 88 字节。虚拟 USB 记录确认五次释放。采集探针提供 WIA 属性和回调。[设备回执](../../../toolchain/windows-driver-lab/wia-depth-signing.yUbsNW/binding-fixed-export/WiaDepthBind/during-image.log) · [采集回执](../../../toolchain/windows-driver-lab/wia-depth-signing.yUbsNW/binding-fixed-export/WiaDepthBind/scan.log)
+
+首轮批处理调用了该 WinPE 缺少的 `findstr`，安装成功后未执行绑定验收。关闭隔离来宾后，从原始磁盘启动新快照，用 `find` 重跑。复验卸载并删除 `oem0.inf`，两个 COM 项和 DLL 均已移除，驱动清单恢复，临时证书已撤销，测试签名启动项已关闭。来宾已关机。[首轮控制台](../../../toolchain/windows-driver-lab/wia-depth-signing.yUbsNW/binding-first-result.png) · [复验摘要](../../../toolchain/windows-driver-lab/wia-depth-signing.yUbsNW/binding-verification.json)
+
 ## 测试签名候选在 x86 WinPE 的绑定与回滚
 
 在隔离的 x86 WinPE 19041 来宾中补入原版 `sti.inf`、`usbscan.sys` 和 `wiaservc.dll`。PnPUtil 将与 x64 验收逐字节相同的 0.2.0.8 测试签名包绑定到虚拟 M1136 的 `MI_02`，发布为 `oem0.inf`。设备状态为 Started，注册表服务为 `usbscan`。来宾写入测试证书返回 `0x80070005`，SetupAPI 将签名者列为 Unclassified。签名信任的验证见 x64 的原生 WinVerifyTrust 回执。[安装回执](../../../toolchain/windows-driver-lab/wia-signed-pnp-x86.C6rEU3/export/install.log) · [SetupAPI 回执](../../../toolchain/windows-driver-lab/wia-signed-pnp-x86.C6rEU3/export/setupapi.dev.log) · [签名信任](../print-signing/REPORT.md#wia-0208-原生目录签名与驱动存储)

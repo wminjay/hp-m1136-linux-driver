@@ -1,5 +1,9 @@
 # Pi 扫描异常重连的恢复重试
 
+## 75 与 600 dpi 实扫的现场预检
+
+已在 Pi 的私有 root 目录核对并暂存一次性恢复脚本、75 dpi 整幅灰度和 600 dpi 彩色选区脚本。两项实扫复用同一张测试页。Pi 上的候选 lab36 和 lineart6 软件包摘要均匹配。最新只读预检仍看到故障时的地址 6，原扫描占用仍为 inode 263793、5 字节。现场预检拒绝恢复，待打印机整机断电并接回，核对新地址与设置回复后继续。[原生预检](../../../toolchain/windows-driver-lab/pi-escl-live-dpi.vkv9vv_x/pi-acceptance-latest.txt) · [候选摘要](../../../toolchain/windows-driver-lab/pi-escl-live-dpi.vkv9vv_x/pi-acceptance-preflight.txt)
+
 ## 设置探测的错误阶段与超时
 
 重连后的设置探测现在区分初始化、USB 接口占用、GET 写入、回读、回复校验、接口释放及结束时的设备身份复核。父进程只采用约定的错误阶段，扫描设置和 USB 回复字节保留在探测进程内。探测超过 45 秒由父进程终止。失败、超时和接口释放未确认都保留原扫描占用。[探测入口](../../../tools/scan_reconnect_probe.py) · [恢复入口](../../../tools/scan_recover_reconnect.py)
