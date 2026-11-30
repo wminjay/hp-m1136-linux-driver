@@ -7,6 +7,7 @@ import struct
 import tempfile
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from driver_reimplementation.scanner_capture_run import run
 from driver_reimplementation.scanner_capture_files import encoded
@@ -15,6 +16,7 @@ from driver_reimplementation.scanner_settings import ScanRect
 from driver_reimplementation.scanner_transport_simulation import ScriptedBackend,ManualClock
 from driver_reimplementation.scanner_wire import ImageDataHeader
 from test_scanner_capture import frame,settings,stream
+from tools import scan_capture_verify
 from tools.scan_capture_verify import verify
 
 
@@ -160,11 +162,26 @@ class Verify(unittest.TestCase):
         for wait,stderr in ((2,b''),(130,b''),(0,b'error')):
             with self.assertRaises(ValueError):self.assess(wait,stderr)
 
-    def test_changed_pgm_is_rejected_even_with_rehashed_result_and_manifest(self):
-        data=(self.output/'image.pgm').read_bytes()[:-1]+b'Z';(self.output/'image.pgm').write_bytes(data)
-        result=json.loads((self.output/'result.json').read_bytes());result['pgm_sha256']=hashlib.sha256(data).hexdigest()
-        (self.output/'result.json').write_bytes(encoded(result));self.external.update(result);self.reseal()
-        with self.assertRaisesRegex(ValueError,'PGM'):self.assess()
+    def test_pgm_receipt_binds_contents_and_file_version(self):
+        verify_pixels=scan_capture_verify.verify_pixels
+
+        def replace_image(*args,**kwargs):
+            original=self.output/'image.pgm'
+            replacement=self.output/'replacement'
+            replacement.write_bytes(original.read_bytes())
+            replacement.chmod(0o600)
+            replacement.replace(original)
+            return verify_pixels(*args,**kwargs)
+
+        with self.subTest('same bytes in another inode'):
+            with patch.object(scan_capture_verify,'verify_pixels',side_effect=replace_image):
+                with self.assertRaisesRegex(ValueError,'private file changed while reading'):
+                    self.assess()
+        with self.subTest('changed pixels in rehashed receipt'):
+            data=(self.output/'image.pgm').read_bytes()[:-1]+b'Z';(self.output/'image.pgm').write_bytes(data)
+            result=json.loads((self.output/'result.json').read_bytes());result['pgm_sha256']=hashlib.sha256(data).hexdigest()
+            (self.output/'result.json').write_bytes(encoded(result));self.external.update(result);self.reseal()
+            with self.assertRaisesRegex(ValueError,'PGM'):self.assess()
 
     def test_native_input_cannot_disagree_with_saved_frames_even_after_rehash(self):
         path=sorted(self.output.glob('capture-native-*.bin'))[-1];data=path.read_bytes();path.write_bytes(data[:-1]+bytes([data[-1]^1]))
