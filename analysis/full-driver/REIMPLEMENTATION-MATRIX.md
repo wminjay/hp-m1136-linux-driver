@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P04 的复刻语言监视器已在 x86 和 x64 WinPE 中通过 DLL 加载、原名入口表、启动参数及缺少 `spoolss.dll` 时的两次资源清理。完整 Windows 的 Spooler 注册、下层端口打开与作业仍待验收。[语言监视器原生探针](../reimplementation/language-monitor-factory/REPORT.md#winpe-工厂入口与依赖清理)
+
 P01/U01 的 x86 和 x64 WinPE 探针用复刻 C 编码器生成 ZJS 作业，直接经系统 USBPRINT 写到虚拟设备。端点 `01` 完整确认 257 和 2,454 字节，整份作业与 Python 参考一致。P04 的 Windows Spooler、语言监视器和打印端口组合仍待验收。[USBPRINT 作业验收](../reimplementation/ews-usb-fixture/REPORT.md#winpe-usbprint-作业传输)
 
 U01/S04/S07 的 WIA 回调在 x86 和 x64 WinPE 通过原生 USBSCAN 验收。跳过无 ASP 命令，取消在 START 后确认 ABORT 和 RELEASE，均为空流，原句柄随后成功采集 BMP 和 RAW。完整 Windows WIA 服务尚待验收。[WIA 跳过、取消和重试](../reimplementation/wia-acquire/REPORT.md#winpe-wia-跳过取消和重试)

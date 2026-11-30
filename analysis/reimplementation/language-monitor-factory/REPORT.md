@@ -1,5 +1,15 @@
 # Original monitor entry names and standard native lifecycle
 
+## WinPE 工厂入口与依赖清理
+
+基线为 `94a8bb2`。在两台隔离的 Windows 10 WinPE 19041 来宾中，从只读 ISO 加载现行语言监视器 DLL。x86 和 x64 探针均核对 `InitializeMonitorEx` 与 `InitializePrintMonitor` 的回调表、空工厂状态和状态进程启动计划，也确认错误管道名返回 123。[Win32 探针](../../../test_language_monitor_factory_windows.c) · [x86 控制台](../../../toolchain/windows-driver-lab/language-monitor-native.PeAtkJ/x86-final.png) · [x64 控制台](../../../toolchain/windows-driver-lab/language-monitor-native.PeAtkJ/x64-final.png)
+
+两台来宾均缺少 `spoolss.dll` 与 `spoolsv.exe`。探针先用系统目录中的绝对路径复核模块加载错误 126，再通过原名工厂连续调用两次 `OpenPortEx`。两次都返回 126、输出句柄清零、未调用下层。工厂快照中的端口、隔离对象、后台代理引用及未完成作业均为零。最终 `FreeLibrary` 后用 `GetModuleHandleA` 确认 DLL 已卸载。两架构均退出 0。[x86 构建记录](../../../toolchain/windows-driver-lab/language-monitor-native.PeAtkJ/x86-final/build-result.json) · [x64 构建记录](../../../toolchain/windows-driver-lab/language-monitor-native.PeAtkJ/x64-final/build-result.json)
+
+本轮只修改探针及其导入表，复刻 DLL 与本轮基线构建逐字节一致。主机工厂普通及 ASan/UBSan 测试通过。探针初次链接时因局部缓冲区叠加引入 `__chkstk`，改用静态路径缓冲区后完成两架构构建和实测。实际 Spooler 注册、队列作业和 USB 端口联调仍待完整 Windows。[主机测试](../../../toolchain/windows-driver-lab/language-monitor-native.PeAtkJ/host-tests.log)
+
+## 初版实现与历史验收
+
 本轮新增[原名工厂与端口所有者](../../../driver_reimplementation/native/language_monitor_factory.c)及[接口](../../../driver_reimplementation/native/language_monitor_factory.h)，把已有基础/PJL/EndDoc、系统、回复、线程/队列、缓存和IPC组合到spooler回调表。两架构部分DLL现在导出原`InitializeMonitorEx`/`InitializePrintMonitor`及原序号1/2，另有一个临时诊断入口。**Windows PE仍未执行；class-3计数、特殊请求、状态服务器、可选模型hook、平台/UI/SDK/安装及完整驱动继续开放，不可注册替换生产驱动。**
 
 主要实现：
