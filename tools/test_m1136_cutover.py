@@ -30,7 +30,7 @@ class CutoverTests(unittest.TestCase):
         self.fail_start = False
         self.held = False
         for name, kwargs in (
-            ('snapshot', dict(side_effect=lambda: deepcopy(self.rows))),
+            ('snapshot', dict(side_effect=lambda **_: deepcopy(self.rows))),
             ('change', dict(side_effect=self.change)),
             ('check_independent_setup', dict(return_value=(7, None))),
             ('require_unclaimed', {}),
@@ -43,8 +43,22 @@ class CutoverTests(unittest.TestCase):
         self.survey = stack.enter_context(patch.object(cutover.legacy_status, 'survey'))
         self.boot = stack.enter_context(patch.object(cutover.recovery, 'current_boot_id', return_value='narrow-boot-fixture'))
         stack.enter_context(patch.object(cutover.recovery, 'root_receipt',
-                                         side_effect=lambda *args: (self.journal.read_bytes(), 0)))
+                                         side_effect=lambda directory, name: ((directory / name).read_bytes(), 0)))
         stack.enter_context(patch.object(cutover.m1136_network, 'read_profile', return_value=None))
+        self.systemd = self.directory / 'systemd'
+        (self.systemd / 'multi-user.target.wants').mkdir(parents=True)
+        stack.enter_context(patch.object(cutover.mode, 'SYSTEMD', self.systemd))
+        stack.enter_context(patch.object(cutover.mode, 'require_root_directory'))
+        stack.enter_context(patch.object(cutover.mode, 'link_matches',
+                                         side_effect=lambda path, target: path.is_symlink() and
+                                         str(path.readlink()) == target))
+        stack.enter_context(patch.object(cutover, 'reload_manager', side_effect=self.reload))
+
+    def reload(self):
+        for unit in cutover.LEGACY:
+            masked = (self.systemd / unit).is_symlink()
+            self.rows[unit].update(LoadState='masked' if masked else 'loaded',
+                                   UnitFileState='masked' if masked else 'enabled')
 
     @contextmanager
     def lease(self, path):
@@ -147,6 +161,67 @@ class CutoverTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'another boot'):
             cutover.rollback()
         self.assertEqual(len(self.actions), 2)
+
+    def test_promotion_and_reversal_across_reboot_preserve_prior_enablement(self):
+        original_link = self.systemd / 'multi-user.target.wants' / 'cups.service'
+        original_link.symlink_to('/lib/systemd/system/cups.service')
+        cutover.activate()
+        self.assertEqual(cutover.enable_on_boot()['result'], 'independent-enabled-on-boot')
+        self.assertEqual(len(self.actions), 2, 'promoting should not restart services')
+        cutover.mode.check_links(complete=True)
+        self.boot.return_value = 'next-boot'
+        self.assertEqual(cutover.disable_on_boot()['result'], 'legacy-boot-restored')
+        cutover.mode.check_links(fresh=True)
+        self.assertEqual(str(original_link.readlink()), '/lib/systemd/system/cups.service')
+        self.assertEqual(self.units_active(), self.original)
+        self.assertEqual(self.actions[-1], ('start', self.original, False))
+        self.assertFalse(self.journal.exists())
+
+    def test_promotion_declines_a_preexisting_legacy_override(self):
+        cutover.activate()
+        override = self.systemd / 'cups.service'
+        override.write_text('[Unit]\nDescription=Local CUPS\n')
+        with self.assertRaisesRegex(ValueError, 'Unexpected systemd boot link'):
+            cutover.enable_on_boot()
+        self.assertTrue(override.is_file())
+        self.assertFalse((self.directory / cutover.mode.BOOT).exists())
+
+    def test_partial_promotion_can_be_reversed_without_restarting_independent(self):
+        cutover.activate()
+        boot_links = cutover.mode.boot_links()
+        path, target = boot_links[0]
+
+        def partial():
+            path.symlink_to(target)
+            raise OSError('power loss before publishing boot link')
+
+        with patch.object(cutover.mode, 'enable_links', side_effect=partial), self.assertRaisesRegex(
+                OSError, 'power loss'):
+            cutover.enable_on_boot()
+        self.reload()
+        self.boot.return_value = 'next-boot'
+        for unit in cutover.INDEPENDENT:
+            self.rows[unit]['ActiveState'] = 'inactive'
+        cutover.disable_on_boot()
+        self.assertEqual(self.actions[-1], ('start', self.original, False))
+        cutover.mode.check_links(fresh=True)
+
+    def test_reversal_resumes_after_losing_power_before_legacy_start(self):
+        cutover.activate()
+        cutover.enable_on_boot()
+        def interrupted_start(verb, units):
+            if verb == 'start':
+                raise OSError('interrupted')
+            self.change(verb, units)
+
+        with patch.object(cutover, 'change', side_effect=interrupted_start):
+            with self.assertRaisesRegex(OSError, 'interrupted'):
+                cutover.disable_on_boot()
+        self.assertTrue((self.directory / cutover.mode.RESTORING).is_file())
+        self.boot.return_value = 'third-boot'
+        self.rows['cups.path']['ActiveState'] = 'active'
+        cutover.disable_on_boot()
+        self.assertEqual(self.units_active(), ('cups.socket', 'cups.path', 'cups.service'))
 
 
 class ServiceReadinessTests(unittest.TestCase):

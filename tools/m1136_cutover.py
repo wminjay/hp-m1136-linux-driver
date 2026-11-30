@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Switch the fixed printpi between legacy and independent services for one boot."""
+"""Switch the fixed printpi between legacy and independent services."""
 import argparse
 import fcntl
 import json
@@ -13,13 +13,14 @@ from uuid import uuid4
 
 from driver_reimplementation.print_maintenance_scanner import reduce_scanner_status
 from driver_reimplementation.usb_lease import usb_lease
+from tools import m1136_boot_mode as mode
 from tools import m1136_network, print_first_page_live_status as legacy_status
 from tools import scan_recover_reconnect as recovery
 
 
 CONTROL = recovery.LEASE.parent / 'cutover'
 ORIGINAL = 'current.json'
-LEGACY = ('cups.socket', 'cups.path', 'cups.service', 'airsaned.service')
+LEGACY = mode.LEGACY
 INDEPENDENT = recovery.INDEPENDENT_UNITS
 UNITS = LEGACY + INDEPENDENT
 CUPS_SOCKET = '/run/m1136-independent-cups/cups.sock'
@@ -38,11 +39,12 @@ def change(verb, units):
         command('/usr/bin/systemctl', '--job-mode=fail', verb, *units, timeout=270)
 
 
-def snapshot():
+def snapshot(*, allow_masked=False):
     rows = recovery.service_states(UNITS)
     require(rows.keys() == set(UNITS) and all(
-        row['LoadState'] == 'loaded' and row['ActiveState'] in ('active', 'inactive', 'failed')
-        and not row.get('Job') for row in rows.values()), 'Service state changing or incomplete')
+        (row['LoadState'] == 'loaded' or allow_masked and unit in LEGACY and row['LoadState'] == 'masked')
+        and row['ActiveState'] in ('active', 'inactive', 'failed') and not row.get('Job')
+        for unit, row in rows.items()), 'Service state changing or incomplete')
     return rows
 
 
@@ -123,25 +125,110 @@ def wait_for_independent(profile, expected_configuration):
             return
 
 
-def receipt():
-    raw, _ = recovery.root_receipt(CONTROL, ORIGINAL)
+def receipt(name=ORIGINAL, *, this_boot=True):
+    raw, _ = recovery.root_receipt(CONTROL, name)
     record = json.loads(raw)
-    require(record['boot_id'] == recovery.current_boot_id(),
-            'Cutover was recorded on another boot; inspect the current service state')
+    if this_boot:
+        require(record['boot_id'] == recovery.current_boot_id(),
+                'Cutover was recorded on another boot; inspect the current service state')
     original = tuple(record['legacy_active'])
     require(original == tuple(unit for unit in LEGACY if unit in original) and 'cups.service' in original,
             'Invalid legacy activation receipt')
     return record, original
 
 
-def stop_independent(before, original):
+def stop_independent(before, original, *, allow_masked=False):
     running = active(before)
     require(not (set(running) & set(LEGACY) and set(running) & set(INDEPENDENT)),
             'Legacy and independent services are both active')
     change('stop', tuple(unit for unit in INDEPENDENT if unit in running))
-    after = snapshot()
+    after = snapshot(allow_masked=allow_masked)
     change('reset-failed', tuple(unit for unit in INDEPENDENT if after[unit]['ActiveState'] == 'failed'))
-    require(all(unit in original for unit in active(snapshot())), 'Independent service did not stop')
+    require(all(unit in original for unit in active(snapshot(allow_masked=allow_masked))),
+            'Independent service did not stop')
+
+
+def archive_receipt(name, prefix='restored-'):
+    archive = CONTROL / (prefix + uuid4().hex + '.json')
+    (CONTROL / name).rename(archive)
+    mode.sync_directory(CONTROL)
+    return archive
+
+
+def reload_manager():
+    command('/usr/bin/systemctl', 'daemon-reload')
+
+
+def enable_on_boot():
+    record, _ = receipt()
+    require(not mode.exists(CONTROL / mode.RESTORING), 'Finish restoring legacy boot mode first')
+    pending = mode.exists(CONTROL / mode.BOOT)
+    with usb_lease(recovery.LEASE):
+        before = snapshot(allow_masked=pending)
+        require_active(before, INDEPENDENT)
+        saved = record['configuration']
+        observed = configuration(before)
+        loaded = (unit for unit in UNITS if before[unit]['LoadState'] == 'loaded')
+        require(all(observed[unit] == saved[unit] for unit in loaded), 'Service configuration changed since cutover')
+        profile = m1136_network.read_profile(m1136_network.CONFIG)
+        independent_idle(before, profile, require_queue=True)
+        mode.check_links(fresh=not pending)
+        if pending:
+            require(receipt(mode.BOOT)[0] == record, 'The boot and runtime cutover receipts differ')
+        else:
+            recovery.save(CONTROL, mode.BOOT, record)
+        mode.enable_links()
+        reload_manager()
+        mode.check_links(complete=True)
+        after = snapshot(allow_masked=True)
+        require_active(after, INDEPENDENT)
+        require(all(after[unit]['LoadState'] == after[unit]['UnitFileState'] == 'masked' for unit in LEGACY),
+                'Systemd did not load the legacy service masks')
+    return {'result': 'independent-enabled-on-boot', 'active': list(INDEPENDENT),
+            'receipt': str(CONTROL / mode.BOOT)}
+
+
+def disable_on_boot():
+    enabled = mode.exists(CONTROL / mode.BOOT)
+    restoring = mode.exists(CONTROL / mode.RESTORING)
+    require(enabled != restoring, 'Expected exactly one active boot cutover receipt')
+    name = mode.BOOT if enabled else mode.RESTORING
+    record, original = receipt(name, this_boot=False)
+    with usb_lease(recovery.LEASE):
+        before = snapshot(allow_masked=enabled)
+        saved = record['configuration']
+        observed = configuration(before)
+        loaded = (unit for unit in UNITS if before[unit]['LoadState'] == 'loaded')
+        require(all(observed[unit] == saved[unit] for unit in loaded), 'Service configuration changed during cutover')
+        if enabled:
+            mode.check_links()
+            profile = (m1136_network.read_profile(m1136_network.CONFIG)
+                       if INDEPENDENT[1] in active(before) else None)
+            independent_idle(before, profile)
+            require_empty_spool()
+            stop_independent(before, original, allow_masked=True)
+            require_empty_spool()
+            mode.disable_links()
+            reload_manager()
+            require(configuration(snapshot()) == saved, 'Original systemd configuration was not restored')
+            (CONTROL / mode.BOOT).rename(CONTROL / mode.RESTORING)
+            mode.sync_directory(CONTROL)
+        else:
+            mode.check_links(fresh=True)
+            require(not set(active(before)) & set(INDEPENDENT), 'Independent service restarted during rollback')
+    # Legacy CUPS and AirSane validate this same lease on startup.
+    current = active(snapshot())
+    change('start', tuple(unit for unit in original if unit not in current))
+    final = snapshot()
+    # A reboot during the final restoring phase can already have activated
+    # other legacy units through their original boot links. Leave those alone.
+    expected = tuple(unit for unit in LEGACY if unit in set(original) | set(current))
+    require_active(final, expected)
+    require(configuration(final) == saved, 'Service configuration changed during rollback')
+    if mode.exists(CONTROL / ORIGINAL):
+        archive_receipt(ORIGINAL)
+    archive = archive_receipt(mode.RESTORING, 'boot-restored-')
+    return {'result': 'legacy-boot-restored', 'active': list(active(final)), 'receipt': str(archive)}
 
 
 def rollback(*, automatic=False):
@@ -161,13 +248,7 @@ def rollback(*, automatic=False):
     final = snapshot()
     require_active(final, original)
     require(configuration(final) == record['configuration'], 'Service configuration changed during rollback')
-    archive = CONTROL / ('restored-' + uuid4().hex + '.json')
-    (CONTROL / ORIGINAL).rename(archive)
-    fd = os.open(CONTROL, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
+    archive = archive_receipt(ORIGINAL)
     return {'result': 'legacy-restored', 'active': list(original), 'receipt': str(archive), 'automatic': automatic}
 
 
@@ -212,7 +293,9 @@ def activate():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('activate', 'rollback'))
+    actions = {'activate': activate, 'rollback': rollback, 'enable-on-boot': enable_on_boot,
+               'disable-on-boot': disable_on_boot}
+    parser.add_argument('action', choices=actions)
     args = parser.parse_args(argv)
     try:
         host = os.uname()
@@ -220,13 +303,17 @@ def main(argv=None):
                 'Requires root on the fixed ARMv6 printpi')
         os.chdir('/')
         CONTROL.mkdir(mode=0o700, exist_ok=True)
+        mode.sync_directory(CONTROL.parent)
         fd = os.open(CONTROL, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
         try:
             info = os.fstat(fd)
             require(info.st_uid == 0 and stat.S_IMODE(info.st_mode) == 0o700,
                     'Cutover receipt directory must be private to root')
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            result = activate() if args.action == 'activate' else rollback()
+            if args.action in ('activate', 'rollback'):
+                require(not any(mode.exists(CONTROL / item) for item in (mode.BOOT, mode.RESTORING)),
+                        'Use disable-on-boot to restore the permanent mode')
+            result = actions[args.action]()
         finally:
             os.close(fd)
         print(json.dumps(result, sort_keys=True))

@@ -1,0 +1,4 @@
+[Unit]
+Description=Start the independent HP M1136 services
+Requires=m1136-cupsd.service m1136-airsaned.service
+After=m1136-cupsd.service m1136-airsaned.service

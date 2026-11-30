@@ -1,0 +1,11 @@
+[Unit]
+Description=Check HP M1136 USB ownership before independent startup
+RequiresMountsFor=/var/lib/m1136-independent
+Wants=network-online.target
+After=systemd-tmpfiles-setup.service network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/m1136-independent/legacy-usb-guard --independent /var/lib/m1136-independent/usb.lease
+NoNewPrivileges=yes
+TimeoutStartSec=10s

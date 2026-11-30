@@ -16,4 +16,6 @@ See the source headers for license notices and `driver_reimplementation/licenses
 
 Starting with lab20, APT installs `fonts-arphic-uming` when recommendations are enabled. The installed CUPS UTF-8 text filter uses this font for its Han character mapping. If you install with `dpkg` or skip recommendations, install `fonts-arphic-uming` separately for Chinese plain-text output.
 
+To select the independent services at boot, first complete `m1136-cutover activate` on printpi, then run `m1136-cutover enable-on-boot`. Use `m1136-cutover disable-on-boot` to restore the original boot configuration and before uninstalling or downgrading the package.
+
 The `m1136-cutover` administration command switches the configured Pi to its independent CUPS and AirSane services for a maintenance window. Run `m1136-cutover activate` and `m1136-cutover rollback` as root after pausing client submissions. The switch requires a configured scanner template and an available AirSane executable. Service startup and package installation are separate operations.

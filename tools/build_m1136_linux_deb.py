@@ -35,11 +35,13 @@ COMMANDS = {
     'm1136-scan-settings': ('scan_configure_once', 'libscan_usb_linux.so'),
     'm1136-management': ('management_once', 'libdevice_usb_linux.so'),
 }
-COMMAND_MODULES = ('print_first_page_issue', 'm1136_legacy_guard', 'scan_reconnect_probe',
+COMMAND_MODULES = ('print_first_page_issue', 'm1136_boot_mode', 'm1136_legacy_guard', 'scan_reconnect_probe',
                    'scan_recover_reconnect', 'print_recover_reconnect', 'm1136_cutover',
                    'm1136_network', 'print_first_page_live_status', 'print_cups_policy_metadata',
                    *(module for module, _ in COMMANDS.values()))
 LEGACY_UNITS = ('airsaned.service', 'cups.service', 'cups.socket', 'cups.path')
+SYSTEMD_UNITS = ('m1136-airsaned.service', 'm1136-cupsd.service', 'm1136-legacy-usb-guard.service',
+                 'm1136-independent-usb-guard.service', 'm1136-independent-boot.target')
 
 
 def source_archive(output, version, epoch):
@@ -49,9 +51,7 @@ def source_archive(output, version, epoch):
         'tools/build_m1136_linux_deb.py',
         'tools/m1136_cups_prepare.sh',
         'driver_reimplementation/licenses/JBIG-GPL-2.0.txt',
-        'driver_reimplementation/systemd/m1136-airsaned.service',
-        'driver_reimplementation/systemd/m1136-cupsd.service',
-        'driver_reimplementation/systemd/m1136-legacy-usb-guard.service',
+        *(f'driver_reimplementation/systemd/{name}' for name in SYSTEMD_UNITS),
         'driver_reimplementation/systemd/legacy-usb-guard.conf',
         *(f'tools/{name}.py' for name in COMMAND_MODULES),
         *(f'driver_reimplementation/{name}.py' for name in MODULES),
@@ -116,10 +116,9 @@ def build(stage, output, version, arch, cc, cups_headers, epoch):
         copy(ROOT / 'tools' / f'{name}.py', runtime / 'tools' / f'{name}.py')
     copy(ROOT / 'device_protocol.py', runtime / 'device_protocol.py')
     copy(NATIVE / 'm1136-cups.ppd', stage / f'usr/share/ppd/{PACKAGE}/m1136.ppd')
-    for name in ('m1136-airsaned.service', 'm1136-cupsd.service'):
-        copy(NATIVE.parent / 'systemd' / name, stage / 'lib/systemd/system' / name)
     systemd = stage / 'lib/systemd/system'
-    copy(NATIVE.parent / 'systemd/m1136-legacy-usb-guard.service', systemd / 'm1136-legacy-usb-guard.service')
+    for name in SYSTEMD_UNITS:
+        copy(NATIVE.parent / 'systemd' / name, systemd / name)
     for name in LEGACY_UNITS:
         copy(NATIVE.parent / 'systemd/legacy-usb-guard.conf', systemd / f'{name}.d/50-m1136-usb-guard.conf')
     generate(runtime / 'legacy-usb-guard', f'''#!/bin/sh
@@ -214,6 +213,23 @@ if [ "$1" = configure ]; then
         fi
     fi
 fi
+''', 0o755)
+    generate(stage / 'DEBIAN/prerm', f'''#!/bin/sh
+set -eu
+case "$1" in
+    remove) ;;
+    upgrade)
+        dpkg --compare-versions "$2" lt {shlex.quote(version)} || exit 0
+        ;;
+    *) exit 0 ;;
+esac
+state="${{DPKG_ROOT:-}}{STATE}/cutover"
+for receipt in "$state/boot.json" "$state/boot-restoring.json"; do
+    if [ -e "$receipt" ] || [ -L "$receipt" ]; then
+        echo "Run m1136-cutover disable-on-boot before removing or downgrading the driver." >&2
+        exit 1
+    fi
+done
 ''', 0o755)
     generate(stage / 'DEBIAN/postrm', '''#!/bin/sh
 set -eu
