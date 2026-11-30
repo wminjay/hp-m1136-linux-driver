@@ -214,6 +214,36 @@ class KernelConnectionTests(unittest.TestCase):
                 recovery.pending_connection(5, 102)
 
 
+    def test_rotated_journal_uses_kernel_ring_only_for_old_usb_identity(self):
+        boot = 'b' * 32
+        old = 'usb 1-1.3: new high-speed USB device number 4 using dwc_otg'
+        detach = 'usb 1-1.3: USB disconnect, device number 4'
+        new = 'usb 1-1.3: new high-speed USB device number 5 using dwc_otg'
+        identity = (recovery.USB_IDENTIFIERS, recovery.USB_SERIAL_EVENT)
+        messages = (old, *identity, detach, new, *identity)
+        rows = [dict(MESSAGE=message, __REALTIME_TIMESTAMP=str(100 + i),
+                     __MONOTONIC_TIMESTAMP=str(200 + i), _SOURCE_MONOTONIC_TIMESTAMP=str(300 + i))
+                for i, message in enumerate(messages)]
+        ring = '\n'.join(f'[    0.{300 + i:06}] {message}' for i, message in enumerate(messages))
+        with patch.object(recovery, 'kernel_connections', return_value=rows[3:]), \
+             patch.object(recovery, 'command', return_value=ring), \
+             patch.object(recovery, 'current_boot_id', return_value=boot):
+            self.assertEqual(recovery.pending_connection(5, 102),
+                             dict(boot_id=boot, attached_monotonic_usec=204))
+            with self.assertRaisesRegex(ValueError, 'No current detach'):
+                recovery.pending_connection(5, 103)
+
+        for journal, kernel_log in (
+                (rows[4:], ring),
+                (rows[3:], ring + '\n[    0.000310] usb 1-1.3: USB disconnect, device number 5'),
+                (rows[3:], ring.replace('[    0.000303]', '[    0.000309]')),
+                (rows[3:], ring.replace(recovery.USB_SERIAL_EVENT, 'usb 1-1.3: SerialNumber: other', 1))):
+            with patch.object(recovery, 'kernel_connections', return_value=journal), \
+                 patch.object(recovery, 'command', return_value=kernel_log), \
+                 self.assertRaisesRegex(ValueError, 'No current detach'):
+                recovery.connection_identity(boot, recovery.reboot_connection(boot, 5, 102))
+
+
 class ManagementRecoveryTests(unittest.TestCase):
     def setUp(self):
         mocks = self.enterContext(ExitStack())

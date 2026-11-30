@@ -1,5 +1,9 @@
 # 项目最终目标与完成门槛
 
+当前交付为 HP M1136 的独立 Linux 驱动，以 Raspberry Pi Model B Rev2／ARMv6 为验收平台。原厂 Windows CAB 和既有 Windows 试验用于确定协议及功能行为。历史开发记录保留此前的 Windows 候选及其测试结果。[当前交付与验收](#1-交付范围)
+
+Pi 已在实体 USB 重连后恢复打印，并经独立 eSCL 完成 75 dpi 灰度整幅及 600 dpi 彩色选区。两份 PNG 像素与原始 USB 帧一致，原打印服务已恢复。独立 CUPS 另已增加可继续的打印占用恢复工具，实体断线验收待执行。[实扫与回滚](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md#整机断电后的恢复与-75600-dpi-实扫) · [打印恢复](analysis/reimplementation/linux-print-reconnect/REPORT.md)
+
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
 WIA RAW 线稿和灰度现在以扫描项的位深属性为准。x86 和 x64 WinPE 经 USBSCAN 从虚拟设备核对了 1 位和 8 位 RAW 的头、像素与释放。0.2.0.9 测试签名候选已通过五项原生信任校验、驱动存储回滚及 x86 和 x64 WinPE 的虚拟设备绑定、COM 激活和卸载。完整 Windows WIA 服务和实体扫描仍待验收。[RAW 位深修复](analysis/reimplementation/wia-acquire/REPORT.md#raw-线稿与灰度的位深选择) · [测试签名](analysis/reimplementation/wia-installation/REPORT.md#0209-测试签名与驱动存储回滚)
@@ -596,13 +600,13 @@ Pi 已完成 armhf 软件部署，安装版本为 `m1136-independent 0.1.0~lab2`
 
 ## 1. 交付范围
 
-完整覆盖已取得的HP M1136/M1130/M1210家族2012 Windows驱动包中的功能：打印光栅编码/压缩与作业参数、扫描协议与图像处理、设备管理、USB/EWS、TWAIN/WIA、Windows接口与生命周期、SDK支持函数、界面、安装/卸载及包内共享组件。
+以已取得的 HP M1136/M1130/M1210 家族 2012 Windows 驱动包为行为参考，在 Linux 上复刻 M1136 的打印光栅编码、压缩与作业参数、平板扫描协议与图像处理、设备管理及 USB/EWS。通过 Linux 的 CUPS、SANE 和 AirSane 提供用户功能，并交付可重建的安装包、配置及回滚流程。
 
 材料边界仍为已取得并校验的2012 CAB。未取得的新安装包、22个缺失可选SDK依赖以及设备固件单列为材料缺口，不能宣称已复刻。今后取得新材料应另建来源清单并明确扩展范围，不悄悄改变分母。
 
-“复刻”指有证据支持的功能/接口兼容实现，不等于复制原厂二进制或逐字节复现原厂构建。硬件不具备的传真、ADF、网络等共享软件分支只做相应软件契约验证，不给M1136虚构硬件能力。
+“复刻”指有证据支持的独立 Linux 功能实现。原厂共享软件中的传真、ADF 和内建网络接口记录为其他机型的功能。M1136 的网络打印、扫描由 Pi 服务提供。
 
-## 2. 两条必须分开的验收线
+## 2. Linux 验收与原厂参考
 
 ### A. Pi实机功能线
 
@@ -616,15 +620,13 @@ Pi 已完成 armhf 软件部署，安装版本为 `m1136-independent 0.1.0~lab2`
 - CUPS、SANE、AirSane等开源基础设施可以明确列为依赖；HP闭源插件、原厂DLL或既有hpcups路径代替独立核心完成关键功能，不能计为该独立核心通过。
 - Mac原生发现和网络打印/扫描作为整合验收另列，保留当前可用服务与回滚方案。
 
-### B. Windows兼容线
+### B. 原厂 Windows 行为参考
 
-在适当的隔离Windows环境验证包内实际支持的架构与接口：DLL/驱动ABI、spooler/端口监视器、TWAIN/WIA/COM、SDK函数、设置界面、安装/卸载/升级及失败回滚。输出、返回值、错误、取消和内存/资源所有权均纳入契约。
-
-**Linux ARMv6上的Pi验证不能证明Windows x86/x64 ABI或Windows安装器兼容。** Windows二进制不能直接当Pi Linux驱动运行。两条线共享可移植核心，但分别需要平台适配和实测证据；目前Windows运行环境尚未确认。
+以原厂数据、协议回放和必要的隔离 Windows 试验核对 Linux 功能行为。分别记录原厂观测、模拟设备结果和 Pi 实机结果。Windows x86/x64 包、ABI、签名和安装状态属于历史参考记录。
 
 ## 3. 完成判定
 
-以[全范围验收矩阵](analysis/full-driver/REIMPLEMENTATION-MATRIX.md)的P/U/M/S/L/W/G条目逐项关闭为准，每项至少记录：
+以[全范围验收矩阵](analysis/full-driver/REIMPLEMENTATION-MATRIX.md)中适用于 M1136 Linux 交付的打印、USB、管理、扫描、集成及发行条目逐项验收。每项至少记录以下证据。
 
 1. 实际支持的功能、参数范围、架构与明确不支持项；
 2. 来源、独立代码、依赖及许可；
@@ -667,7 +669,7 @@ Pi 已完成 armhf 软件部署，安装版本为 `m1136-independent 0.1.0~lab2`
 1. **打印主路径（P01/P02/P04/U01）**：已有编码、组装及checked原生核心不再重写。按[首张独立打印的最短路径](analysis/reimplementation/print-usb/FIRST-PRINT-CRITICAL-PATH.md)，固定A4/600dpi页已完成独立生成、实际准入、真实USB全部字节确认和原服务恢复。继续核对纸面内容/页数/缩放，再推进更多参数与取消/断连/重复/闲置恢复；不重复已完成的固定页模型或首次USB门槛。
 2. **扫描主路径（S01–S05/U01）**：同步C通道已实际完成GET，Python原生适配和150dpi Gray8单页流程已有；具体一次性入口/私有原帧和PGM输出已准备，待非敏感原稿状态明确后执行真实图像、行数、协议结束/释放及错误恢复验收。复用现有维护和通道代码，不再扩展旁支捕获模型代替实扫。
 3. **Pi验证准备与执行**：依据当前“pi你可以任意操作”的授权继续所需测试；明确输入/影响并保留现场证据，参考HPLIP作业与独立后端作业分别标记，不重放未知传输。
-4. **Windows外层及完整包（S06/S07/L/W/G）**：并行梳理未实现契约，建立Windows测试环境，逐接口实现/验证，而不是用Pi成功替代它们。
+4. **Linux 功能对照**。对照原厂打印、扫描和管理行为，优先处理 Linux 用户可观察的设置、结果和错误语义差异。
 5. **发行与完整验收**：可重复构建、明确依赖许可、安装回滚、用户端发现、长期稳定性及完整差异清单。
 
 每个开发增量应对应矩阵中的验收项，说明增加了什么可运行功能或消除了哪个具体阻塞。测试数量只作为回归证据，不作为完成百分比。当前C核心的Pi构建/fake、对应内核源码审查、原生持久日志均已有证据，不再当作从零开始的事项。[Linux fake启动接线与固定验证包](analysis/reimplementation/print-usb/linux-parent/20261115-053443/REPORT.md)的31项模型及旧34项回归之外，[单独获准的新B](analysis/reimplementation/print-usb/linux-parent-pi/20261115-075949/REPORT.md)已实际在Pi/Python3.11通过：经procfd执行/三个fd继承调用一个ARM fake child，wait0、7条父记录/39帧native记录/2807字节一致，同根新ID无spawn拒绝；一个SSH取回51项证据。该修订正常Linux启动子门槛已关闭，不代表运行身份认证或生产可用。本轮已把原生fake停点接入复用Linux helpers的父控制流程和GO意图日志，完成Mac实际组合验证；新ARM gate已通过B1编译/静态审核；Linux五fd/READY/映射拒绝及wait已有一次B2实测，但并未放行GO，不是正常fake事务通过。用户已说明“可以去pi操作，不用申请”；[针对普通 sleep 的 Pi 只读对照](analysis/reimplementation/print-usb/preload-control/20261119-013148/REPORT.md)观察到固定系统 preload 对应的 libarmmem-v6l 和与 ARM `[sigpage]` 标签匹配的页。[新普通进程的页布局对照](analysis/reimplementation/print-usb/arm-layout-control/20261119-125449/REPORT.md)已与 ELF 段/RELRO 及 ARM 内核特殊页源码逐项比对。[独立 v2 固定 fake 环境 maps 检查器](analysis/reimplementation/print-usb/child-maps-v2/20261119-133356/REPORT.md)已完成本地全行模型和拒绝回归，未接入 GO；[从受控 fd 取证的 READY 只观测适配器](analysis/reimplementation/print-usb/ready-observer/20261119-135649/REPORT.md)已通过本地读错/换文件/进程退出/关闭不确定性模型。[只观测包装器已在 Pi 实际运行](analysis/reimplementation/print-usb/ready-observer-pi/20261120-001630/REPORT.md)：固定 ARM fake 后端的两个 READY 样本相同，19 行映射通过；零决定写、纯 EOF、父 wait125。[独立正常 fake 版本的 Pi 实机运行](analysis/reimplementation/print-usb/fake-normal-pi/20261122-131405/REPORT.md)已通过意图同步前后检查、一次 GO、wait0，11 条父记录、39 帧 native 和 2807 字节一致。该 fake 链路不再缺正常样本。[被动维护窗口判定](analysis/reimplementation/print-usb/maintenance-passive/20261123-010730/REPORT.md)在 Pi 拒绝接管：确认两条 CUPS 激活路径，85/87 个进程 fd 目录权限拒绝，队列与扫描状态未知。已用合成 XML 验证 AirSane 状态与任务计数归约；下一步是全目的地 IPP 状态计数和受限持有者覆盖方案，不把 fake 结果当作实际出纸；真正准入与身份边界、维护及非fake结果仍须接线，而不是另加DATA封存或通用收据模型；[新授权的一次只读刷新](analysis/reimplementation/print-usb/readonly-refresh/20261115-044530/REPORT.md)已完成：当前平台/依赖和缓存PRINT匹配，但85个进程fd目录不可见，队列/扫描空闲未查询，不能当作维护就绪；旧只读与特定fake试验许可均已消费；按最新说明继续常规项目内Pi工作，不重试既有未知尝试。生产守卫保持，真实USB、维护窗口和纸面观察另行批准。首张页也不关闭原厂渲染/完整参数、独立扫描、Windows兼容及其他矩阵缺口。
@@ -686,4 +688,4 @@ Pi 已完成 armhf 软件部署，安装版本为 `m1136-independent 0.1.0~lab2`
 
 旧零传输案例已通过固定归档流程保护；本次新代次已完成真实发送并消费，所有记录保留。未知传输不盲目重放，不删除历史，不把摘要或正常 host 返回当成纸面成功。测试页与图片保存在 Pi/Mac 私有目录；不上传外部识别服务。实际扫描使用明确的非敏感测试页，参考 HPLIP 与独立实现分别标记。固件升级、恢复出厂等与当前功能验证无关的操作不作为默认排错手段。
 
-目前目标状态为**未完成**。独立 USB 单页打印和 150 dpi A4 灰度、彩色、线稿以及 300 dpi A4 彩色实扫已有实机证据。纸面量测、其他扫描模式、异常与长期恢复，以及完整 Windows 的签名、安装、应用与回滚继续按矩阵验收。[首次独立打印](analysis/reimplementation/print-usb/first-page-execution/20261126-080024-822dac/REPORT.md) · [全范围矩阵](analysis/full-driver/REIMPLEMENTATION-MATRIX.md)
+目前目标状态为**未完成**。独立 USB 单页打印和 150 dpi A4 灰度、彩色、线稿以及 300 dpi A4 彩色实扫已有实机证据。纸面量测、其他扫描模式、异常与长期恢复、独立网络服务以及 Linux 安装与回滚继续按矩阵验收。[首次独立打印](analysis/reimplementation/print-usb/first-page-execution/20261126-080024-822dac/REPORT.md) · [全范围矩阵](analysis/full-driver/REIMPLEMENTATION-MATRIX.md)

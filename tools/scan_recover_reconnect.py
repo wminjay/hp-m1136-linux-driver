@@ -26,6 +26,7 @@ USB_EVENT = re.compile(r'usb 1-1\.3: (?:USB disconnect, device number ([0-9]+)$|
                        r'new high-speed USB device number ([0-9]+) using )')
 USB_IDENTIFIERS = 'usb 1-1.3: New USB device found, idVendor=03f0, idProduct=042a,'
 USB_SERIAL_EVENT = f'usb 1-1.3: SerialNumber: {USB_SERIAL}'
+KERNEL_RING_LINE = re.compile(r'\[\s*([0-9]+)\.([0-9]{6})\] (usb 1-1\.3: .*)')
 BOOT_ID = re.compile(r'[0-9a-f]{32}')
 NO_DEVICE = re.compile(r'native:-?[0-9]+;libusb:-4;release:-?[0-9]+')
 
@@ -173,6 +174,37 @@ def kernel_connections(boot, limit):
     return (row for row in map(json.loads, log.splitlines()) if row.get('_BOOT_ID') == boot)
 
 
+def rotated_usb_history(journal):
+    if not journal:
+        return []
+    try:
+        log = command('/usr/bin/dmesg', '--color=never')
+    except (OSError, subprocess.SubprocessError):
+        return []
+    ring = []
+    for line in log.splitlines():
+        match = KERNEL_RING_LINE.fullmatch(line)
+        if match:
+            seconds, micros, message = match.groups()
+            ring.append((str(int(seconds) * 10**6 + int(micros)), message))
+    observed = [(row.get('_SOURCE_MONOTONIC_TIMESTAMP'), row['MESSAGE']) for row in journal]
+    if len(ring) <= len(observed) or ring[-len(observed):] != observed:
+        return []
+    # Only the journal may establish that a detach or attach happened after failure.
+    return [dict(MESSAGE=message, __REALTIME_TIMESTAMP='0')
+            for _, message in ring[:-len(observed)]]
+
+
+def reboot_connection(boot, new, since):
+    journal = list(kernel_connections(boot, ()))
+    connection = reboot_reconnect(journal, new, since)
+    if connection is None:
+        history = rotated_usb_history(journal)
+        if history:
+            connection = reboot_reconnect(history + journal, new, since)
+    return connection
+
+
 def connection_identity(boot, last_connection):
     require(last_connection is not None, 'No current detach and reconnect after the failed operation in the kernel journal')
     stamp = last_connection.get('__MONOTONIC_TIMESTAMP', '')
@@ -186,17 +218,19 @@ def reconnect(old, new, since, scan_boot=None, detach_window=None):
     rebooted = scan_boot != boot if scan_boot is not None else boot_started_usec() > since
     if not rebooted:
         require(new != old, 'Printer still has the pre-failure USB address')
-    limit = () if rebooted or detach_window is not None else ('--since', f'@{since // 10**6}')
-    rows = kernel_connections(boot, limit)
-    last_connection = (reboot_reconnect(rows, new, since) if rebooted else
-                       same_boot_reconnect(rows, old, new, since, detach_window))
+    if rebooted:
+        last_connection = reboot_connection(boot, new, since)
+    else:
+        limit = () if detach_window is not None else ('--since', f'@{since // 10**6}')
+        rows = kernel_connections(boot, limit)
+        last_connection = same_boot_reconnect(rows, old, new, since, detach_window)
     return connection_identity(boot, last_connection)
 
 
 def pending_connection(new, since):
     boot = current_boot_id()
     # This lease has no saved address. Require both USB identities.
-    return connection_identity(boot, reboot_reconnect(kernel_connections(boot, ()), new, since))
+    return connection_identity(boot, reboot_connection(boot, new, since))
 
 
 def service_states(units):

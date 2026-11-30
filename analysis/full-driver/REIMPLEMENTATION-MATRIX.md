@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+当前发布验收针对 M1136 的独立 Linux 驱动。下文继续保留 Windows 候选、接口与包的证据和历史差异，供对应 Linux 功能对照使用。[交付范围](../../GOAL.md#1-交付范围)
+
 S07 的 WIA RAW 采集按扫描项的位深属性区分线稿和灰度。x86 和 x64 WinPE 经原生 USBSCAN 验证两种输出和释放，WIA 属性由探针提供。W02 的 0.2.0.9 测试签名候选已通过原生目录成员校验、SetupAPI 回滚、x86 和 x64 WinPE 虚拟设备绑定和卸载。完整 Windows 应用、服务和实体采集仍待验收。[RAW 位深修复](../reimplementation/wia-acquire/REPORT.md#raw-线稿与灰度的位深选择) · [测试签名](../reimplementation/wia-installation/REPORT.md#0209-测试签名与驱动存储回滚)
 
 S07 的 Windows 应用验收已增加 1 位和 8 位 RAW，主机按指定深度验证单通道图像及 USBSCAN 绑定。合成导出和拒绝对照通过，完整 WIA 服务仍待验收。[单通道 RAW 验收](../reimplementation/wia-acquire/REPORT.md#从-windows-应用验收单通道-raw)
@@ -601,11 +603,11 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 | S01 | Marvell/ASP 32字节消息头 | 独立头/帧编解码、有界增量分帧。Pi 已核对 GET6 的 32 字节头、100 字节负载以及实扫图像和结束事件的完整帧 | 更多操作、错误消息和其他模式的实体帧序 |
 | S02 | 100字节作业设置、get/set/default | 独立25字无损编解码及 WIA 字段变换。Pi 取得实体 GET6 模板，验证 1 英寸 Gray8 区域的 SET 和释放。150 dpi A4 灰度实扫核对设备报告的分辨率、格式和区域 | 剩余字段语义、默认设置和更多模式。设备支持的平板范围待物理测量 |
 | S03 | 24字节图像子头、行布局、图像传输 | 独立 Python 编解码、行重组及原帧/PNM 入口，原生 C 实现 Gray6/BRG10 重组、源填充保留和 TWAIN 快照绑定。Pi 的 A4 Gray8/RGB8 实扫从 176/117 个原始图像帧验证每个像素 | 其他模式及布局的实体图像，Windows USBSCAN 运行 |
-| S04 | 资源锁定、开始、取消、中止、事件状态机 | 已接通 Python 及 Windows 采集。Pi 已实测启动前取消，以及命令行和 eSCL 发起的活动扫描 CANCEL3→ABORT4→RELEASE1。eSCL 取消后同一个服务进程完成新选区实扫。新候选实测竞争取图返回 503，原作业及扫描仪仍为 Processing。ACK3 路径通过模型。Pi 实测活动扫描端口断开后保留占用，短时重新枚举后的新作业在设置 GET 时失败。lab35 在 LOCK 前区分只读查询占用，通过 ARMv6 模型验证重连门槛 | Mac 界面取消、实体 ACK3、整机断电后的恢复与新作业、其他并发及异常分支的实机验证 |
+| S04 | 资源锁定、开始、取消、中止、事件状态机 | 已接通 Python 及 Windows 采集。Pi 已实测启动前取消，以及命令行和 eSCL 发起的活动扫描 CANCEL3→ABORT4→RELEASE1。eSCL 取消后同一个服务进程完成新选区实扫。新候选实测竞争取图返回 503，原作业及扫描仪仍为 Processing。ACK3 路径通过模型。Pi 实测活动扫描端口断开后保留占用，短时重新枚举后的新作业在设置 GET 时失败。lab35 在 LOCK 前区分只读查询占用。整机重新上电后，Pi 核对 GET 及接口关闭，清除故障占用并恢复现场打印，随后独立 eSCL 完成两次实扫。[实机和回滚](../reimplementation/linux-scan-reconnect-retry/REPORT.md#整机断电后的恢复与-75600-dpi-实扫) | Mac 界面取消、实体 ACK3、其他并发及异常分支的实机验证 |
 | S05 | 灰度/彩色、dpi/区域、图像格式 | Pi 独立 SANE／AirSane 已完成 150 dpi A4 Gray8、RGB8 和 BlackAndWhite1、300 dpi A4 Gray8 和 RGB8 以及 300 dpi Gray8 偏移选区。PNM 和 eSCL PNG 已与原始帧逐像素核对，150 dpi 线稿另验阈值 128、PNG 与 PDF 位深、PDF 页面尺寸及实际渲染。亮度处理、75–1200 dpi 软件候选、六单位协商和区域换算通过选定的合成验证。Linux 候选的 75 dpi A4 与 600 dpi 有界选区通过原生 SANE 及合成像素核对 | 其他分辨率与区域、亮度和可调阈值、预览、更多图像编辑和容器的实机验证。物理位置、缩放、颜色及重复性待量测 |
 | S06 | TWAIN数据源及会话接口 | 独立 C 会话、可配置 DPI/BW-Gray-RGB/亮度/ROI、六单位、USBSCAN/ASP 绑定及 NATIVE/FILE/MEMORY。x86 与 x64 WinPE 官方 DSM 已通过四种像素类型的合成传输及每架构 20 页的原生句柄检查。新版实扫介质已在模型中核对 USBScan 绑定前后和 BMP 回执 | 完整 Windows 安装和实际 USB 图像、其余能力/默认值/状态、palette/高 DPI 和不等轴成图、CRT locale 变体、完整传输/界面、多个设备、并发及恢复 |
 | S07 | WIA设备属性、回调、COM边界 | 独立属性/WIASERVC、COM、树/项属性、STI端口、平板采集/回调、写属性/删除等已接线；96流场景/46合成图像、当前源码Pi32位和包内源码复建已有证据。WIA 非对称 DPI 的 BMP、旋转 RAW 和源图覆盖失败通过合成及 ARMv6 验证。平板 BMP／RAW 枚举、属性联动及协商后采集通过合成 COM 验证。RAW BGR 原生 WIA 2 来宾探针和证据核验已装入 ISO，导出链通过模型。[WIA 采集与协商](../reimplementation/wia-acquire/REPORT.md)。独立HPImgFlt系统属性/流、RAW、预览及原四导出已实现并交叉构建，[滤镜证据](../reimplementation/image-filter-win32/REPORT.md)。滤镜核心在 x86 和 x64 WinPE 经系统 GDI+ 逐像素核对亮度、对比度、裁剪和旋转，[原生验收](../reimplementation/image-filter-core/REPORT.md)。独立 RAW 滤镜支持 RGB／BGR、8 位灰度和 1 位线稿，保留行序与两轴 DPI。彩色、灰度和线稿通过双架构 WinPE 的系统 GDI+ 核验，灰度和线稿另通过采集器格式对照及 Pi ARMv6 回归。独立 BMP 滤镜保留 BGR24、Gray8 和一位线稿、调色板、行序与两轴密度，28 份采集器 BMP 完成头部对照，三个 BMP 位深均通过双架构 WinPE 像素验收。0.2.0.1 候选将滤镜接入 x86/x64 INF 和签名介质，新 INF 通过 WinPE 原生 InfVerif，[RAW 滤镜](../reimplementation/image-filter-win32/REPORT.md) | Windows真实端口/服务/事件/安装、WIA桥接、真实图像及完整 WIA 滤镜处理链、Windows WIA 服务下的 RAW 应用枚举、属性联动和实扫、Feeder/Film/多页/存储、非对称 DPI 实扫、WIA1、完整取消/恢复/并发及剩余包功能；不关闭 |
-| S08 | eSCL/Bonjour共享 | Mac 图像捕捉已从 Pi 独立后端保存 150 dpi 和 300 dpi A4 实扫彩色 JPEG。Pi 本地 eSCL 已通过 150 dpi A4 灰度、彩色、1 位线稿 PNG 和 PDF，以及 300 dpi A4 彩色实体传输。75 和 600 dpi 的候选网络路径通过 Pi 合成验证，600 dpi 默认整幅超过预算时不启动采集 | 75 与 600 dpi 实扫、更多客户端、格式及长期服务验收 |
+| S08 | eSCL/Bonjour共享 | Mac 图像捕捉已从 Pi 独立后端保存 150 dpi 和 300 dpi A4 实扫彩色 JPEG。Pi 本地 eSCL 已通过 150 dpi A4 灰度、彩色、1 位线稿 PNG 和 PDF，以及 300 dpi A4 彩色实体传输。75 dpi Gray8 整幅及 600 dpi RGB8 选区通过 Pi 实体 USB 和 eSCL PNG 像素核验。600 dpi 默认整幅超过预算时不启动采集。[实扫记录](../reimplementation/linux-scan-reconnect-retry/REPORT.md#整机断电后的恢复与-75600-dpi-实扫) | 75 和 600 dpi 的 Mac 客户端实扫、更多客户端、格式及长期服务验收 |
 
 ## 已开始实现的支持逻辑
 

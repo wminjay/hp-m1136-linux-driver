@@ -1,4 +1,6 @@
-# HP M1136 Windows 驱动分析与独立复刻
+# HP M1136 独立 Linux 驱动
+
+交付目标是在 Raspberry Pi ARMv6 上用独立 USB 核心提供打印、平板扫描、设备管理及 CUPS／SANE／AirSane 集成。原厂 Windows 驱动及既有 Windows 试验是协议和行为参考。[当前验收范围](GOAL.md#1-交付范围)
 
 **最新导出增量：** [INFO只读查询、参数验证与导出暂存](analysis/reimplementation/twain-export-staging/REPORT.md)分开队首信息与实际取页，修正无效MEMORY头和state6清理顺序；独立Source区分预取与已导出计数。完整原导出/SDK/异常、Windows原生、非敏感实扫及整个驱动仍未完成。
 

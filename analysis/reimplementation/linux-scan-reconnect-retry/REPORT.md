@@ -1,5 +1,20 @@
 # Pi 扫描异常重连的恢复重试
 
+## 整机断电后的恢复与 75／600 dpi 实扫
+
+基线为 `5c504cf`。打印机整机重新上电后，Pi 内核记录同一端口的地址 6 断开、地址 7 枚举，设备标识和描述符一致。旧枚举已从 journal 轮转，内核缓冲区仍保留。现场恢复在原占用锁内验证 GET 和接口关闭，清除 5 字节占用并恢复 CUPS。先前排队的两页作业在 Mac 和 Pi 均报告完成，使用的是现有打印队列。
+
+恢复入口现在按内核源单调时间及完整消息核对 journal 与内核缓冲区的重叠记录。缓冲区只提供较早的 USB 身份上下文，重连时间仍由当前启动周期的 journal 验证。本地 64 项相关回归通过。Pi 只读复核补回 20 条 USB 记录并找到地址 7 的连接。已覆盖旧序列号不符、缺少近期断开、新断开已到达缓冲区、时间不符及事件早于故障的拒绝情形。[恢复入口](../../../tools/scan_recover_reconnect.py) · [回归测试](../../../tools/test_scan_recover_reconnect.py)
+
+使用已校验的 lab36／lineart6 候选在同一张非敏感原稿上做两次本地 eSCL 实扫。两次均完成协议 RELEASE、USB 接口关闭及请求清理，PNG 解码像素与 USB 原始帧逐字节一致。
+
+| 模式 | 像素 | USB 图像帧 | 原始像素字节 | PNG SHA-256 |
+| --- | ---: | ---: | ---: | --- |
+| 75 dpi 整幅 Gray8 | 632 × 880 | 176 | 556160 | `1bac801e96a4a9000b857913c8277938eae7b53be151c4b9d17cb30f20c04e5a` |
+| 600 dpi RGB8 选区 | 1200 × 1200 | 80 | 4320000 | `c783e9b6b9b92021aa455a8d344146067c17a9d9b436b811215f143e51d1647c` |
+
+扫描窗口和外层恢复均退出 0。原有 lab33／lineart5 包已恢复且文件校验通过，原 CUPS 单元运行，队列空闲并接收作业，USB 占用文件为空。实扫窗口的独立 CUPS 队列查询曾报调度器尚未就绪，这次窗口的验收结果仅覆盖扫描。原图和源数据保留在 Pi 私有目录。[实扫和回滚记录](../../../toolchain/windows-driver-lab/pi-live-scan.07kWuV/run.log)
+
 ## 75 与 600 dpi 实扫的现场预检
 
 已在 Pi 的私有 root 目录核对并暂存一次性恢复脚本、75 dpi 整幅灰度和 600 dpi 彩色选区脚本。两项实扫复用同一张测试页。Pi 上的候选 lab36 和 lineart6 软件包摘要均匹配。最新只读预检仍看到故障时的地址 6，原扫描占用仍为 inode 263793、5 字节。现场预检拒绝恢复，待打印机整机断电并接回，核对新地址与设置回复后继续。[原生预检](../../../toolchain/windows-driver-lab/pi-escl-live-dpi.vkv9vv_x/pi-acceptance-latest.txt) · [候选摘要](../../../toolchain/windows-driver-lab/pi-escl-live-dpi.vkv9vv_x/pi-acceptance-preflight.txt)
