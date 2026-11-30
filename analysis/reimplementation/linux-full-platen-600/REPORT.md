@@ -56,3 +56,5 @@ Pi 已从 `4357f04` 对应源码原生构建带更新期限的 lab48。SANE ELF 
 - 对应源码 SHA-256 为 `3c6ea5d9f6532d4da1a64a2f544e2257e48d7d6b3cf29f1e06fd4825f653d219`。[对应源码](../../../toolchain/windows-driver-lab/pi-linux-fullplaten48.wmNlDX/m1136-independent_0.1.0~lab48_source.tar.gz) · [Pi 构建回执](../../../toolchain/windows-driver-lab/pi-linux-fullplaten48.wmNlDX/pi-build.txt)
 
 同一提交的 ARMv6 C SANE 前端从合成采集逐字节核对 5100 × 7014、107,314,200 字节 RGB 与 EOF。独立核验器返回 `known-scan-normal`，验证了 7285 个文件、325,229,432 字节证据及 6936 次模拟原生调用。采集与落盘耗时 356.918 秒，独立核验另外耗时 219.409 秒，worker 峰值 RSS 为 26,892 KiB。测试期间还有其他隔离构建及入口模型运行。USB 传输计数仍为 86，实体尺寸和耗时仍待验证。[ARMv6 合成回执](../../../toolchain/windows-driver-lab/pi-linux-fullplaten48.wmNlDX/pi-smoke.txt)
+
+含更新期限的 `cb67c0b` 已为端口地址 4 准备新的整幅 CLI 包。Pi 上 48 项模型与预览通过，本机复核封存执行脚本为 92,325 字节，实体执行仍未消费。此包继承 600 秒采集余量，供空闲后已知 150 dpi 采集完成并确认 RELEASE 后执行。[新版一次性准备回执](../../../toolchain/windows-driver-lab/pi-sealed-next-scans.IGUdg1/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-154751-15b71e/ssh.stdout)
