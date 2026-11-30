@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+原厂 EWS 在 x86/x64 WinPE 上使用非零写入超时时，两架构均在发送 USB 请求前返回 121。仅将写入超时设为 0 后，两架构均完成耗材 GET。同一 x86 来宾中的复刻版使用 3000 ms 相对超时也成功完成查询。[原厂对照](analysis/reimplementation/ews-usb-fixture/REPORT.md#原厂双架构与复刻版的超时对照)
+
 x86 WinPE 已通过虚拟 USB 意外拔除与同端口重连。挂起的 EWS 请求收到设备未就绪，通知事件触发，旧接口消失。重连后复用已暂存的驱动，并在新句柄上完成两次耗材 GET。实体与完整 Windows 验收继续开放。[拔除与重连验收](analysis/reimplementation/ews-usb-fixture/REPORT.md#x86-winpe-意外拔除与重连)
 
 x86 WinPE 已经在虚拟 USB 上确认 EWS 中断等待取消、取消后重新等待、8 字节中断交付及一次性事件通知。实体中断和完整 Windows 上的并发与设备移除仍待验收。[中断验收](analysis/reimplementation/ews-usb-fixture/REPORT.md#x86-winpe-中断和取消)

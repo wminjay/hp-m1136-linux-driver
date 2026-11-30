@@ -18,7 +18,7 @@ static const GUID ews_guid = {0x4cf4b43d, 0x4834, 0x4595,
 static const WCHAR parent_id[] = L"USB\\VID_03F0&PID_042A\\M1136LAB0001";
 static struct nse_exchange exchanges[2];
 
-enum probe_mode { BULK, INTERRUPT, DISCONNECT };
+enum probe_mode { BULK, INTERRUPT, DISCONNECT, WRITE_TIMEOUT_ZERO };
 
 struct interrupt_probe {
     HANDLE device;
@@ -95,6 +95,8 @@ static int send_bulk(void *handle, const void *bytes, uint32_t size, uint32_t *w
 {
     DWORD count = 0;
     BOOL ok = WriteFile(handle, bytes, size, &count, NULL);
+    if (!ok)
+        report("WriteFile error ", GetLastError());
     *written = count;
     return ok != FALSE;
 }
@@ -103,6 +105,8 @@ static int receive_bulk(void *handle, void *bytes, uint32_t size, uint32_t *read
 {
     DWORD count = 0;
     BOOL ok = ReadFile(handle, bytes, size, &count, NULL);
+    if (!ok)
+        report("ReadFile error ", GetLastError());
     *read = count;
     return ok != FALSE;
 }
@@ -205,7 +209,7 @@ static DWORD verify_interrupt(struct interrupt_probe *probe, unsigned round)
     return ResetEvent(probe->notification) ? ERROR_SUCCESS : GetLastError();
 }
 
-static DWORD exercise(HANDLE handle, struct interrupt_probe *interrupt)
+static DWORD exercise(HANDLE handle, struct interrupt_probe *interrupt, DWORD write_timeout)
 {
     BYTE descriptor[18];
     DWORD bytes;
@@ -235,10 +239,12 @@ static DWORD exercise(HANDLE handle, struct interrupt_probe *interrupt)
             return status;
     }
     DWORD status = set_timeout(handle, 3, 3000);
+    if (!status && write_timeout != 3000)
+        status = set_timeout(handle, 1, write_timeout);
     for (DWORD i = 0; i < 3 && !status; ++i) {
         DWORD actual;
         status = read_timeout(handle, i, &actual);
-        if (!status && actual != 3000)
+        if (!status && actual != (i == 1 ? write_timeout : 3000))
             status = ERROR_INVALID_DATA;
     }
     report("Timeout set and readback ", status);
@@ -354,7 +360,7 @@ static DWORD run(enum probe_mode mode)
                                 NULL, OPEN_EXISTING, 0, NULL);
     if (handle == INVALID_HANDLE_VALUE)
         return GetLastError();
-    if (mode != BULK) {
+    if (mode == INTERRUPT || mode == DISCONNECT) {
         // The request storage remains live through process exit if cleanup
         // cannot confirm completion in the isolated WinPE guest.
         static struct interrupt_probe probe;
@@ -368,7 +374,7 @@ static DWORD run(enum probe_mode mode)
             if (!probe.operation.hEvent || !probe.notification)
                 status = ERROR_NOT_ENOUGH_MEMORY;
             else if (mode == INTERRUPT)
-                status = exercise(handle, &probe);
+                status = exercise(handle, &probe, 3000);
             else
                 status = exercise_disconnect(handle, &probe, path);
             if (probe.pending) {
@@ -385,7 +391,7 @@ static DWORD run(enum probe_mode mode)
                 CloseHandle(probe.notification);
         }
     } else {
-        status = exercise(handle, NULL);
+        status = exercise(handle, NULL, mode == WRITE_TIMEOUT_ZERO ? 0 : 3000);
     }
     if (!CloseHandle(handle) && !status)
         status = GetLastError();
@@ -404,6 +410,8 @@ void ewsUsbMain(void)
             status = run(INTERRUPT);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--disconnect", -1, FALSE) == CSTR_EQUAL)
             status = run(DISCONNECT);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--write-timeout-zero", -1, FALSE) == CSTR_EQUAL)
+            status = run(WRITE_TIMEOUT_ZERO);
         LocalFree(argv);
     }
     report("EWS USB probe status ", status);

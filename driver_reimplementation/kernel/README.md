@@ -81,13 +81,16 @@ capacity from a shorter USB packet.
 ## Compatibility differences and remaining work
 
 - Windows 7/10 x86/x64 and the M1136-family
-  `VID_03F0&PID_042A&MI_01` installation entry are build targets, with no
-  Windows load or hardware validation. XP/Vista, other acquired device IDs and
+  `VID_03F0&PID_042A&MI_01` installation entry are build targets. The Windows 10 x86 candidate runs in
+  WinPE with a virtual M1136 USB device. The other candidate builds and physical
+  USB still need load validation. XP/Vista, other acquired device IDs and
   the full project's remaining platforms still require implementation and
   validation.
-- Both bulk directions use relative millisecond timeouts. The original x64
-  write code multiplies by **positive** 10,000 at VA 0x1171d, unlike its read
-  path. Invalid selectors now fail instead of accepting unspecified output or
+- Both bulk directions use relative millisecond timeouts. The original write code multiplies by
+  **positive** 10,000 at x86 VA 0x11941 and x64 VA 0x1171d. With a nonzero
+  write timeout, both original builds timed out before sending bulk OUT in
+  WinPE. The x86 candidate completed the same GET with a 3000 ms write
+  timeout. [WinPE comparison](../../analysis/reimplementation/ews-usb-fixture/REPORT.md#原厂双架构与复刻版的超时对照). Invalid selectors now fail instead of accepting unspecified output or
   pipe pointers. Failed transfers return zero information.
 - String descriptor capacity is measured in UTF-16 bytes correctly; unsafe
   original byte/character handling is not reproduced. Notification structures
