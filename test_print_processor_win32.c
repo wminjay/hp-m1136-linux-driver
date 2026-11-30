@@ -242,9 +242,32 @@ void check_print_processor(const unsigned char *input, uint32_t bytes,
     const uint16_t *types[2];
     memcpy(types, entries.bytes, sizeof(types));
     assert(returned == 2 && same(types[0], raw) && types[1][0] == 'I' && types[1][1] == 'M');
-    assert(GetPrintProcessorCapabilities(imf, 0, NULL, 0, &needed) == 234 && needed == 16);
-    assert(!GetPrintProcessorCapabilities(imf, 0, entries.bytes, sizeof(entries), &needed));
-    assert(entries.bytes[0] == 1 && entries.bytes[4] == 1 && entries.bytes[12] == 255);
+    assert(GetPrintProcessorCapabilities(imf, 0, NULL, 0, &needed) == 234 && needed == 36);
+    for (uint32_t size = 0; size <= sizeof(entries.bytes); ++size) {
+        const uint16_t *const datatypes[] = {raw, imf};
+        for (unsigned i = 0; i < sizeof(datatypes) / sizeof(*datatypes); ++i) {
+            const uint32_t status = size < 16 ? 234 : 0;
+            const uint32_t length = size >= 16 && size < 36 ? 16 : 36;
+            const unsigned char expected_caps[36] = {
+                size >= 36 ? 2 : 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0,
+                i ? 255 : 1, i ? 127 : 0,
+            };
+            memset(entries.bytes, 0xa5, sizeof(entries.bytes));
+            assert(GetPrintProcessorCapabilities(datatypes[i], UINT32_MAX, entries.bytes, size,
+                                                 &needed) == status && needed == length);
+            const uint32_t written = status ? 0 : needed;
+            assert(!memcmp(entries.bytes, expected_caps, written));
+            for (uint32_t j = written; j < sizeof(entries.bytes); ++j)
+                assert(entries.bytes[j] == 0xa5);
+        }
+    }
+    memset(entries.bytes, 0xa5, sizeof(entries.bytes));
+    assert(GetPrintProcessorCapabilities(imf, 0, NULL, 16, &needed) == 87 && needed == 16);
+    assert(GetPrintProcessorCapabilities(imf, 0, entries.bytes, 36, NULL) == 87);
+    assert(GetPrintProcessorCapabilities(title, 0, entries.bytes, 36, &needed) == 1804 && needed == 36);
+    assert(GetPrintProcessorCapabilities(NULL, 0, entries.bytes, 36, &needed) == 1804 && needed == 36);
+    for (unsigned i = 0; i < sizeof(entries.bytes); ++i)
+        assert(entries.bytes[i] == 0xa5);
 
     init(imf, input, bytes);
     assert(!PrintDocumentOnPrintProcessor(state.processor, title) && state.error == 87);

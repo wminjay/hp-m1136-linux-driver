@@ -5,7 +5,7 @@ Signature="$Windows NT$"
 Class=Printer
 ClassGUID={4D36E979-E325-11CE-BFC1-08002BE10318}
 Provider=%Provider%
-DriverVer=11/29/2026,0.1.1.0
+DriverVer=11/29/2026,0.1.1.1
 CatalogFile=m1136print.cat
 PnpLockdown=1
 

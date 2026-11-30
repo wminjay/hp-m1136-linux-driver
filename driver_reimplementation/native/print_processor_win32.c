@@ -327,15 +327,22 @@ int MPP_CALL EnumPrintProcessorDatatypesW(const uint16_t *server, const uint16_t
 
 uint32_t MPP_CALL GetPrintProcessorCapabilities(const uint16_t *datatype, uint32_t attributes,
     unsigned char *data, uint32_t bytes, uint32_t *needed) {
+    enum { CAPS_1_BYTES = 16, CAPS_2_BYTES = 36, NORMAL_PRINT = 0 };
     (void)attributes;
     if (!needed) return MPP_INVALID_PARAMETER;
     uint32_t kind = type(datatype);
-    const uint32_t caps[] = {1, 1, 0, kind == 2 ? INT16_MAX : 1};
-    *needed = sizeof(caps);
+    /* Windows selects the largest structure that fits and reports the current
+       structure's size when the buffer cannot hold either level. */
+    uint32_t level = bytes >= CAPS_2_BYTES ? 2 : 1;
+    uint32_t length = bytes >= CAPS_1_BYTES && level == 1 ? CAPS_1_BYTES : CAPS_2_BYTES;
+    *needed = length;
     if (!kind) return MPP_INVALID_DATATYPE;
-    if (bytes < *needed) return MPP_MORE_DATA;
+    if (bytes < CAPS_1_BYTES) return MPP_MORE_DATA;
     if (!data) return MPP_INVALID_PARAMETER;
-    for (uint32_t i = 0; i < sizeof(caps); i++)
+    /* One page per side in document order. The level-two feature flags are
+       zero because this processor does not provide those operations. */
+    const uint32_t caps[CAPS_2_BYTES / 4] = {level, 1, NORMAL_PRINT, kind == 2 ? INT16_MAX : 1};
+    for (uint32_t i = 0; i < length; i++)
         data[i] = (unsigned char)(caps[i / 4] >> (8 * (i % 4)));
     return 0;
 }
