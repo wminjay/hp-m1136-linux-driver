@@ -6,14 +6,14 @@
 #include <string.h>
 #define QF_FAIL ((int32_t)0x80004005u)
 static struct {
-    int32_t values[9],rotation,threshold,read_hr,query_hr,next_hr,message_hr,write_hr;
+    int32_t values[9],rotation,threshold,item_depth,depth_hr,read_hr,query_hr,next_hr,message_hr,write_hr;
     unsigned calls,fail_at,clears,clear_fail,string_count,callback_refs,stream_refs,messages,writes,short_at,write_fail_at,cancel_at,cancel_on_write,depth_written,dirty_query,dirty_stream,variant_type,variant_index;
     uint32_t bytes,last_percent;unsigned char output[65536];uint16_t *strings[4];struct wa_guid category;
 } qf;
 static int32_t qf_step(void) {return ++qf.calls==qf.fail_at?QF_FAIL:0;}
 void qf_fresh(void) {
     assert(!qf.string_count && !qf.callback_refs && !qf.stream_refs);memset(&qf,0,sizeof(qf));
-    const int32_t defaults[]={150,150,0,0,3,2,2,0,0};memcpy(qf.values,defaults,sizeof(defaults));qf.category=wa_category_flatbed;qf.threshold=128;qf.variant_index=3;
+    const int32_t defaults[]={150,150,0,0,3,2,2,0,0};memcpy(qf.values,defaults,sizeof(defaults));qf.category=wa_category_flatbed;qf.threshold=128;qf.item_depth=8;qf.variant_index=3;
 }
 int qf_owned(const uint16_t *p) {for(unsigned i=0;i<4;i++)if(p && qf.strings[i]==p)return 1;return 0;}
 int32_t qf_guid(void *item,uint32_t id,struct wa_guid *out) {assert(item==(void *)10 && id==0x101d);int32_t hr=qf_step();if(!hr)*out=qf.category;return hr;}
@@ -25,7 +25,15 @@ int32_t qf_multiple(void *item,uint32_t n,const struct wa_propspec *p,struct wa_
     return qf.read_hr;
 }
 int32_t qf_clear(struct wa_variant *v) {if(++qf.clears==qf.clear_fail)return QF_FAIL;memset(v,0,sizeof(*v));return 0;}
-int32_t qf_long(void *item,uint32_t id,int32_t *out) {assert(item==(void *)10 && (id==0x180d || id==0x180f));int32_t hr=qf_step();if(!hr)*out=id==0x180d?qf.rotation:qf.threshold;return hr;}
+int32_t qf_long(void *item,uint32_t id,int32_t *out) {
+    assert(item==(void *)10 && (id==0x180d || id==0x180f || id==0x1008));
+    int32_t hr=qf_step();if(hr)return hr;
+    if(id==0x1008) {
+        if(qf.depth_hr)return qf.depth_hr;
+        *out=qf.item_depth;
+    } else *out=id==0x180d?qf.rotation:qf.threshold;
+    return 0;
+}
 int32_t qf_write_long(void *item,uint32_t id,int32_t value) {assert(item==(void *)10 && id==0x1008 && (value==1 || value==8 || value==24));qf.depth_written=(unsigned)value;return qf_step();}
 int32_t qf_string(void *item,uint32_t id,uint16_t **out) {
     assert(item==(void *)10 && (id==0x1002 || id==0x1003) && !*out);int32_t hr=qf_step();if(hr)return hr;

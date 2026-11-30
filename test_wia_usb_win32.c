@@ -8,10 +8,10 @@ WA_IMPORT void *WA_CALL CreateEventW(void *,int32_t,int32_t,const uint16_t *);
 WA_IMPORT int32_t WA_CALL CloseHandle(void *);
 WA_IMPORT uint32_t WA_CALL GetLastError(void);
 
-enum callback_case { SKIP, CANCEL, BMP, RAW };
+enum callback_case { SKIP, CANCEL, BMP, RAW, RAW_MONO, RAW_GRAY };
 static struct {
     struct imf_stream *stream;
-    uint32_t refs,calls,percent,bytes,depth,datatype;
+    uint32_t refs,calls,percent,bytes,depth,datatype,item_depth;
     enum callback_case test;
 } probe;
 static unsigned item;
@@ -37,11 +37,14 @@ static int32_t WA_CALL properties(void *context,uint32_t count,const struct wa_p
     return 0;
 }
 
-static int32_t WA_CALL rotation(void *context,uint32_t id,int32_t *out,
+static int32_t WA_CALL read_long(void *context,uint32_t id,int32_t *out,
                                 struct wa_property_context *previous,int32_t required)
 {
-    if(context!=&item || id!=0x180d || previous || required!=1)return WA_INVALIDARG;
-    *out=0;
+    if(context!=&item || previous || required!=1)return WA_INVALIDARG;
+    if(id==0x180d)*out=0;
+    else if(id==0x1008 && probe.datatype==2)*out=(int32_t)probe.item_depth;
+    else if(id==0x180f && probe.item_depth==1)*out=128;
+    else return WA_INVALIDARG;
     return 0;
 }
 
@@ -71,8 +74,8 @@ int32_t (WA_CALL *const category_import)(void *,uint32_t,struct wa_guid *,struct
     WIA_IMPORT(wiasReadPropGuid,20)=category;
 int32_t (WA_CALL *const properties_import)(void *,uint32_t,const struct wa_propspec *,struct wa_variant *,struct wa_variant *)
     WIA_IMPORT(wiasReadMultiple,20)=properties;
-int32_t (WA_CALL *const rotation_import)(void *,uint32_t,int32_t *,struct wa_property_context *,int32_t)
-    WIA_IMPORT(wiasReadPropLong,20)=rotation;
+int32_t (WA_CALL *const read_long_import)(void *,uint32_t,int32_t *,struct wa_property_context *,int32_t)
+    WIA_IMPORT(wiasReadPropLong,20)=read_long;
 int32_t (WA_CALL *const depth_import)(void *,uint32_t,int32_t) WIA_IMPORT(wiasWritePropLong,12)=depth;
 int32_t (WA_CALL *const name_import)(void *,uint32_t,uint16_t **,struct wa_property_context *,int32_t)
     WIA_IMPORT(wiasReadPropStr,20)=name;
@@ -136,26 +139,30 @@ static uint32_t le32(const unsigned char *p)
     return p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24;
 }
 
-static int stream_matches(int raw)
+static int stream_matches(int raw,uint32_t row_width,uint32_t expected_bytes)
 {
     static const unsigned char bmp_pixels[]={71,41,11,81,51,21,91,61,31,0,0,0,70,40,10,80,50,20,90,60,30,0,0,0};
     static const unsigned char raw_pixels[]={10,40,70,20,50,80,30,60,90,0,0,0,11,41,71,21,51,81,31,61,91,0,0,0};
+    static const unsigned char gray_pixels[]={0,127,128,0,255,200,15,0};
+    static const unsigned char mono_pixels[]={0x20,0,0,0,0xc0,0,0,0};
     unsigned char pixels[105];
     struct imf_stream *stream=probe.stream;
     uint32_t bytes=0;
     if(stream->vt->seek(stream,0,0,NULL) || stream->vt->read(stream,pixels,sizeof(pixels),&bytes)<0 ||
-       bytes!=(raw?104u:78u))return 0;
+       bytes!=expected_bytes)return 0;
     if(raw) {
         if(le32(pixels)!=0x57415257 || le32(pixels+4)!=0x10000 || le32(pixels+8)!=80 ||
            le32(pixels+12)!=150 || le32(pixels+16)!=150 || le32(pixels+20)!=3 ||
-           le32(pixels+24)!=2 || le32(pixels+28)!=12 || le32(pixels+32)!=24 ||
-           le32(pixels+36)!=3 || le32(pixels+40)!=6 || le32(pixels+68)!=24)return 0;
+           le32(pixels+24)!=2 || le32(pixels+28)!=row_width || le32(pixels+32)!=probe.item_depth ||
+           le32(pixels+36)!=(probe.datatype==2?1u:3u) || le32(pixels+40)!=probe.datatype ||
+           pixels[44]!=(probe.datatype==2?probe.item_depth:8u) || le32(pixels+68)!=row_width*2)return 0;
     } else if(pixels[0]!='B' || pixels[1]!='M' || le32(pixels+2)!=78 ||
               le32(pixels+10)!=54 || le32(pixels+14)!=40 || le32(pixels+18)!=3 ||
               le32(pixels+22)!=2 || le32(pixels+26)!=0x180001 || le32(pixels+34)!=24 ||
               le32(pixels+38)!=5906 || le32(pixels+42)!=5906)return 0;
     const unsigned char *expected=raw?raw_pixels:bmp_pixels;
-    for(unsigned i=0;i<sizeof(bmp_pixels);i++)
+    if(probe.datatype==2)expected=probe.item_depth==1?mono_pixels:gray_pixels;
+    for(unsigned i=0;i<row_width*2;i++)
         if(pixels[(raw?80:54)+i]!=expected[i])return 0;
     return 1;
 }
@@ -186,17 +193,20 @@ uint32_t exercise_wia_usb(const uint16_t *path,void (*report)(const char *,uint3
     wq_win32_configure(&state);
     uint32_t status=0;
     static const char *const result_labels[]={
-        "WIA skip result ","WIA cancel result ","WIA BMP acquisition result ","WIA RAW acquisition result "
+        "WIA skip result ","WIA cancel result ","WIA BMP acquisition result ","WIA RAW acquisition result ",
+        "WIA RAW line art result ","WIA RAW grayscale result "
     };
-    for(unsigned step=SKIP;step<=RAW && !status;step++) {
-        int raw=step==RAW;
+    for(unsigned step=SKIP;step<=RAW_GRAY && !status;step++) {
+        int raw=step>=RAW,gray=step>=RAW_MONO;
         probe.test=(enum callback_case)step;
         probe.refs=1;
         probe.calls=probe.percent=probe.bytes=probe.depth=0;
-        probe.datatype=raw?6:3;
+        probe.datatype=gray?2:raw?6:3;
+        probe.item_depth=gray?(step==RAW_MONO?1:8):24;
+        uint32_t row_width=gray?4:12,expected_bytes=(raw?80:54)+row_width*2;
         int32_t hr=CreateStreamOnHGlobal(NULL,1,&probe.stream);
         if(hr) {status=(uint32_t)hr;break;}
-        struct wq_transfer transfer={.size=sizeof(transfer),.depth=8,
+        struct wq_transfer transfer={.size=sizeof(transfer),.depth=step==RAW_GRAY?1:8,
             .format=raw?wa_format_raw:wa_format_bmp,.tymed=2,.callback=&callback};
         int32_t error=1;
         hr=wq_acquire(&state,&hardware,&item,2,&transfer,&error);
@@ -206,17 +216,17 @@ uint32_t exercise_wia_usb(const uint16_t *path,void (*report)(const char *,uint3
         report("WIA stream bytes ",probe.bytes);
         if(state.blocked || hardware.blocked || hardware.acquiring || state.work)
             return (uint32_t)WA_UNEXPECTED;
-        if(error || probe.refs!=1 || probe.depth!=24)status=13;
+        if(error || probe.refs!=1 || probe.depth!=(gray?0u:24u))status=13;
         else if(step==SKIP || step==CANCEL) {
             unsigned cancelled=step==CANCEL;
             int empty=stream_empty();
             report("WIA output stream empty ",empty);
             if(hr!=(int32_t)cancelled || probe.calls!=(cancelled?2u:0u) || probe.percent ||
                probe.bytes || transfer.item_size || !empty)status=13;
-        } else if(hr || !probe.calls || probe.percent!=100 || probe.bytes!=(raw?104u:78u) ||
-                  transfer.width!=3 || transfer.lines!=2 || transfer.depth!=24 || transfer.xres!=150 ||
-                  transfer.yres!=150 || transfer.row_bytes!=12 || transfer.item_size!=(int32_t)probe.bytes ||
-                  !stream_matches(raw))status=hr?(uint32_t)hr:13;
+        } else if(hr || !probe.calls || probe.percent!=100 || probe.bytes!=expected_bytes ||
+                  transfer.width!=3 || transfer.lines!=2 || transfer.depth!=(int32_t)probe.item_depth || transfer.xres!=150 ||
+                  transfer.yres!=150 || transfer.row_bytes!=(int32_t)row_width || transfer.item_size!=(int32_t)probe.bytes ||
+                  !stream_matches(raw,row_width,expected_bytes))status=hr?(uint32_t)hr:13;
         if(probe.stream->vt->release(probe.stream) && !status)status=13;
         probe.stream=NULL;
     }

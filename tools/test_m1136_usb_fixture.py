@@ -6,11 +6,30 @@ import unittest
 from m1136_usb_fixture import (
     CAPABILITIES, CONTROL, EWS_GET, EWS_RESPONSE, Fixture, LONG_HEADER, SHORT_HEADER,
     SCAN_GET_SETTINGS, SCAN_PAGE_PREFIX, SCAN_PAGE_SETTINGS, SCAN_PAGE_SUFFIX,
-    SCAN_ROW_REMAINDER, SCAN_SETTINGS_REPLY, SCAN_WIA_SETTINGS, scan_frame,
+    SCAN_ROW_REMAINDER, SCAN_SETTINGS_REPLY, SCAN_WIA_GRAY_SETTINGS, SCAN_WIA_SETTINGS, scan_frame,
 )
 
 
 class FixtureWireTest(unittest.TestCase):
+    def test_wia_gray_rows_are_padded_and_followed_by_release(self):
+        fixture = Fixture(None, scan_page=True)
+        self.assertTrue(fixture.scan_write(scan_frame(0)))
+        self.assertEqual(fixture.scan_read(128), scan_frame(0))
+        self.assertTrue(fixture.scan_write(scan_frame(7, outgoing_length=100)))
+        self.assertTrue(fixture.scan_write(SCAN_WIA_GRAY_SETTINGS))
+        self.assertEqual(fixture.scan_read(128), scan_frame(7))
+        self.assertTrue(fixture.scan_write(scan_frame(2)))
+        self.assertEqual(fixture.scan_read(128), scan_frame(2))
+        header = struct.pack('>6I', 6, 0, 0, 1, 3, 4)
+        expected = (scan_frame(9, SCAN_WIA_GRAY_SETTINGS) + scan_frame(10) + scan_frame(11) +
+                    scan_frame(5, header + bytes((0, 127, 128, 255))) +
+                    scan_frame(5, header + bytes((255, 200, 15, 255))) +
+                    scan_frame(14) + scan_frame(13) + scan_frame(12))
+        data = b''.join(fixture.scan_read(512) for _ in range(8))
+        self.assertEqual(data, expected)
+        self.assertTrue(fixture.scan_write(scan_frame(1)))
+        self.assertEqual(fixture.scan_read(128), scan_frame(1))
+
     def test_high_speed_enumeration_and_idle_ews(self):
         self.exercise_peer(CAPABILITIES, LONG_HEADER, "<BBHIH", (0, 0))
 

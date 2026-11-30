@@ -86,7 +86,16 @@ static int32_t prepare(struct wq_state *s,void *item,struct wq_transfer *t) {
     if(w->raw?(type!=2 && type!=6 && type!=7):(type!=0 && type!=2 && type!=3))return WQ_NOTIMPL;
     int32_t rotation=0;hr=s->services.read_long(c,item,0x180d,&rotation);if(hr<0)return hr;if(rotation<0 || rotation>3)return WA_INVALIDARG;
     w->datatype=(uint32_t)type;w->color=type==3 || type==6 || type==7;w->threshold=128;w->rotation=(uint32_t)rotation;
-    w->bits=w->color?24:(type==0 || (w->raw && type==2 && t->depth==1))?1:8;
+    int raw_gray=w->raw && type==2;
+    int32_t depth=w->color?24:type==0?1:8;
+    if(raw_gray) {
+        /* WIA_DATA_GRAYSCALE covers both RAW depths. The current item
+           property describes the selection, independently of the stream context. */
+        hr=s->services.read_long(c,item,0x1008,&depth);
+        if(hr<0)return hr;
+        if(hr!=0 || (depth!=1 && depth!=8))return WA_INVALIDARG;
+    }
+    w->bits=(uint32_t)depth;
     if(w->bits==1) {int32_t threshold=0;hr=s->services.read_long(c,item,0x180f,&threshold);if(hr<0)return hr;if(threshold<0 || threshold>255)return WA_INVALIDARG;w->threshold=(uint32_t)threshold;}
     uint32_t d=(uint32_t)(xdpi>ydpi?xdpi:ydpi);
     uint32_t left=(uint32_t)x*100/(uint32_t)xdpi,top=(uint32_t)y*100/(uint32_t)ydpi;
@@ -105,8 +114,7 @@ static int32_t prepare(struct wq_state *s,void *item,struct wq_transfer *t) {
     w->horizontal=(struct wq_axis){(uint32_t)x,(uint32_t)xdpi,left*d/100};
     w->vertical=(struct wq_axis){(uint32_t)y,(uint32_t)ydpi,top*d/100};
     w->width=(uint32_t)width;w->height=(uint32_t)height;
-    int32_t depth=(int32_t)w->bits;
-    if(t->depth!=depth) {hr=s->services.write_long(c,item,0x1008,depth);if(hr<0)return hr;}
+    if(!raw_gray && t->depth!=depth) {hr=s->services.write_long(c,item,0x1008,depth);if(hr<0)return hr;}
     return 0;
 }
 static void put32(unsigned char *p,uint32_t n) {for(unsigned i=0;i<4;i++)p[i]=(unsigned char)(n>>(8*i));}

@@ -47,6 +47,8 @@ scan_page_words[18], scan_page_words[19] = 14, 20
 SCAN_PAGE_SETTINGS = struct.pack(">25I", *scan_page_words)
 scan_page_words[18], scan_page_words[19] = 2, 2
 SCAN_WIA_SETTINGS = struct.pack(">25I", *scan_page_words)
+scan_page_words[15], scan_page_words[24] = 6, 0
+SCAN_WIA_GRAY_SETTINGS = struct.pack(">25I", *scan_page_words)
 SCAN_IMAGE_HEADER = struct.pack(">6I", 10, 0, 0, 1, 3, 4)
 # Two padded BRG rows with different channel values.
 SCAN_PLANES = bytes((70, 80, 90, 255, 10, 20, 30, 255, 40, 50, 60, 255,
@@ -60,7 +62,14 @@ SCAN_PAGE_PREFIX = b"".join((
     SCAN_NEXT_ROW[:SCAN_ROW_SPLIT],
 ))
 SCAN_ROW_REMAINDER = SCAN_NEXT_ROW[SCAN_ROW_SPLIT:]
-SCAN_PAGE_SUFFIX = SCAN_ROW_REMAINDER + scan_frame(14) + scan_frame(13) + scan_frame(12)
+SCAN_DONE = scan_frame(14) + scan_frame(13) + scan_frame(12)
+SCAN_PAGE_SUFFIX = SCAN_ROW_REMAINDER + SCAN_DONE
+SCAN_GRAY_HEADER = struct.pack(">6I", 6, 0, 0, 1, 3, 4)
+SCAN_GRAY_NEXT_ROW = scan_frame(5, SCAN_GRAY_HEADER + bytes((255, 200, 15, 255)))
+SCAN_GRAY_PREFIX = (scan_frame(10) + scan_frame(11) +
+                    scan_frame(5, SCAN_GRAY_HEADER + bytes((0, 127, 128, 255))) +
+                    SCAN_GRAY_NEXT_ROW[:SCAN_ROW_SPLIT])
+SCAN_GRAY_REMAINDER = SCAN_GRAY_NEXT_ROW[SCAN_ROW_SPLIT:]
 EWS_GET = (b"GET /DevMgmt/ConsumableConfigDyn.xml HTTP/1.1\r\nCONTENT-LENGTH: 0\r\n"
            b"USER-AGENT:hp Proxy/3.0\r\nHOST:localhost:3910\r\n\r\n")
 EWS_BODY = (
@@ -279,7 +288,7 @@ class Fixture:
         elif self.scan_phase == "locked" and outgoing == scan_frame(7, outgoing_length=100):
             self.scan_phase = "waiting for settings"
         elif self.scan_phase == "waiting for settings" and outgoing in (
-                SCAN_PAGE_SETTINGS, SCAN_WIA_SETTINGS):
+                SCAN_PAGE_SETTINGS, SCAN_WIA_SETTINGS, SCAN_WIA_GRAY_SETTINGS):
             self.scan_selection = outgoing
             self.scan_phase, self.scan_pending = "ready", scan_frame(7)
         elif self.scan_phase == "ready" and outgoing == scan_frame(2):
@@ -288,7 +297,7 @@ class Fixture:
             self.scan_phase, self.scan_pending = "finished", scan_frame(4)
         elif self.scan_phase == "image prefix" and outgoing == scan_frame(3):
             # Finish the in-flight frame before reporting ABORT on the same stream.
-            self.scan_phase, self.scan_pending = "finished", SCAN_ROW_REMAINDER + scan_frame(4)
+            self.scan_phase, self.scan_pending = "finished", self.scan_row_remainder() + scan_frame(4)
         elif self.scan_phase == "finished" and outgoing == scan_frame(1):
             self.scan_phase, self.scan_pending = "idle", scan_frame(1)
         else:
@@ -299,12 +308,17 @@ class Fixture:
         if self.scan_phase == "started" and not self.scan_pending:
             settings = scan_frame(9, self.scan_selection)
             self.scan_phase = "image prefix"
-            self.scan_pending = settings + SCAN_PAGE_PREFIX[len(settings):]
+            prefix = (SCAN_GRAY_PREFIX if self.scan_selection == SCAN_WIA_GRAY_SETTINGS
+                      else SCAN_PAGE_PREFIX[len(settings):])
+            self.scan_pending = settings + prefix
         elif self.scan_phase == "image prefix" and not self.scan_pending:
-            self.scan_phase, self.scan_pending = "finished", SCAN_PAGE_SUFFIX
+            self.scan_phase, self.scan_pending = "finished", self.scan_row_remainder() + SCAN_DONE
         limit = min(length, 127) if self.scan_page else length
         incoming, self.scan_pending = self.scan_pending[:limit], self.scan_pending[limit:]
         return incoming
+
+    def scan_row_remainder(self):
+        return SCAN_GRAY_REMAINDER if self.scan_selection == SCAN_WIA_GRAY_SETTINGS else SCAN_ROW_REMAINDER
 
     def transfer(self, kind, packet_id, data):
         layout = "<BBH"

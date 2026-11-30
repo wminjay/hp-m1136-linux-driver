@@ -19,7 +19,7 @@ static int output_case(const char *name,struct wq_transfer *t) {
     if(sscanf(name,"%7[^-]-%7[^-]-r%u",format,mode,&rotation)==3) {
         assert(!strcmp(format,"bmp") || !strcmp(format,"raw"));raw=!strcmp(format,"raw");assert(rotation<=3);qf.rotation=(int32_t)rotation;
         if(!strcmp(mode,"color") || !strcmp(mode,"bgr")) {qf.values[6]=raw?(!strcmp(mode,"bgr")?7:6):3;f.selected_pixel=2;t->depth=24;}
-        else if(!strcmp(mode,"mono")) {qf.values[6]=raw?2:0;qf.threshold=100;t->depth=1;}
+        else if(!strcmp(mode,"mono")) {qf.values[6]=raw?2:0;qf.threshold=100;t->depth=qf.item_depth=1;}
         else assert(!strcmp(mode,"gray"));
     } else if(!strcmp(name,"bmp-crop-rotate") || !strcmp(name,"raw-crop-rotate")) {
         raw=name[0]=='r';qf.values[2]=qf.values[3]=1;qf.values[4]=2;qf.values[5]=1;qf.rotation=1;
@@ -40,7 +40,11 @@ static int output_case(const char *name,struct wq_transfer *t) {
         raw=name[0]=='r';qf.values[0]=qf.values[1]=600;qf.values[4]=1;qf.values[5]=6000;qf.values[6]=raw?6:3;qf.rotation=1;t->depth=24;
         f.selected_dpi=600;f.selected_pixel=2;f.right=1;f.bottom=1000;f.image_width=1;f.image_height=6000;
     } else if(!strcmp(name,"bmp-mono9") || !strcmp(name,"raw-mono9")) {
-        raw=name[0]=='r';qf.values[4]=9;qf.values[6]=raw?2:0;qf.threshold=105;t->depth=1;f.right=6;f.image_width=9;
+        raw=name[0]=='r';qf.values[4]=9;qf.values[6]=raw?2:0;qf.threshold=105;t->depth=qf.item_depth=1;f.right=6;f.image_width=9;
+    } else if(!strcmp(name,"raw-item-depth-one")) {
+        raw=1;qf.item_depth=1;qf.threshold=100;t->depth=24;
+    } else if(!strcmp(name,"raw-item-depth-eight")) {
+        raw=1;t->depth=1;
     } else if(!strcmp(name,"brightness"))qf.values[7]=1;
     else if(!strcmp(name,"contrast"))qf.values[8]=-1;
     else if(!strcmp(name,"tone-limits")) {qf.values[7]=-1000;qf.values[8]=1000;}
@@ -93,6 +97,9 @@ int main(int argc,char **argv) {
     else if(!strcmp(name,"negative-rotation"))qf.rotation=-1;
     else if(!strcmp(name,"compression"))t.compression=5;
     else if(!strcmp(name,"raw-color-type")) {t.format=wa_format_raw;qf.values[6]=3;}
+    else if(!strcmp(name,"raw-item-depth-invalid")) {t.format=wa_format_raw;qf.item_depth=24;}
+    else if(!strcmp(name,"raw-item-depth-error")) {t.format=wa_format_raw;qf.depth_hr=QF_FAIL;}
+    else if(!strcmp(name,"raw-item-depth-unavailable")) {t.format=wa_format_raw;qf.depth_hr=1;}
     else if(!strcmp(name,"bmp-raw-type"))qf.values[6]=6;
     else if(!strcmp(name,"threshold")) {qf.values[6]=0;qf.threshold=256;}
     else if(!strcmp(name,"resolution"))qf.values[1]=123;
@@ -155,7 +162,8 @@ int main(int argc,char **argv) {
                 int raw=!memcmp(&t.format,&wa_format_raw,16),color=qf.values[6]==3 || qf.values[6]==6 || qf.values[6]==7;
                 assert(hr==0 && !error && !memcmp(qf.output,raw?"WRAW":"BM",raw?4:2) && qf.last_percent==100 && t.width==qf.values[qf.rotation&1?5:4] && t.lines==qf.values[qf.rotation&1?4:5] && f.starts==1 && f.releases==1);
                 assert(t.xres==qf.values[qf.rotation&1?1:0] && t.yres==qf.values[qf.rotation&1?0:1]);
-                assert(t.depth==(color?24:raw && t.depth==1?1:qf.values[6]==2?8:1) && qf.bytes==(uint32_t)t.item_size && t.image_size==t.row_bytes*t.lines && t.header_size+t.image_size==t.item_size && !t.compression);
+                assert(t.depth==(color?24:raw?qf.item_depth:qf.values[6]==2?8:1) && qf.bytes==(uint32_t)t.item_size && t.image_size==t.row_bytes*t.lines && t.header_size+t.image_size==t.item_size && !t.compression);
+                if(raw && !color)assert(!qf.depth_written);
                 if(argc==3)save_output(argv[2]);
             } else assert(hr!=0);
         }
@@ -180,6 +188,8 @@ int main(int argc,char **argv) {
         if(!strcmp(name,"rotation") || !strcmp(name,"negative-rotation") || !strcmp(name,"threshold"))assert(hr==WA_INVALIDARG && !f.calls && !qf.writes);
         if(!strcmp(name,"compression") || !strcmp(name,"format"))assert(hr==(int32_t)0x80004001u && error==123 && !qf.calls && !f.alloc_attempts);
         if(!strcmp(name,"raw-color-type") || !strcmp(name,"bmp-raw-type"))assert(hr==(int32_t)0x80004001u && !f.calls && !qf.writes);
+        if(!strncmp(name,"raw-item-depth-",15) && !success)
+            assert(hr==(qf.depth_hr==QF_FAIL?QF_FAIL:WA_INVALIDARG) && !retained && !f.calls && !qf.writes && !qf.depth_written);
         if(!strcmp(name,"brightness-variant") || !strcmp(name,"contrast-variant"))assert(hr==WA_INVALIDARG && !f.calls && !qf.writes && qf.clears==9);
         if(!strcmp(name,"pending") || !strcmp(name,"missing-row"))assert(retained && h.acquiring && !qf.callback_refs && !qf.stream_refs && !qf.string_count);
         if(!strcmp(name,"crop-short-cover") || !strcmp(name,"axis-short-cover"))
