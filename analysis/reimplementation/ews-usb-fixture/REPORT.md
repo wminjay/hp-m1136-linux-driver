@@ -68,7 +68,13 @@ x86 WinPE 19041.1288 和 x64 WinPE 19041.1 的探针均通过。x64 使用此前
 
 在 x86 WinPE 10.0.19041.1288 中，用同一 LTSC 安装介质的 `install.wim` 所带 Microsoft `usbprint.inf` 和 `usbprint.sys` 10.0.19041.1151 执行 `drvload`。设备枚举时请求了 IEEE 1284 身份，并创建型号对应的 USBPRINT 子节点。原生探针 `--printer-class` 核对唯一接口的复合父节点为合成夹具，随后用 `IOCTL_USBPRINT_GET_1284_ID` 校验全部身份文本，返回 137 字节。该版驱动将线上的 `00 89` 长度前缀改为 `89 89`。状态查询使用文档要求的 DWORD 缓冲区，实际报告 1 字节，值为 `0x18`。[USBPRINT 节点](../../../toolchain/windows-driver-lab/usbprint-fixture/probe.png) · [身份 IOCTL](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usbprint/ni-usbprint-ioctl_usbprint_get_1284_id) · [状态 IOCTL](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usbprint/ni-usbprint-ioctl_usbprint_get_lpt_status)
 
-用同一虚拟复合设备绑定复刻 EWS 后，先查询打印接口，再用原 EWS 验收入口触发整端口复位。夹具记录相同 ID 的批量读取消、USB 复位、重新选择配置 1 和重新登记中断端点 `83`。EWS 原句柄随后两次收到 HTTP 200。重新打开 USBPRINT 接口后，身份和就绪值均与复位前一致。该 WinPE 没有 Print Spooler 服务。x64 新探针仅完成构建，完整 Windows 队列映射、打印作业、扫描联动及实体复位仍待验收。[联动回执](../../../toolchain/windows-driver-lab/usbprint-fixture/reset-final.png) · [USB 传输记录](../../../toolchain/windows-driver-lab/usbprint-fixture/reset-usb.log)
+用同一虚拟复合设备绑定复刻 EWS 后，先查询打印接口，再用原 EWS 验收入口触发整端口复位。夹具记录相同 ID 的批量读取消、USB 复位、重新选择配置 1 和重新登记中断端点 `83`。EWS 原句柄随后两次收到 HTTP 200。重新打开 USBPRINT 接口后，身份和就绪值均与复位前一致。该 WinPE 没有 Print Spooler 服务。完整 Windows 队列映射、打印作业、扫描联动及实体复位仍待验收。[联动回执](../../../toolchain/windows-driver-lab/usbprint-fixture/reset-final.png) · [USB 传输记录](../../../toolchain/windows-driver-lab/usbprint-fixture/reset-usb.log)
+
+## x64 WinPE 打印与 EWS 端口复位联动
+
+x64 19041.1 平面 WinPE 的原始快照缺少 USBPRINT。直接加载 Windows 10 LTSC x64 安装介质中的 `10.0.19041.1151` 包返回 `0xe000022f`，对应缺少目录。实验为同一 Microsoft 驱动二进制追加了本地测试签名。实验 INF 只匹配 `USB\VID_03F0&PID_042A&MI_00`，引用独立 SYS 文件名和实验目录，保留 USBPRINT 服务与安装设置。原生 Inf2Cat 生成无错误的目录，签名后核对 INF 的 SHA-256 与 SYS 的 Authenticode 目录成员。两套测试证书及驱动均装入同一个一次性快照。[初始加载回执](../../../toolchain/windows-driver-lab/usbprint-fixture-x64/load.png) · [目录生成日志](../../../toolchain/windows-driver-lab/usbprint-fixture-x64/inf2cat.log) · [实验文件摘要](../../../toolchain/windows-driver-lab/usbprint-fixture-x64/sha256.txt)
+
+复位前后的 USBPRINT 查询均返回相同的 137 字节身份和单字节 `0x18` 状态。复位取消了被暂扣的批量读，Windows 返回 995 和零字节。夹具随后观察到配置 1 重选和端点 `83` 重启。复刻 EWS 在原查询句柄上完成两次 HTTP 200 耗材查询。USBPRINT 子节点的 `Device Parameters` 登记了唯一的 `PortName`，类型为 `REG_SZ`，值为 `USB001`。该来宾缺少 Print Spooler 服务，完整 Windows 的队列关联和打印作业仍待验收。[联动回执](../../../toolchain/windows-driver-lab/usbprint-fixture-x64/reset-final.png) · [USB 传输记录](../../../toolchain/windows-driver-lab/usbprint-fixture-x64/usb.log) · [端口注册表回读](../../../toolchain/windows-driver-lab/usbprint-fixture-x64/registry.png)
 
 ## 复现
 
@@ -104,3 +110,5 @@ qemu-system-i386 -machine pc -cpu max -accel tcg -m 2048 -smp 2 -nic none \
 复现整端口复位时，使用新的 `--hold-first-read` 夹具，再运行 `ews-usb-x86.exe --port-reset` 或对应的 x64 探针。
 
 复现打印联动时，从 x86 安装介质 `install.wim` 的 `Windows/System32/DriverStore/FileRepository/usbprint.inf_x86_52393bdeebe7a228` 复制同目录的 INF 和 SYS 到数据盘。在隔离 WinPE 加载两个功能的驱动。夹具同时启用 `--usb-print` 和 `--hold-first-read`。依次运行 `ews-usb-x86.exe --printer-class`、`ews-usb-x86.exe --port-reset` 和 `ews-usb-x86.exe --printer-class`。
+
+x64 安装介质对应的目录为 `usbprint.inf_amd64_86cdf3e1f512cca1`。在可丢弃的平面 WinPE 启用测试签名，加载实验 USBPRINT 和匹配架构的复刻 EWS，再重复相同三个步骤。用 `reg query HKLM\SYSTEM\CurrentControlSet\Enum\USBPRINT /s /v PortName` 读取 USBPRINT 子节点的端口值。
