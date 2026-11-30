@@ -2,7 +2,7 @@
 
 [`tools.m1136_cutover`](../../../tools/m1136_cutover.py) 将现有旧 CUPS/AirSane 服务切换到独立服务，供一次维护窗口使用。它复用旧服务的 IPP/eSCL 状态核验、独立服务和 SANE 模板检查，以及打印、扫描和管理入口使用的共享 USB 锁。
 
-从 root 所有的项目副本或同版可信源码运行。先暂停客户端提交，确认配置了本站的独立 SANE 模板和 AirSane 程序。LAN 测试还要求已有 `lan.conf`，并在独立 CUPS 队列启用共享。新建队列默认使用私有 Unix socket。工具按现有配置选择 eSCL 端点，提交作业和队列公开设置由维护人员操作。
+从新版本 Debian 包安装后，以 root 运行 `m1136-cutover activate` 和 `m1136-cutover rollback`。先暂停客户端提交，确认配置了本站的独立 SANE 模板和 AirSane 程序。LAN 测试还要求已有 `lan.conf`，并在独立 CUPS 队列启用共享。新建队列默认使用私有 Unix socket。工具按现有配置选择 eSCL 端点，提交作业和队列公开设置由维护人员操作。也可以从 root 所有的同版源码副本运行。
 
 ```sh
 python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from tools.m1136_cutover import main; raise SystemExit(main())' /root/m1136-power-research activate

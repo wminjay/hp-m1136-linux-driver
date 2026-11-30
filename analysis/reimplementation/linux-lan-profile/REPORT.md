@@ -1,5 +1,11 @@
 # Pi 独立驱动的 Mac 网络验收
 
+## Mac PDF 到实体 USB
+
+Pi 保持 lab33，仅在维护窗口为 `M1136Independent` 开启共享并监听 `1631`。访问规则限于本次 Mac 的地址。Mac 通过 IPP 提交已校验的低覆盖率 A4 PDF，单面一份。独立 CUPS 的作业 `M1136Independent-5` 依次执行 `pdftopdf`、`gstoraster`、`rastertom1136` 和 `m1136usb`，状态为 `completed`。USB 尝试记录为 3079 字节，SHA-256 `9838d32c97c3a51e88a5105c884e0d6215bd80c7a16d09af5358d959e25243a0`，与此前独立解码的单页流一致。CUPS 返回的纸张完成计数为 0，纸面以现场观察为准。[单页解码](../print-cups-single-sheet/REPORT.md) · [Mac 提交](../../../toolchain/windows-driver-lab/pi-ipp-physical.iL4qp3/submit.log) · [Pi 结果](../../../toolchain/windows-driver-lab/pi-ipp-physical.iL4qp3/pi-final.log)
+
+完整 `Get-Printer-Attributes` 返回了队列空闲、接收作业及 PDF 支持，但 Mac 的通用测试脚本报告 CUPS 私有的 `printer-type` 枚举值 0。实际 `Print-Job` 与 `Get-Job-Attributes` 通过。窗口结束后，独立队列关闭共享，`1631` 停止监听，临时 LAN 配置已移除，原 `HP_M1136` 继续通过 `631` 接收作业。共享 USB 占用文件为空。[IPP 状态](../../../toolchain/windows-driver-lab/pi-ipp-physical.iL4qp3/printer-before.log) · [恢复回执](../../../toolchain/windows-driver-lab/pi-ipp-physical.iL4qp3/window.log)
+
 基线为 `26f76bb`。lab14 为独立 CUPS 和 AirSane 增加可选的管理员配置 `/etc/m1136-independent/lan.conf`。缺少配置时两个入口继续只使用本地 Unix socket。启用 LAN 后，CUPS 监听指定 IPv4 地址，Bonjour 发布由该队列的共享属性控制。AirSane 绑定指定接口，客户端访问名单支持 IPv4 与 IPv6。CUPS 管理入口只允许本机管理员。独立 CUPS 限定后端列表，并接入系统 `rastertopdf` 处理所公告的 Apple Raster 数据。[LAN 配置](../../../tools/m1136_network.py) · [CUPS 配置参考](https://www.cups.org/doc/man-cupsd.conf.html) · [AirSane 访问规则](https://github.com/SimulPiscator/AirSane#access-file)
 
 在已验证的 lab13 私有安装副本上覆盖 lab14 同源配置工具和新增的 Apple Raster 路由。临时服务仅允许指定的 Mac，测试副本中移除了原生 USB 库。Mac 的原生 Bonjour 工具发现并解析了 `_ipp._tcp` 的 `_universal` 子类型及 `_uscan._tcp`，获得独立队列的 IPP 路径和扫描器的 eSCL 路径。原生 `ipptool` 核对打印机名称、A4 能力及 PDF 支持，并分别提交合成 A4 PDF 和 Apple Raster，响应均为 `pending-held`。隔离 Pi 显式恢复 Apple Raster 作业后，作业到达独立后端并因模拟扫描占用再次暂挂。两个测试作业均已取消，无 USB 发送。[IPP Bonjour](../../../toolchain/windows-driver-lab/linux-lan-profile.62EBOS/mac-resolve-ipp.txt) · [IPP PDF](../../../toolchain/windows-driver-lab/linux-lan-profile.62EBOS/mac-held-job.txt) · [IPP Apple Raster](../../../toolchain/windows-driver-lab/linux-lan-profile.62EBOS/mac-held-urf.txt) · [Pi 转换回执](../../../toolchain/windows-driver-lab/linux-lan-profile.62EBOS/pi-process-urf.txt)

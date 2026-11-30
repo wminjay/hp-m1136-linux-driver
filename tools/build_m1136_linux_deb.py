@@ -24,7 +24,8 @@ CUPS_INSTANCE = f'{RUNTIME}/cups'
 MODULES = (
     '__init__', 'device_linux', 'loader', 'management_protocol', 'management_run',
     'print_cups_usb', 'print_job', 'print_jbig', 'print_jbig_at', 'print_jbig_tables',
-    'print_jbig_tpb', 'print_zjs', 'scanner_bridge', 'scanner_capture', 'scanner_capture_files',
+    'print_jbig_tpb', 'print_maintenance_http', 'print_maintenance_ipp', 'print_maintenance_scanner',
+    'print_zjs', 'scanner_bridge', 'scanner_capture', 'scanner_capture_files',
     'scanner_capture_run', 'scanner_completion', 'scanner_configure', 'scanner_linux',
     'scanner_rows', 'scanner_session', 'scanner_settings', 'scanner_transport', 'scanner_wire', 'usb_lease',
 )
@@ -35,7 +36,8 @@ COMMANDS = {
     'm1136-management': ('management_once', 'libdevice_usb_linux.so'),
 }
 COMMAND_MODULES = ('print_first_page_issue', 'm1136_legacy_guard', 'scan_reconnect_probe',
-                   'scan_recover_reconnect', 'print_recover_reconnect',
+                   'scan_recover_reconnect', 'print_recover_reconnect', 'm1136_cutover',
+                   'm1136_network', 'print_first_page_live_status', 'print_cups_policy_metadata',
                    *(module for module, _ in COMMANDS.values()))
 LEGACY_UNITS = ('airsaned.service', 'cups.service', 'cups.socket', 'cups.path')
 
@@ -46,7 +48,6 @@ def source_archive(output, version, epoch):
         'device_protocol.py',
         'tools/build_m1136_linux_deb.py',
         'tools/m1136_cups_prepare.sh',
-        'tools/m1136_network.py',
         'driver_reimplementation/licenses/JBIG-GPL-2.0.txt',
         'driver_reimplementation/systemd/m1136-airsaned.service',
         'driver_reimplementation/systemd/m1136-cupsd.service',
@@ -164,13 +165,14 @@ exec /usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv.pop(1));
     copy(ROOT / 'tools/m1136_cups_prepare.sh', runtime / 'cups-prepare', 0o555)
     copy(ROOT / 'tools/m1136_network.py', runtime / 'm1136-network', 0o555)
     copy(ROOT / 'tools/scan_recover_reconnect.py', stage / 'usr/sbin/m1136-usb-recover', 0o555)
-    entry = '/usr/sbin/m1136-print-recover'
-    generate(stage / entry.lstrip('/'), f'''#!/bin/sh
+    for name, module in (('m1136-print-recover', 'print_recover_reconnect'), ('m1136-cutover', 'm1136_cutover')):
+        entry = f'/usr/sbin/{name}'
+        generate(stage / entry.lstrip('/'), f'''#!/bin/sh
 set -eu
 entry=$(readlink -f -- "$0")
 prefix=${{entry%{entry}}}
 test "$prefix" != "$entry"
-exec /usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from tools.print_recover_reconnect import main; raise SystemExit(main())' "$prefix{RUNTIME}" "$@"
+exec /usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from tools.{module} import main; raise SystemExit(main())' "$prefix{RUNTIME}" "$@"
 ''', 0o555)
     for path in ('daemon/cups-exec', 'filter/pdftopdf', 'filter/gstoraster', 'filter/imagetopdf', 'filter/texttopdf'):
         generate(stage / CUPS_INSTANCE.lstrip('/') / path,
