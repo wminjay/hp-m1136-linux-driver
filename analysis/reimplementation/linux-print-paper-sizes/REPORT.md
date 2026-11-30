@@ -15,3 +15,32 @@ Pi 上的 `cupstestppd` 通过。将同一份低覆盖率样张分别转换为 6
 从 lab8 包提取 PPD 和筛选器，在 Pi 的私有 Unix socket 启动隔离 CUPS。分别以 `media=Letter` 和 `media=Legal` 提交 PDF，两个作业均完成，私有文件端口捕获与直接转换逐字节一致。隔离调度器已正常关闭。生产 CUPS 队列配置、四个服务状态及调用 ID、共享 USB 占用摘要和 lab7 安装版本在整个调度试验前后相同。本轮实体用纸为零，实机进纸与纸面几何待验证。[隔离 CUPS 回执](../../../toolchain/windows-driver-lab/linux-paper-sizes.roiesq/pi-file-port.txt)
 
 Pi 上两次构建得到逐字节相同的 94,080 字节 ARMHF 安装包 `0.1.0~lab8`，SHA-256 为 `d8adbe14a238d84fea6c6ecf923cb07b93ec0d5d610d60cbab9e724f1a82786b`。[安装包](../../../toolchain/windows-driver-lab/linux-paper-sizes.roiesq/m1136-independent_0.1.0~lab8_armhf.deb) · [构建记录](../../../toolchain/windows-driver-lab/linux-paper-sizes.roiesq/pi-package.txt)
+
+## PPD 0.6 的其余十种固定纸型
+
+A6、A5、两种日本明信片、JB5、Executive、三种 16k 和 8.5 × 13 英寸 Foolscap 采用原厂 M1136 PPD 的纸张尺寸与可打印区域。Windows HPM1130SD.SDD 和现有 Windows ZJS 映射核对纸型编号。PPD 0.6 由此覆盖两份型号证据共同列出的 18 种固定纸型。[原厂 PPD](../../reference-source/hplip-3.22.10+dfsg0/ppd/hpcups/hp-laserjet_professional_m1136_mfp.ppd) · [Windows 字段映射](../print-zimf-job/MODE.md) · [独立 PPD](../../../driver_reimplementation/native/m1136-cups.ppd)
+
+| PPD 纸型 | ZJS 编号 | Bookworm 和 macOS 光栅 | Ubuntu 光栅 |
+| --- | ---: | --- | --- |
+| A6 | 24 | 2283 × 3300 | 2280 × 3296 |
+| A5 | 25 | 3300 × 4758 | 3296 × 4761 |
+| Postcard | 71 | 2158 × 3300 | 2162 × 3296 |
+| DoublePostcard | 72 | 3300 × 4525 | 3296 × 4525 |
+| JB5 | 96 | 4002 × 5814 | 3999 × 5812 |
+| Executive | 1 | 4150 × 6100 | 4150 × 6100 |
+| 16k195x270 | 34 | 4308 × 6117 | 4306 × 6120 |
+| 16k184x260 | 89 | 4150 × 5942 | 4147 × 5942 |
+| 16k197x273 | 17 | 4450 × 6250 | 4450 × 6250 |
+| FLSA | 10 | 4900 × 7600 | 4900 × 7600 |
+
+实际 Bookworm CUPS 2.4.2／Ghostscript 10.00、Ubuntu CUPS 2.4.16／Ghostscript 10.06 和 macOS CUPS 分别生成光栅。Bookworm 和 Ubuntu 的 JB5 整数点值为 516 × 729，macOS 为 516 × 728。三套环境的原生滤镜和后端均通过，JBIG-KIT 逐行核对所有新增纸型的有效像素和填充。JB5 和 Monarch 共用 ZJS 96，两页同一作业按各自尺寸编码，纸型与光栅错配及页头与 JBIG 头错配均拒绝。此前八种纸型在各环境分别与 PPD 0.5 和其滤镜逐字节一致。65 项相关回归通过。[滤镜](../../../driver_reimplementation/native/print_cups_filter.c) · [后端](../../../driver_reimplementation/print_cups_usb.py) · [离线验证](validate.py)
+
+用 `9ef584d` 的 PPD 和滤镜 C 源码作为基线。基线和候选滤镜使用同一份 `print_job.c`。解码器输出无文件头的 JBIG 像素行。
+
+```sh
+PYTHONPATH=. python3 analysis/reimplementation/linux-print-paper-sizes/validate.py \
+  --filter /path/to/rastertom1136 --decoder /path/to/raw-jbig-decoder \
+  --baseline-ppd /path/to/m1136-0.5.ppd --baseline-filter /path/to/rastertom1136-0.5
+```
+
+私有队列分别核对新建、原样 0.2 至 0.5 模板升级、重复初始化、管理员改版及符号链接。两套 Linux `cupstestppd` 在跳过系统滤镜路径检查后通过，并报告部分原厂选项名与 Adobe 标准名不同。实体进纸与纸面几何仍待验证。[队列准备](../../../tools/m1136_cups_prepare.sh)

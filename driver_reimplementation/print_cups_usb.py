@@ -24,9 +24,13 @@ USB_BLOCK = 65536
 SIZE_LIMIT = zjs.MAX_STREAM
 EMPTY_END = (zjs.Chunk(zjs.END_JBIG, (), b''), zjs.Chunk(zjs.END_PAGE, (), b''))
 USB_PORT = Path('/sys/bus/usb/devices/1-1.3')
-# ZJS ID and aligned JBIG width and height. Code 96 alone cannot identify Monarch.
+# ZJS ID and aligned JBIG width and height. JB5 and Monarch share code 96.
 PAGE_GEOMETRY = frozenset((
     (9, 4800, 6827), (2, 4928, 6400), (3, 4928, 8200),
+    (24, 2304, 3300), (24, 2304, 3296), (25, 3328, 4758), (25, 3296, 4761),
+    (71, 2176, 3300), (71, 2176, 3296), (72, 3328, 4525), (72, 3296, 4525),
+    (96, 4032, 5814), (96, 4000, 5812), (1, 4160, 6100),
+    (34, 4320, 6117), (34, 4320, 6120), (89, 4160, 5942), (17, 4480, 6250), (10, 4928, 7600),
     (96, 2048, 4242), (27, 2304, 4938), (81, 2304, 5500),
     (91, 3648, 5208), (91, 3648, 5210), (100, 3968, 5706), (100, 3968, 5708),
 ))
