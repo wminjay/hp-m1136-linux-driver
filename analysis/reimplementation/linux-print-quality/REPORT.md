@@ -7,3 +7,10 @@
 macOS 原生 CUPS 分别将四种开关组合由同一页 PDF 转成 Raster。原生过滤器输出经独立 JBIG-KIT 逐像素核对。新默认输出与基线 PPD、基线过滤器逐字节相同，旧 Raster 输入也得到相同结果。关闭 RET 仅缩短该页 12 字节。四页混合作业保留逐页选择，两页各两份逐份整理保留原来的顺序和选择。后页出现非法 Raster 值时整个作业无输出，后端拒绝非法、缺失和重复的选项条目。11 个介质选项的离线回归和其余 91 项相关测试均通过。[合成验收](validate.py)
 
 Pi 原生 CUPS 到实体 USB 的组合及打印机的省墨、边缘增强效果仍待验收。本轮未访问 Pi 或打印机，用纸 0 张。
+
+## Pi ARMv6 的 lab47 构建与离线作业
+
+Pi 原生构建 lab47 后，从安装包解出的滤镜与 PPD 经系统 CUPS 和同机独立编译的 JBIG-KIT 核验。默认作业与 lab45 逐字节一致。四种省墨和 RET 组合、逐页设置、逐份整理、坏页全作业拒绝及逐像素解码均通过。USB 计数在试验前后均为 86，候选包留在私有目录。实体纸面效果仍待验证。
+
+- 安装包 SHA-256 为 `d3e4bc53ce5c2730761180ec439c1ac89b7aaa5c6a09f5f1246b42083c0b66f2`。[ARM 安装候选](../../../toolchain/windows-driver-lab/pi-linux-printquality47.cDOhUx/m1136-independent_0.1.0~lab47_armhf.deb)
+- 对应源码 SHA-256 为 `35b00b14205d86b217acb09d4829e96570138980356c2d7204d423e9ff4dda21`。[对应源码](../../../toolchain/windows-driver-lab/pi-linux-printquality47.cDOhUx/m1136-independent_0.1.0~lab47_source.tar.gz) · [构建回执](../../../toolchain/windows-driver-lab/pi-linux-printquality47.cDOhUx/pi-build.txt) · [离线验收](../../../toolchain/windows-driver-lab/pi-linux-printquality47.cDOhUx/pi-print-quality.txt)
