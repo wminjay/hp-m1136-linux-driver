@@ -2,7 +2,9 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
-Windows 10 x64 EWS 候选已在带 WMI 和 NetFX 的隔离 WinPE 中用原生 Inf2Cat 生成目录。可签名性检查通过，导出后已核对 INF 和 SYS 成员摘要。测试签名和 x64 安装、加载仍待验收。[原生目录生成](analysis/reimplementation/ews-kernel-legacy/REPORT.md#x64-winpe-目录生成环境)
+测试签名的 Windows 10 x64 EWS 候选已在隔离 WinPE 启动，并通过两次虚拟 USB 耗材查询和描述符读取。共用签名脚本已拦截退出为 0 但目录未变的调用。实体 USB 和完整 Windows 仍待验收。[x64 测试签名和加载](analysis/reimplementation/ews-kernel-legacy/REPORT.md#x64-测试签名pnp-启动和传输)
+
+Windows 10 x64 EWS 候选已在带 WMI 和 NetFX 的隔离 WinPE 中用原生 Inf2Cat 生成目录。可签名性检查通过，导出后已核对 INF 和 SYS 成员摘要。后续测试签名与加载结果见上。[原生目录生成](analysis/reimplementation/ews-kernel-legacy/REPORT.md#x64-winpe-目录生成环境)
 
 x86 WinPE 的原厂与复刻 EWS 驱动均返回相同的 USBCCGP 功能描述符和三个 UTF-16 字符串。复刻版通过恰好足够及短一个字节的缓冲区验收。[描述符契约](analysis/reimplementation/ews-usb-fixture/REPORT.md#x86-winpe-描述符返回契约)
 

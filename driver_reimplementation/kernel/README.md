@@ -81,9 +81,9 @@ capacity from a shorter USB packet.
 ## Compatibility differences and remaining work
 
 - Windows 7/10 x86/x64 and the M1136-family
-  `VID_03F0&PID_042A&MI_01` installation entry are build targets. The Windows 10 x86 candidate runs in
-  WinPE with a virtual M1136 USB device. The other candidate builds and physical
-  USB still need load validation. XP/Vista, other acquired device IDs and
+  `VID_03F0&PID_042A&MI_01` installation entry are build targets. The Windows 10 x86 candidate and the test-signed x64
+  candidate built with WDK 19041 run in WinPE with a virtual M1136 USB device.
+  The other candidate builds and physical USB still need load validation. XP/Vista, other acquired device IDs and
   the full project's remaining platforms still require implementation and
   validation.
 - Both bulk directions use relative millisecond timeouts. The original write code multiplies by

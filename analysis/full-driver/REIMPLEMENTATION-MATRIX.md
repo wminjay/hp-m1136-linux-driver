@@ -1,6 +1,8 @@
 # 全范围复刻与验收矩阵
 
-W02 的 Windows 10 x64 EWS 候选已在带 WMI 和 NetFX 的隔离 WinPE 中用原生 Inf2Cat 生成目录。可签名性检查通过，导出后已核对 INF 和 SYS 成员摘要。测试签名和 x64 安装、加载仍待验收。[原生目录生成](../reimplementation/ews-kernel-legacy/REPORT.md#x64-winpe-目录生成环境)
+W02 的 测试签名的 Windows 10 x64 EWS 候选已在隔离 WinPE 启动，并通过两次虚拟 USB 耗材查询和描述符读取。共用签名脚本已拦截退出为 0 但目录未变的调用。实体 USB 和完整 Windows 仍待验收。[x64 测试签名和加载](../reimplementation/ews-kernel-legacy/REPORT.md#x64-测试签名pnp-启动和传输)
+
+W02 的 Windows 10 x64 EWS 候选已在带 WMI 和 NetFX 的隔离 WinPE 中用原生 Inf2Cat 生成目录。可签名性检查通过，导出后已核对 INF 和 SYS 成员摘要。后续测试签名与加载结果见上。[原生目录生成](../reimplementation/ews-kernel-legacy/REPORT.md#x64-winpe-目录生成环境)
 
 U02/W02 的 x86 WinPE 的原厂与复刻 EWS 驱动均返回相同的 USBCCGP 功能描述符和三个 UTF-16 字符串。复刻版通过恰好足够及短一个字节的缓冲区验收。[描述符契约](../reimplementation/ews-usb-fixture/REPORT.md#x86-winpe-描述符返回契约)
 
@@ -528,7 +530,7 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 | L03 | LEADTOOLS图像、文件格式及其他SDK函数 | 1603项绑定只是接口索引，**函数算法未复刻** | 逐组还原契约并采用独立实现或许可合适的开源替代，验证输出和错误 |
 | L04 | 包外SDK依赖 | 38个被引用DLL中16个在当前提取包内，22个未找到 | 单列缺失材料/可选能力；不把引用名称当成已有实现 |
 | W01 | WDF版本号、驱动名、目录/文件路径构造 | 独立 Python 与 C 实现，x86/x64 WinPE 调用实际 Win32 目录 API 并检查容量边界，两架构探针均返回 0。[原生验收](../reimplementation/wdf-native/REPORT.md) | 原厂运行差分、无效指针、SEH 及 cookie 边界待单独验证 |
-| W02 | INF、SetupAPI、框架安装/升级/卸载 | x86/x64 WinPE 通过 EWS 的 KMDF 门槛、同版本复用、`MI_01` 选择及原版包暂存回滚。x86 用 `DiInstallDevice` 将独立包绑定到临时根设备，读取发布 INF 与服务，移除节点和驱动包后记录服务待清理。x64 拒绝暂存无 CAT 候选。x86 WinPE 在虚拟 USB 子接口上启动候选。五套签名介质已核对。[虚拟 USB 验收](../reimplementation/ews-usb-fixture/REPORT.md) · [x86 绑定和卸载](../reimplementation/wdf-native/REPORT.md#x86-winpe-设备绑定与卸载探针) · [驱动存储验收](../reimplementation/wdf-native/REPORT.md#驱动存储暂存与回滚) | 独立包原生目录生成与签名、旧系统原生验证、实体设备绑定和启动、完整 Windows 的卸载与重启后服务清理 |
+| W02 | INF、SetupAPI、框架安装/升级/卸载 | x86/x64 WinPE 通过 EWS 的 KMDF 门槛、同版本复用、`MI_01` 选择及原版包暂存回滚。x86 用 `DiInstallDevice` 将独立包绑定到临时根设备，读取发布 INF 与服务，移除节点和驱动包后记录服务待清理。x64 拒绝暂存无 CAT 候选。x86 与带测试签名的 19041 x64 候选均在 WinPE 的虚拟 USB 子接口上启动。五套签名介质已核对。[虚拟 USB 验收](../reimplementation/ews-usb-fixture/REPORT.md) · [x86 绑定和卸载](../reimplementation/wdf-native/REPORT.md#x86-winpe-设备绑定与卸载探针) · [驱动存储验收](../reimplementation/wdf-native/REPORT.md#驱动存储暂存与回滚) | 独立包原生目录生成与签名、旧系统原生验证、实体设备绑定和启动、完整 Windows 的卸载与重启后服务清理 |
 
 ## UI、共享代码及整体交付
 

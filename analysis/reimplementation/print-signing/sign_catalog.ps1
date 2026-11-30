@@ -113,10 +113,11 @@ if (-not (Test-Path -LiteralPath $catalogPath -PathType Leaf) -or (Get-Item -Lit
     throw 'Inf2Cat did not create the catalog named in the INF.'
 }
 Assert-DriverFiles $driver
+$unsignedCatalogHash = (Get-FileHash -LiteralPath $catalogPath -Algorithm SHA256).Hash
 if ($CatalogOnly) {
     $receipt = [ordered]@{
         catalog = $catalog
-        catalog_sha256 = (Get-FileHash -LiteralPath $catalogPath -Algorithm SHA256).Hash
+        catalog_sha256 = $unsignedCatalogHash
         source_manifest_sha256 = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash
         inf2cat_targets = $targets
         staged_members = $members
@@ -127,16 +128,23 @@ if ($CatalogOnly) {
     return
 }
 Invoke-SigningTool $signTool 'sign' @('sign', '/v', '/fd', 'SHA256', '/s', 'My', '/sha1', $CertificateThumbprint, $catalog)
+$signedCatalogHash = (Get-FileHash -LiteralPath $catalogPath -Algorithm SHA256).Hash
+if ($signedCatalogHash -eq $unsignedCatalogHash -or (Get-Item -LiteralPath $catalogPath).Length -eq 0) {
+    throw 'SignTool did not write a catalog signature.'
+}
 Invoke-SigningTool $signTool 'verify-catalog' @('verify', '/pa', '/v', $catalog)
 foreach ($member in $members) {
     $label = 'verify-' + ($member -replace '/', '-')
     Invoke-SigningTool $signTool $label @('verify', '/pa', '/v', '/c', $catalog, $member.Replace('/', '\'))
 }
 Assert-DriverFiles $driver
+if ((Get-FileHash -LiteralPath $catalogPath -Algorithm SHA256).Hash -ne $signedCatalogHash) {
+    throw 'The signed catalog changed during verification.'
+}
 
 $receipt = [ordered]@{
     catalog = $catalog
-    catalog_sha256 = (Get-FileHash -LiteralPath $catalogPath -Algorithm SHA256).Hash
+    catalog_sha256 = $signedCatalogHash
     signer_thumbprint = $CertificateThumbprint.ToUpperInvariant()
     source_manifest_sha256 = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash
     inf2cat_targets = $targets
