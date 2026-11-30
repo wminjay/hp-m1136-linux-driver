@@ -10,7 +10,7 @@
 
 Pi ARMv6 从 `09e3fed` 的 73 个源文件构建 `0.1.0~lab62+roi1200`。源码归档从干净解包目录重建后逐字节相同，SHA-256 为 `e3b39d7e29e94ee755650ac7f9d52254876eb5f108968c2c3a615e12ece89dac`。ARM 包 SHA-256 为 `63979a6c89acbffc6c635cd10bc7eb0a7b2f29630214f69ac01a467e8aa7dc95`，取回后核对一致。包内共享库导出 `su_read_first_image`，恢复命令与已提交源码一致，依赖探测器包含在包内。包内模块可从隔离解包目录加载。[对应源码](../../../toolchain/windows-driver-lab/pi-lab62-scan-recovery.ZTBut0/m1136-independent_0.1.0~lab62+roi1200_source.tar.gz) · [ARMv6 包](../../../toolchain/windows-driver-lab/pi-lab62-scan-recovery.ZTBut0/m1136-independent_0.1.0~lab62+roi1200_armhf.deb) · [原生构建](../../../toolchain/windows-driver-lab/pi-lab62-scan-recovery.ZTBut0/pi-native-build.txt)
 
-lab62 与 lineart11 在 Pi 的独立 dpkg 根通过成对升级、回退、再安装和卸载。开机标记拦截了降级请求，配套依赖拦截了单独卸载。隔离租约与作业回执的摘要和 inode 一致，生产包、服务调用、USB 连接及传输计数、队列配置和租约快照一致。生产仍为 lab33／lineart5，本候选的彩扫实机复测待恢复设备后继续。[Pi 成对验收](../../../toolchain/windows-driver-lab/pi-lab62-scan-recovery.ZTBut0/pi-paired-lifecycle.txt) · [彩扫回归](../scan-config/RGB-1200.md#首个图像帧的等待期限)
+第二次 ARMv6 构建使用另一份解包目录，生成的 Debian 包与第一次逐字节相同。lab62 与 lineart11 在 Pi 的独立 dpkg 根通过成对升级、回退、再安装和卸载。开机标记拦截了降级请求，配套依赖拦截了单独卸载。隔离租约与作业回执的摘要和 inode 一致，生产包、服务调用、USB 连接及传输计数、队列配置和租约快照一致。生产仍为 lab33／lineart5，本候选的彩扫实机复测待恢复设备后继续。[ARMv6 再构建](../../../toolchain/windows-driver-lab/pi-lab62-scan-recovery.ZTBut0/pi-binary-rebuild.txt) · [Pi 成对验收](../../../toolchain/windows-driver-lab/pi-lab62-scan-recovery.ZTBut0/pi-paired-lifecycle.txt) · [彩扫回归](../scan-config/RGB-1200.md#首个图像帧的等待期限)
 
 ## 历史 lab60 与 lineart10 组合
 
