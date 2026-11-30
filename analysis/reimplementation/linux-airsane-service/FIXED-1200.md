@@ -43,12 +43,20 @@ Debian Bookworm ARM64 的无网络、无 USB 容器中，两次独立编译的 E
 
 真实 AirSane、C SANE 后端与 Python 采集工作进程通过私有 Unix socket 和合成协议传输完成取图。PNG 的全部 1,440,000 个灰度样本与预期一致，状态为 `Completed / 1`，再次取图返回 404。工作进程确认两次服务准入、第一次匹配设置后释放、第二次新设置后采集并释放，以及两份回执的摘要关联。28 种无效票据，以及功能关闭、严格交付关闭和缺少 SANE 按钮三种组合，均观察到零次工作进程启动。75、150、300、600 dpi 普通灰度请求、真实 `scanimage` 的 eSCL 色调回归及 12 项固定区域工作进程测试通过。既有区域夹具也通过了 13 个无效区域、普通取图与 5100×7014 的 600 dpi RGB 整幅取图。[票据夹具](verify_escl_1200.py) · [既有区域夹具](../linux-full-platen-600/verify_escl_regions.py)
 
-ARMhf 打包层离线复用了已验收的 lineart10 包作为输入夹具，两个临时目录重封的输出逐字节一致，SHA-256 为 `9822682f5ed23bc40321e65c2e76d13577ee507d388d7fcf3c2ab73b0524240b`。包架构、依赖、11 个补丁、内置复建说明和 `md5sums` 已核对。此回执验证的是打包层。lineart11 的 ARMv6 原生构建与固定票据实体取图仍待验证。
+ARMhf 打包层离线复用了已验收的 lineart10 包作为输入夹具，两个临时目录重封的输出逐字节一致，SHA-256 为 `9822682f5ed23bc40321e65c2e76d13577ee507d388d7fcf3c2ab73b0524240b`。包架构、依赖、11 个补丁、内置复建说明和 `md5sums` 已核对。此回执验证的是打包层。lineart11 的 ARMv6 实体验收见下方。
 
 ## Pi 的服务激活和原生驱动包
 
-lab61 的 AirSane 启动器在启动时读取管理员所有的 `/etc/m1136-independent/airsane-fixed-gray-1200`。文件内容为 `1` 和一个换行时，显式 1200 dpi 请求得到启用。此入口保留现有 systemd 服务文件、私有套接字和 LAN 访问配置。43 项服务、切换与工作进程测试分别通过了常规和优化 Python。Pi 已从对应源码原生构建 `0.1.0~lab61+roi1200`，安装包 SHA-256 为 `57bdf7d51722095900fe9fbabb41c171f997144647aabce81eb3846191a82cd8`。与实体 SANE 通过的 lab60 比较，87 个常规文件中仅 AirSane 启动器和同内容的 Python 模块副本变化。lineart11 伴随包已在 Pi 开始原生构建，实体网络请求验收尚未执行。[Pi 构建](../../../toolchain/windows-driver-lab/pi-lab61-escl1200.Y2DupY/pi-native-build.txt) · [包内文件对照](../../../toolchain/windows-driver-lab/pi-lab61-escl1200.Y2DupY/payload-delta.txt) · [管理员设置](../linux-deb/BUILD.md)
+lab61 的 AirSane 启动器在启动时读取管理员所有的 `/etc/m1136-independent/airsane-fixed-gray-1200`。文件内容为 `1` 和一个换行时，显式 1200 dpi 请求得到启用。此入口保留现有 systemd 服务文件、私有套接字和 LAN 访问配置。43 项服务、切换与工作进程测试分别通过了常规和优化 Python。Pi 已从对应源码原生构建 `0.1.0~lab61+roi1200`，安装包 SHA-256 为 `57bdf7d51722095900fe9fbabb41c171f997144647aabce81eb3846191a82cd8`。与实体 SANE 通过的 lab60 比较，87 个常规文件中仅 AirSane 启动器和同内容的 Python 模块副本变化。lineart11 伴随包及固定票据在下方记录实体结果。[Pi 构建](../../../toolchain/windows-driver-lab/pi-lab61-escl1200.Y2DupY/pi-native-build.txt) · [包内文件对照](../../../toolchain/windows-driver-lab/pi-lab61-escl1200.Y2DupY/payload-delta.txt) · [管理员设置](../linux-deb/BUILD.md)
 
 在 Pi 上用 `saned` 账户执行 lab61 包内启动模块，以私有目录和无设备操作的替身记录实际 exec 的参数。已核对缺省关闭、管理员配置开启、拒绝可写或错误内容配置，以及 CUPS 仍可渲染私有套接字。USB 传输计数一致，原队列仍接单。真实 ARMv6 的固定票据、回执核验器和恢复脚本已放入 Pi 的私有暂存目录，待伴随包构建完成后验证。[包内启动器核验](../../../toolchain/windows-driver-lab/pi-lab61-escl1200.Y2DupY/pi-launcher-opt-in.txt) · [实体静态预置](../../../toolchain/windows-driver-lab/pi-lineart11-native.7v6zja/pi-static-physical-stage.txt)
 
 实体窗口使用的独立核验脚本已用模拟工作进程的两阶段原始回执和 1200 × 1200 合成 PNG 演练。它通过完整证据，并拒绝仅最后一个像素被修改的图像。[核验器演练](../../../toolchain/windows-driver-lab/pi-lineart11-native.7v6zja/local-verifier-rehearsal.txt)
+
+## Pi 上的 1200 dpi 固定选区实机 eSCL
+
+Pi 原生构建 lineart11，安装包 SHA-256 为 `6406a492465b2f075e89d03f454442aed8134a52cc716e544b4283a40fbdfc17`，包内 ELF 为 `6d436a3fe4644d85addceefa60c01cf7e8493e0b4b77fa4d594e699081e7863a`。包内文件校验和 ARMv6 硬浮点属性均通过。与 lineart10 一样，打包时 `dpkg-shlibdeps` 提示 ARM C++ ABI 符号，Pi 的 `ldd -r` 核对全部依赖，没有缺失库或未定义符号。[原生构建和依赖](../../../toolchain/windows-driver-lab/pi-lineart11-native.7v6zja/pi-native-build.txt)
+
+在 lab61／lineart11 窗口内，真实服务进程读取临时管理员开关。ScannerCapabilities 仍公布 75、150、300、600 dpi。一次显式 Gray8 1200 dpi 票据经私有 Unix Socket 提交，取图经过两次 HTTP 102 后返回 HTTP 200，任务结束为 Completed／1 张。PNG 为 1200 × 1200，353,555 字节，双轴密度字段换算约为 1200 dpi。独立重放 20 项无 START 配置回执和 437 项采集回执，确认两阶段使用同一 SET、分别 RELEASE 并正常关闭，PNG 的 1,440,000 个样本都与 USB 原始数据吻合。像素 SHA-256 为 `77da85f207f3cb5b133e780c5ce3350c56a9289ea21739941e0260795bb0bbe6`。
+
+窗口约 134 秒且退出码为 0。回退后再次检查临时开关不存在，lab33／lineart5、原 CUPS 服务、空租约和原打印队列均已恢复。扫描的实际光学尺寸与其他 1200 dpi 区域继续验收。[实体 eSCL 及回退](../../../toolchain/windows-driver-lab/pi-lineart11-native.7v6zja/pi-physical-1200.txt) · [独立回退与 PNG 密度核对](../../../toolchain/windows-driver-lab/pi-lineart11-native.7v6zja/pi-post-window.txt)
