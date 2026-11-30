@@ -24,7 +24,7 @@ def check(condition, detail):
 
 
 @contextmanager
-def daemon(binary, root):
+def daemon(binary, root, *, expected_library=None):
     address = root / 'escl.sock'
     check(len(os.fsencode(address)) < 108, 'Use a shorter Linux Unix socket directory')
     env = dict(PATH='/usr/bin:/bin', LANG='C', LC_ALL='C',
@@ -43,6 +43,11 @@ def daemon(binary, root):
                 time.sleep(.05)
             else:
                 raise RuntimeError(f'No private eSCL socket. See {log.name}')
+            if expected_library is not None:
+                maps = Path(f'/proc/{child.pid}/maps').read_text().splitlines()
+                paths = [line.split(maxsplit=5)[-1] for line in maps]
+                loaded = {path for path in paths if Path(path).name.startswith('libsane-m1136.so')}
+                check(loaded == {str(expected_library)}, ('Wrong M1136 SANE library mapped', loaded))
             yield address
         finally:
             if child.poll() is None:

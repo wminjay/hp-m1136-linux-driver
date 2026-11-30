@@ -22,3 +22,24 @@ scratch=$(mktemp -d /var/tmp/m1136-full-escl.XXXXXX)
 python3 -u "$fixture/full-size.py" "$candidate" "$digest" \
   driver_reimplementation/native/sane_m1136.c "$scratch/evidence"
 ```
+
+## 验证已打包的 SANE 模块
+
+预构建模式使用相同的整幅高熵图和独立 PNG 解码器，直接载入已提取的 `libsane-m1136.so.1`。模块和 AirSane 程序均用已知 SHA-256 固定。此模式适用于候选的整幅 600 dpi 驱动包和 lineart9 AirSane，模块架构需要与隔离环境相符。
+
+先为隔离运行环境生成夹具工作进程。命令里的夹具绝对路径、Python 解释器路径和证据目录要和随后运行时一致。`$output` 应指向尚未创建的证据目录。
+
+```sh
+python3 "$fixture/full-size.py" --make-worker "$stage/synthetic-worker" "$output/worker.json"
+```
+
+在无外部网络和 USB 设备的容器内，或在新建的私有挂载和网络命名空间内，把合成脚本以只读方式挂载到驱动编译时指定的 `/usr/bin/m1136-sane-capture-worker`。运行用户需要读取和执行该脚本的权限。`/dev/bus/usb` 必须不存在，或由一个空挂载目录遮蔽。所有挂载都在隔离环境内进行。然后运行：
+
+```sh
+python3 -u "$fixture/full-size.py" "$candidate" "$digest" \
+    "$sane_library" "$output" --sane-library-sha256 "$sane_digest"
+```
+
+夹具在启动 AirSane 前校验固定工作进程路径及其访问方式，逐字节比较合成脚本，并校验已复制到独立 SANE 配置中的模块摘要。启动后从子进程的 Linux `/proc/<pid>/maps` 确认加载的是该模块，再发送扫描请求。输出 JSON 另附 AirSane、SANE 模块和合成工作进程的 SHA-256。源码模式原有的调用方式继续可用。
+
+Bookworm ARM64 的隔离容器验证了两个运行模式。预构建模式使用按生产编译参数构建的 AArch64 模块，保留驱动的固定工作进程路径。两个模式都返回一页 5100 × 7014 PNG，响应体为 107,517,133 字节，SHA-256 为 `4238f114d2fb17557fa4695db4176cabba200758754f7b2428f6bfc46a25cc1f`，解码后的全部 107,314,200 个字节与合成像素一致。缺少固定工作进程、可写挂载、脚本内容错误、模块摘要错误和未挂载的空 USB 目录均在扫描前被拒绝。这次容器验收使用本地 AArch64 模块，实际 ARMv6 包需要在独立的 ARMv6 环境验证。
