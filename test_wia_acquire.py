@@ -27,7 +27,7 @@ OUTPUTS['raw-axis-300x200-rotate']=dict(spec('raw','color',rotation=1,width=6,he
                                        resolutions=(200,300),columns=(2,3,4),lines=(0,2))
 OUTPUTS['raw-item-depth-one']=spec('raw','mono')
 OUTPUTS['raw-item-depth-eight']=spec('raw')
-FAULTS=('rotation','negative-rotation','compression','raw-color-type','bmp-raw-type','threshold','resolution','invalid-roi','format','feeder','bad-variant','brightness-variant','contrast-variant','read-false','next-false','next-fail','query-fail','clear-fail','dirty-query','dirty-stream','cancel','callback-fail','cancel-output','output-callback-fail','short-write','write-fail','pending','missing-row','upload','uninitialized','invalid',*[f'alloc-{i}' for i in range(1,7)],*[f'free-{i}' for i in range(1,7)],*[f'service-{i}' for i in range(1,8)])
+FAULTS=('rotation','negative-rotation','compression','raw-color-type','bmp-raw-type','threshold','resolution','invalid-roi','format','feeder','bad-variant','brightness-variant','contrast-variant','read-false','next-false','next-fail','busy','query-fail','clear-fail','dirty-query','dirty-stream','cancel','callback-fail','cancel-output','output-callback-fail','short-write','write-fail','pending','missing-row','upload','uninitialized','invalid',*[f'alloc-{i}' for i in range(1,7)],*[f'free-{i}' for i in range(1,7)],*[f'service-{i}' for i in range(1,8)])
 CASES=(*OUTPUTS,'crop-short-cover','axis-short-cover','abort-racing-cancel','abort-racing-callback-failure',
        'cancel-after-scan-end','cancel-reply-pending','next-unknown','query-unknown','callback-unknown',
        'dirty-skip','dirty-query-unknown','raw-item-depth-invalid','raw-item-depth-error',

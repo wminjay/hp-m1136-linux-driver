@@ -23,7 +23,7 @@ enum { NORMAL, SHORT_SET, MISSING_ROW, PENDING_FOREVER, MULTIPLE, INVALID_WINDOW
 static int is_bw(int);
 static struct {
     int scenario;uint32_t error,clock,kind,size,queued,offset,read_index,await_settings;
-    unsigned calls,opens,closes,posts,cancels,starts,releases,live;
+    unsigned reservation_refs,calls,opens,closes,posts,cancels,starts,releases,live;
     unsigned stream_new_page,stream_coalesced,stream_extra_page,stream_cancel_commands;
     unsigned module_calls,path_calls,heap_calls,palette_gets,palette_releases;
     unsigned high_dpi,high_pixel,high_xfer,high_failure,high_brightness,edit,contrast_index;
@@ -201,6 +201,20 @@ int HeapFree(void *heap,uint32_t flags,void *p) {
     abort();
 }
 uint32_t GetLastError(void) {return f.error;}
+void SetLastError(uint32_t error) {f.error=error;}
+void *LocalFree(void *descriptor) {assert(descriptor==opaque(192));return NULL;}
+int ConvertStringSecurityDescriptorToSecurityDescriptorW(const uint16_t *acl,uint32_t version,void **descriptor,uint32_t *length) {
+    assert(acl[0]=='D' && version==1 && !length);
+    *descriptor=opaque(192);return 1;
+}
+void *CreateMutexExW(struct sw_security_attributes *attributes,const uint16_t *name,uint32_t flags,uint32_t access) {
+    static const uint16_t expected[]=u"Global\\M1136-Independent-USBSCAN-Reservation-v1";
+    assert(attributes->length==sizeof(*attributes) && attributes->descriptor==opaque(192) && !attributes->inherit);
+    assert(!memcmp(name,expected,sizeof(expected)) && !flags && access==0x00100000);
+    if(f.reservation_refs++)f.error=183;
+    return opaque(191);
+}
+
 uint32_t GetCurrentThreadId(void) {return f.in_worker?77:f.ui_wrong_thread?99:41;}
 uint32_t GetTickCount(void) {f.clock+=f.scenario==PENDING_FOREVER?1000:1;return f.clock;}
 int InitializeCriticalSectionAndSpinCount(void *p,uint32_t spin) {
@@ -250,6 +264,7 @@ int ResetEvent(void *event) {
     assert(event==opaque(30));return 1;
 }
 int CloseHandle(void *handle) {
+    if(handle==opaque(191)) {assert(f.reservation_refs);f.reservation_refs--;return 1;}
     if(handle==opaque(122)) {assert(f.changed_owned && !f.worker_active && !f.in_worker);f.changed_owned=0;return 1;}
     if(handle==opaque(123)) {assert(f.space_owned && !f.worker_active && !f.in_worker);f.space_owned=0;return 1;}
     if(handle==opaque(121)) {assert(f.worker_active && f.worker_done && !f.in_worker);f.worker_active=0;f.worker_closes++;return 1;}
@@ -1345,8 +1360,8 @@ int main(int argc,char **argv) {
                 assert(call(1,3,TWC_CLOSEDS,NULL)==0);
             } else {
                 assert(status.condition==5 && call(1,3,TWC_CLOSEDS,NULL)==1 && !f.releases && f.live>=3 && f.module_owned && !f.module_frees);
-                if(f.scenario==SHORT_SET)assert(f.starts==0 && f.closes==2);
-                if(f.scenario==PENDING_FOREVER)assert(f.cancels==1 && !f.closes && f.live==4);
+                if(f.scenario==SHORT_SET)assert(f.starts==0 && !f.closes && f.reservation_refs==1);
+                if(f.scenario==PENDING_FOREVER)assert(f.cancels==1 && !f.closes && f.live==4 && f.reservation_refs==1);
             }
             break;
         }

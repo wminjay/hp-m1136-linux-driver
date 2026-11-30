@@ -8,7 +8,7 @@
 enum {NORMAL,SHORT_SET,MISSING_ROW,PENDING_FOREVER,SHORT_GET,DEVICE_ABORT,TRAILING,LARGE_READ,RESET_GET,CANCEL_REPLY_PENDING};
 static struct {
     int scenario;uint32_t error,clock,kind,size,queued,offset,read_index,await_settings;
-    unsigned calls,opens,closes,posts,cancels,starts,releases,live,freeze_clock,advance_clock_on_end;
+    unsigned reservation_refs,calls,opens,closes,posts,cancels,starts,releases,live,freeze_clock,advance_clock_on_end;
     uint32_t start_ack_end,image_end,protocol_cancels,cancel_at_offset;
     uint32_t selected_dpi,selected_pixel,top,left,bottom,right,image_width,image_height;
     void *allocations[32];
@@ -65,6 +65,19 @@ int HeapFree(void *heap,uint32_t flags,void *p) {
     abort();
 }
 uint32_t GetLastError(void) {return f.error;}
+void SetLastError(uint32_t error) {f.error=error;}
+void *LocalFree(void *descriptor) {assert(descriptor==(void *)51);return NULL;}
+int ConvertStringSecurityDescriptorToSecurityDescriptorW(const uint16_t *acl,uint32_t version,void **descriptor,uint32_t *length) {
+    assert(acl[0]=='D' && version==1 && !length);
+    *descriptor=(void *)51;return 1;
+}
+void *CreateMutexExW(struct sw_security_attributes *attributes,const uint16_t *name,uint32_t flags,uint32_t access) {
+    static const uint16_t expected[]=u"Global\\M1136-Independent-USBSCAN-Reservation-v1";
+    assert(attributes->length==sizeof(*attributes) && attributes->descriptor==(void *)51 && !attributes->inherit);
+    assert(!memcmp(name,expected,sizeof(expected)) && !flags && access==0x00100000);
+    if(f.reservation_refs++)f.error=183;
+    return (void *)50;
+}
 uint32_t GetCurrentThreadId(void) {return 41;}
 static int stalled(void) {
     return f.scenario==PENDING_FOREVER || (f.scenario==CANCEL_REPLY_PENDING && f.protocol_cancels && f.kind==SW_READ);
@@ -78,7 +91,7 @@ uint32_t GetTickCount(void) {
 void *CreateFileW(const uint16_t *p,uint32_t a,uint32_t b,void *c,uint32_t d,uint32_t e,void *g) {(void)p;(void)a;(void)b;(void)c;(void)d;(void)e;(void)g;abort();}
 void *CreateEventW(void *a,int b,int c,const uint16_t *d) {(void)a;(void)b;(void)c;(void)d;abort();}
 int ResetEvent(void *event) {assert(event==(void *)30);if(f.scenario==RESET_GET) {f.error=6;return 0;}return 1;}
-int CloseHandle(void *p) {(void)p;abort();}
+int CloseHandle(void *p) {assert(p==(void *)50 && f.reservation_refs);f.reservation_refs--;return 1;}
 static int pending(void *h,void *data,uint32_t size,uint32_t *count,struct sw_overlapped *operation,uint32_t kind) {
     assert(h==(void *)20 && data && count && operation->event==(void *)30);f.calls++;f.buffer=data;f.size=size;f.count=count;f.operation=operation;f.kind=kind;
     *count=0xfefefefe;f.error=997;return 0;
@@ -144,6 +157,12 @@ int main(int argc,char **argv) {
     else if(!strncmp(name,"alloc-",6))f.fail_alloc=(unsigned)(name[6]-'0');
     else if(!strncmp(name,"free-",5))f.fail_free=(unsigned)(name[5]-'0');
     else assert(!strcmp(name,"gray") || !strcmp(name,"invalid") || !strcmp(name,"repeat"));
+    if(!strcmp(name,"repeat")) {
+        f.reservation_refs=1;
+        assert(cp_acquire(&owner,&request,&page,&result,progress,&f)==CP_BUSY);
+        assert(!owner && !page.data && !f.live && !f.calls && f.reservation_refs==1);
+        f.reservation_refs=0;
+    }
     if(!strcmp(name,"invalid")) {
         request.frame_capacity=99;assert(cp_acquire(&owner,&request,&page,&result,NULL,NULL)==CP_ARGUMENT && !owner && !f.alloc_attempts);
         request.frame_capacity=4096;request.config.dpi=0;assert(cp_acquire(&owner,&request,&page,&result,NULL,NULL)==CP_ARGUMENT && !owner && !f.calls && !f.live);
@@ -153,12 +172,12 @@ int main(int argc,char **argv) {
         else if(callback_mode>=1 && callback_mode<=4)assert(answer==CP_CANCELLED && !owner && !f.live && !page.data && !result.ownership && !result.job_possible);
         else if(callback_mode==5 || callback_mode==7 || f.scenario==DEVICE_ABORT || f.scenario==RESET_GET)assert(answer==CP_FAILED && !owner && !f.live && !result.ownership && !result.job_possible);
         else if(f.scenario==SHORT_GET || f.scenario==SHORT_SET || f.scenario==MISSING_ROW || f.scenario==PENDING_FOREVER || f.scenario==TRAILING || request.pixel_capacity==5 || request.config.expected_width==4 || f.fail_free==1) {
-            assert(answer==CP_UNKNOWN && owner && f.live && !page.data);unsigned frees=f.free_attempts,calls=f.calls;
+            assert(answer==CP_UNKNOWN && owner && f.live && !page.data && f.reservation_refs==(f.fail_free?0u:1u));unsigned frees=f.free_attempts,calls=f.calls;
             assert(cp_release(&owner)==CP_UNKNOWN && cp_acquire(&owner,&request,&page,&result,NULL,NULL)==CP_BUSY && f.free_attempts==frees && f.calls==calls);
             if(f.scenario==PENDING_FOREVER)assert(f.cancels==1 && result.pending_io && !f.starts);
             if(f.scenario==SHORT_GET)assert(!result.ownership && !result.job_possible && !f.starts);
         } else {
-            assert(answer==CP_OK && owner && page.data && page.width==3 && page.height==2 && !result.ownership && !result.job_possible && f.live==4);
+            assert(answer==CP_OK && owner && page.data && page.width==3 && page.height==2 && !result.ownership && !result.job_possible && f.live==4 && !f.reservation_refs);
             assert(page.bytes==(f.selected_pixel==1?6u:18u) && page.stride==(f.selected_pixel==1?3u:9u) && !memcmp(page.data,f.selected_pixel==1?"abcdef":"abcdefghijklmnopqr",page.bytes));
             unsigned calls=f.calls;assert(cp_acquire(&owner,&request,&page,&result,NULL,NULL)==CP_BUSY && calls==f.calls);
             if(f.fail_free) {assert(cp_release(&owner)==CP_UNKNOWN && owner);unsigned attempts=f.free_attempts;assert(cp_release(&owner)==CP_UNKNOWN && f.free_attempts==attempts);}

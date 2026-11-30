@@ -1,5 +1,11 @@
 # 独立 WIA 扫描器安装候选
 
+## 0.2.0.10 测试签名与 USBSCAN 绑定
+
+包含扫描占用保护的 0.2.0.10 在 x64 WinPE 通过原生 InfVerif 和 Inf2Cat。InfVerif 保留空 `Scan.Events` 节的 2083 警告。Inf2Cat 为 Windows 10 21H2 x86/x64 生成目录。使用 14 天自签测试证书签署目录，未加时间戳。WinVerifyTrust 接受 INF 与四个 DLL，拒绝未信任证书和单字节改动的 DLL。驱动暂存、成员核对、撤销及证书移除通过，驱动清单恢复。首次信任验证因测试证书主题与脚本预置值不同而退出，复验使用实际主题并保留证书 SHA-256 核对。[原生目录](../../../toolchain/windows-driver-lab/usbscan-guard.D7chVy/catalog-export/WiaDepthCat/result.txt) · [信任与暂存](../../../toolchain/windows-driver-lab/usbscan-guard.D7chVy/trust-retry-export/WiaDepthTrust/result.txt) · [签名回执](../../../toolchain/windows-driver-lab/usbscan-guard.D7chVy/signed/verified-catalog.json)
+
+x64 WinPE 安装了新签名包并绑定虚拟 `MI_02`。System32 中的微型驱动和滤镜与签名包逐字节一致，两个 COM 类均能激活。新版采集探针经 USBSCAN 完成取消、BMP、彩色 RAW、线稿 RAW 和灰度 RAW，随后卸载并核对注册和文件清理。完整 Windows 的 WIA 服务和实体扫描仍待验收。[绑定与回滚](../../../toolchain/windows-driver-lab/usbscan-guard.D7chVy/binding-retry-export/Contend/result.txt) · [WIA 与 TWAIN 竞争](../twain-production-winpe/REPORT.md#拦截-wia-与-twain-的并发扫描)
+
 ## 0.2.0.9 对应源码与隔离重建
 
 打包器新增 `--include-source`，从经核对的两种架构构建回执收录微型驱动、USB 采集、图像滤镜、资源、探针和构建脚本，并把源码清单与候选 `PACKAGE.json` 的摘要绑定。缺少资源脚本和额外输入的回执均在创建输出目录前被拒绝。旧参数仍生成逐字节相同的二进制候选 ZIP。27 项相关主机回归通过。[打包器](../../../tools/package_wia_scanner.py) · [重建说明](SOURCE.md)

@@ -144,6 +144,7 @@ int main(int argc,char **argv) {
         f.right=4;f.image_width=5;f.image_height=3;
     }
     else if(!strcmp(name,"depth"))t.depth=24;
+    else if(!strcmp(name,"busy"))f.reservation_refs=1;
     else if(!strcmp(name,"upload"))flags=4;
     else if(!strcmp(name,"uninitialized"))h.ready=0;
     else if(!strncmp(name,"alloc-",6))f.fail_alloc=(unsigned)(name[6]-'0');
@@ -151,7 +152,15 @@ int main(int argc,char **argv) {
     else if(!strncmp(name,"service-",8))qf.fail_at=(unsigned)(name[8]-'0');
     else assert(success || !strcmp(name,"invalid"));
     int32_t hr;
-    if(!strcmp(name,"invalid")) {hr=wq_acquire(&s,&h,NULL,2,&t,&error);assert(hr==WA_INVALIDARG && error==123 && !qf.calls && !f.alloc_attempts);}
+    if(!strcmp(name,"busy")) {
+        assert(wq_acquire(&s,&h,(void *)10,2,&t,&error)==(int32_t)0x80210006u);
+        assert(!s.blocked && !s.work && !h.acquiring && !qf.stream_refs && !qf.callback_refs && !qf.writes);
+        assert(!f.calls && f.reservation_refs==1);
+        f.reservation_refs=0;
+        assert(wq_acquire(&s,&h,(void *)10,2,&t,&error)==0 && qf.bytes && f.starts==1 && f.releases==1);
+        assert(!f.reservation_refs && !f.live);
+    }
+    else if(!strcmp(name,"invalid")) {hr=wq_acquire(&s,&h,NULL,2,&t,&error);assert(hr==WA_INVALIDARG && error==123 && !qf.calls && !f.alloc_attempts);}
     else {
         hr=wq_acquire(&s,&h,(void *)10,flags,&t,&error);
         int retained=s.blocked!=0;

@@ -17,10 +17,15 @@
 struct sw_guid { uint32_t a; uint16_t b,c; unsigned char d[8]; };
 struct sw_interface { uint32_t size; struct sw_guid guid; uint32_t flags; uintptr_t reserved; };
 struct sw_overlapped { uintptr_t internal,internal_high; uint32_t offset,offset_high; void *event; };
+struct sw_security_attributes { uint32_t length; void *descriptor; int inherit; };
 SW_IMPORT void *SW_CALL GetProcessHeap(void);
 SW_IMPORT void *SW_CALL HeapAlloc(void *,uint32_t,size_t);
 SW_IMPORT int SW_CALL HeapFree(void *,uint32_t,void *);
 SW_IMPORT uint32_t SW_CALL GetLastError(void);
+SW_IMPORT void SW_CALL SetLastError(uint32_t);
+SW_IMPORT void *SW_CALL LocalFree(void *);
+SW_IMPORT int SW_CALL ConvertStringSecurityDescriptorToSecurityDescriptorW(const uint16_t *,uint32_t,void **,uint32_t *);
+SW_IMPORT void *SW_CALL CreateMutexExW(struct sw_security_attributes *,const uint16_t *,uint32_t,uint32_t);
 SW_IMPORT uint32_t SW_CALL GetCurrentThreadId(void);
 SW_IMPORT int SW_CALL GetModuleHandleExW(uint32_t,const uint16_t *,void **);
 SW_IMPORT int SW_CALL FreeLibrary(void *);

@@ -13,7 +13,7 @@ static const char path_text[]="\\\\?\\usb#vid_03f0&pid_042a&mi_02#test-instance#
 static struct {
     uint32_t error,thread,wait,completion_error,completion_count,submit_error;
     int submit_ok,complete_ok,reset_ok,cancel_ok,open_ok,event_ok,alloc_ok,heap_free_ok;
-    unsigned allocated,freed,open_calls,closed,read_calls,write_calls,ioctl_calls,queries,waits,cancels,resets;
+    unsigned reservation_refs,allocated,freed,open_calls,closed,read_calls,write_calls,ioctl_calls,queries,waits,cancels,resets;
     unsigned enum_count,enum_error,detail_error,detail_bad_extent,destroy_ok,destroyed,close_fail_at;
     unsigned char *buffer;
     struct sw_overlapped *operation;
@@ -40,6 +40,19 @@ int HeapFree(void *heap,uint32_t flags,void *memory) {
     f.freed++;free(memory);f.allocation=NULL;return 1;
 }
 uint32_t GetLastError(void) {return f.error;}
+void SetLastError(uint32_t error) {f.error=error;}
+void *LocalFree(void *descriptor) {assert(descriptor==(void *)51);return NULL;}
+int ConvertStringSecurityDescriptorToSecurityDescriptorW(const uint16_t *acl,uint32_t version,void **descriptor,uint32_t *length) {
+    assert(acl[0]=='D' && version==1 && !length);
+    *descriptor=(void *)51;return 1;
+}
+void *CreateMutexExW(struct sw_security_attributes *attributes,const uint16_t *name,uint32_t flags,uint32_t access) {
+    static const uint16_t expected[]=u"Global\\M1136-Independent-USBSCAN-Reservation-v1";
+    assert(attributes->length==sizeof(*attributes) && attributes->descriptor==(void *)51 && !attributes->inherit);
+    assert(!memcmp(name,expected,sizeof(expected)) && !flags && access==0x00100000);
+    if(f.reservation_refs++)f.error=183;
+    return (void *)50;
+}
 uint32_t GetCurrentThreadId(void) {return f.thread;}
 void *CreateFileW(const uint16_t *p,uint32_t access,uint32_t share,void *security,uint32_t disposition,uint32_t flags,void *template) {
     struct sw_path expected=make_path();assert(!memcmp(p,expected.text,sizeof(path_text)*2));
@@ -51,6 +64,7 @@ void *CreateEventW(void *security,int manual,int initial,const uint16_t *name) {
 }
 int ResetEvent(void *event) {assert(event==(void *)30);f.resets++;return f.reset_ok;}
 int CloseHandle(void *handle) {
+    if(handle==(void *)50) {assert(f.reservation_refs);f.reservation_refs--;return 1;}
     assert(handle==(void *)20 || handle==(void *)30);f.closed++;
     if(f.close_fail_at==f.closed) {f.error=6;return 0;}return 1;
 }
@@ -102,7 +116,7 @@ static struct sw_context *opened(void) {
     assert(sw_open(&p,&s,&r)==SW_OK && s && f.allocated==1);return s;
 }
 static void closed(struct sw_context **s) {
-    struct sw_result r;assert(sw_close(s,&r)==SW_OK && !*s && f.allocated==f.freed && !f.allocation);
+    struct sw_result r;assert(sw_close(s,&r)==SW_OK && !*s && f.allocated==f.freed && !f.allocation && !f.reservation_refs);
 }
 static void success(uint32_t n) {f.wait=0;f.complete_ok=1;f.completion_count=n;}
 int main(void) {
@@ -122,11 +136,15 @@ int main(void) {
     fresh();f.open_ok=0;f.close_fail_at=1;assert(sw_open(&p,&s,&r)==SW_FAILED && s && !f.freed);
     assert(sw_close(&s,&r)==SW_TAINTED && f.closed==1);free(f.allocation);f.allocation=NULL;s=NULL;
 
+    fresh();f.reservation_refs=1;
+    assert(sw_open(&p,&s,&r)==SW_BUSY && r.error==183 && !s && f.reservation_refs==1);
+    assert(!r.submitted && !f.read_calls && !f.write_calls && !f.ioctl_calls);
+    fresh();s=opened();closed(&s);
     fresh();s=opened();memset(source,0xa5,sizeof(source));
     assert(sw_start(s,SW_WRITE,source,40,&r)==SW_PENDING && r.pending && !r.actual_known && r.submitted);
     assert(f.buffer!=source && !memcmp(f.buffer,source,40));memset(source,0xcc,40);assert(f.buffer[0]==0xa5);
     assert(sw_poll(s,1,&r)==SW_PENDING && r.wait_result==258 && !r.actual_known);
-    assert(sw_close(&s,&r)==SW_BUSY && s && !f.closed);
+    assert(sw_close(&s,&r)==SW_BUSY && s && !f.closed && f.reservation_refs==1);
     assert(sw_start(s,SW_WRITE,source,40,&r)==SW_BUSY && f.write_calls==1);
     success(40);assert(sw_poll(s,1,&r)==SW_OK && r.actual_known && r.actual==40 && !r.pending);
     assert(sw_poll(s,1,&r)==SW_OK && f.queries==1);assert(sw_acknowledge(s)==SW_OK);closed(&s);groups++;

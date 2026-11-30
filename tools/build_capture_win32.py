@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ('scanner_acquire.h', 'scanner_acquire.c', 'scanner_capture_win32.h', 'scanner_capture_win32.c',
            'scanner_usb_win32.h', 'scanner_usb_win32.c', 'scanner_win32_api.h',
            'twain_core.h', 'twain_core.c', 'twain_scan_settings.h', 'twain_scan_settings.c', 'twain_dib.h', 'twain_dib.c', 'twain_file.h', 'twain_file.c', 'twain_bmp.h', 'twain_bmp.c', 'twain_file_win32.h', 'twain_file_win32.c', 'twain_file_kernel32.def', 'twain_capture_win32.c', 'twain_capture_win32.def',
-           'scanner_kernel32.def', 'scanner_setupapi.def', 'twain_kernel32.def')
+           'scanner_kernel32.def', 'scanner_setupapi.def','scanner_advapi32.def', 'twain_kernel32.def')
 SOURCES += ('scan_indexed_frame.h','scan_indexed_frame.c','scan_adaptive.h','scan_adaptive.c','scan_indexed.h','scan_indexed.c')
 SOURCES += ('twain_events_win32.h','twain_events_win32.c')
 SOURCES += ('twain_async_win32.h','twain_async_win32.c')
@@ -112,6 +112,7 @@ def main():
     (work/'capture-comctl.def').write_text('LIBRARY COMCTL32.dll\nEXPORTS\n'+''.join('    '+(n if x86 else n.split('@')[0])+'\n' for n in common))
     gdi32 = 'capture-gdi32.def'
     setupapi = 'scanner_setupapi.def'
+    advapi32 = 'scanner_advapi32.def'
     gdi_lines=(work/'twain_palette_gdi32.def').read_text().splitlines();gdi_lines.extend(('    GetStockObject@4','    StretchDIBits@52'));(work/gdi32).write_text('\n'.join(gdi_lines)+'\n')
     exports = 'twain_capture_win32.def'
     if not x86:
@@ -119,14 +120,16 @@ def main():
         (work/gdi32).write_text('\n'.join(line.split('@')[0] for line in (work/'capture-gdi32.def').read_text().splitlines())+'\n')
         setupapi = 'active-scanner_setupapi.def'
         (work/setupapi).write_text('\n'.join(line.split('@')[0] for line in (work/'scanner_setupapi.def').read_text().splitlines())+'\n')
+        advapi32 = 'active-scanner_advapi32.def'
+        (work/advapi32).write_text('\n'.join(line.split('@')[0] for line in (work/'scanner_advapi32.def').read_text().splitlines())+'\n')
         exports = 'active-twain_capture_win32.def'
         (work/exports).write_text((work/'twain_capture_win32.def').read_text().replace('DS_Entry=_DS_Entry@20', 'DS_Entry'))
-    for name, definition in [('kernel32', 'capture-kernel.def'), ('user32', 'capture-user.def'), ('setupapi', setupapi), ('gdi32', gdi32),('comctl32','capture-comctl.def')]:
+    for name, definition in [('kernel32', 'capture-kernel.def'), ('user32', 'capture-user.def'), ('setupapi', setupapi), ('advapi32', advapi32), ('gdi32', gdi32),('comctl32','capture-comctl.def')]:
         command('import-'+name, [args.dlltool, '-m', machine, *(['-k'] if x86 else []), '-d', definition, '-l', name+'.lib'])
     command('link', [args.linker, '/dll', '/noentry', '/nodefaultlib', '/machine:'+args.arch,
             '/subsystem:windows,'+('5.01' if x86 else '6.00'), *(['/safeseh'] if x86 else ['/highentropyva']), '/dynamicbase', '/nxcompat', '/Brepro', '/opt:ref', '/opt:icf',
             '/def:'+exports, '/out:m1136_twain_capture_partial.ds', '/implib:m1136_twain_capture_partial.lib', '/map:private-symbols.map',
-            *[stem+'.obj' for stem in stems], 'kernel32.lib', 'user32.lib', 'setupapi.lib', 'gdi32.lib','comctl32.lib'], link=True)
+            *[stem+'.obj' for stem in stems], 'kernel32.lib', 'user32.lib', 'setupapi.lib', 'advapi32.lib', 'gdi32.lib','comctl32.lib'], link=True)
     binary = (work/'m1136_twain_capture_partial.ds').read_bytes()
     result = {'result': 'bound-partial-twain-'+args.arch+'-cross-built-not-executed', 'arch': args.arch, 'bytes': len(binary),
               'sha256': hashlib.sha256(binary).hexdigest(),

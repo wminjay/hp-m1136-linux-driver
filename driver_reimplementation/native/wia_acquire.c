@@ -2,6 +2,7 @@
 #include "wia_acquire.h"
 #define WQ_NOTIMPL ((int32_t)0x80004001u)
 #define WQ_IO ((int32_t)0x80210001u)
+#define WQ_BUSY ((int32_t)0x80210006u)
 #define WQ_WRITE ((int32_t)0x8003001du)
 #define WQ_SKIP_ITEM ((int32_t)0x00210009u)
 struct wq_axis {uint32_t position,dpi,captured_origin;};
@@ -210,6 +211,7 @@ int32_t wq_acquire(struct wq_state *s,struct wh_state *hardware,void *item,int32
        A device abort or transport failure is a separate acquisition result. */
     else if(result==CP_FAILED && w->callback_hr && w->callback_hr!=1 &&
             (w->result.engine_action==AC_CANCELLED || w->result.engine_action==AC_DONE))hr=w->callback_hr;
+    else if(result==CP_BUSY)hr=WQ_BUSY;
     else if(result==CP_NOMEM)hr=WA_OUTOFMEMORY;
     else hr=result==CP_ARGUMENT?WA_INVALIDARG:WQ_IO;
 done:

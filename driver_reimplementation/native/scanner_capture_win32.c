@@ -57,7 +57,7 @@ static int close_device(void) {
 }
 static uint16_t acquisition_failed(struct tw_page *page,uint16_t condition) {
     if(capture.engine.ownership || capture.engine.job_possible)capture.quarantined=1;
-    if(!close_device())capture.quarantined=1;
+    else (void)close_device();
     if(!capture.quarantined)(void)free_buffers();
     if(capture.quarantined)page->lease=&capture; /* Preserve unresolved ownership in TWAIN. */
     return condition;
@@ -378,7 +378,9 @@ static uint16_t acquire(void *context,struct tw_page *page,const struct capture_
     if(found!=SW_OK)return acquisition_failed(page,TWC_CC_NODS);
     /* No implicit selection among multiple physical devices of this model. */
     if(sw_find_path(1,&capture.other,&capture.native)!=SW_NOT_FOUND)return acquisition_failed(page,TWC_CC_NODS);
-    if(sw_open(&capture.path,&capture.device,&capture.native)!=SW_OK)return acquisition_failed(page,TWC_CC_NODS);
+    int opened=sw_open(&capture.path,&capture.device,&capture.native);
+    if(opened!=SW_OK)
+        return acquisition_failed(page,opened==SW_BUSY?TWC_CC_MAXCONNECTIONS:TWC_CC_NODS);
     const struct ac_config config={request.dpi,request.pixel_type<=1?AC_GRAY8:AC_BRG8,
         request.top,request.left,request.bottom,request.right,0,0,30000,30000,180000};
     const struct ac_storage storage={capture.buffers.frame,capture.buffers.source,capture.buffers.pixels,

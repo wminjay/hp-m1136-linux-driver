@@ -62,7 +62,9 @@ int cp_acquire(struct cp_state **owner,const struct cp_request *r,struct cp_page
     if(ac_begin(&s->engine,&r->config,&storage,0)!=AC_WRITE)return finish(owner,out,CP_ARGUMENT,0);
     observe(s);
     if(s->cancel_requested) {int action=ac_cancel(&s->engine,elapsed(s));if(action==AC_CANCELLED)return finish(owner,out,s->callback_failed?CP_FAILED:CP_CANCELLED,0);}
-    if(sw_borrow(r->file,r->event,&s->device,&s->native)!=SW_OK)return finish(owner,out,CP_NOMEM,0);
+    int borrowed=sw_borrow(r->file,r->event,&s->device,&s->native);
+    if(borrowed!=SW_OK)
+        return finish(owner,out,borrowed==SW_BUSY?CP_BUSY:s->native.error==8?CP_NOMEM:CP_FAILED,0);
     for(unsigned steps=0;steps<1000000;steps++) {
         int action=ac_action(&s->engine);
         if(action==AC_DONE || action==AC_CANCELLED || action==AC_ABORTED) {

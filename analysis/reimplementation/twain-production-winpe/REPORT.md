@@ -1,5 +1,13 @@
 # WinPE TWAIN 绑定数据源验收
 
+## 拦截 WIA 与 TWAIN 的并发扫描
+
+复刻 WIA 与 TWAIN 在发出首条 ASP 命令前，通过 Windows 全局命名对象取得同一机型的扫描占用。WIA 的 STI 端口名和 TWAIN 的 SetupAPI 路径可能使用不同别名，因此当前对同机型串行化。请求遇到占用时，WIA 返回 `WIA_ERROR_BUSY`，TWAIN 返回 `TWCC_MAXCONNECTIONS`。若 USB 传输或设备占用未能确认结束，仍在运行的采集进程会保留占用。该占用由进程持有，进程退出后的设备恢复仍需单独验收。[传输实现](../../../driver_reimplementation/native/scanner_usb_win32.c) · [WIA 错误码](https://learn.microsoft.com/en-us/windows/desktop/wia/-wia-error-codes)
+
+x86 和 x64 WinPE 均用复刻 WIA 采集探针暂停在 START 应答之后，再让官方 DSM 2.5.1 加载新版 TWAIN 数据源并发起扫描。两架构的第二进程仍能打开 USBSCAN 句柄。竞争扫描在 `DAT_IMAGEINFO` 失败，未产生图像，也没有发送扫描命令或触发 STALL。x86 诊断探针在退出前读到 `TWCC_MAXCONNECTIONS`（4）。两边均确认 WIA 取消、ABORT 和 RELEASE，随后完成四次 WIA 采集及一次 TWAIN 原生采集。TWAIN 重试输出的 78 字节 BMP 与参考图一致。两边移除数据源、WIA 注册和 DLL，驱动清单逐字节恢复。[验收核验](../../../toolchain/windows-driver-lab/usbscan-guard.D7chVy/verification-final.json) · [x86 回执](../../../toolchain/windows-driver-lab/usbscan-guard.D7chVy/final-export-x86/Contend/result.txt) · [x64 回执](../../../toolchain/windows-driver-lab/usbscan-guard.D7chVy/binding-retry-export/Contend/result.txt)
+
+x86 使用 WIA 0.2.0.9 绑定 USBSCAN，x64 使用测试签名的 0.2.0.10。两架构均通过 COM 激活，采集探针均链接包含占用保护的新代码。WIA 被占用时返回忙并可重试，已通过主机回归。两架构的 WIA 微型驱动及 TWAIN 数据源均从对应源码包逐字节重建。27 项主机测试和 12 项 USB 夹具测试通过。普通桌面账户与 WIA 服务账户之间的联动、完整 Windows 安装及实体扫描仍待验收。用纸 0 张。[WIA 对应源码](../../../toolchain/windows-driver-lab/usbscan-guard.D7chVy/wia-release/m1136-wia-scanner-source.zip) · [TWAIN 双架构包](../../../toolchain/windows-driver-lab/usbscan-guard.D7chVy/twain-final-package/m1136-twain-dsm-lab.zip) · [主机回归](../../../toolchain/windows-driver-lab/usbscan-guard.D7chVy/tests-final.log)
+
 ## WIA 活动采集期间的 TWAIN 竞争
 
 x86 和 x64 WinPE 各用同一签名 WIA 0.2.0.9 和官方 TWAIN DSM。WIA 探针在取消回调处暂停，USB 日志确认此前已发出 START 并收到应答。原先将第二次打开应返回共享冲突当作检查条件，但实测 `CreateFileW` 返回有效句柄。首轮 x86 因该检查跳过竞争步骤，释放后 TWAIN 采集成功，输出与原参考图一致。修改探针记录实际打开结果后重新验收。[探针源码](../../../test_wia_usb_win32.c) · [首轮 x86 记录](../../../toolchain/windows-driver-lab/usbscan-contention.x8uTzr/x86-export/Contend/result.txt)

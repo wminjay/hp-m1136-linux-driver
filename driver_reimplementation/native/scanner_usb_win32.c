@@ -3,10 +3,10 @@
 #include "scanner_win32_api.h"
 
 enum { IDLE=0, ACTIVE=1, COMPLETE=2, ERROR_PENDING=997, ERROR_INCOMPLETE=996,
-    ERROR_INSUFFICIENT_BUFFER=122, ERROR_NO_MORE_ITEMS=259, WAIT_TIMEOUT_VALUE=258 };
+    ERROR_INSUFFICIENT_BUFFER=122, ERROR_ALREADY_EXISTS=183, ERROR_NO_MORE_ITEMS=259, WAIT_TIMEOUT_VALUE=258 };
 static const struct sw_guid scanner_guid={0x6bdd1fc6,0x810f,0x11d0,{0xbe,0xc7,0x08,0,0x2b,0xe2,0x09,0x2f}};
 struct sw_context {
-    void *heap,*file,*event;
+    void *heap,*file,*event,*reservation;
     struct sw_overlapped operation;
     struct sw_result result;
     uint32_t state,tainted,closing,thread,scratch_count,cancel_called,borrowed;
@@ -71,6 +71,31 @@ int sw_find_path(uint32_t wanted,struct sw_path *out,struct sw_result *r) {
     if(code!=SW_OK)zero(out,sizeof(*out));
     return simple(r,code,error);
 }
+/* The STI port may be an alias while TWAIN opens a SetupAPI interface path.
+ * Use object creation as a model-wide reservation across sessions and threads.
+ * The object exists while the owning context has its handle, even if another
+ * thread in the same process attempts a scan. No mutex wait or recursion. */
+static int reserve(struct sw_context **owner,struct sw_result *r) {
+    static const uint16_t name[]=u"Global\\M1136-Independent-USBSCAN-Reservation-v1";
+    static const uint16_t acl[]=u"D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;0x00100000;;;LS)(A;;0x00100000;;;AU)";
+    struct sw_context *s=*owner;
+    struct sw_security_attributes attributes={sizeof(attributes),NULL,0};
+    uint32_t code=SW_FAILED,error;
+    if(!ConvertStringSecurityDescriptorToSecurityDescriptorW(acl,1,&attributes.descriptor,NULL))
+        error=GetLastError();
+    else {
+        SetLastError(0);
+        s->reservation=CreateMutexExW(&attributes,name,0,0x00100000);
+        error=GetLastError();
+        if(s->reservation)code=error==ERROR_ALREADY_EXISTS?SW_BUSY:SW_OK;
+        if(LocalFree(attributes.descriptor)) {code=SW_FAILED;error=GetLastError();}
+    }
+    if(code!=SW_OK) {
+        int cleanup=sw_close(owner,r);
+        if(cleanup!=SW_OK)return cleanup;
+    }
+    return simple(r,code,code==SW_OK?0:error);
+}
 int sw_open(const struct sw_path *path,struct sw_context **out,struct sw_result *r) {
     if(!out || *out || !path_valid(path))return simple(r,SW_BADARG,0);
     void *heap=GetProcessHeap();
@@ -92,13 +117,13 @@ int sw_open(const struct sw_path *path,struct sw_context **out,struct sw_result 
         if(!HeapFree(heap,0,s)) {s->closing=1;*out=s;}
         return simple(r,SW_FAILED,error);
     }
-    *out=s;return simple(r,SW_OK,0);
+    *out=s;return reserve(out,r);
 }
 int sw_borrow(void *file,void *event,struct sw_context **out,struct sw_result *r) {
     if(!file || file==(void *)(intptr_t)-1 || !event || event==(void *)(intptr_t)-1 || file==event || !out || *out)return simple(r,SW_BADARG,0);
     void *heap=GetProcessHeap();if(!heap)return simple(r,SW_FAILED,GetLastError());
     struct sw_context *s=HeapAlloc(heap,8,sizeof(*s));if(!s)return simple(r,SW_FAILED,8);
-    s->heap=heap;s->file=file;s->event=event;s->borrowed=1;*out=s;return simple(r,SW_OK,0);
+    s->heap=heap;s->file=file;s->event=event;s->borrowed=1;*out=s;return reserve(out,r);
 }
 static int complete(struct sw_context *s,int success,uint32_t error,uint32_t count) {
     s->result.pending=0;s->state=COMPLETE;s->result.error=error;
@@ -194,6 +219,8 @@ int sw_close(struct sw_context **owner,struct sw_result *r) {
     s->file=NULL;
     if(!s->borrowed && s->event && !CloseHandle(s->event))return simple(r,SW_FAILED,GetLastError());
     s->event=NULL;
+    if(s->reservation && !CloseHandle(s->reservation))return simple(r,SW_FAILED,GetLastError());
+    s->reservation=NULL;
     void *heap=s->heap;
     if(!HeapFree(heap,0,s))return simple(r,SW_FAILED,GetLastError());
     *owner=NULL;return simple(r,SW_OK,0);

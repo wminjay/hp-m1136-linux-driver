@@ -19,3 +19,6 @@ EXPORTS
     WaitForSingleObject@8
     GetOverlappedResult@16
     CancelIo@4
+    CreateMutexExW@16
+    SetLastError@4
+    LocalFree@4

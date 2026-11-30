@@ -6,7 +6,7 @@ WIA RAW 线稿和灰度现在以扫描项的位深属性为准。x86 和 x64 Win
 
 完整 Windows 的 WIA 应用验收已接入 1 位线稿和 8 位灰度 RAW，支持按请求位深核对 USBSCAN 绑定、回滚和导出图像。两种合成回执及位深错配对照已通过主机验证，实际 WIA 服务仍待验证。[单通道 RAW 验收](analysis/reimplementation/wia-acquire/REPORT.md#从-windows-应用验收单通道-raw)
 
-完整 Windows 合并验收介质已更新至打印 0.1.1.1、WIA 0.2.0.9 和经原生 USBSCAN 验证的 TWAIN 包。主机已读回核对 91 个文件，并验证实际签名包通过只读预检。[合并验收介质](analysis/reimplementation/windows-lab-external/REPORT.md#打印-0111-与-wia-0209-合并验收介质)
+完整 Windows 合并验收介质已更新至打印 0.1.1.1、WIA 0.2.0.10 和经原生 USBSCAN 验证的新版 TWAIN。主机已读回核对 91 个文件。WIA 新版的五个签名成员、x64 WinPE 绑定和回滚均通过。[合并验收介质](analysis/reimplementation/windows-lab-external/REPORT.md#加入-wia-02010-和新版-twain-的合并验收介质) · [WIA 签名与绑定](analysis/reimplementation/wia-installation/REPORT.md#02010-测试签名与-usbscan-绑定)
 
 打印 0.1.1.1 已提供对应源码 ZIP。隔离重建得到的 12 个文件与已测试签名包的成员一致。完整组合发行仍待验收。[打印对应源码](analysis/reimplementation/print-installation/REPORT.md#0111-对应源码与隔离重建)
 
@@ -18,7 +18,7 @@ WIA 0.2.0.9 已提供对应源码 ZIP。隔离重建的四个 DLL 和 INF 与已
 
 x86/x64 WinPE 已让 WIA 探针和官方 DSM 加载的 TWAIN 数据源交替使用同一 USBSCAN 绑定。每架构 23 次释放确认，三种 TWAIN 传输的像素一致，驱动及数据源已回滚。[交替采集](analysis/reimplementation/twain-production-winpe/REPORT.md#wia-与-twain-交替使用同一-usbscan-绑定)
 
-x86/x64 WinPE 已复现 WIA 活动期间 TWAIN 仍可对同一 USBSCAN 端点发出请求，造成 STALL 并且释放未确认。生产驱动跨进程占用及竞争后恢复待修复和复验。[扫描竞争](analysis/reimplementation/twain-production-winpe/REPORT.md#wia-活动采集期间的-twain-竞争)
+x86/x64 WinPE 已验证新版 WIA 采集代码和 TWAIN 数据源在竞争时拦截第二次扫描写入。WIA 取消并确认释放后，TWAIN 重试图像与参考逐字节一致。完整 Windows 的 WIA 服务账户、桌面客户端和实体机仍待验收。[扫描占用与恢复](analysis/reimplementation/twain-production-winpe/REPORT.md#拦截-wia-与-twain-的并发扫描)
 
 Windows 文件端口验收已接入 RAW 和 IMF 的实际队列能力查询，主机核验打印前后的两版结构及同一签名处理器。替身和回滚模型通过，0.1.1.1 验收介质已重建。完整 Windows 的实际调用仍待执行。[队列能力查询](analysis/reimplementation/print-installation/REPORT.md#从实际队列查询打印处理器能力)
 

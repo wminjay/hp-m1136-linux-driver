@@ -1,5 +1,9 @@
 # 外置盘上的完整 Windows 验收环境
 
+## 加入 WIA 0.2.0.10 和新版 TWAIN 的合并验收介质
+
+合并 ISO 包含打印 0.1.1.1、WIA 0.2.0.10 的双架构候选与 COM 探针，以及通过虚拟 USBSCAN 竞争复验的新版 TWAIN 和官方 DSM 2.5.1。主机读回并逐项核对 91 个文件。九份 PowerShell 脚本通过语法解析，打印和 WIA 的实验签名包通过只读预检。ISO SHA-256 为 `7e7ef762fa66f18dafdf6ddb9810774343260e937b69c436f9e5dce5cdc9e54e`。完整 Windows 来宾的实际安装和应用验收仍待执行。[验收 ISO](../../../toolchain/windows-driver-lab/usbscan-guard.D7chVy/full-acceptance/m1136-windows-acceptance.iso) · [读回清单](../../../toolchain/windows-driver-lab/usbscan-guard.D7chVy/full-acceptance/media-result.json) · [签名预检](../../../toolchain/windows-driver-lab/usbscan-guard.D7chVy/combined-preflight.json)
+
 ## 打印 0.1.1.1 与 WIA 0.2.0.9 合并验收介质
 
 合并 ISO 使用打印 0.1.1.1 的最新队列验收脚本、WIA 0.2.0.9 的同版双架构 COM 探针，以及经官方 DSM 和 WinPE USBSCAN 验证了 FILE、MEMORY 和 NATIVE 的两架构 TWAIN 包。新版构建入口接受明确指定的 TWAIN 包摘要，沿用已有默认摘要及官方 DSM 的固定摘要。实际构建拒绝不匹配的默认摘要、错误摘要和非法摘要格式，三种情况均在创建输出目录前退出。[构建入口](../print-signing/build_acceptance_media.py) · [TWAIN 验收](../twain-production-winpe/REPORT.md#winpe-经-usbscan-的文件和内存传输)

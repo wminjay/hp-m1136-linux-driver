@@ -7,7 +7,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ('scanner_usb_win32.h', 'scanner_usb_win32.c', 'scanner_win32_api.h',
-           'scanner_win32.def', 'scanner_kernel32.def', 'scanner_setupapi.def')
+           'scanner_win32.def', 'scanner_kernel32.def', 'scanner_setupapi.def','scanner_advapi32.def')
 
 
 def main():
@@ -41,13 +41,13 @@ def main():
     command('compile', [args.clang, '--target=i686-pc-windows-msvc', '-std=c11',
             '-Wall', '-Wextra', '-Werror', '-O2', '-ffreestanding', '-fno-builtin',
             '-fno-stack-protector', '-fno-ident', '-c', 'scanner_usb_win32.c', '-o', 'scanner_usb_win32.obj'])
-    for library in ('kernel32', 'setupapi'):
+    for library in ('kernel32', 'setupapi', 'advapi32'):
         command('import-'+library, [args.dlltool, '-m', 'i386', '-k', '-d',
                 'scanner_'+library+'.def', '-l', library+'.lib'])
     command('link', [args.linker, '/dll', '/noentry', '/nodefaultlib', '/machine:x86',
             '/subsystem:windows,5.01', '/safeseh', '/dynamicbase', '/nxcompat', '/Brepro',
             '/opt:ref', '/opt:icf', '/def:scanner_win32.def', '/out:m1136_scanner_usb_partial.dll',
-            '/implib:m1136_scanner_usb_partial.lib', 'scanner_usb_win32.obj', 'kernel32.lib', 'setupapi.lib'], link=True)
+            '/implib:m1136_scanner_usb_partial.lib', 'scanner_usb_win32.obj', 'kernel32.lib', 'setupapi.lib','advapi32.lib'], link=True)
     binary = (work/'m1136_scanner_usb_partial.dll').read_bytes()
     result = {'result': 'partial-windows-x86-scanner-transport-cross-built',
               'bytes': len(binary), 'sha256': hashlib.sha256(binary).hexdigest(),

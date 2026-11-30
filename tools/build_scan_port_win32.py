@@ -2,7 +2,7 @@
 import argparse,hashlib,json,subprocess
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-SOURCES=('scanner_acquire.h','scanner_acquire.c','scanner_usb_win32.h','scanner_usb_win32.c','scanner_win32_api.h','scanner_capture_port_win32.h','scanner_capture_port_win32.c','scanner_kernel32.def','scanner_setupapi.def')
+SOURCES=('scanner_acquire.h','scanner_acquire.c','scanner_usb_win32.h','scanner_usb_win32.c','scanner_win32_api.h','scanner_capture_port_win32.h','scanner_capture_port_win32.c','scanner_kernel32.def','scanner_setupapi.def','scanner_advapi32.def')
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for n in ('output','clang','dlltool','linker'):p.add_argument('--'+n,type=Path,required=True)
@@ -25,7 +25,7 @@ def main():
            '-fno-builtin','-fno-stack-protector','-fno-ident','-c']
     stems=('scanner_acquire','scanner_usb_win32','scanner_capture_port_win32')
     for s in stems:run('compile-'+s,flags+[s+'.c','-o',s+'.obj'])
-    for lib in ('kernel32','setupapi','client_kernel32'):
+    for lib in ('kernel32','setupapi','advapi32','client_kernel32'):
         if lib=='client_kernel32':names=['LoadLibraryW@4','GetProcAddress@8','FreeLibrary@4','ExitProcess@4']
         else:
             names=[s.strip() for s in (work/('scanner_'+lib+'.def')).read_text().splitlines() if '@' in s]
@@ -35,7 +35,7 @@ def main():
         run('imports-'+lib,[a.dlltool,'-m',machine,*(['-k'] if x86 else []),'-d',lib+'.def','-l',lib+'.lib'])
     (work/'capture.def').write_text('LIBRARY m1136_scanner_port_partial\nEXPORTS\n    cp_acquire @1\n    cp_release @2\n')
     link=['/nodefaultlib','/machine:'+a.arch,'/subsystem:windows,6.00','/dynamicbase','/nxcompat','/Brepro',*(['/safeseh'] if x86 else ['/highentropyva'])]
-    run('link-dll',[a.linker,*link,'/dll','/noentry','/opt:ref','/opt:icf','/def:capture.def','/out:m1136_scanner_port_partial.dll','/implib:m1136_scanner_port_partial.lib',*[s+'.obj' for s in stems],'kernel32.lib','setupapi.lib'],True)
+    run('link-dll',[a.linker,*link,'/dll','/noentry','/opt:ref','/opt:icf','/def:capture.def','/out:m1136_scanner_port_partial.dll','/implib:m1136_scanner_port_partial.lib',*[s+'.obj' for s in stems],'kernel32.lib','setupapi.lib','advapi32.lib'],True)
     run('compile-probe',flags+['test_scanner_port_windows.c','-o','probe.obj'])
     run('link-probe',[a.linker,*link,'/subsystem:console,6.00','/entry:scanner_port_probe','/out:test-scanner-port.exe','probe.obj','client_kernel32.lib'],True)
     artifacts={n:dict(bytes=(work/n).stat().st_size,sha256=hashlib.sha256((work/n).read_bytes()).hexdigest()) for n in ('m1136_scanner_port_partial.dll','test-scanner-port.exe')}

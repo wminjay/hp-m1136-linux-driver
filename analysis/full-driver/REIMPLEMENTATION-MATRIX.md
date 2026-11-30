@@ -16,7 +16,7 @@ U01/U02 的 x64 WinPE 已在同一虚拟复合设备验证 USBPRINT、EWS 和 WI
 
 S06/S07 已验证 x86/x64 WinPE 同一 USBSCAN 绑定上交替采集。WIA 探针及 TWAIN FILE、MEMORY、NATIVE 均完成，每架构 23 次 RELEASE，包及数据源已回滚。[交替采集](../reimplementation/twain-production-winpe/REPORT.md#wia-与-twain-交替使用同一-usbscan-绑定)
 
-S04/S06/S07 的双架构 WinPE 竞争验收复现第二客户端在 WIA START 后发出扫描请求，USBSCAN 打开语义未拦截竞争，测试未确认活动作业释放。跨进程占用和恢复保持开放。[扫描竞争](../reimplementation/twain-production-winpe/REPORT.md#wia-活动采集期间的-twain-竞争)
+S04/S06/S07 的双架构 WinPE 使用共享占用保护后，TWAIN 在 WIA START 后被判忙，未发出扫描命令。WIA 确认取消并释放后，TWAIN 重试图像与参考一致。完整 Windows 的 WIA 服务与桌面客户端联动和实体设备恢复仍待验收。[扫描占用与恢复](../reimplementation/twain-production-winpe/REPORT.md#拦截-wia-与-twain-的并发扫描)
 
 P02/P04 的 Windows 队列验收已加入 RAW 和 IMF 的 `GetPrinterDataW` 查询以及提交前和完成后的回执比较。本机 P/Invoke 替身、队列回滚与主机证据核验通过。完整 Windows 上的实际 Spooler 调用仍待验收。[队列能力查询](../reimplementation/print-installation/REPORT.md#从实际队列查询打印处理器能力)
 
