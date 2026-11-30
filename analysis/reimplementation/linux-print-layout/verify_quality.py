@@ -1,15 +1,17 @@
 """Exercise standard IPP quality and explicit PPD switches through CUPS."""
+import argparse
 import hashlib
 from pathlib import Path
 import struct
 import subprocess
+from urllib.parse import quote
 import zlib
 
 from driver_reimplementation import print_zjs as zjs
 from driver_reimplementation.print_job import PROLOGUE
 from verify import A4, pdf, submit, verify
 
-URI = "ipp://%2Ftmp%2Fm1136-layout%2Fcups.sock/printers/"
+DEFAULT_SOCKET = "/tmp/m1136-layout/cups.sock"
 DRAFT = "enum print-quality 3"
 NORMAL = "enum print-quality 4"
 TONER_ON = "name EconoMode On"
@@ -17,7 +19,7 @@ TONER_OFF = "name EconoMode Off"
 RET_OFF = "name RET Off"
 
 
-def capabilities(queue, supported):
+def capabilities(queue, supported, uri):
     test = Path("quality-capabilities.test")
     test.write_text("""{
 OPERATION Get-Printer-Attributes
@@ -31,11 +33,12 @@ DISPLAY print-quality-supported
 DISPLAY print-quality-default
 }
 """)
-    result = subprocess.run(["ipptool", "-tv", URI + queue, test], check=True,
+    result = subprocess.run(["ipptool", "-tv", uri + queue, test], check=True,
                             capture_output=True, text=True, timeout=10).stdout
     values = {line.split(" ", 1)[0]: line.split(" = ", 1)[1] for line in map(str.strip, result.splitlines())
               if line.startswith(("print-quality-supported (", "print-quality-default ("))}
     assert values == {"print-quality-supported": supported, "print-quality-default": "normal"}, result
+    Path(f"{queue}-quality-capabilities.ipp").write_text(result)
     print(queue, values, flush=True)
 
 
@@ -50,9 +53,9 @@ def png_fixture():
                                    + chunk(b"IDAT", zlib.compress(b"".join(rows))) + chunk(b"IEND", b""))
 
 
-def run_case(queue, source, mime, label, options, toner, ret):
+def run_case(queue, source, mime, label, options, toner, ret, uri, save_decoded):
     name = f"{queue}-{Path(source).suffix[1:]}-{label}"
-    raster, wire = submit(name, source, options, mime=mime, uri=URI + queue)
+    raster, wire = submit(name, source, options, mime=mime, uri=uri + queue)
     pages = [chunk for chunk in zjs.decode_stream(wire[len(PROLOGUE):]) if chunk.kind == zjs.START_PAGE]
     assert len(pages) == 1
     fields = {item.identifier: item.value for item in pages[0].items}
@@ -60,7 +63,7 @@ def run_case(queue, source, mime, label, options, toner, ret):
     order = {b"3SaR": "<", b"RaS3": ">"}[raster[:4]]
     assert struct.unpack_from(order + "2I", raster, 4 + 488) == (toner, int(not ret)), name
     assert struct.unpack_from(order + "2I", raster, 4 + 276) == (600, 600), name
-    pixels, = verify(raster, wire)
+    pixels, = verify(raster, wire, decoded_prefix=Path("capture", name) if save_decoded else None)
     assert pixels["ink"], name
     print(name, toner, "RET" if ret else "no RET", hashlib.sha256(wire).hexdigest(),
           "pixels=" + pixels["sha256"], flush=True)
@@ -68,16 +71,25 @@ def run_case(queue, source, mime, label, options, toner, ret):
 
 
 def main():
-    capabilities("Baseline", "normal")
-    capabilities("M1136", "draft,normal")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--socket", default=DEFAULT_SOCKET, help="private CUPS Unix socket path")
+    parser.add_argument("--pdf-only", action="store_true", help="skip PNG and raster input fixtures")
+    parser.add_argument("--save-decoded", action="store_true", help="save decoded PBM pages in capture/")
+    args = parser.parse_args()
+    uri = f"ipp://{quote(args.socket, safe='')}/printers/"
+    capabilities("Baseline", "normal", uri)
+    capabilities("M1136", "draft,normal", uri)
     pdf("quality.pdf", [(*A4, ((90, 150, 80, 120), (305, 611, 58, 18)))])
-    png_fixture()
-    subprocess.run(["./make-quality-raster", "pwg", "quality.pwg"], check=True, timeout=10)
-    subprocess.run(["./make-quality-raster", "apple", "quality.urf"], check=True, timeout=10)
-    for source, mime in (("quality.pdf", "application/pdf"), ("quality.png", "image/png"),
-                         ("quality.pwg", "image/pwg-raster"), ("quality.urf", "image/urf")):
+    inputs = [("quality.pdf", "application/pdf")]
+    if not args.pdf_only:
+        png_fixture()
+        subprocess.run(["./make-quality-raster", "pwg", "quality.pwg"], check=True, timeout=10)
+        subprocess.run(["./make-quality-raster", "apple", "quality.urf"], check=True, timeout=10)
+        inputs.extend((("quality.png", "image/png"), ("quality.pwg", "image/pwg-raster"),
+                       ("quality.urf", "image/urf")))
+    for source, mime in inputs:
         def job(queue, label, options=(), toner=0, ret=True):
-            return run_case(queue, source, mime, label, options, toner, ret)
+            return run_case(queue, source, mime, label, options, toner, ret, uri, args.save_decoded)
 
         legacy = job("Baseline", "default")
         manual = job("Baseline", "toner-save", [TONER_ON], toner=1)

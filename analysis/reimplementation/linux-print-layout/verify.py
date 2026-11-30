@@ -116,7 +116,7 @@ def boxes(rows, w):
     return regions
 
 
-def verify(raster, binary):
+def verify(raster, binary, *, decoded_prefix=None):
     assert binary.startswith(PROLOGUE)
     order = {b"3SaR": "<", b"RaS3": ">"}[raster[:4]]
     chunks = zjs.decode_stream(binary[len(PROLOGUE) :])
@@ -153,6 +153,10 @@ def verify(raster, binary):
             6827,
         ), (px, py, w, h, fields)
         assert bits == expected
+        if decoded_prefix is not None:
+            Path(f"{decoded_prefix}-{len(out) + 1}.pbm").write_bytes(
+                f"P4\n{w} {h}\n".encode() + bits
+            )
         rows = tuple(
             int.from_bytes(bits[offset : offset + stride], "big")
             for offset in range(0, len(bits), stride)
