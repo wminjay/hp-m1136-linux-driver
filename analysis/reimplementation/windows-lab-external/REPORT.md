@@ -1,5 +1,11 @@
 # 外置盘上的完整 Windows 验收环境
 
+## 打印 0.1.1.1 与 WIA 0.2.0.9 合并验收介质
+
+合并 ISO 使用打印 0.1.1.1 的最新队列验收脚本、WIA 0.2.0.9 的同版双架构 COM 探针，以及经官方 DSM 和 WinPE USBSCAN 验证了 FILE、MEMORY 和 NATIVE 的两架构 TWAIN 包。新版构建入口接受明确指定的 TWAIN 包摘要，沿用已有默认摘要及官方 DSM 的固定摘要。实际构建拒绝不匹配的默认摘要、错误摘要和非法摘要格式，三种情况均在创建输出目录前退出。[构建入口](../print-signing/build_acceptance_media.py) · [TWAIN 验收](../twain-production-winpe/REPORT.md#winpe-经-usbscan-的文件和内存传输)
+
+主机从 ISO 读回并核对 91 个文件。九份 PowerShell 脚本通过语法解析，实际签名包通过打印 x86/x64 与 WIA 的只读预检。ISO SHA-256 为 `7928d1a38eaa71f8e47da54e8595d3e600e8568337a9a486ff892810d6896dc3`。完整 Windows 来宾中的队列、WIA 服务和 TWAIN 应用实测仍待执行。[验收 ISO](../../../toolchain/windows-driver-lab/wia-depth-pnp-x86.2VvJfw/full-acceptance/m1136-windows-acceptance.iso) · [读回清单](../../../toolchain/windows-driver-lab/wia-depth-pnp-x86.2VvJfw/full-acceptance/media-result.json) · [签名预检](../../../toolchain/windows-driver-lab/wia-depth-pnp-x86.2VvJfw/combined-preflight.json)
+
 ## WIA COM 独立验收入口
 
 合并介质打包了 WIA 0.2.0.5 两架构的直接调用探针。构建时核对探针的 PE 架构、当前探针源码摘要，以及与探针一同构建的微型驱动与候选的摘要。来宾入口从只读介质将本机架构的两个二进制暂存到新目录，核对摘要后运行。探针直接检查类工厂锁、接口存活期间的卸载判断及释放后的卸载。脚本保留退出码、日志与暂存文件清理回执。主机通过 `--wia-com-manifest` 核对介质、实际二进制和导出回执。这个阶段可以在签名、安装及实体设备测试之前运行。[Windows 验收命令](../print-signing/WINDOWS-LAB.md) · [COM 卸载契约](https://learn.microsoft.com/en-us/windows/win32/api/combaseapi/nf-combaseapi-dllcanunloadnow)

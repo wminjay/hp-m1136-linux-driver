@@ -34,6 +34,12 @@ def check_digest(path, expected):
         raise ValueError(f'Unexpected SHA-256 for {path}')
 
 
+def reviewed_sha256(value):
+    if not re.fullmatch(r'[0-9a-fA-F]{64}', value):
+        raise argparse.ArgumentTypeError('expected a SHA-256 digest')
+    return value.lower()
+
+
 def stage_signing(args, media, kind, expected):
     source = getattr(args, kind)
     iso = source / f'm1136-{kind}-signing.iso'
@@ -109,22 +115,19 @@ def main():
     for option in ('print', 'wia', 'twain', 'dsm', 'dsm-license', 'seven-zip', 'output'):
         parser.add_argument(f'--{option}', type=Path, required=True)
     for kind in ('print', 'wia'):
-        parser.add_argument(f'--{kind}-signing-sha256', help=f'reviewed digest for a newer {kind.upper()} signing ISO')
+        parser.add_argument(f'--{kind}-signing-sha256', type=reviewed_sha256, default=SIGNING_ISOS[kind],
+                            help=f'reviewed digest for a newer {kind.upper()} signing ISO')
+    parser.add_argument('--twain-sha256', type=reviewed_sha256, default=TWAIN_SHA256,
+                        help='reviewed digest for a newer TWAIN driver package')
     for arch in ('x86', 'x64'):
         parser.add_argument(f'--wia-com-build-{arch}', type=Path, help=f'{arch} build directory for the WIA COM ABI probe')
     args = parser.parse_args()
     if bool(args.wia_com_build_x86) != bool(args.wia_com_build_x64):
         parser.error('both architecture-specific WIA COM probe builds are required')
-    signing_hashes = SIGNING_ISOS.copy()
-    for kind in signing_hashes:
-        digest = getattr(args, f'{kind}_signing_sha256')
-        if digest:
-            if not re.fullmatch(r'[0-9a-fA-F]{64}', digest):
-                parser.error(f'expected a SHA-256 digest for --{kind}-signing-sha256')
-            signing_hashes[kind] = digest.lower()
+    signing_hashes = {kind: getattr(args, f'{kind}_signing_sha256') for kind in SIGNING_ISOS}
     for kind, expected in signing_hashes.items():
         check_digest(getattr(args, kind) / f'm1136-{kind}-signing.iso', expected)
-    check_digest(args.twain, TWAIN_SHA256)
+    check_digest(args.twain, args.twain_sha256)
     check_digest(args.dsm, DSM_SHA256)
     check_digest(args.dsm_license, DSM_LICENSE_SHA256)
 
@@ -156,7 +159,7 @@ def main():
     if tree_hashes(readback) != hashes:
         raise RuntimeError('Acceptance ISO readback differs from its input tree')
     receipt = {'iso_sha256': sha256(iso), 'payload': hashes,
-               'input_iso_sha256': signing_hashes, 'twain_sha256': TWAIN_SHA256, 'dsm_sha256': DSM_SHA256}
+               'input_iso_sha256': signing_hashes, 'twain_sha256': args.twain_sha256, 'dsm_sha256': DSM_SHA256}
     (output / 'media-result.json').write_text(json.dumps(receipt, indent=2) + '\n', encoding='ascii')
     print(f'{len(hashes)} files verified. ISO SHA-256 {receipt["iso_sha256"]}')
 
