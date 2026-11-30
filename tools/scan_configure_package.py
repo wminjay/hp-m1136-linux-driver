@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import stat
 
-from driver_reimplementation.scanner_capture_profile import configure_1200_selected
+from driver_reimplementation.scanner_capture_profile import RGB_1200, configure_1200_selected
 
 DRIVER_MODULES=('__init__','loader','scanner_settings','scanner_wire','scanner_rows','scanner_session','scanner_transport',
     'scanner_completion','scanner_bridge','scanner_linux','scanner_capture','scanner_capture_files','scanner_capture_profile',
@@ -17,6 +17,7 @@ SOURCES=tuple('driver_reimplementation/'+name+'.py' for name in DRIVER_MODULES)+
     'tools/scan_capture_package.py','tools/scan_capture_verify.py','tools/scan_configure_verify.py',
     'tools/scan_configure_package.py','tools/scan_configure_root.py')
 FILES=SOURCES+('root-payload.json','root-sources.json','template.bin','libscan_usb_linux.so')
+RGB_QUALIFICATION_FILE='scan-rgb-1200-configured.json'
 
 
 def need(value,reason):
@@ -33,9 +34,30 @@ def configuration_arguments(capture):
     if profile is None:
         need(capture['resolution_dpi']==150 and capture['mode']=='Gray8','default configuration profile')
         return []
-    need(configure_1200_selected(profile,capture['mode'],capture['resolution_dpi'],capture['rect']),
-         'reviewed 1200 dpi configuration profile')
+    if profile==RGB_1200.configuration:
+        RGB_1200.check(capture['mode'],capture['resolution_dpi'],capture['rect'])
+        need(capture['schema']=='m1136-one-rgb-scan-v1' and capture['source']=='Flatbed' and
+             capture['settings_sha256']==RGB_1200.set_sha256,'reviewed RGB 1200 dpi SET')
+    else:
+        need(configure_1200_selected(profile,capture['mode'],capture['resolution_dpi'],capture['rect']),
+             'reviewed 1200 dpi configuration profile')
     return ['--profile',profile,'--device-lock','/var/lib/m1136-independent/usb.lease']
+
+
+def rgb_qualification(boot,address,node,library_pin,capture,package_pin,verified):
+    need(capture.get('profile')==RGB_1200.configuration and configuration_arguments(capture),
+         'RGB configure-only qualification profile')
+    need(verified['classification']=='known-settings-acknowledged-released-without-start' and
+         verified['set_acknowledged'] is True and verified['protocol_released'] is True and
+         verified['start_sent'] is False,'independently verified RGB configuration and release')
+    manifest_pin=verified['manifest_sha256']
+    need(all(isinstance(pin,str) and re.fullmatch('[0-9a-f]{64}',pin) for pin in
+             (library_pin,capture['template_sha256'],package_pin,manifest_pin)),'qualification SHA-256 pins')
+    return encoded(dict(schema='m1136-rgb-1200-configured-v1',boot_id=boot,address=address,
+                        node_identity=list(node),library_sha256=library_pin,profile=RGB_1200.configuration,
+                        mode='RGB8',resolution_dpi=1200,rect=list(RGB_1200.rect),
+                        template_sha256=capture['template_sha256'],settings_sha256=capture['settings_sha256'],
+                        package_sha256=package_pin,manifest_sha256=manifest_pin))
 
 
 def manifest(files,plan):

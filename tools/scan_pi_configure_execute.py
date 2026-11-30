@@ -16,7 +16,7 @@ import secrets
 
 from tools import scan_configure_package as package
 from tools import print_first_page_root_client as client
-from tools.scan_pi_configure_prepare import MODEL_TEST_COUNT,ROOT_MODULES
+from tools.scan_pi_configure_prepare import ROOT_MODULES,model_suite
 from tools.print_pi_first_page_prepare import ROOT,exchange,save
 
 
@@ -28,7 +28,9 @@ def review_prepared(prepared):
                  receipt['ssh.stdout']==dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()),'completed preparation receipt')
     rows=[json.loads(line) for line in raw.splitlines()]
     package.need(len(rows)==2 and rows[0]['stage']=='configure-entry-model-tests' and rows[0]['returncode']==0,'actual model tests')
-    ready=rows[1];package.need(ready['stage']=='configure-entry-prepared' and ready['model_tests']==dict(tests=MODEL_TEST_COUNT,success=True,skips=0) and
+    ready=rows[1];p=ready['plan'];package.configuration_arguments(p['capture'])
+    _,expected_tests=model_suite(p['capture'].get('profile'))
+    package.need(ready['stage']=='configure-entry-prepared' and ready['model_tests']==dict(tests=expected_tests,success=True,skips=0) and
         ready['execution_consumed'] is False and ready['root_invocations']==0 and ready['scan_started'] is False,'reviewed capture entry')
     files={name:(prepared/'package'/name).read_bytes() for name in package.FILES if name!='libscan_usb_linux.so'}
     for name in package.SOURCES:package.need((ROOT/name).read_bytes()==files[name],'source differs from prepared capture')
@@ -39,7 +41,7 @@ def review_prepared(prepared):
     expected_payload=client.payload_from_sources({name:(ROOT/(name.replace('.','/')+'.py')).read_bytes() for name in client.MODULES})
     package.need(payload==expected_payload,'sealed status/control sources changed')
     facts={name:dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),mode=0o400) for name,data in files.items()}
-    p=ready['plan'];facts['libscan_usb_linux.so']=dict(bytes=p['library_bytes'],sha256=p['library_sha256'],mode=0o500)
+    facts['libscan_usb_linux.so']=dict(bytes=p['library_bytes'],sha256=p['library_sha256'],mode=0o500)
     expected=package.encoded(dict(schema='m1136-configure-package-v1',plan=p,files=facts))
     package.need(hashlib.sha256(expected).hexdigest()==ready['package_sha256'],'package pin and local reviewed files')
     return ready,payload,roots
@@ -80,8 +82,8 @@ print(json.dumps(dict(stage='scan-config-root-returned',root_wait=child.returnco
  root_stderr=err.decode('ascii','replace')),sort_keys=True),flush=True)
 raise SystemExit(child.returncode if child.returncode else bool(err))
 '''
-    dpi=ready['plan']['capture']['resolution_dpi']
-    return 0 if exchange(work,remote,scope=f'one independent no-START {dpi}dpi Gray8 configuration transaction; root idle/pause/holder checks; uid1000 GET match, LOCK, SET, deliberate pre-start cancellation, RELEASE and close; exact frame/count verification before service restore; no image, defaults, reset or retry')==0 else 1
+    capture=ready['plan']['capture']
+    return 0 if exchange(work,remote,scope=f'one independent no-START {capture["resolution_dpi"]}dpi {capture["mode"]} configuration transaction; root idle/pause/holder checks; uid1000 GET match, LOCK, SET, deliberate pre-start cancellation, RELEASE and close; exact frame/count verification before service restore; no image, defaults, reset or retry')==0 else 1
 
 
 if __name__=='__main__':raise SystemExit(main())

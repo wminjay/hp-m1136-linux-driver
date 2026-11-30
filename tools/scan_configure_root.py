@@ -5,6 +5,7 @@ prohibits START and does not acquire an original image.
 Existing root status/control helpers are loaded from sealed memory sources.
 """
 from contextlib import ExitStack
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -20,7 +21,7 @@ from tools import print_first_page_issue as issue
 from tools import scan_configure_package as package
 from tools import scan_configure_verify as verifier
 from tools import scan_capture_package as capture_package
-from driver_reimplementation.scanner_capture_profile import CONFIGURE_1200
+from driver_reimplementation.scanner_capture_profile import CONFIGURE_1200, RGB_1200
 
 
 def run(directory,package_pin):
@@ -74,7 +75,9 @@ def run(directory,package_pin):
             need(all(row['ActiveState']=='inactive' for row in states().values()),'paused units')
             paused=issue.device_holders({'device':{'address':p['address']}},scanner=True)
             log('paused-census',**paused)
-            exact=p['capture'].get('profile')==CONFIGURE_1200
+            profile=p['capture'].get('profile')
+            rgb=profile==RGB_1200.configuration
+            exact=profile==CONFIGURE_1200 or rgb
             boot=capture_package.kernel_boot_id() if exact else None
             package.verify(directory,package_pin,allow_control=True)
             args=['--template',str(path/'template.bin'),'--template-sha256',p['capture']['template_sha256'],
@@ -94,7 +97,7 @@ def run(directory,package_pin):
             os.fsync(out);os.fsync(err);stdout=os.pread(out,65537,0);stderr=os.pread(err,65537,0)
             log('child-wait-return',returncode=code,stdout_bytes=len(stdout),stderr_bytes=len(stderr));result['child_wait']=code
             need(len(stdout)<=65536 and len(stderr)<=65536,'bounded child receipt')
-            result['child_stdout_sha256']=__import__('hashlib').sha256(stdout).hexdigest()
+            result['child_stdout_sha256']=hashlib.sha256(stdout).hexdigest()
             checked=verifier.verify(output,stdout,stderr,code,p['capture'])
             package.verify(directory,package_pin,allow_control=True)
             need(all(row['ActiveState']=='inactive' for row in states().values()),'service activated during capture')
@@ -115,19 +118,29 @@ def run(directory,package_pin):
             result.update(result='scan-config-window-finished',services_restored=True,verification=checked,output=str(output),units=final)
             log('window-finished',verification=checked,units=final)
             if exact and checked['set_acknowledged'] and checked['protocol_released']:
-                receipt=capture_package.qualification(boot,p['address'],cleanup['node_identity'],p['library_sha256'],p['capture'])
-                qualified=os.open(capture_package.QUALIFICATION_FILE,
+                if rgb:
+                    leaf=package.RGB_QUALIFICATION_FILE
+                    receipt=package.rgb_qualification(boot,p['address'],cleanup['node_identity'],p['library_sha256'],
+                                                      p['capture'],package_pin,checked)
+                else:
+                    leaf=capture_package.QUALIFICATION_FILE
+                    receipt=capture_package.qualification(boot,p['address'],cleanup['node_identity'],p['library_sha256'],p['capture'])
+                qualified=os.open(leaf,
                     os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o400,dir_fd=root)
                 try:
                     need(os.write(qualified,receipt)==len(receipt),'durable qualification write')
                     os.fsync(qualified)
                     os.fsync(root)
                 except BaseException:
-                    os.unlink(capture_package.QUALIFICATION_FILE,dir_fd=root)
+                    os.unlink(leaf,dir_fd=root)
                     os.fsync(root)
                     raise
                 finally:os.close(qualified)
-                result['qualified_by']=path.name
+                if rgb:
+                    result['rgb_configuration_receipt']={'directory':path.name,'file':leaf,
+                                                         'sha256':hashlib.sha256(receipt).hexdigest()}
+                else:
+                    result['qualified_by']=path.name
         except BaseException as exc:
             if child is not None and child.returncode is None:child.wait()
             result.update(result='scan-config-window-not-completed',error=type(exc).__name__,reason=str(exc)[:256])

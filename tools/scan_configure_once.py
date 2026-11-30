@@ -1,4 +1,4 @@
-"""Plan or apply bounded Gray8 job settings and release without START.
+"""Plan or apply bounded job settings and release without START.
 
 An already-coordinated service pause is required for execution. This profile
 needs no original-image declaration because its wire guard prohibits START.
@@ -7,7 +7,7 @@ Exit130 denotes the deliberate pre-start cancellation, not an image result.
 import argparse,json,os,resource
 from pathlib import Path
 from driver_reimplementation.scanner_capture_profile import (CONFIGURE_1200, CONFIGURE_1200_NATIVE_BYTES,
-                                                             CONFIGURE_1200_NATIVE_CALLS)
+                                                             CONFIGURE_1200_NATIVE_CALLS, RGB_1200)
 from driver_reimplementation.scanner_configure import plan,run
 from driver_reimplementation.scanner_settings import ScanRect
 from driver_reimplementation.usb_lease import usb_lease
@@ -20,19 +20,21 @@ def main(argv=None):
     p.add_argument('--library',type=Path,required=True);p.add_argument('--library-sha256',required=True)
     p.add_argument('--address',type=int,required=True);p.add_argument('--output',type=Path,required=True)
     p.add_argument('--device-lock',type=Path,help='provisioned shared Linux USB lease file')
-    p.add_argument('--roi',type=int,nargs=4,required=True);p.add_argument('--profile',choices=(CONFIGURE_1200,))
+    p.add_argument('--roi',type=int,nargs=4,required=True)
+    p.add_argument('--profile',choices=(CONFIGURE_1200, RGB_1200.configuration))
     p.add_argument('--execute',action='store_true');a=p.parse_args(argv)
     template=read_template(a.template,a.template_sha256);rect=ScanRect(*a.roi);prepared=plan(template,rect,profile=a.profile)
     if not 1<=a.address<=127:raise ValueError('Current device address required')
     if not a.execute:
         print(json.dumps(dict(result='scan-configuration-plan-only',configuration_only=True,plan=prepared,
             permitted_operations=[6,0,7,1],device_opened=False,native_library_loaded=False),sort_keys=True));return 0
-    if a.profile==CONFIGURE_1200 and (a.device_lock is None or not a.device_lock.is_absolute()):
+    exact=a.profile is not None
+    if exact and (a.device_lock is None or not a.device_lock.is_absolute()):
         raise ValueError('The 1200 dpi profile requires the shared device lease')
-    if a.profile==CONFIGURE_1200 and (a.output.exists() or a.output.is_symlink()):
+    if exact and (a.output.exists() or a.output.is_symlink()):
         raise FileExistsError('The 1200 dpi configuration output already exists')
     budget=(dict(byte_budget=CONFIGURE_1200_NATIVE_BYTES,call_budget=CONFIGURE_1200_NATIVE_CALLS)
-            if a.profile==CONFIGURE_1200 else {})
+            if exact else {})
     resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.umask(0o077)
     with usb_lease(a.device_lock) as lease:
         require_paused(a.address)
@@ -40,7 +42,7 @@ def main(argv=None):
         library=Library(a.library.resolve(strict=True),a.library_sha256)
         lease.begin('scan-settings')
         result=run(a.output,template,rect,lambda:LinuxBackend(library,a.address,**budget),profile=a.profile)
-        early_close=(a.profile==CONFIGURE_1200 and result['result']=='settings-changed-before-lock' and
+        early_close=(exact and result['result']=='settings-changed-before-lock' and
                      result['guarded_segment_counts']==[1] and not result['native_pending'])
         if (result['configuration_complete'] or early_close) and result['query_local_closed']:
             lease.settle()

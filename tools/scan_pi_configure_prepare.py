@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import secrets
 
-from driver_reimplementation.scanner_capture_profile import CONFIGURE_1200,CONFIGURE_1200_RECT
+from driver_reimplementation.scanner_capture_profile import CONFIGURE_1200,CONFIGURE_1200_RECT,RGB_1200
 from driver_reimplementation.scanner_configure import plan
 from driver_reimplementation.scanner_settings import ScanRect
 from tools import print_first_page_root_client as client
@@ -18,13 +18,20 @@ from tools.print_pi_first_page_prepare import ROOT,exchange,save
 ROOT_MODULES=('driver_reimplementation.scanner_capture_profile','tools.scan_capture_package','tools.scan_capture_verify',
               'tools.scan_configure_package','tools.scan_configure_verify','tools.scan_configure_root')
 MODEL_TEST_COUNT=66
+MODEL_MODULES=('test_scanner_capture','test_scanner_capture_run','test_scan_capture_verify','test_scanner_configure')
 MODEL_SOURCES=('test_scanner_capture.py','test_scanner_capture_run.py','test_scan_capture_verify.py',
     'driver_reimplementation/scanner_transport_simulation.py','tools/scan_capture_package.py','tools/scan_capture_verify.py','test_scanner_configure.py')
 
 
+def model_suite(profile):
+    if profile==RGB_1200.configuration:
+        return MODEL_MODULES+('test_scanner_configure_rgb',), MODEL_TEST_COUNT+5
+    return MODEL_MODULES, MODEL_TEST_COUNT
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--native-build',type=Path,required=True)
-    parser.add_argument('--profile',choices=(CONFIGURE_1200,))
+    parser.add_argument('--profile',choices=(CONFIGURE_1200,RGB_1200.configuration))
     args=parser.parse_args();os.umask(0o077)
     built=args.native_build.resolve(strict=True)
     package.need(built.parent==(ROOT/'analysis/reimplementation/scan-usb/pi-build').resolve(strict=True),'known native build evidence')
@@ -44,12 +51,14 @@ def main():
     files['template.bin']=source.read_bytes()
     known=json.loads((source.parent.parent/'assessment.json').read_bytes())
     package.need(hashlib.sha256(files['template.bin']).hexdigest()==known['settings_sha256'],'observed settings snapshot')
-    rect=ScanRect(*(CONFIGURE_1200_RECT if args.profile==CONFIGURE_1200 else (0,0,100,100)))
+    rect=ScanRect(*(CONFIGURE_1200_RECT if args.profile is not None else (0,0,100,100)))
     prepared=dict(capture=plan(files['template.bin'],rect,profile=args.profile),address=native['address'],
                   library_sha256=native['library_sha256'],library_bytes=native['library_bytes'],output_name='scan-config-run-'+stamp)
     for name,data in files.items():
         target=work/'package'/name;target.parent.mkdir(mode=0o700,parents=True,exist_ok=True);target.write_bytes(data)
-    models={name:(ROOT/name).read_bytes() for name in MODEL_SOURCES}
+    modules,expected_tests=model_suite(args.profile)
+    extra=('test_scanner_configure_rgb.py',) if args.profile==RGB_1200.configuration else ()
+    models={name:(ROOT/name).read_bytes() for name in MODEL_SOURCES+extra}
     save(work,'plan.json',prepared);save(work,'native-build-reference.json',dict(evidence=str(built),**native))
     save(work,'source-pins.json',{name:hashlib.sha256(data).hexdigest() for name,data in {**files,**models}.items()})
     program=('FILES='+repr({n:base64.b64encode(d).decode() for n,d in files.items()})+
@@ -57,7 +66,7 @@ def main():
         '\nRUN_NAME='+repr('scan-config-package-'+stamp)+'\nMODEL_NAME='+repr('scan-config-model-entry-'+stamp)+
         '\nNATIVE_DIRECTORY='+repr(native['directory'])+'\nNATIVE_PIN='+repr(native['library_sha256'])+
         '\nNATIVE_BYTES='+str(native['library_bytes'])+'\nPLAN='+repr(prepared)+
-        '\nMODEL_TEST_COUNT='+str(MODEL_TEST_COUNT)+'\n').encode()
+        '\nMODEL_MODULES='+repr(modules)+'\nMODEL_TEST_COUNT='+str(expected_tests)+'\n').encode()
     program+=(ROOT/'tools/scan_configure_prepare_remote.py').read_bytes()
     return 0 if exchange(work,program,scope='uid1000 configuration-only package copy, synthetic entry/file/receipt cases, CLI plan only, sysfs cache; no native library load/root/services/scan')==0 else 1
 

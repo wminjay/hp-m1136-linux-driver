@@ -202,9 +202,9 @@ class Service1200Test(unittest.TestCase):
         with self.assertRaises(ValueError):
             flatbed_settings(ScanJobSettings.from_wire(OBSERVED), ROI_1200, 'Gray8', dpi=1200,
                              profile=selected_profile.capture)
-        config_plan = plan(OBSERVED, ROI_1200, mode='RGB8', dpi=1200, profile=selected_profile.configuration)
+        capture_plan = plan(OBSERVED, ROI_1200, mode='RGB8', dpi=1200, profile=selected_profile.capture)
         with self.assertRaises(ValueError):
-            configuration_arguments(config_plan)
+            configuration_arguments(capture_plan)
         link.assert_not_called()
         self.assertFalse(self.out.exists())
 
