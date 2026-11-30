@@ -1,5 +1,12 @@
 # Pi 独立驱动 Debian 安装候选
 
+## lab53 的 CUPS 暂挂诊断
+
+从 `c936a05` 归档在 Pi ARMv6 原生构建常规 lab53。在私有 CUPS 使用包内后端验证了五种暂挂诊断和一笔成功作业。生产队列、服务调用、共享租约与 USB 缓存计数前后一致。候选已暂存。[构建回执](../../../toolchain/windows-driver-lab/pi-linux-status53.rr8Bqn/pi-build.txt) · [IPP 验证](../linux-print-status/REPORT.md)
+
+- 安装包 SHA-256 为 `a5040d5be78ef417387ce1ec348064913ea921264b8eb8edfced67651e5dd6fd`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-linux-status53.rr8Bqn/m1136-independent_0.1.0~lab53_armhf.deb)
+- 源码 SHA-256 为 `1dd379db326519144eaa103fe7715545e905e0d21bf45190a2933eb6f470def5`。[对应源码](../../../toolchain/windows-driver-lab/pi-linux-status53.rr8Bqn/m1136-independent_0.1.0~lab53_source.tar.gz)
+
 ## lab51 固定纸型候选
 
 Pi ARMv6 从 `4d08a51` 的同一源码归档在两个私有目录构建，所得 lab51 安装包逐字节相同。全部 18 种固定纸型通过包内滤镜、真实 CUPS 和独立 JBIG 解码。与 lineart7 成对升级、回退和卸载通过隔离 dpkg 复验，已启用开机模式和回退进行中的降级均被拦截。生产服务调用、队列配置和 USB 缓存保持一致。现场继续运行 lab33／lineart5，lab51 留在暂存目录供后续实体窗口。[纸型核验](../linux-print-paper-sizes/REPORT.md) · [复建回执](../../../toolchain/windows-driver-lab/pi-linux-fixed51.NuFVj8/pi-rebuild.txt) · [成对生命周期](../../../toolchain/windows-driver-lab/pi-linux-fixed51.NuFVj8/pi-lifecycle.txt)

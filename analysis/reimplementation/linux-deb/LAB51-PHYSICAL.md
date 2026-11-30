@@ -4,7 +4,7 @@
 
 ## 静置结束和窗口预检
 
-1. 等 `m1136-idle-observation-1796049950.timer` 写完结束样本。在首个封存采集前，用另行暂存的比较工具复核样本和当前缓存。通过后只执行已审查的 150 dpi 封存采集包。确认完整图像、已核验 RELEASE、原生关闭和旧服务恢复。 [静置基线](../../../toolchain/windows-driver-lab/pi-lab40-lifecycle.Q03PMF/idle-observation.log) · [比较工具暂存回执](../../../toolchain/windows-driver-lab/pi-lab40-lifecycle.Q03PMF/idle-current-verification.log) · [封存采集](../../../tools/scan_pi_capture_execute.py)
+1. 等 `m1136-idle-observation-1796049950.timer` 写完结束样本。在首个封存采集前，用下方比较工具复核样本和当前缓存。通过后执行 [绑定同一静置回执的 150 dpi 封存采集包](../../../toolchain/windows-driver-lab/pi-post-idle-sealed.bGRmq6/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-163916-faa6ab/ssh.stdout)。确认报告记录 `post-idle-confirmed`、完整图像、已核验 RELEASE、原生关闭和旧服务恢复。[静置观察](../linux-cutover/IDLE.md) · [封存采集入口](../../../tools/scan_pi_capture_execute.py)
 
    ```sh
    idle=/var/tmp/m1136-natural-idle.ev45zH

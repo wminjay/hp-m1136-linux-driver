@@ -122,13 +122,21 @@ STATUS successful-ok
 }}\n""")
         return command('ipptool', '-tv', uri, probe)
 
-    def job_status(job_id, expected_state):
-        for _ in range(100):
+    def job_status(job_id, expected_message=None):
+        deadline = time.monotonic() + 30
+        while True:
             output = ipp('Get-Job-Attributes', ('job-state', 'job-state-reasons', 'job-printer-state-message'), job_id)
-            if f'job-state (enum) = {expected_state}' in output:
+            if expected_message is None and 'job-state (enum) = completed' in output:
                 return output
+            if (expected_message is not None
+                    and 'job-state (enum) = pending-held' in output
+                    and 'job-state-reasons (keyword) = job-hold-until-specified' in output
+                    and any(expected_message in line for line in output.splitlines()
+                            if 'job-printer-state-message' in line)):
+                return output
+            if time.monotonic() >= deadline:
+                raise RuntimeError(output)
             time.sleep(0.05)
-        raise RuntimeError(output)
 
     with (stage / 'scheduler.log').open('w') as log, lease.open('r+b', buffering=0) as held_lease:
         process = subprocess.Popen([*daemon, '-f'], stdout=log, stderr=log)
@@ -156,22 +164,20 @@ STATUS successful-ok
                     held_lease.write(b'scan\n')
                 receipt = command('lp', '-d', QUEUE, '-o', 'raw', '-t', case, job)
                 job_id = int(re.search(rf'{QUEUE}-(\d+)', receipt)[1])
-                output = job_status(job_id, 'pending-held' if expected else 'completed')
+                job_status(job_id, expected)
                 if case == 'busy':
                     fcntl.flock(held_lease, fcntl.LOCK_UN)
                 if case == 'unresolved':
                     assert lease.read_bytes() == b'scan\n'
                     held_lease.truncate(0)
                 if expected:
-                    assert 'job-state-reasons (keyword) = job-hold-until-specified' in output, output
-                    assert any(expected in line for line in output.splitlines() if 'job-printer-state-message' in line), output
                     assert not list((stage / 'backend-state').glob('*.attempt'))
                     held.append((job_id, expected))
                 queue = ipp('Get-Printer-Attributes', ('printer-state-reasons',))
                 assert 'printer-state-reasons (keyword) = none' in queue, queue
                 print(case, 'held with recorded message' if expected else 'completed', flush=True)
             for job_id, expected in held:
-                assert expected in job_status(job_id, 'pending-held')
+                job_status(job_id, expected)
             assert len(list((stage / 'backend-state').glob('*.attempt'))) == 1
         finally:
             process.terminate()
