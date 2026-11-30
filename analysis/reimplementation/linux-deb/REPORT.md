@@ -1,5 +1,9 @@
 # Pi 独立驱动 Debian 安装候选
 
+## lab45 分块采集候选
+
+Pi ARMv6 从提交 `7789ee9` 的对应源码原生构建 lab45，解包后直接从包内运行同一合成 600 dpi RGB8 选区，PPM 与旧实现逐字节一致。软件包 SHA-256 为 `f27afc8c27a645155d102002ca6008ed15cf48d59b213683efbe2399dc7be373`，源码归档为 `87f5db07194f12edda2530a507d973169cd4fde8494b3813c555fb92292f3b30`。工作在私有构建目录，日常打印服务继续使用原队列。[安装包](../../../toolchain/windows-driver-lab/pi-linux-spool45.ey4uQd/m1136-independent_0.1.0~lab45_armhf.deb) · [对应源码](../../../toolchain/windows-driver-lab/pi-linux-spool45.ey4uQd/m1136-independent_0.1.0~lab45_source.tar.gz) · [构建和合成运行](../../../toolchain/windows-driver-lab/pi-linux-spool45.ey4uQd/pi-build-benchmark.log)
+
 ## lab44 开机模式候选
 
 Pi ARMv6 使用提交 `8e2c933` 的对应源码原生构建 `0.1.0~lab44`。安装包 SHA-256 为 `3cf720e486a2c16f270d421fd9d361469407861a44b73d028bb2c6bf1bf87c7a`，源码归档为 `f045ae919d1321e8d7d2686e5d627eff3a3d6e22779358ef99fad3e43659483c`。包含显式开机接管与回退、自动保护 USB 占用、SANE 可调阈值及校验后的分块交付。[安装包](../../../toolchain/windows-driver-lab/pi-linux-boot44.9ghPAq/m1136-independent_0.1.0~lab44_armhf.deb) · [对应源码](../../../toolchain/windows-driver-lab/pi-linux-boot44.9ghPAq/m1136-independent_0.1.0~lab44_source.tar.gz) · [构建](../../../toolchain/windows-driver-lab/pi-linux-boot44.9ghPAq/pi-build.log) · [跨重启实机](../linux-cutover/REPORT.md#实体-pi-跨重启验收)

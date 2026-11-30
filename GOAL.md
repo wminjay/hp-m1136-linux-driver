@@ -10,6 +10,8 @@ Pi ARMv6 的 lab43 用实体 SANE 验证 25% 和 75% 线稿阈值，位图与各
 
 lab44 已在 Pi 实体重启后自动接管独立 CUPS 和 AirSane，Mac 连通新 IPP 队列，重启后实体 eSCL 与原始像素一致。回退恢复原服务及 AirSane 单元文件。五小时自然空闲观察已启动，纸面尺寸和高分辨率采集仍待验证。[跨重启](analysis/reimplementation/linux-cutover/REPORT.md#实体-pi-跨重启验收) · [空闲观察](analysis/reimplementation/linux-cutover/IDLE.md)
 
+lab45 将 USB 归档、像素暂存、SANE 交付和独立核验改为分块。Pi ARMv6 用同一份 3600 × 2592 彩色合成输入复验，采集峰值 RSS 从约 121 MiB 降到约 15 MiB，输出图像与原始帧摘要一致。默认像素预算继续生效，600 dpi 整幅和 1200 dpi 实机门槛仍开放。[分块链路基准](analysis/reimplementation/linux-sane-backend/REPORT.md#分块采集在-armv6-的验证) · [lab45 安装包](analysis/reimplementation/linux-deb/REPORT.md#lab45-分块采集候选)
+
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
 WIA RAW 线稿和灰度现在以扫描项的位深属性为准。x86 和 x64 WinPE 经 USBSCAN 从虚拟设备核对了 1 位和 8 位 RAW 的头、像素与释放。0.2.0.9 测试签名候选已通过五项原生信任校验、驱动存储回滚及 x86 和 x64 WinPE 的虚拟设备绑定、COM 激活和卸载。完整 Windows WIA 服务和实体扫描仍待验收。[RAW 位深修复](analysis/reimplementation/wia-acquire/REPORT.md#raw-线稿与灰度的位深选择) · [测试签名](analysis/reimplementation/wia-installation/REPORT.md#0209-测试签名与驱动存储回滚)

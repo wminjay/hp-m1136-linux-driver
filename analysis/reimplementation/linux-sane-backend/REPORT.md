@@ -1,5 +1,13 @@
 # Pi 独立 SANE 后端
 
+## 分块采集在 ARMv6 的验证
+
+采集进程把原始 USB 记录和协议帧分批写入原有 v1 归档，把重组后的像素行暂存到磁盘。文件同步后释放对应原生证据，调用次数及预留字节预算继续累计。命令意图仍在发送前同步。SANE 前端等工作进程完整退出后才交付图像，独立核验器分块校验归档、逐行重组原始像素并对照最终 PNM。[原生证据](../../../driver_reimplementation/scanner_linux.py) · [采集](../../../driver_reimplementation/scanner_capture_run.py) · [独立核验](../scan-capture-streaming-verify/REPORT.md)
+
+用同一份合成 600 dpi RGB8 选区对比 `fa2554e` 与 lab45。夹具为 3600 × 2592，传入 28,055,808 字节原始像素及行填充。输出 PPM 的 SHA-256 均为 `8f5d352b4ff297aec5202c62b4041641432f4e73484d0638639dbac2f2d89d59`。ARMv6 采集进程峰值 RSS 从 127,197,184 字节降至 16,183,296 字节，Mac 从 147,488,768 字节降至 28,246,016 字节。Pi 的新版样本与模型回归并行运行，耗时不能视为独立吞吐量对比。[夹具](../../../toolchain/windows-driver-lab/scan-native-memory.oktOWg/capture-profile.py) · [Pi 基线](../../../toolchain/windows-driver-lab/scan-native-memory.oktOWg/pi-capture-baseline.log) · [lab45 运行](../../../toolchain/windows-driver-lab/pi-linux-spool45.ey4uQd/pi-build-benchmark.log)
+
+ARMv6 原生 SANE 另逐字节验证 27,959,283 字节合成 RGB、跨分块线稿、取消、完整写入后的工作进程失败和短写。测试程序测得前端峰值 RSS 增量为 0 KiB。64 MiB 原生输入合成测试的主机峰值 Python 分配由 69,900,627 降至 177,432 字节。本轮 Pi 验证只使用合成输入，默认分辨率和像素预算保持原有范围。[Pi 前端](../../../toolchain/windows-driver-lab/scan-native-memory.oktOWg/pi-sane-spool.log) · [原生历史基准](../../../toolchain/windows-driver-lab/scan-native-memory.oktOWg/benchmark.jsonl)
+
 ## SANE 前端分块暂存图像
 
 SANE 前端以 16 KiB 分块写入 `/var/tmp` 的匿名临时文件。文件系统不支持 `O_TMPFILE` 时，前端先以专有权限创建文件并解除目录链接，再写入像素。前端确认完整帧、管道 EOF 及工作进程正常退出后才发布文件描述符和实际图像参数。取消、截断、尾随数据、工作进程失败和本地写入失败都会丢弃未发布帧。线稿在分块过程中保持每行位序和填充，输出文件只保留转换后的位图。分辨率与像素预算沿用现有范围。
