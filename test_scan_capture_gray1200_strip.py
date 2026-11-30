@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import random
 import struct
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, TemporaryFile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -118,6 +118,17 @@ class FileBackedCapture(RecordedBackend):
         del self.history[:count]
 
 
+def model_capture(output, clock, authorize_start):
+    query = RecordedBackend(clock, incoming=frame(6, TEMPLATE).to_wire())
+    with TemporaryFile(dir=output.parent) as wire:
+        expected = model_frames(wire, requested_settings())
+        capture = FileBackedCapture(clock, wire)
+        result = run(output, TEMPLATE, RECT, lambda: query, clock=clock, mode='Gray8', dpi=1200,
+                     profile=STRIP.capture, authorize_start=authorize_start,
+                     capture_backend_factory=lambda: capture)
+    return result, expected, capture
+
+
 class Gray1200Strip(unittest.TestCase):
     def setUp(self):
         temporary = TemporaryDirectory()
@@ -138,12 +149,7 @@ class Gray1200Strip(unittest.TestCase):
         prepared = self.plan()
         requested = requested_settings()
         self.assertEqual(hashlib.sha256(requested).hexdigest(), STRIP.set_sha256)
-        query = RecordedBackend(self.clock, incoming=frame(6, TEMPLATE).to_wire())
-        with (self.parent / 'modeled-wire').open('w+b') as wire:
-            expected = model_frames(wire, requested)
-            capture = FileBackedCapture(self.clock, wire)
-            result = run(self.output,TEMPLATE,RECT,lambda:query,clock=self.clock,mode='Gray8',dpi=1200,
-                         profile=STRIP.capture,authorize_start=authorization,capture_backend_factory=lambda:capture)
+        result, expected, capture = model_capture(self.output, self.clock, authorization)
         authorization.assert_called_once_with()
         self.assertFalse(capture.spill)
         result_summary = result['rows']

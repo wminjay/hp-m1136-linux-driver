@@ -1,6 +1,6 @@
 # 1200 dpi Gray8 右缘纵带模型
 
-内部采集档 `gray-1200-right-strip-capture-v1` 只接受 Gray8、1200 dpi、平板和 `[0,750,1169,850]`。线上坐标按上、左、下、右排列，单位为百分之一英寸。纵带宽 1 英寸、高 11.69 英寸，名义为 1200×14,028 像素。旧固定灰度选区和 600 dpi 路径沿用各自限制。纵带档未加入封存实体入口、安装版 worker、SANE 或 eSCL。[采集档](../../../driver_reimplementation/scanner_capture_profile.py)
+内部采集档 `gray-1200-right-strip-capture-v1` 只接受 Gray8、1200 dpi、平板和 `[0,750,1169,850]`。线上坐标按上、左、下、右排列，单位为百分之一英寸。纵带宽 1 英寸、高 11.69 英寸，名义为 1200×14,028 像素。旧固定灰度选区和 600 dpi 路径沿用各自限制。纵带目前可经隔离 SANE 测试入口使用，实体资格和 eSCL 客户端接入待验收。[采集档](../../../driver_reimplementation/scanner_capture_profile.py)
 
 投影沿用已存档的实际 GET6 设置模板，模板 SHA-256 为 `9262d357bdc0334036ba282c843fa77c93a2c67bb3f216b10d7ba98e9ea358ac`。100 字节 SET 保留模板其他字段，指定 1200 dpi、Gray 格式 6、平板和四条边，摘要为 `f12906acdc622a9d7639e9f4f34415746cff2c7a8534e7d1dee6af807d971056`。对照归档模板复算和合成原始帧模型均匹配该摘要。模型通过注入的授权回调和独立协议终态检查执行。实体 SET、实际行列、选区尺寸和行跨度仍待单独验收。
 
@@ -31,4 +31,12 @@ python3 -m unittest -v test_scan_capture_gray1200_strip
 
 无网络、无 USB 的 Debian Bookworm ARM64 容器通过 3 项纵带测试和 317 项回归。纵带模型归档 1,708 个文件，清单记录 60,466,164 字节。原生替身调用 1,357 次，预留 21,567,716 字节，并以合成时钟推进 216 秒。3 项纵带测试耗时 0.876 秒，峰值 RSS 28,080 KiB。PGM SHA-256 为 `be216e4aa5a426cd6f85b06fa97613d70787bdab5378fff6e3446586bfbd0f82`。
 
-Pi ARMv6 使用相同源码以普通用户通过 3 项离线纵带测试。采集及独立核验的测试总耗时约 94.3 秒，峰值 RSS 21,968 KiB。16,833,600 个像素和 1,708 个文件的核验结果与 ARM64 一致，PGM 摘要完全匹配。真实设备吞吐、实体范围及客户端接入仍待验证。[ARMv6 回执](../scan-usb/capture-model-pi/20261130-225942-e7f65f/ssh.stdout)
+Pi ARMv6 使用相同源码以普通用户通过 3 项离线纵带测试。采集及独立核验的测试总耗时约 94.3 秒，峰值 RSS 21,968 KiB。16,833,600 个像素和 1,708 个文件的核验结果与 ARM64 一致，PGM 摘要完全匹配。真实设备吞吐和实体范围仍待验证。[ARMv6 回执](../scan-usb/capture-model-pi/20261130-225942-e7f65f/ssh.stdout)
+
+## 隔离 SANE 客户端
+
+测试构建显式启用 `M1136_SANE_1200_GRAY_STRIP` 并提供私有 worker 路径。`scanimage --mode=Gray --gray-1200-right-strip --resolution=1200` 传入精确纵带选区后，C SANE 在启动 worker 前用同一个匿名输出文件描述符预留 18,176,000 字节。worker 使用离线文件设备模拟采集，独立重放原始帧并经现有 Python 分块发送例程输出。装机 worker 的命令行在读取模板之前拒绝该纵带档。常规分辨率发现仍以 600 dpi 为上限。
+
+在无网络和 USB 的 Debian Bookworm ARM64 容器中，真实 `scanimage` 输出 1200×14,028 的 PGM，全部 16,833,600 个像素与独立核验一致。提前选 1200 dpi、彩色、预览、改变宽度或切换预设均在 worker 启动前拒绝。旧 1200 dpi 方形预设继续通过 1,440,000 像素的模拟维护链路，25 项相关 Python 测试通过。C 夹具确认空间预留失败时不启动 worker，并拒绝短数据、尾随字节和越界几何。[客户端夹具](../linux-sane-backend/verify_1200_gray_strip.py) · [ARM64 回执](../../../toolchain/windows-driver-lab/local-sane1200-strip.M2lSp5/bookworm-scanimage-final.txt)
+
+Pi ARMv6 在看不到 USB 设备节点和 sysfs USB 设备目录的隔离服务环境，以 UID 1000 执行真实 `scanimage` 1.1.1。完整链路约 100.3 秒，子进程峰值 RSS 31,464 KiB。文件核验数量、图像像素数和 PGM 摘要均与 ARM64 一致。旧方形客户端和同一 C 夹具复验一并通过。[Pi 隔离回执](../../../toolchain/windows-driver-lab/local-sane1200-strip.M2lSp5/pi-isolated-scanimage-retry.txt) · [Pi C 夹具回执](../../../toolchain/windows-driver-lab/local-sane1200-strip.M2lSp5/pi-isolated-c-fixture.txt)

@@ -65,18 +65,18 @@ def configured_pin(directory):
 def send_pixels(path, receipt, mode, stream, *, profile=None):
     extension, components, magic = ('ppm', 3, 'P6') if mode == 'RGB8' else ('pgm', 1, 'P5')
     width, height = receipt['width'], receipt['height']
-    if type(width) is not int or type(height) is not int or not 1 <= width <= 65536 or not 1 <= height <= 10000:
+    if type(width) is not int or type(height) is not int or not 1 <= width <= 65536 or height < 1:
         raise OSError('Invalid captured image geometry')
     prefix = f'{magic}\n{width} {height}\n255\n'.encode('ascii')
     if profile is None:
-        allowed=width*height<=9*1024*1024
+        allowed = height <= 10000 and width * height <= 9*1024*1024
     else:
         plan=receipt['plan']
         allowed = profile == plan.get('profile')
         roi_1200 = full_platen.reviewed_1200(
-            full_platen.CAPTURES_1200, profile, mode, plan['resolution_dpi'], plan['rect'])
+            full_platen.ACQUISITIONS_1200, profile, mode, plan['resolution_dpi'], plan['rect'])
         if roi_1200:
-            allowed = allowed and width <= roi_1200.max_width and height <= roi_1200.max_rows
+            allowed = allowed and roi_1200.geometry_ok(width, height)
         else:
             allowed = allowed and full_platen.selected(
                 profile, mode, plan['resolution_dpi'], plan['rect']) and full_platen.geometry_ok(width,height)
