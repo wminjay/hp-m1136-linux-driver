@@ -8,6 +8,12 @@
 
 Pi 的 `lp` 以及带 `lp`、`scanner` 组的 `saned` 均具备 USB 节点和共享租约的读写权限。以 `saned` 核对扫描模板的 100 字节长度及配置摘要，租约为空，Avahi 为 active。旧 AirSane 单元的配置将监听绑定到 `eth0`，该接口具有唯一的全局 IPv4 地址。检查期间只读取 USB 节点属性，缓存计数均为 86。[服务账号预检](../../../toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/pi-candidate-account-preflight-final.txt) · [旧 AirSane 监听配置](../../../toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/pi-legacy-airsane-bind-config.txt)
 
+## lab56 的现场配置来源
+
+`b55b376` 将封存采集包的父目录改为从 UID 1000 的系统账号读取，将旧 AirSane 状态地址改为从该进程拥有的 IPv4 监听套接字中选择。现用 Pi 的 `eth0` 配置无需额外设置。多监听地址可由管理员在 root 所有的配置文件中选择，仍需通过本机路由与进程套接字检查。125 项离线测试在普通和优化模式通过，另在隔离 Linux 回环连接核对了监听及接收端文件描述符。实体窗口沿用之前封存的入口。[构建与配置](BUILD.md) · [旧服务配置回执](../../../toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/pi-legacy-airsane-bind-config.txt)
+
+lab56 和整平板变体用同一源码在 Pi 暂存。与 lab55 对应源码逐字节比较，70 项中只改了两个维护模块和构建说明。归档在 Pi 通过 SHA-256 校验并开始原生构建。[源码归档对比](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/source-comparison.txt) · [原生构建记录](../../../toolchain/windows-driver-lab/pi-lab56-portable.9eIebL/pi-build.txt)
+
 ## lab55 的 PDF 源页选择
 
 从 `708bf02` 对应源码在 Pi ARMv6 原生构建 lab55。私有 CUPS 的 PDF 入口在多页合一前选择指定源页，再交由系统 `pdftopdf` 拼版。包内筛选器的 SHA-256 为 `cd736a0eb6e08f47a7171a9950ae20e4015e641db4e417dc40054136295f12d3`，与已经在 Pi 通过文件和管道输入对照的独立编译结果一致。包内 ELF 为 ARMv6 硬浮点，实际解析的动态库包含 `libqpdf.so.29`。[布局修复](../linux-print-layout/REPORT.md#independent-schedulers-pdf-input-ranges) · [原生构建和依赖](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-build.txt)
