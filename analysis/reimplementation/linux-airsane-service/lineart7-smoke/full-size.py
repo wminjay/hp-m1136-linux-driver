@@ -80,7 +80,7 @@ def check_fixed_worker(receipt):
     return hashlib.sha256(expected).hexdigest()
 
 
-def download(address, location, output, headers_file):
+def download(address, location, output, headers_file, *, min_size=100 * 1024 * 1024):
     start = time.monotonic()
     subprocess.run(('curl', '--disable', '--silent', '--show-error', '--noproxy', '*',
                     '--max-time', '900', '--unix-socket', str(address),
@@ -101,7 +101,7 @@ def download(address, location, output, headers_file):
         final[key] = value.strip()
     size = output.stat().st_size
     check(final.get(b'content-type') == b'image/png' and b'transfer-encoding' not in final and
-          final.get(b'content-length') == str(size).encode() and size >= 100 * 1024 * 1024,
+          final.get(b'content-length') == str(size).encode() and size >= min_size,
           ('Expected a complete high-entropy PNG with a fixed length', codes, final, size))
     return dict(http=codes, png_bytes=size, delivery_seconds=round(time.monotonic() - start, 3))
 

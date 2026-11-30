@@ -2,7 +2,11 @@
 #include <stdio.h>
 #include <png.h>
 
-enum { WIDTH = 5100, HEIGHT = 7014, ROW_BYTES = WIDTH * 3 };
+#ifdef M1136_DECODE_GRAY_STRIP
+enum { WIDTH = 1200, HEIGHT = 14028, ROW_BYTES = WIDTH, COLOR_TYPE = PNG_COLOR_TYPE_GRAY };
+#else
+enum { WIDTH = 5100, HEIGHT = 7014, ROW_BYTES = WIDTH * 3, COLOR_TYPE = PNG_COLOR_TYPE_RGB };
+#endif
 
 int main(int argc, char **argv) {
     if (argc != 2) return 1;
@@ -15,9 +19,14 @@ int main(int argc, char **argv) {
     png_set_crc_action(png, PNG_CRC_ERROR_QUIT, PNG_CRC_ERROR_QUIT);
     png_read_info(png, info);
     if (png_get_image_width(png, info) != WIDTH || png_get_image_height(png, info) != HEIGHT ||
-        png_get_bit_depth(png, info) != 8 || png_get_color_type(png, info) != PNG_COLOR_TYPE_RGB ||
+        png_get_bit_depth(png, info) != 8 || png_get_color_type(png, info) != COLOR_TYPE ||
         png_get_interlace_type(png, info) != PNG_INTERLACE_NONE ||
         png_get_rowbytes(png, info) != ROW_BYTES) return 4;
+#ifdef M1136_DECODE_GRAY_STRIP
+    png_uint_32 x, y;
+    int unit;
+    if (!png_get_pHYs(png, info, &x, &y, &unit) || x != 47244 || y != x || unit != PNG_RESOLUTION_METER) return 4;
+#endif
     png_byte row[ROW_BYTES];
     for (unsigned y = 0; y < HEIGHT; ++y) {
         png_read_row(png, row, NULL);
