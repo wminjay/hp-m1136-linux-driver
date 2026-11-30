@@ -1,5 +1,13 @@
 # WinPE TWAIN 绑定数据源验收
 
+## WIA 活动采集期间的 TWAIN 竞争
+
+x86 和 x64 WinPE 各用同一签名 WIA 0.2.0.9 和官方 TWAIN DSM。WIA 探针在取消回调处暂停，USB 日志确认此前已发出 START 并收到应答。原先将第二次打开应返回共享冲突当作检查条件，但实测 `CreateFileW` 返回有效句柄。首轮 x86 因该检查跳过竞争步骤，释放后 TWAIN 采集成功，输出与原参考图一致。修改探针记录实际打开结果后重新验收。[探针源码](../../../test_wia_usb_win32.c) · [首轮 x86 记录](../../../toolchain/windows-driver-lab/usbscan-contention.x8uTzr/x86-export/Contend/result.txt)
+
+两种架构的生产 TWAIN 数据源均在 WIA 活动期间提交了 32 字节扫描写入，夹具返回 STALL。DSM 客户端在 `DAT_IMAGEINFO` 失败，未生成图像。x86 诊断客户端读到 `TWCC_OPERATIONERROR`。两种架构的 WIA 等待均返回 258，USB 日志没有确认 ABORT 或 RELEASE，因此没有执行后续采集。两边移除 TWAIN 数据源，驱动清单回到初始值，卸载工具给出需要重启的 3010。两个隔离来宾随后关机。[x86 总线](../../../toolchain/windows-driver-lab/usbscan-contention.x8uTzr/retry-x86-fixture.log) · [x64 总线](../../../toolchain/windows-driver-lab/usbscan-contention.x8uTzr/x64-fixture.log) · [核验摘要](../../../toolchain/windows-driver-lab/usbscan-contention.x8uTzr/verification.json)
+
+探针在交接超时时仍请求正常取消，并单独报告等待结果。该探针修订已通过两架构交叉构建。12 项夹具回归和 4 项采集回归通过。生产驱动跨进程占用保护、同一设备的竞争后恢复、完整 Windows 服务和实体扫描仍待验证。
+
 ## WIA 与 TWAIN 交替使用同一 USBSCAN 绑定
 
 x86 和 x64 WinPE 分别将 WIA 0.2.0.9 绑定到虚拟 M1136 的 `MI_02`，在同一次启动中运行同架构的官方 DSM 2.5.1 和复刻 TWAIN 数据源。顺序为 WIA、TWAIN FILE、WIA、TWAIN MEMORY、WIA、TWAIN NATIVE，移除 TWAIN 数据源后再跑 WIA。每次 WIA 探针均通过跳过、取消、BMP、彩色 RAW、1 位和 8 位 RAW。夹具按该顺序记录每架构 23 次 START、4 次取消和 23 次 RELEASE。整个序列中扫描设备的实例 ID、Started 状态和发布 INF 一致。[x86 核验](../../../toolchain/windows-driver-lab/shared-usbscan-fixture.HyBfLX/x86-verification.json) · [x64 核验](../../../toolchain/windows-driver-lab/shared-usbscan-fixture.HyBfLX/x64-verification.json) · [x86 总线](../../../toolchain/windows-driver-lab/shared-usbscan-fixture.HyBfLX/x86-fixture.log) · [x64 总线](../../../toolchain/windows-driver-lab/shared-usbscan-fixture.HyBfLX/x64-fixture.log)

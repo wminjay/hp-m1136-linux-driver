@@ -39,12 +39,13 @@ enum probe_mode {
     BULK, INTERRUPT, INTERRUPT_IDLE, DISCONNECT, WRITE_TIMEOUT_ZERO, READ_TIMEOUT,
     DESCRIPTORS, DESCRIPTORS_REFERENCE, PIPE_MAINTENANCE, PORT_RESET, PRINTER_CLASS,
     QUEUE_TOPOLOGY, TWO_QUEUE_TOPOLOGY, SCAN_SETTINGS_QUERY, SCAN_PAGE, SCAN_CANCEL,
-    SCAN_CANCEL_IMAGE, WIA_SCAN, PRINT_JOB, MONITOR_PRINT, MONITOR_PRINT_FAILURE
+    SCAN_CANCEL_IMAGE, WIA_SCAN, WIA_OWNER, WIA_COMPETE, WIA_RELEASE, PRINT_JOB, MONITOR_PRINT, MONITOR_PRINT_FAILURE
 };
 
 uint32_t exercise_queue_topology(const uint16_t *, const uint16_t *,
                                  void (*)(const char *, uint32_t));
-uint32_t exercise_wia_usb(const uint16_t *,void (*)(const char *,uint32_t));
+uint32_t exercise_wia_usb(const uint16_t *,void (*)(const char *,uint32_t),int);
+uint32_t exercise_wia_contention(const uint16_t *,void (*)(const char *,uint32_t),int);
 
 struct async_probe {
     HANDLE device;
@@ -984,10 +985,15 @@ static DWORD run(enum probe_mode mode)
     static WCHAR path[1024];
     if (mode == SCAN_SETTINGS_QUERY)
         return exercise_scan_settings(path);
-    if (mode == WIA_SCAN) {
+    if (mode == WIA_RELEASE)
+        return exercise_wia_contention(NULL, report, 1);
+    if (mode == WIA_SCAN || mode == WIA_OWNER || mode == WIA_COMPETE) {
         static struct sw_path selected;
         status = find_scan_fixture(path, &selected);
-        return status ? status : exercise_wia_usb(selected.text, report);
+        if (status)
+            return status;
+        return mode == WIA_COMPETE ? exercise_wia_contention(selected.text, report, 0)
+            : exercise_wia_usb(selected.text, report, mode == WIA_OWNER);
     }
     if (mode == SCAN_PAGE || mode == SCAN_CANCEL || mode == SCAN_CANCEL_IMAGE)
         return exercise_scan_page(path, mode);
@@ -1111,6 +1117,12 @@ void ewsUsbMain(void)
             status = run(SCAN_CANCEL_IMAGE);
         if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--wia-scan", -1, FALSE) == CSTR_EQUAL)
             status = run(WIA_SCAN);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--wia-contention-owner", -1, FALSE) == CSTR_EQUAL)
+            status = run(WIA_OWNER);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--wia-contention-check", -1, FALSE) == CSTR_EQUAL)
+            status = run(WIA_COMPETE);
+        if (argc == 2 && CompareStringOrdinal(argv[1], -1, L"--wia-contention-release", -1, FALSE) == CSTR_EQUAL)
+            status = run(WIA_RELEASE);
         LocalFree(argv);
     }
     report("EWS USB probe status ", status);

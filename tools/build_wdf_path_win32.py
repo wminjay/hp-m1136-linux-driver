@@ -49,7 +49,7 @@ def main():
                                'CreateFileW': 28, 'ReadFile': 20, 'CloseHandle': 4, 'GetFileAttributesW': 4,
                                'GetCommandLineW': 0, 'LocalFree': 4, 'WideCharToMultiByte': 32,
                                'IsWow64Process': 8, 'GetCurrentProcess': 0, 'DeviceIoControl': 32,
-                               'ResetEvent': 4, 'CreateEventW': 16, 'GetOverlappedResultEx': 20,
+                               'ResetEvent': 4, 'SetEvent': 4, 'CreateEventW': 16, 'GetOverlappedResultEx': 20,
                                'CancelIoEx': 8, 'WaitForSingleObject': 8, 'Sleep': 4, 'GetTickCount64': 0,
                                'LocalAlloc': 8, 'SetLastError': 4, 'GetCurrentThreadId': 0,
                                'CreateMutexW': 12, 'ReleaseMutex': 4,

@@ -7,8 +7,15 @@ WA_IMPORT void *WA_CALL CreateFileW(const uint16_t *,uint32_t,uint32_t,void *,ui
 WA_IMPORT void *WA_CALL CreateEventW(void *,int32_t,int32_t,const uint16_t *);
 WA_IMPORT int32_t WA_CALL CloseHandle(void *);
 WA_IMPORT uint32_t WA_CALL GetLastError(void);
+WA_IMPORT int32_t WA_CALL SetEvent(void *);
+WA_IMPORT uint32_t WA_CALL WaitForSingleObject(void *,uint32_t);
 
 enum callback_case { SKIP, CANCEL, BMP, RAW, RAW_MONO, RAW_GRAY };
+static const uint16_t ready_name[]=u"Local\\M1136-WinPE-Scan-Ready";
+static const uint16_t resume_name[]=u"Local\\M1136-WinPE-Scan-Resume";
+static const uint16_t done_name[]=u"Local\\M1136-WinPE-Scan-Done";
+static void *ready_event,*resume_event;
+static uint32_t contention_wait;
 static struct {
     struct imf_stream *stream;
     uint32_t refs,calls,percent,bytes,depth,datatype,item_depth;
@@ -127,7 +134,11 @@ static int32_t WA_CALL progress(void *self,int32_t flags,const struct wq_params 
     probe.calls++;
     probe.percent=(uint32_t)status->percent;
     probe.bytes=(uint32_t)status->transferred;
-    if(probe.test==CANCEL && probe.calls==2)return 1; /* S_FALSE */
+    if(probe.test==CANCEL && probe.calls==2) {
+        if(ready_event)
+            contention_wait=SetEvent(ready_event)?WaitForSingleObject(resume_event,30000):GetLastError();
+        return 1; /* S_FALSE */
+    }
     return 0;
 }
 
@@ -177,7 +188,7 @@ static int stream_empty(void)
            stream->vt->read(stream,&byte,1,&bytes)>=0 && !bytes && byte==0xa5;
 }
 
-uint32_t exercise_wia_usb(const uint16_t *path,void (*report)(const char *,uint32_t))
+static uint32_t scan(const uint16_t *path,void (*report)(const char *,uint32_t))
 {
     static struct wh_state hardware;
     static struct wq_state state;
@@ -234,4 +245,46 @@ uint32_t exercise_wia_usb(const uint16_t *path,void (*report)(const char *,uint3
     if(!CloseHandle(hardware.events[0]) && !status)status=GetLastError();
     if(!CloseHandle(hardware.file) && !status)status=GetLastError();
     return status;
+}
+
+uint32_t exercise_wia_usb(const uint16_t *path,void (*report)(const char *,uint32_t),int owner)
+{
+    if(!owner)return scan(path,report);
+    ready_event=CreateEventW(NULL,1,0,ready_name);
+    resume_event=CreateEventW(NULL,1,0,resume_name);
+    void *done=CreateEventW(NULL,1,0,done_name);
+    uint32_t result=13;
+    if(ready_event && resume_event && done) {
+        contention_wait=13;
+        result=scan(path,report);
+        report("WIA contention release wait ",contention_wait);
+        if(!result)result=contention_wait;
+        if(!SetEvent(done) && !result)result=GetLastError();
+    }
+    if(ready_event)CloseHandle(ready_event);
+    if(resume_event)CloseHandle(resume_event);
+    if(done)CloseHandle(done);
+    return result;
+}
+
+uint32_t exercise_wia_contention(const uint16_t *path,void (*report)(const char *,uint32_t),int release)
+{
+    if(release) {
+        void *resume=CreateEventW(NULL,1,0,resume_name),*done=CreateEventW(NULL,1,0,done_name);
+        uint32_t result=resume && done && SetEvent(resume)?WaitForSingleObject(done,15000):13;
+        if(resume)CloseHandle(resume);
+        if(done)CloseHandle(done);
+        report("WIA owner completion wait ",result);
+        return result;
+    }
+    void *ready=CreateEventW(NULL,1,0,ready_name);
+    if(!ready)return GetLastError();
+    uint32_t result=WaitForSingleObject(ready,10000);
+    CloseHandle(ready);
+    if(result)return result;
+    void *file=CreateFileW(path,0xc0000000u,1,NULL,3,0x40000000u,NULL);
+    result=(intptr_t)file==-1?GetLastError():0;
+    if(!result)CloseHandle(file);
+    report("Competing USBSCAN open error ",result);
+    return result==0 || result==32?0:13;
 }
