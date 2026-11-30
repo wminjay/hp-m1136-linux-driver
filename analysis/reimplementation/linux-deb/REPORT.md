@@ -1,5 +1,14 @@
 # Pi 独立驱动 Debian 安装候选
 
+## lab55 的 PDF 源页选择
+
+从 `708bf02` 对应源码在 Pi ARMv6 原生构建 lab55。私有 CUPS 的 PDF 入口在多页合一前选择指定源页，再交由系统 `pdftopdf` 拼版。包内筛选器的 SHA-256 为 `cd736a0eb6e08f47a7171a9950ae20e4015e641db4e417dc40054136295f12d3`，与已经在 Pi 通过文件和管道输入对照的独立编译结果一致。包内 ELF 为 ARMv6 硬浮点，实际解析的动态库包含 `libqpdf.so.29`。[布局修复](../linux-print-layout/REPORT.md#independent-schedulers-pdf-input-ranges) · [原生构建和依赖](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-build.txt)
+
+- 安装包 SHA-256 为 `870e85ce4964ce1bd49cab26a167db99549690d526409befe70ed95003b0ebb5`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/m1136-independent_0.1.0~lab55_armhf.deb)
+- 源码 SHA-256 为 `283005c3a63470c3a3cc897e1f0775b56e4dcb4eec7384011390ff540ac6d4c3`。[对应源码](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/m1136-independent_0.1.0~lab55_source.tar.gz)
+
+lab55／lineart8 在 Pi 隔离 dpkg 根通过升级、回退、再安装、依赖保护和卸载。生产版本、队列文件、服务调用及 USB 状态的快照保持一致。[成对生命周期](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-lifecycle.txt)
+
 ## lab54 扫描对比度候选
 
 `cde92c9` 对应源码在 Pi ARMv6 原生构建为常规 lab54。Pi 原生 `scanimage` 对照六组灰度和彩色交付像素，确认未改动采集进程的请求与原始像素，线稿模式在采集前拒绝对比度。解包后经实际 SANE DLL 加载，公布 `--contrast -100..100% [0]`。验证前后的 USB 传输计数均为 86。[ARMv6 构建及对照](../../../toolchain/windows-driver-lab/pi-sane-contrast54.OpU4iL/pi-contrast.txt) · [SANE 对比度](../linux-sane-backend/REPORT.md#sane-灰度和彩色对比度)
