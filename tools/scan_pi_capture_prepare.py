@@ -28,7 +28,7 @@ def main():
     parser.add_argument('--mode',choices=tuple(PROFILES),default='Gray8')
     parser.add_argument('--dpi',type=int,choices=(*RESOLUTIONS,1200),default=150)
     parser.add_argument('--profile',choices=(full_platen.NAME,full_platen.CAPTURE_1200))
-    parser.add_argument('--qualified-by',help='successful exact configuration package name')
+    parser.add_argument('--qualified-by',help='exact configuration package whose receipt is required at execution')
     parser.add_argument('--after-idle',metavar='PI_OBSERVATION_DIR',help='verify a five-hour USB idle receipt before starting')
     parser.add_argument('--roi',type=int,nargs=4,metavar=('TOP','LEFT','BOTTOM','RIGHT'),default=(0,0,1169,826))
     parser.add_argument('--address',type=int,choices=range(1,128),metavar='USB_ADDRESS')

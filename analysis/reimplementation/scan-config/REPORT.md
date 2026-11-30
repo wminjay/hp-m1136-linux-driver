@@ -16,13 +16,18 @@ Pi ARMv6 对 USB 地址 4 暂存了两版配置探测。原版通过 62 项模�
 
 合成模型覆盖 1196 × 1200 的 Gray8 图像、1216 字节源行跨度、拆分 USB 帧、逐字节 PGM、协议 RELEASE 和本地关闭。采集最多接受 1280 × 1280 像素及 1536 字节源行跨度，两条 USB 通道采用分开的原生预算。封存根程序在本机生成并通过语法检查。本轮未操作 Pi 或扫描器，SANE 和 eSCL 的公开分辨率保持最高 600 dpi。
 
-在同一次开机、USB 节点持续不变且使用同一个原生库的条件下，配置成功后可准备一次采集资格。使用配置执行输出中的 `qualified_by` 包名，并提供当前已确认的非敏感原稿或空玻璃台状态。
+已审查的配置包名称确定后即可预置采集包。准备步骤只选定这份配置回执的位置，核对计划并运行模型。采集仍要求同一次开机、同一 USB 节点、同一个原生库和成功配置实际写出的 root 回执。
 
 ```sh
 python3 -m tools.scan_pi_capture_prepare \
   --native-build <fresh-build> --profile gray-1200-roi-capture-v1 \
   --mode Gray8 --dpi 1200 --roi 100 100 200 200 \
-  --qualified-by <successful-config-package-name>
+  --qualified-by <reviewed-config-package-name>
+```
+
+执行配置后，核对 `scan-config-window-finished`、服务恢复、SET 应答、RELEASE 及返回的 `qualified_by`。其值应与预置采集包引用的配置包一致。此时可用当前已确认的非敏感原稿或空玻璃台状态执行采集。
+
+```sh
 python3 -m tools.scan_pi_capture_execute \
   --prepared <reviewed-capture-preparation-dir> --source-kind non-sensitive
 ```
