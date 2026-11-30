@@ -1,5 +1,14 @@
 # Pi 独立驱动 Debian 安装候选
 
+## lab54 扫描对比度候选
+
+`cde92c9` 对应源码在 Pi ARMv6 原生构建为常规 lab54。Pi 原生 `scanimage` 对照六组灰度和彩色交付像素，确认未改动采集进程的请求与原始像素，线稿模式在采集前拒绝对比度。解包后经实际 SANE DLL 加载，公布 `--contrast -100..100% [0]`。验证前后的 USB 传输计数均为 86。[ARMv6 构建及对照](../../../toolchain/windows-driver-lab/pi-sane-contrast54.OpU4iL/pi-contrast.txt) · [SANE 对比度](../linux-sane-backend/REPORT.md#sane-灰度和彩色对比度)
+
+- 安装包 SHA-256 为 `04c9794c5b7b0fa2dae79cb439d7f8e8e5b117d3af0d8f6d0511456f1e7d25eb`。[ARM 安装包](../../../toolchain/windows-driver-lab/pi-sane-contrast54.OpU4iL/m1136-independent_0.1.0~lab54_armhf.deb)
+- 源码 SHA-256 为 `0d5c37db3b0046825b6a7fa8fc1603d5ab10cca03912e526bb5146fe73b0ab03`。[对应源码](../../../toolchain/windows-driver-lab/pi-sane-contrast54.OpU4iL/m1136-independent_0.1.0~lab54_source.tar.gz)
+
+同一 Pi 的隔离 dpkg 根通过 lab54／lineart8 的成对升级、回退、再安装、依赖保护和卸载。前后生产版本、服务调用、USB 缓存及队列相同，隔离设备占用和防重传回执也逐项相同。[成对生命周期](../../../toolchain/windows-driver-lab/pi-sane-contrast54.OpU4iL/pi-lifecycle-lab54-lineart8.txt)
+
 ## lab53 的 CUPS 暂挂诊断
 
 从 `c936a05` 的对应源码归档在 Pi ARMv6 的两个目录原生构建常规 lab53，所得安装包逐字节一致。在私有 CUPS 使用包内后端验证了五种暂挂诊断和一笔成功作业。生产队列、服务调用、共享租约与 USB 缓存计数前后一致。候选已暂存。[构建回执](../../../toolchain/windows-driver-lab/pi-linux-status53.rr8Bqn/pi-build.txt) · [独立复建](../../../toolchain/windows-driver-lab/pi-linux-status53.rr8Bqn/pi-rebuild.txt) · [IPP 验证](../linux-print-status/REPORT.md)

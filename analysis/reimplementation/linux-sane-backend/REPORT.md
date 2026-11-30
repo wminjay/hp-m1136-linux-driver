@@ -8,6 +8,8 @@
 
 Linux aarch64 上的真实 `scanimage` 通过 SANE DLL 加载候选，逐字节对照六份跨暂存分块的合成 PNM，包含中性、近零、正负对比度、与亮度叠加及预览。每次均核对合成 worker 的原始摘要和参数。原生优化和 ASan／UBSan 测试核对模式切换、忙态、超界和 Lineart 位图。10 项数值与 worker 回归通过，默认整幅模型再次逐字节核对 107,314,200 字节和 EOF。源归档检查确认查找表代码与头文件均随包提供。此次验收未访问 Pi 或实体设备。[真实 scanimage 夹具](verify_contrast.py) · [原生回归](../../../test_sane_m1136_cancel.c)
 
+Pi ARMv6 用 lab54 对应源码与真实 `scanimage` 复验六组输出，字节和 worker 摘要均匹配。按已解包的原生模块查询到默认 0、范围 −100% 至 +100% 的选项，线稿对比度请求仍在启动前拒绝。USB 缓存计数为 86，对比度实体采集待验证。[Pi 构建和对照](../../../toolchain/windows-driver-lab/pi-sane-contrast54.OpU4iL/pi-contrast.txt)
+
 ## SANE 灰度和彩色亮度
 
 `brightness` 接受 −100% 至 +100%，默认 0。SANE 定点输入换算为原厂 TWAIN MEMORY 使用的十分之一百分点，Gray8 与 RGB8 分别采用原厂的偏移系数及舍入规则，每个交付样本独立限制在 0–255。亮度只作用于交付暂存中的像素，原始 USB 帧、设置、PNM 和摘要保留。Lineart 使用独立的 `threshold`，切换模式后恢复同一打开句柄先前设置的亮度。[原厂亮度对照](../twain-brightness/REPORT.md) · [SANE 实现](../../../driver_reimplementation/native/sane_m1136.c)

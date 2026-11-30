@@ -112,6 +112,8 @@ P04/U02 的 lab53 在 Pi ARMv6 私有 CUPS 验证了五种 USB 暂挂情形、IP
 
 S02/S08 的 Pi ARMv6 lineart8 隔离验证了 13 种不合规选区无采集 worker，以及三个有效选区的 PNG 尺寸。显式 600 dpi 整幅返回 5100 × 7014 的合成图像，高熵输入解码的 107,314,200 个 RGB 字节与原摘要一致。整幅实扫仍待验收。[整幅候选](../reimplementation/linux-full-platen-600/REPORT.md#lineart8-原生-armv6-候选)
 
+S03 的 lab54 在 Pi ARMv6 通过真实 `scanimage` 核对六组灰度和彩色对比度输出、原始 worker 输入以及线稿拒绝；G04 的 lab54／lineart8 成对回退通过。P02 的 Bookworm PDF 文件端口验证通过单独的缩放、页码范围和多页合一，组合页码范围与 2 合 1 时复现选择了错误的输入页。相关实体效果待验收。[对比度](../reimplementation/linux-sane-backend/REPORT.md#sane-灰度和彩色对比度) · [PDF 布局](../reimplementation/linux-print-layout/REPORT.md) · [成对候选](../reimplementation/linux-deb/REPORT.md#lab54-扫描对比度候选)
+
 S04/S08 的 Pi 连续扫描已核对彩色、偏移灰度、线稿和再次彩色。补齐 SANE 忙碌句柄登记后，竞争请求收到 503，实体扫描仪与原作业均保持 Processing。[并发与连续扫描](../reimplementation/linux-airsane-service/REPORT.md)
 
 S05/S08 的 Pi 独立 eSCL 通过 150 dpi 实体线稿 PDF，USB 源像素经阈值转换后与 1 位嵌入图像及 MuPDF 实渲染一致。S04 的 Mac 界面取消仍待解决，连接证据确认 DELETE 出现在最终 200 之后。[PDF 实扫](../reimplementation/linux-airsane-service/REPORT.md) · [Mac 取消时序](../reimplementation/mac-native-graphics/REPORT.md)
