@@ -37,6 +37,19 @@ The orientation attribute can have format-specific support under IPP. The measur
 
 The private ARMv6 CUPS replay loaded the exact PDF and raster filters extracted from lab55. Both page-range and N-up combinations selected the intended source pages. The complete ZJS hashes for the 19 ordinary jobs matched the stock ARMv6 run. Controls for cropped or rotated pages, encrypted print permissions, failure propagation, and cancellation also passed with the packaged filter. The production configuration and cached USB counter remained unchanged. [Packaged ARMv6 replay](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-packaged-layout.txt) · [Complete ZJS comparison](../../../toolchain/windows-driver-lab/pi-pdf-ranges55.IitElk/pi-layout-wire-compare.txt)
 
+## PDF orientation defaults and cropping
+
+The follow-up submitted 108 PDF jobs and compared the final ZJS and independently decoded raster pixels for 124 impressions. A diagnostic filter recorded the options and environment received by the real Bookworm `pdftopdf`. Under the shipped queue's unset orientation default, an omitted `orientation-requested` yields no orientation option and the filter receives each explicit value verbatim. Setting `orientation-requested-default=3` or `4` makes the omitted case and the equal explicit request produce the same `orientation-requested=N`, print options, filter environment, and complete ZJS. The captures contain different UUIDs and option order, but carry no provenance field. CUPS adds the queue default directly to the job before serializing its filter arguments. [CUPS default application](https://github.com/OpenPrinting/cups/blob/v2.4.2/scheduler/ipp.c#L2910-L2953).
+
+| A4 PDF with `orientation-requested=4` or `5` | Effect of explicitly sending `pdfAutoRotate=false` |
+| --- | --- |
+| Portrait-source PDF, `print-scaling=fit` | Output pixels distinguish the two requested right-angle directions. |
+| Already-landscape PDF, `fit` | Complete ZJS is identical to stock for three encodings: landscape MediaBox, portrait MediaBox with `/Rotate 90`, and landscape TrimBox. |
+| Mixed portrait and landscape PDF, `fit` | Only the portrait impression changes. A separate landscape-only 2-up document is byte-identical to stock. |
+| Already-landscape PDF with `/Rotate 90`, `none`, `auto`, or `fill` | The change drops one asymmetric test mark and displaces the other for either requested direction. The equivalent landscape MediaBox preserves both marks. |
+
+For direction 4 with `none`, the `/Rotate 90` control starts with two ink regions and 118,581 black pixels. After the override it has one ink region and 96,140 black pixels. The surviving mark also moves. The crop pass and the preliminary page rotation share the same `autoRotate` parameter. The `fit` path skips that crop pass. Disabling auto-rotation for orientations 3 or 6 also changes preoriented landscape output with `fit`. These results leave the production policy in place. The fit-only evidence covers the tested A4 documents. Other paper geometry, client-generated layouts, crop-mode behavior, and physical acceptance remain open. [Bookworm crop pass](https://github.com/OpenPrinting/cups-filters/blob/1.28.17/filter/pdftopdf/pdftopdf_processor.cc#L220-L273), [QPDF crop behavior](https://github.com/OpenPrinting/cups-filters/blob/1.28.17/filter/pdftopdf/qpdf_pdftopdf_processor.cc#L179-L244).
+
 ## Replay
 
 From the repository root on a host with the Lima `default` VM and the Bookworm lab image installed:
@@ -44,11 +57,14 @@ From the repository root on a host with the Lima `default` VM and the Bookworm l
 ```sh
 sh analysis/reimplementation/linux-print-layout/replay.sh
 sh analysis/reimplementation/linux-print-layout/replay.sh --require-conformance
+sh analysis/reimplementation/linux-print-layout/replay.sh --orientation-audit
 M1136_LAYOUT_NATIVE_RANGES=1 sh analysis/reimplementation/linux-print-layout/replay.sh
 M1136_LAYOUT_NATIVE_RANGES=1 M1136_LAYOUT_PDF_STDIN=1 sh analysis/reimplementation/linux-print-layout/replay.sh
 ```
 
 The first command reports recognized limitations as `KNOWN FAILURE` and exits 0 if the complete pixel checks pass. The conformance invocation exits 1 while any recognized limitation is present. Unexpected output and raster corruption fail both modes.
+
+The orientation audit runs the distribution PDF filter and verifies that the pinned stack reproduces both the `fit` results and the cropping counterexample. Its receipt prints the effective filter options, PDF filter environment, marker bounds, and complete ZJS digest for each job. It only reconfigures the queue inside the throwaway scheduler. [Orientation replay receipt](../../../toolchain/windows-driver-lab/local-ipp-layout.20261130/orientation-audit.txt).
 
 The native modes compile the private PDF filter from the working tree and print its source digest. They require the expected source pages and additionally verify the encrypted printable and restricted documents, downstream failure and cancellation. The default native image `m1136-ipp-layout-native-env:local` adds G++, Bookworm's QPDF 11.3.0 headers and `qpdf` test utilities to the baseline requirements. Its ARM64 image ID was `sha256:5986ac69875d25aaaca3590f2f079296df79712a965bf6dfb22eaf146c1b7bf4`. The traces label complete ZJS digests with `wire` for cross-run comparison.
 

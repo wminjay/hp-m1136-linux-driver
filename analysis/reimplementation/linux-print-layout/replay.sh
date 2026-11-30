@@ -7,6 +7,15 @@ revision=${M1136_LAYOUT_REVISION:-c37e30d43a9206a441cb8ac235bafaab30afeaae}
 image=${M1136_LAYOUT_IMAGE:-m1136-ipp-envelope-env:local}
 native_ranges=${M1136_LAYOUT_NATIVE_RANGES:-0}
 pdf_stdin=${M1136_LAYOUT_PDF_STDIN:-0}
+orientation_audit=0
+if [ "${1:-}" = --orientation-audit ]; then
+    orientation_audit=1
+    shift
+    if [ "$native_ranges" = 1 ] || [ "$#" -ne 0 ]; then
+        echo 'The orientation audit uses the stock PDF filter and takes no extra arguments.' >&2
+        exit 2
+    fi
+fi
 if [ "$native_ranges" = 1 ]; then
     image=${M1136_LAYOUT_IMAGE:-m1136-ipp-layout-native-env:local}
 fi
@@ -19,6 +28,9 @@ tar -xf "$stage/source.tar" -C "$stage/source"
 rm "$stage/source.tar"
 cp "$repo/analysis/reference-source/jbigkit-2.2/jbigkit-2.2.tar.gz" "$stage/source/"
 cp "$lab/lab.sh" "$lab/verify.py" "$stage/"
+if [ "$orientation_audit" = 1 ]; then
+    cp "$lab/verify_orientation.py" "$stage/"
+fi
 if [ "$native_ranges" = 1 ]; then
     cp "$repo/driver_reimplementation/native/print_pdf_ranges.cc" "$stage/source/driver_reimplementation/native/"
 fi
@@ -29,6 +41,7 @@ limactl shell default -- nerdctl image inspect "$image" --format '{{.Id}} {{.Arc
 COPYFILE_DISABLE=1 tar --format=ustar -cf "$stage.tar" -C "$stage" .
 limactl shell default -- nerdctl run --rm --network none -i \
     -e M1136_ISOLATED_AUDIT=1 -e M1136_LAYOUT_NATIVE_RANGES="$native_ranges" \
+    -e M1136_LAYOUT_ORIENTATION_AUDIT="$orientation_audit" \
     -e M1136_LAYOUT_PDF_STDIN="$pdf_stdin" "$image" sh -ec '
         mkdir -p /tmp/m1136-layout
         cd /tmp/m1136-layout

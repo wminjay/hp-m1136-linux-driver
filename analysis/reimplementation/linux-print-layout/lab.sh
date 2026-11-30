@@ -23,6 +23,20 @@ if [ "$M1136_LAYOUT_NATIVE_RANGES" = 1 ]; then
     c++ -std=c++17 -Wall -Wextra -Werror -O2 -DPOINTERHOLDER_TRANSITION=4 \
         "$src/print_pdf_ranges.cc" -Wl,-z,relro,-z,now -l:libcups.so.2 -l:libqpdf.so.29 \
         -o "$root/serverbin/filter/pdftopdf"
+elif [ "${M1136_LAYOUT_ORIENTATION_AUDIT:-0}" = 1 ]; then
+    cat > "$root/serverbin/filter/pdftopdf" <<'END'
+#!/bin/sh
+set -eu
+{
+    printf 'job-opts=%s\n' "$5"
+    printf 'CONTENT_TYPE=%s\n' "${CONTENT_TYPE:-}"
+    printf 'FINAL_CONTENT_TYPE=%s\n' "${FINAL_CONTENT_TYPE:-}"
+    printf 'CUPS_FILETYPE=%s\n' "${CUPS_FILETYPE:-}"
+    printf 'PPD=%s\n' "${PPD:-}"
+} > "/tmp/m1136-layout/capture/$1.pdf-options"
+exec /usr/lib/cups/filter/pdftopdf "$@"
+END
+    chmod 755 "$root/serverbin/filter/pdftopdf"
 else
     ln -s /usr/lib/cups/filter/pdftopdf "$root/serverbin/filter/pdftopdf"
 fi
@@ -108,4 +122,8 @@ printf '%s  %s\n' 3302109c93b7befbffa3cfe8bceb4355f19dea0ee7dcb5f33710b1648bf664
 tar -xzf "$archive" -C source
 ref=source/jbigkit-2.2/libjbig
 cc -std=c11 -O2 -I"$ref" source/tools/print_jbig_decode_reference.c "$ref/jbig.c" "$ref/jbig_ar.c" -o decode-jbig
-PYTHONPATH=source python3 verify.py "$@"
+probe=verify.py
+if [ "${M1136_LAYOUT_ORIENTATION_AUDIT:-0}" = 1 ]; then
+    probe=verify_orientation.py
+fi
+PYTHONPATH=source python3 "$probe" "$@"
