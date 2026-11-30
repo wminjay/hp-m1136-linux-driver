@@ -36,4 +36,6 @@ PYTHONPATH=. python3 analysis/reimplementation/linux-full-platen-600/verify.py \
 
 真实 `scanimage` 从解包路径装载了候选模块并读到四档分辨率和标准平板几何。另在独立源码副本中按 USB 地址 4 准备一次性 600 dpi RGB8 完整平板 CLI 采集，Pi 上的 44 项密封入口模型通过，预览阶段未装载原生 USB 库，实际执行仍未消费。[候选 SANE 选项](../../../toolchain/windows-driver-lab/pi-linux-fullplaten46.4Z5ynI/pi-package-options.txt) · [密封准备回执](../../../toolchain/windows-driver-lab/pi-linux-fullplaten46.4Z5ynI/builder/analysis/reimplementation/scan-usb/capture-entry-prep/20261130-151604-3db904/ssh.stdout)
 
-通过 eSCL 进行实体整幅验收时，显式请求 Platen、RGB24、双轴 600 dpi。以每英寸 300 为单位，偏移均为 0，宽为 2550，高为 3507。该矩形经 AirSane 与 SANE 换算为本候选四条边。常规 A4 预设使用更窄的宽度。已验证的 600 dpi × 2 英寸方形选区曾收到三次 HTTP 102，因此实体整幅能否满足 180 秒采集期限仍待测定。[几何转换](../linux-airsane-service/implicit-region-v0.4.16.patch) · [600 dpi 选区实扫](../linux-scan-reconnect-retry/REPORT.md#整机断电后的恢复与-75600-dpi-实扫)
+通过 eSCL 进行实体整幅验收时，显式请求 Platen、RGB24、双轴 600 dpi。以每英寸 300 为单位，偏移均为 0，宽为 2550，高为 3507。该矩形经 AirSane 与 SANE 换算为本候选四条边。常规 A4 预设使用更窄的宽度。已验证的 600 dpi、边长 2 英寸的选区从计划落盘到结果落盘约 47 秒，eSCL 曾收到三次 HTTP 102。[几何转换](../linux-airsane-service/implicit-region-v0.4.16.patch) · [600 dpi 选区实扫](../linux-scan-reconnect-retry/REPORT.md#整机断电后的恢复与-75600-dpi-实扫)
+
+lab46 的 Pi 全链路合成验证与降优先级的 AirSane 构建并行。采集阶段达到 180 秒会话期限时，已暂存 69,064,200 个 RGB 字节。进程确认本地关闭，模拟 RELEASE 未确认，SANE 返回 I/O 错误且无图像交付。该次验证未通过，lab46 的整幅实体执行保持待验收。设备缓存传输计数仍为 86。[ARMv6 合成测试日志](../../../toolchain/windows-driver-lab/pi-linux-fullplaten46.4Z5ynI/pi-fullplaten-smoke-armv6.txt)
