@@ -51,8 +51,8 @@ static uint32_t write_bytes(struct pd_document *d,const unsigned char *p,uint32_
         if(d->abort_surface&&d->services.check_abort&&d->services.check_abort(d->services.context,d->abort_surface)) {d->failed=1;return error(d,995);}
         uint32_t n=bytes<65536?bytes:65536,done=0;
         uint32_t ok=d->services.write(d->services.context,d->printer,p,n,&done);
-        if(!ok||done!=n) {d->failed=1;return error(d,29);}
-        p+=n;bytes-=n;
+        if(!ok||!done||done>n) {d->failed=1;return error(d,29);}
+        p+=done;bytes-=done;
     }
     return 1;
 }

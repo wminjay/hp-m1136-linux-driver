@@ -1,5 +1,15 @@
 # 打印文档 DDI 与原 ZIMF 位图记录
 
+## Windows 文档 DDI 续写已确认的短写
+
+基线为 `c272b96`。文档 DDI 使用 `WritePrinter` 返回的已写字节数推进 ZIMF 缓冲区。成功短写后只发送剩余部分，每次写入前检查取消。失败、零字节成功或超过请求的计数都会使文档进入失败状态。回归覆盖部分已写入后的取消和下层失败，失败后没有后续输出。[WritePrinter 契约](https://learn.microsoft.com/en-us/windows/win32/printdocs/writeprinter) · [文档核心](../../../driver_reimplementation/native/print_document.c)
+
+旧版核心在新的限长输出测试中结束文档失败。修订版将每次合成写入限制为 17 字节，10 个参考文档共 46 页仍与既有字节完全匹配，包含 3 次 PDEV 切换。主机优化和 ASan/UBSan、Pi ARMv6 的 O0/O2 以及 x86/x64 WinPE 都通过 47 个输出与取消场景、6 个分配故障及 21 个异常状态。[旧版失败](../../../toolchain/windows-driver-lab/print-ddi-short.jufaEG/before.stderr) · [主机结果](../../../toolchain/windows-driver-lab/print-ddi-short.jufaEG/host/validation.json) · [Pi 结果](../../../toolchain/windows-driver-lab/print-ddi-short.jufaEG/pi/validation.json) · [x86 WinPE](../../../toolchain/windows-driver-lab/print-ddi-short.jufaEG/result86.png) · [x64 WinPE](../../../toolchain/windows-driver-lab/print-ddi-short.jufaEG/result64.png)
+
+双架构独立打印候选已重建。两个 WinPE 探针加载对应候选 DLL 并通过 PDEV 资源检查，文档写入使用合成输出。完整 Windows 的 GDI 队列、实际 Winspool 写入及实体出纸仍待验收。本轮用纸 0 张。[候选清单](../../../toolchain/windows-driver-lab/print-ddi-short.jufaEG/package/manifest.json)
+
+## 初版文档实现
+
 基线为 `622f7829a0cb0685234634ac140ed726a9ff84cd`，2131份输入源码已核对。新增独立 `print_document.c`，接入已有PDEV；现在提供10项设备/表面/文档DDI，原表24项及完整驱动仍未完成。旧GC/JBIG、PJL/ZJS及扫描生产代码没有修改。
 
 ## 本轮改变

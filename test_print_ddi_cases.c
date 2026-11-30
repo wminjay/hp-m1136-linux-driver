@@ -175,16 +175,23 @@ void td_run(const unsigned char *fixture,uint32_t bytes,struct td_result *out) {
 }
 /* The same production PDEV core, with an explicit output/abort fixture. */
 static unsigned char doc_output[2*1024*1024],doc_pixels[1024*1024+64];
-static uint32_t doc_used,doc_calls,doc_fail,doc_short,doc_checks,doc_abort_at,doc_last_error;
+static uint32_t doc_used,doc_calls,doc_fail,doc_zero,doc_overcount,doc_limit;
+static uint32_t doc_checks,doc_abort_at,doc_last_error;
 static uint32_t doc_write(void *context,void *printer,const unsigned char *data,uint32_t n,uint32_t *done) {
     T((context==&a||context==&b)&&printer==(void *)(uintptr_t)0x1136&&n&&n<=65536);doc_calls++;
-    *done=doc_calls==doc_short?n-1:n;T(*done<=sizeof(doc_output)-doc_used);copy(doc_output+doc_used,data,*done);doc_used+=*done;
+    if(doc_calls==doc_overcount) {*done=n+1;return 1;}
+    *done=doc_calls==doc_zero?0:n;
+    if(doc_limit&&*done>doc_limit)*done=doc_limit;
+    T(*done<=sizeof(doc_output)-doc_used);copy(doc_output+doc_used,data,*done);doc_used+=*done;
     return doc_calls!=doc_fail;
 }
 static uint32_t doc_abort(void *context,const struct pd_surface *surface) {(void)context;T(surface&&surface->dhpdev);doc_checks++;return doc_abort_at==doc_checks;}
 static void doc_error(void *context,uint32_t error) {(void)context;doc_last_error=error;}
 static void doc_select(struct fake *f) {select_fake(f);selected.write=doc_write;selected.check_abort=doc_abort;selected.set_error=doc_error;}
-static void doc_counters(void) {doc_used=doc_calls=doc_fail=doc_short=doc_checks=doc_abort_at=doc_last_error=0;}
+static void doc_counters(void) {
+    doc_used=doc_calls=doc_fail=doc_zero=doc_overcount=doc_limit=0;
+    doc_checks=doc_abort_at=doc_last_error=0;
+}
 static void *doc_device(struct fake *f,const unsigned char *dm,struct pd_surface *s,uint32_t negative) {
     reset_fake(f);doc_select(f);static const uint16_t address[]={'s','y','n','t','h','e','t','i','c','-','p','o','r','t',0};
     void *d=enable(dm,address,0,NULL,0,0);T(d);DrvCompletePDEV(d,(void *)(uintptr_t)0x1234);void *h=DrvEnableSurface(d);T(h);
@@ -198,21 +205,30 @@ static void doc_paint(const struct pd_surface *s,uint32_t index,uint32_t page) {
 }
 static void doc_pixel_guards(const struct pd_surface *s) {for(unsigned i=0;i<32;i++)T(doc_pixels[i]==0xa6&&doc_pixels[32+s->cjBits+i]==0x6a);}
 static void doc_retire(void *d) {DrvDisableSurface(d);T(pd_dispose(d));}
-static uint32_t doc_one(const unsigned char *dm,uint32_t failure,uint32_t short_write,uint32_t abort_at,uint32_t allocation) {
+enum doc_fault {DOC_NONE,DOC_WRITE,DOC_ZERO,DOC_OVERCOUNT,DOC_ABORT,DOC_ALLOC};
+static uint32_t doc_one(const unsigned char *dm,enum doc_fault fault,uint32_t index,uint32_t limit) {
     doc_counters();struct pd_surface s;void *d=doc_device(&a,dm,&s,0);uint32_t base=a.alloc_calls;
-    doc_fail=failure;doc_short=short_write;doc_abort_at=abort_at;if(allocation)a.fail_alloc=base+allocation;
+    switch(fault) {
+    case DOC_NONE:break;
+    case DOC_WRITE:doc_fail=index;break;
+    case DOC_ZERO:doc_zero=index;break;
+    case DOC_OVERCOUNT:doc_overcount=index;break;
+    case DOC_ABORT:doc_abort_at=index;break;
+    case DOC_ALLOC:a.fail_alloc=base+index;break;
+    }
+    doc_limit=limit;
     uint32_t started=DrvStartDoc(&s,NULL,37),page=0,sent=0,ended=0;
     if(started)page=DrvStartPage(&s);
     if(page) {doc_paint(&s,0,0);sent=DrvSendPage(&s);}
     if(sent)ended=DrvEndDoc(&s,0);
     uint32_t calls=doc_calls;
-    if(failure||short_write||abort_at) {
-        T(!ended);T(doc_last_error==(abort_at?995:29));
+    if(fault==DOC_ALLOC) {T(!ended&&doc_last_error==8);}
+    else if(fault!=DOC_NONE) {
+        T(!ended);T(doc_last_error==(fault==DOC_ABORT?995:29));
         T(!DrvStartPage(&s)&&!DrvSendPage(&s));T(doc_calls==calls);
         /* A failed initial output retains its poison state. */
         if(!started) {T(!DrvStartDoc(&s,NULL,37));T(doc_calls==calls);}
-    } else if(allocation) {T(!ended&&doc_last_error==8);}
-    else T(ended);
+    } else T(ended);
     (void)DrvEndDoc(&s,1);doc_pixel_guards(&s);doc_retire(d);empty(&a);return calls;
 }
 static uint32_t doc_invalid(const unsigned char *dm) {
@@ -251,7 +267,7 @@ void td_document_run(const unsigned char *fixture,uint32_t bytes,struct td_docum
         T(word(header)==index&&tn<=65534&&dn<=4096&&nn<=4096&&expected_n<=sizeof(doc_output));T(bytes-offset>=tn+dn+nn+expected_n);
         const uint16_t *title=tn?(const uint16_t *)(fixture+offset):NULL;offset+=tn;const unsigned char *dm=fixture+offset;offset+=dn;
         const unsigned char *next_dm=fixture+offset;offset+=nn;const unsigned char *expected=fixture+offset;offset+=expected_n;if(!index)first=dm;
-        doc_counters();struct pd_surface s;void *d=doc_device(&a,dm,&s,negative);T(!DrvStartPage(&s)&&!DrvSendPage(&s));
+        doc_counters();doc_limit=17;struct pd_surface s;void *d=doc_device(&a,dm,&s,negative);T(!DrvStartPage(&s)&&!DrvSendPage(&s));
         T(DrvStartDoc(&s,title,37));uint32_t writes=doc_calls;T(DrvStartDoc(&s,NULL,0)&&doc_calls==writes);
         for(uint32_t page=0;page<pages;page++) {
             if(page==reset) {
@@ -267,10 +283,16 @@ void td_document_run(const unsigned char *fixture,uint32_t bytes,struct td_docum
         for(uint32_t i=0;i<expected_n;i++)if(doc_output[i]!=expected[i]) {td_mismatch(index,i,doc_output[i],expected[i]);td_panic(__LINE__);}
         T(!DrvEndDoc(&s,0));doc_retire(d);empty(&a);empty(&b);out->oracle_cases++;
     }
-    T(offset==bytes&&first);uint32_t calls=doc_one(first,0,0,0,0),checks=doc_checks;
-    for(uint32_t n=1;n<=calls;n++) {doc_one(first,n,0,0,0);doc_one(first,0,n,0,0);out->io_failures+=2;}
-    for(uint32_t n=1;n<=checks;n++) {doc_one(first,0,0,n,0);out->io_failures++;}
-    for(uint32_t n=1;n<=6;n++) {doc_one(first,0,0,0,n);out->allocation_failures++;}
+    T(offset==bytes&&first);uint32_t calls=doc_one(first,DOC_NONE,0,0),checks=doc_checks;
+    for(uint32_t n=1;n<=calls;n++) {
+        doc_one(first,DOC_WRITE,n,0);doc_one(first,DOC_ZERO,n,0);doc_one(first,DOC_OVERCOUNT,n,0);
+        out->io_failures+=3;
+    }
+    for(uint32_t n=1;n<=checks;n++) {doc_one(first,DOC_ABORT,n,0);out->io_failures++;}
+    T(doc_one(first,DOC_WRITE,2,1)==2);
+    T(doc_one(first,DOC_ABORT,2,1)==1);
+    out->io_failures+=2;
+    for(uint32_t n=1;n<=6;n++) {doc_one(first,DOC_ALLOC,n,0);out->allocation_failures++;}
     out->invalid_states=doc_invalid(first);
     out->guard_checks=result.guard_checks-before;
 }

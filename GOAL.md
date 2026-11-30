@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+Windows 文档 DDI 现在按已确认的写入量续写 ZIMF。零进度、越界计数或写入失败会终止文档，分段间取消也会停止输出。10 个参考文档的 46 页逐字节相符，主机、Pi ARMv6 及 x86/x64 WinPE 均通过文档模型。双架构独立打印候选已重建，完整 Windows 队列仍待验收。[文档短写修复](analysis/reimplementation/print-ddi-document/REPORT.md#windows-文档-ddi-续写已确认的短写)
+
 复刻语言监视器的写入核心已在 x86 和 x64 WinPE 接到实际 USBPRINT。下层短写后只发送剩余字节，完整 ZJS 作业逐字节匹配。虚拟设备拒绝第二段时，核心保留首段 257 字节的确认量，并拒绝继续写入。完整 Windows 的队列注册、作业生命周期和实体出纸仍待验收。[短写与失败验收](analysis/reimplementation/ews-usb-fixture/REPORT.md#winpe-语言监视器短写与-usbprint-失败)
 
 x86 和 x64 WinPE 已加载复刻语言监视器，核对两个原名入口、状态进程启动参数及卸载。两架构缺少 `spoolss.dll`，工厂的连续两次端口打开均返回 126，未调用下层，且无遗留端口或模块引用。完整 Windows 的 Spooler 注册和作业生命周期仍待验收。[语言监视器原生探针](analysis/reimplementation/language-monitor-factory/REPORT.md#winpe-工厂入口与依赖清理)
