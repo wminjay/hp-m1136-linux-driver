@@ -12,6 +12,13 @@ import uuid
 import zipfile
 from pathlib import Path
 
+if __package__:
+    from .build_image_filter_com_win32 import SOURCES as FILTER_SOURCES
+    from .build_wia_com_win32 import SOURCES as WIA_SOURCES
+else:
+    from build_image_filter_com_win32 import SOURCES as FILTER_SOURCES
+    from build_wia_com_win32 import SOURCES as WIA_SOURCES
+
 ROOT = Path(__file__).resolve().parents[1]
 NATIVE = ROOT/'driver_reimplementation/native'
 DLL = 'm1136_wia2_com_partial.dll'
@@ -19,6 +26,13 @@ FILTER_DLL = 'm1136_image_filter_partial.dll'
 FILTER_HEADER = 'image_filter_identity.h'
 UI_CLSID = '{00B742F5-6492-4CA3-89AB-533103ED2103}'
 HARDWARE = r'USB\VID_03F0&PID_042A&MI_02'
+SOURCE_SUPPORT = (
+    'tools/build_wia_com_win32.py', 'tools/build_image_filter_com_win32.py',
+    'tools/build_image_filter_win32.py', 'tools/package_wia_scanner.py',
+    'driver_reimplementation/WINDOWS-SCANNER.md',
+    'driver_reimplementation/licenses/JBIG-GPL-2.0.txt',
+    'analysis/reimplementation/wia-installation/SOURCE.md',
+)
 
 
 def pin(data):
@@ -168,10 +182,12 @@ def checked_build(work, arch, name, identity):
     result = json.loads((work/'build-result.json').read_text())
     image_filter = name == FILTER_DLL
     probe = 'test_image_filter_default_windows.c' if image_filter else 'test_wia_com_windows.c'
-    identity_header = FILTER_HEADER if image_filter else 'wia_identity.h'
     sources = result['sources']
-    if result['arch'] != arch or result['pe_executions'] != 0 or not {probe, identity_header} <= sources.keys():
+    expected_sources = FILTER_SOURCES if image_filter else WIA_SOURCES
+    if (result['arch'] != arch or result['pe_executions'] != 0
+            or sources.keys() != {*expected_sources, probe}):
         raise ValueError('Incorrect cross-build receipt for '+name)
+    verified_sources = {}
     for source_name, digest in sources.items():
         if Path(source_name).name != source_name:
             raise ValueError('Invalid build source name: '+source_name)
@@ -179,10 +195,20 @@ def checked_build(work, arch, name, identity):
         staged = (work/source_name).read_bytes()
         if hashlib.sha256(staged).hexdigest() != digest or source.read_bytes() != staged:
             raise ValueError('Stale or modified build source: '+source_name)
+        verified_sources[source.relative_to(ROOT).as_posix()] = staged
     data = (work/name).read_bytes()
     if pin(data) != result['artifacts'][name]:
         raise ValueError('DLL build receipt mismatch: '+name)
-    return data, inspect_dll(data, arch, identity, image_filter=image_filter)
+    return data, inspect_dll(data, arch, identity, image_filter=image_filter), verified_sources
+
+
+def write_zip(archive, files):
+    with zipfile.ZipFile(archive, 'x', compression=zipfile.ZIP_DEFLATED) as z:
+        for name, data in sorted(files.items()):
+            item = zipfile.ZipInfo(name, (2026, 11, 28, 0, 0, 0))
+            item.compress_type = zipfile.ZIP_DEFLATED
+            item.external_attr = 0o100644 << 16
+            z.writestr(item, data)
 
 
 def main():
@@ -192,6 +218,7 @@ def main():
     parser.add_argument('--x64-build', type=Path, required=True)
     parser.add_argument('--x86-filter-build', type=Path, required=True)
     parser.add_argument('--x64-filter-build', type=Path, required=True)
+    parser.add_argument('--include-source', action='store_true', help='write a corresponding source ZIP')
     args = parser.parse_args()
     identity = class_identity((NATIVE/'wia_identity.h').read_text())
     filter_identity = class_identity((NATIVE/FILTER_HEADER).read_text(), 'IFC_SCAN_CLASS')
@@ -199,17 +226,26 @@ def main():
     declarations = validate_inf(inf.decode('utf-8'), identity, filter_identity)
     files = {'m1136wia.inf': inf, 'README.md': (ROOT/'driver_reimplementation/WINDOWS-SCANNER.md').read_bytes(),
              'COPYING': (ROOT/'driver_reimplementation/licenses/JBIG-GPL-2.0.txt').read_bytes()}
-    artifacts, filters = {}, {}
+    artifacts, filters, source_files = {}, {}, {}
     for arch, work, filter_work in (('x86', args.x86_build, args.x86_filter_build),
                                     ('x64', args.x64_build, args.x64_filter_build)):
-        data, artifacts[arch] = checked_build(work, arch, DLL, identity)
+        data, artifacts[arch], sources = checked_build(work, arch, DLL, identity)
         files[arch+'/'+DLL] = data
-        data, filters[arch] = checked_build(filter_work, arch, FILTER_DLL, filter_identity)
+        source_files.update(sources)
+        data, filters[arch], sources = checked_build(filter_work, arch, FILTER_DLL, filter_identity)
         files[arch+'/'+FILTER_DLL] = data
+        source_files.update(sources)
     manifest = dict(result='unsigned-desktop-WIA-candidate-not-installed', declarations=declarations,
         files={n: pin(b) for n, b in files.items()}, DLLs=artifacts, filter_DLLs=filters, catalog_present=False,
         signed=False, Windows_installs=0, Windows_uninstalls=0, driver_complete=False)
     files['PACKAGE.json'] = (json.dumps(manifest, indent=2)+'\n').encode()
+    if args.include_source:
+        source_files.update({name: (ROOT/name).read_bytes() for name in SOURCE_SUPPORT})
+        inf_path = (NATIVE/'m1136wia.inf').relative_to(ROOT).as_posix()
+        source_files[inf_path] = inf
+        source_manifest = dict(schema='m1136-wia-source-v1', candidate_manifest_sha256=pin(files['PACKAGE.json'])['sha256'],
+                               files={name: pin(data) for name, data in sorted(source_files.items())})
+        source_files['SOURCE-MANIFEST.json'] = (json.dumps(source_manifest, indent=2)+'\n').encode()
     work = args.output.absolute()
     work.mkdir(mode=0o700, parents=False, exist_ok=False)
     for name, data in files.items():
@@ -217,13 +253,15 @@ def main():
         p.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         p.write_bytes(data)
     archive = work/'m1136-wia-scanner-unsigned.zip'
-    with zipfile.ZipFile(archive, 'x', compression=zipfile.ZIP_DEFLATED) as z:
-        for name, data in sorted(files.items()):
-            item = zipfile.ZipInfo(name, (2026, 11, 28, 0, 0, 0))
-            item.compress_type = zipfile.ZIP_DEFLATED
-            item.external_attr = 0o100644 << 16
-            z.writestr(item, data)
+    write_zip(archive, files)
     result = dict(**manifest, archive=str(archive), archive_pin=pin(archive.read_bytes()))
+    if args.include_source:
+        source_archive = work/'m1136-wia-scanner-source.zip'
+        write_zip(source_archive, source_files)
+        with zipfile.ZipFile(source_archive) as z:
+            if z.namelist() != sorted(source_files) or any(z.read(name) != data for name, data in source_files.items()):
+                raise RuntimeError('WIA source ZIP differs from its inputs')
+        result['source_archive'] = dict(path=str(source_archive), **pin(source_archive.read_bytes()))
     (work/'result.json').write_text(json.dumps(result, indent=2)+'\n')
     print(json.dumps(dict(result=result['result'], archive=str(archive), archive_pin=result['archive_pin'])))
 

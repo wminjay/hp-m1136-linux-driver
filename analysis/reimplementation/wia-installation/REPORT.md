@@ -1,5 +1,11 @@
 # 独立 WIA 扫描器安装候选
 
+## 0.2.0.9 对应源码与隔离重建
+
+打包器新增 `--include-source`，从经核对的两种架构构建回执收录微型驱动、USB 采集、图像滤镜、资源、探针和构建脚本，并把源码清单与候选 `PACKAGE.json` 的摘要绑定。缺少资源脚本和额外输入的回执均在创建输出目录前被拒绝。旧参数仍生成逐字节相同的二进制候选 ZIP。27 项相关主机回归通过。[打包器](../../../tools/package_wia_scanner.py) · [重建说明](SOURCE.md)
+
+64 份源码和说明逐项核对后，从最终 ZIP 解包到隔离目录，重建 x86/x64 微型驱动、图像滤镜及四个探针。探针、重打包的源码 ZIP 和未签名候选 ZIP 均与原件逐字节一致。INF 和四个 DLL 也与 WinVerifyTrust 验收的签名目录成员一致。完整 Windows WIA 服务和实体扫描仍待验收。[源码 ZIP](../../../toolchain/windows-driver-lab/wia-corresponding-source.Ax83rK/final/m1136-wia-scanner-source.zip) · [重建核验](../../../toolchain/windows-driver-lab/wia-corresponding-source.Ax83rK/verification.json)
+
 ## 0.2.0.9 测试签名与驱动存储回滚
 
 在隔离 x64 WinPE 中，原生 WDK InfVerif 和 Inf2Cat 均返回 0。Inf2Cat 为 Windows 10 21H2 x86 和 x64 生成目录，无错误或警告。InfVerif 仍报告空 `Scan.Events` 节的 2083 警告。签名沿用完整的原生目录成员表。主机逐项核对 INF 文件摘要和四个 DLL 的 Authenticode 摘要，五个源文件也与 0.2.0.9 构建清单逐字节一致。用 14 天自签测试证书签署目录，未加时间戳。[InfVerif](../../../toolchain/windows-driver-lab/wia-depth-signing.yUbsNW/catalog-export/WiaDepthCat/infverif.log) · [Inf2Cat](../../../toolchain/windows-driver-lab/wia-depth-signing.yUbsNW/catalog-export/WiaDepthCat/inf2cat.log) · [签名目录回执](../../../toolchain/windows-driver-lab/wia-depth-signing.yUbsNW/signed/verified-catalog.json)
