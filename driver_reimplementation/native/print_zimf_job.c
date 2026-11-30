@@ -17,6 +17,7 @@ struct job_reader {
     uint32_t expected_pages, page_count, bit_bytes, error, copies, collate;
     uint32_t capacity, workspace, position, pages_start;
     uint32_t row, column, channel, luma, raster_active, landscape, ret_enabled;
+    uint32_t wire_offset, record_offsets[16], page_offsets[PJ_MAX_PAGES][2];
 };
 
 static int range(const void *p, uint32_t n) {
@@ -64,6 +65,41 @@ static uint32_t packet_kind(const struct pz_record *record, uint32_t expected,
         }
     }
     return !mode || mode->data;
+}
+
+static uint32_t document_index(const struct job_reader *job, const struct pz_record *record) {
+    const unsigned char *tags;
+    struct pz_tag tag;
+    uint32_t bytes, offset = 0, value, seen = 0;
+    if (record->vector_count != 1 || pz_vector(record, 0, &tags, &bytes) ||
+        pz_tag_next(tags, bytes, &offset, &tag) || tag.id ||
+        tag.bytes != tag.unit || pz_tag_uint(&tag, &value) || value != 2)
+        return 0;
+    while (offset < bytes) {
+        if (pz_tag_next(tags, bytes, &offset, &tag) || !tag.id) return 0;
+        if (tag.id > 3) continue;
+        if (seen & (1u << tag.id)) return 0;
+        seen |= 1u << tag.id;
+        if (tag.id == 1) {
+            if (tag.bytes != tag.unit || pz_tag_uint(&tag, &value) ||
+                value != job->page_count)
+                return 0;
+            continue;
+        }
+        if (tag.type != 1 || tag.unit != 4 || !tag.data) return 0;
+        if (tag.id == 2) {
+            if (tag.bytes != sizeof(job->record_offsets)) return 0;
+            for (uint32_t i = 0; i < sizeof(job->record_offsets) / sizeof(uint32_t); i++)
+                if (le32(tag.data + i * 4) != job->record_offsets[i]) return 0;
+        } else {
+            if (tag.bytes != job->page_count * 8) return 0;
+            for (uint32_t i = 0; i < job->page_count; i++)
+                if (le32(tag.data + i * 8) != job->page_offsets[i][0] ||
+                    le32(tag.data + i * 8 + 4) != job->page_offsets[i][1])
+                    return 0;
+        }
+    }
+    return seen == 0x0e;
 }
 
 static int m1136_media(uint32_t code) {
@@ -242,8 +278,7 @@ static uint32_t stage_page(struct job_reader *job) {
     return 1;
 }
 
-static uint32_t begin_record(void *context, const struct pz_record *record) {
-    struct job_reader *job = context;
+static uint32_t admit_record(struct job_reader *job, const struct pz_record *record) {
     uint32_t kind = record->kind, flags = record->flags;
     if (!zero_bytes(record->metadata + 24, 4))
         return reject(job, PZ_UNSUPPORTED);
@@ -254,9 +289,13 @@ static uint32_t begin_record(void *context, const struct pz_record *record) {
     if (!flags && !record->vector_count) {
         if (kind == 0 && job->phase == JOB_START) job->phase = JOB_MODE;
         else if (kind == 2 && job->phase == JOB_BETWEEN_PAGES &&
-            job->page_count < job->expected_pages) job->phase = JOB_RASTER;
-        else if (kind == 3 && job->phase == JOB_PAGE_END) job->phase = JOB_PAGE_MODE;
-        else if (kind == 4 && job->phase == JOB_BETWEEN_PAGES &&
+            job->page_count < job->expected_pages) {
+            job->page_offsets[job->page_count][0] = job->wire_offset;
+            job->phase = JOB_RASTER;
+        } else if (kind == 3 && job->phase == JOB_PAGE_END) {
+            job->page_offsets[job->page_count][1] = job->wire_offset;
+            job->phase = JOB_PAGE_MODE;
+        } else if (kind == 4 && job->phase == JOB_BETWEEN_PAGES &&
             job->page_count && (!job->settings || job->page_count == job->expected_pages))
             job->phase = JOB_INDEX;
         else return reject(job, PZ_FORMAT);
@@ -275,11 +314,20 @@ static uint32_t begin_record(void *context, const struct pz_record *record) {
         if (!stage_page(job)) return 0;
         job->page_count++;
         job->phase = JOB_BETWEEN_PAGES;
-    } else if (kind == 12 && flags == job->page_count && job->phase == JOB_INDEX && packet_kind(record, 2, NULL))
+    } else if (kind == 12 && flags == job->page_count && job->phase == JOB_INDEX && document_index(job, record))
         job->phase = JOB_CLOSE;
     else if (kind == 0 && flags == UINT32_MAX && job->phase == JOB_CLOSE)
         job->phase = JOB_CLOSED;
     else return reject(job, PZ_FORMAT);
+    return 1;
+}
+
+static uint32_t begin_record(void *context, const struct pz_record *record) {
+    struct job_reader *job = context;
+    if (!admit_record(job, record)) return 0;
+    if (record->kind < sizeof(job->record_offsets) / sizeof(uint32_t))
+        job->record_offsets[record->kind] = job->wire_offset;
+    job->wire_offset += record->size;
     return 1;
 }
 
@@ -392,7 +440,7 @@ static uint32_t build_job(const struct pz_allocator *allocator,
 
     struct job_reader job = {.allocator = allocator, .settings = settings,
         .expected_pages = page_count, .copies = copies,
-        .capacity = capacity, .workspace = workspace};
+        .capacity = capacity, .workspace = workspace, .wire_offset = 4};
     struct pz_callbacks callbacks = {&job, begin_record, raster_data, end_record};
     struct pz_limits limits = {256 * 1024, PJ_MAX_PIXELS * 3u};
     struct pz_decoder *decoder = pz_create(allocator, &callbacks, limits);

@@ -2,6 +2,8 @@
 
 按用户要求节省测试用纸。优先使用离线解码、文件端口和现有证据。需观察实物时尽量用同一张测试页覆盖多个检查，只为单张无法验证的项目补印。可将同一张非敏感测试页复用于扫描。
 
+独立 IMF 打印处理器现在核对 ZIMF 索引里的页数、记录位置和每页边界。索引与实际记录不符时，在打开输出端口前拒绝作业。原厂记录的 9 份索引和 46 组页边界均符合该规则，x86/x64 Windows 候选已重建。[ZIMF 作业索引](analysis/reimplementation/print-zimf-job/REPORT.md#核对-zimf-文档索引)
+
 Windows 文档 DDI 现在按已确认的写入量续写 ZIMF。零进度、越界计数或写入失败会终止文档，分段间取消也会停止输出。10 个参考文档的 46 页逐字节相符，主机、Pi ARMv6 及 x86/x64 WinPE 均通过文档模型。双架构独立打印候选已重建，完整 Windows 队列仍待验收。[文档短写修复](analysis/reimplementation/print-ddi-document/REPORT.md#windows-文档-ddi-续写已确认的短写)
 
 复刻语言监视器的写入核心已在 x86 和 x64 WinPE 接到实际 USBPRINT。下层短写后只发送剩余字节，完整 ZJS 作业逐字节匹配。虚拟设备拒绝第二段时，核心保留首段 257 字节的确认量，并拒绝继续写入。完整 Windows 的队列注册、作业生命周期和实体出纸仍待验收。[短写与失败验收](analysis/reimplementation/ews-usb-fixture/REPORT.md#winpe-语言监视器短写与-usbprint-失败)

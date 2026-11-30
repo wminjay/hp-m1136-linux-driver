@@ -9,6 +9,7 @@
 
 #ifdef TEST_PRINT_PROCESSOR
 void check_print_processor(const unsigned char *, uint32_t, const unsigned char *, uint32_t);
+void check_print_processor_bad_index(const unsigned char *, uint32_t);
 #endif
 static unsigned char wire[512 * 1024], output[65536], expected[65536], scratch[131072];
 static uint32_t wire_bytes, allocations, outstanding, fail_at;
@@ -74,11 +75,15 @@ static void check_failure(uint32_t bytes, uint32_t pages, uint32_t capacity, uin
     for (size_t i = 0; i < sizeof(output); i++) assert(output[i] == 0x5a);
 }
 
-static void check_mode_rejection(unsigned char *field, uint32_t value, uint32_t rc) {
+static void check_field_rejection(unsigned char *field, uint32_t value, uint32_t rc) {
     uint32_t used = 123, saved = word(field);
     put32(field, value);
     memset(output, 0x5a, sizeof(output));
-    assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, sizeof(output), &used) == rc);
+    uint32_t actual = pz_build_m1136_job(&allocator, wire, wire_bytes, output, sizeof(output), &used);
+    if (actual != rc)
+        fprintf(stderr, "Unexpected result at byte %zu: expected %u, got %u\n",
+            (size_t)(field - wire), rc, actual);
+    assert(actual == rc);
     assert(!used && !outstanding);
     for (size_t i = 0; i < sizeof(output); i++) assert(output[i] == 0x5a);
     put32(field, saved);
@@ -95,6 +100,26 @@ static unsigned char *page_mode(uint32_t page) {
     assert(pz_vector(&rec, 0, &tags, &count) == PZ_OK);
     assert(pz_tag_find(tags, count, 3, &mode) == PZ_OK);
     return (unsigned char *)mode.data;
+}
+
+static void check_index_rejections(void) {
+    unsigned char *index = record(12, 0);
+    unsigned char *tags = index + word(index + 32);
+    unsigned char *offsets = tags + 8;
+    unsigned char *pairs = offsets + 68;
+    check_field_rejection(tags + 4, word(tags + 4) ^ 1, PZ_FORMAT);
+    check_field_rejection(offsets, word(offsets) + 1, PZ_FORMAT);
+    check_field_rejection(offsets + 4 + 13 * 4, 0, PZ_FORMAT);
+    check_field_rejection(pairs, word(pairs) - 8, PZ_FORMAT);
+    check_field_rejection(pairs + 4, word(pairs + 12), PZ_FORMAT);
+    check_field_rejection(pairs + 16, 0, PZ_FORMAT);
+    check_field_rejection(pairs, (word(pairs) & ~(511u << 16)) | (2u << 16), PZ_FORMAT);
+#ifdef TEST_PRINT_PROCESSOR
+    uint32_t saved = word(pairs + 8);
+    put32(pairs + 8, 0);
+    check_print_processor_bad_index(wire, wire_bytes);
+    put32(pairs + 8, saved);
+#endif
 }
 
 static void mixed_patch(unsigned char *pixels, unsigned char *bits,
@@ -177,8 +202,9 @@ static void check_collated_job(unsigned char *mode, uint32_t mode_bytes) {
     assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, expected_bytes - 1, &used) == PZ_LIMIT);
     assert(!used && !outstanding);
     for (size_t i = 0; i < sizeof(output); i++) assert(output[i] == 0x5a);
-    check_mode_rejection(page_mode(1) + 100, 0, PZ_UNSUPPORTED);
-    check_mode_rejection(page_mode(2) + 100, 2, PZ_UNSUPPORTED);
+    check_field_rejection(page_mode(1) + 100, 0, PZ_UNSUPPORTED);
+    check_field_rejection(page_mode(2) + 100, 2, PZ_UNSUPPORTED);
+    check_index_rejections();
 #ifdef TEST_PRINT_PROCESSOR
     check_print_processor(wire, wire_bytes, expected, expected_bytes);
 #endif
@@ -309,15 +335,15 @@ int main(void) {
     assert(pz_build_m1136_job(&allocator, wire, wire_bytes, output, sizeof(output), &used) == PZ_OK);
     assert(used == expected_bytes && !memcmp(output, expected, used) && !outstanding);
     unsigned char *mode1 = page_mode(0), *mode2 = page_mode(1);
-    check_mode_rejection(mode2 + 86, 0x00040003, PZ_UNSUPPORTED);
-    check_mode_rejection(mode1 + 94, 0x02580002, PZ_UNSUPPORTED);
-    check_mode_rejection(mode1 + 196, 0x10001, PZ_UNSUPPORTED);
-    check_mode_rejection(mode1 + 78, 500, PZ_UNSUPPORTED);
-    check_mode_rejection(mode1 + 78, 256, PZ_UNSUPPORTED);
-    check_mode_rejection(mode1 + 76, 0x00090003, PZ_UNSUPPORTED);
-    check_mode_rejection(mode1 + 90, 1200, PZ_UNSUPPORTED);
-    check_mode_rejection(mode1 + PUBLIC + 0x174, 0x200, PZ_FORMAT);
-    check_mode_rejection(mode2 + PUBLIC + 0x140, 2, PZ_UNSUPPORTED);
+    check_field_rejection(mode2 + 86, 0x00040003, PZ_UNSUPPORTED);
+    check_field_rejection(mode1 + 94, 0x02580002, PZ_UNSUPPORTED);
+    check_field_rejection(mode1 + 196, 0x10001, PZ_UNSUPPORTED);
+    check_field_rejection(mode1 + 78, 500, PZ_UNSUPPORTED);
+    check_field_rejection(mode1 + 78, 256, PZ_UNSUPPORTED);
+    check_field_rejection(mode1 + 76, 0x00090003, PZ_UNSUPPORTED);
+    check_field_rejection(mode1 + 90, 1200, PZ_UNSUPPORTED);
+    check_field_rejection(mode1 + PUBLIC + 0x174, 0x200, PZ_FORMAT);
+    check_field_rejection(mode2 + PUBLIC + 0x140, 2, PZ_UNSUPPORTED);
     printf("2 mode-derived pages, %u output bytes, 9 mode rejection checks\n", expected_bytes);
     put32(mode2 + PUBLIC + 0x40, 1);
     pages[1].resolution_y = 400;

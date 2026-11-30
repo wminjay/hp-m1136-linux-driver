@@ -225,6 +225,13 @@ static void expect(uint32_t error, uint32_t starts, uint32_t ends, uint32_t abor
     assert(ClosePrintProcessor(state.processor) && !state.outstanding);
 }
 
+void check_print_processor_bad_index(const unsigned char *input, uint32_t bytes) {
+    init(imf, input, bytes);
+    expect(13, 0, 0, 0);
+    assert(state.source_opens == 1 && state.read_calls > 1);
+    assert(!state.port_opens && !state.written);
+}
+
 void check_print_processor(const unsigned char *input, uint32_t bytes,
     const unsigned char *expected, uint32_t expected_bytes) {
     union {uint16_t *align; unsigned char bytes[64];} entries;

@@ -1,5 +1,7 @@
 # 全范围复刻与验收矩阵
 
+P01/P04 的 IMF 转换器已按接收的记录核对 ZIMF 文档索引。损坏的索引会在打开输出端口前被拒绝，9 份原厂索引覆盖的 46 页均符合该规则。完整 Windows 的安装与原生 Spooler 验收仍待完成。[ZIMF 作业索引](../reimplementation/print-zimf-job/REPORT.md#核对-zimf-文档索引)
+
 P01/P04 的文档 DDI 处理已确认的短写并逐段检查取消。x86 和 x64 WinPE 的合成输出覆盖 46 页，并逐字节核对 ZIMF。实际 GDI 队列调用、Spooler 消费及实体打印仍待验收。[文档短写修复](../reimplementation/print-ddi-document/REPORT.md#windows-文档-ddi-续写已确认的短写)
 
 P04/U01 的语言监视器写入核心已在两种 WinPE 架构通过实际 USBPRINT 验收。确认的短写只续传剩余字节。端点 01 STALL 后只报告此前确认的 257 字节，原作业拒绝续写。完整 Windows 的 Spooler 作业及实体链路继续验收。[短写与失败验收](../reimplementation/ews-usb-fixture/REPORT.md#winpe-语言监视器短写与-usbprint-失败)

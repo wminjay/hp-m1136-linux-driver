@@ -1,5 +1,17 @@
 # ZIMF 纯黑白位图转换为 PJL/ZJS
 
+## 核对 ZIMF 文档索引
+
+基线为 `05b7dfe`。PJL/ZJS 转换现在核对文档索引的页数、各类记录的最后位置和每页的起止位置。索引缺少或重复必需字段、数组长度不对或位置与接收的记录不一致时，返回格式错误。内存与流式入口共用检查。流式打印处理器在打开输出端口前完成校验。[接收实现](../../../driver_reimplementation/native/print_zimf_job.c)
+
+独立脚本从既有原厂文档夹具重新计算偏移。9 份有索引的文档覆盖 46 页，页数、16 项记录位置与每页起止均与原有索引相符。另一个零页夹具没有索引。[原厂索引对照](../../../toolchain/windows-driver-lab/zimf-index.mgLX8e/recorded-index.log)
+
+旧版转换器接受篡改页数。修订后，7 个页数、记录位置、页边界、长度及重复标签反例都被拒绝，输出缓冲区保持原值。另一个流式反例由实际处理器代码读取，返回 Win32 错误 13，未打开或写入输出端口。主机优化和 ASan/UBSan 通过既有两页、跨页参数和三页逐份整理回归，SDD 回归通过 624 项几何对照。已重建 x86/x64 打印候选并核对包内摘要。完整 Windows 队列与实体输出仍待验收。[修订前失败](../../../toolchain/windows-driver-lab/zimf-index.mgLX8e/baseline.log) · [优化结果](../../../toolchain/windows-driver-lab/zimf-index.mgLX8e/optimized.log) · [ASan/UBSan](../../../toolchain/windows-driver-lab/zimf-index.mgLX8e/sanitized.log) · [候选清单](../../../toolchain/windows-driver-lab/zimf-index.mgLX8e/package/manifest.json)
+
+Pi ARMv6 的 O0 和 O2 构建也通过同一批合成作业与处理器回归。[Pi 测试](../../../toolchain/windows-driver-lab/zimf-index.mgLX8e/pi-final.log)
+
+## 初版转换器
+
 基线提交为 `f7c14cc`。本阶段推进 P01 的 Windows 光栅输出路线。新增的 C 接口 `pz_build_job` 把独立 SD 文档序列化器产生的 ZIMF 作业转换为完整 PJL/ZJS。接收和压缩分别复用 `pz_write` 与 `pj_build_job`，整个转换可在没有 HP DLL 的环境中执行。
 
 每页接收一幅覆盖页面的 BGR24 SRCCOPY 位图。黑白像素保留原极性，正负行距统一为自顶向下，输入行填充被跳过，输出每行补齐至 32 像素。纸张、纸盒、介质、分辨率、省墨、压缩模式、条带高度及作业份数由调用方提供，沿用现有 ZJS 数值语义。跨页 Reset 包与页尾、文档索引和结束标记按顺序处理，嵌入的 DEVMODE 与索引内容在此路径只作元数据。灰阶、彩色、非 SRCCOPY、源窗口或目标矩形不匹配均拒绝。页面数和位图总量受原生编码器限制，收到完整结束标记后才生成输出。失败时保持输出缓冲区，释放全部临时分配。
