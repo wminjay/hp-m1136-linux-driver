@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #define _POSIX_C_SOURCE 200809L
 #include <sane/sane.h>
+#include <sane/saneopts.h>
 #include <pthread.h>
 #include <signal.h>
 #include <stdio.h>
@@ -11,6 +12,7 @@
 
 SANE_Status sane_m1136_open(SANE_String_Const, SANE_Handle *);
 void sane_m1136_close(SANE_Handle);
+const SANE_Option_Descriptor *sane_m1136_get_option_descriptor(SANE_Handle, SANE_Int);
 SANE_Status sane_m1136_control_option(SANE_Handle, SANE_Int, SANE_Action, void *, SANE_Int *);
 SANE_Status sane_m1136_get_parameters(SANE_Handle, SANE_Parameters *);
 SANE_Status sane_m1136_start(SANE_Handle);
@@ -34,6 +36,80 @@ static void *cancel_once_ready(void *handle) {
     }
     check(0, "synthetic worker did not start");
     return NULL;
+}
+
+static SANE_Int threshold_option(SANE_Handle handle) {
+    SANE_Int count;
+    check(sane_m1136_control_option(handle, 0, SANE_ACTION_GET_VALUE, &count, NULL) == SANE_STATUS_GOOD,
+          "read SANE option count");
+    for (SANE_Int index = 1; index < count; ++index) {
+        const SANE_Option_Descriptor *descriptor = sane_m1136_get_option_descriptor(handle, index);
+        if (descriptor && !strcmp(descriptor->name, SANE_NAME_THRESHOLD)) return index;
+    }
+    check(0, "discover the standard threshold option");
+    return -1;
+}
+
+static void check_lineart(SANE_Handle handle) {
+    SANE_Int index = threshold_option(handle), info = 0;
+    SANE_Word value = 50;
+    check(sane_m1136_get_option_descriptor(handle, index)->cap & SANE_CAP_INACTIVE,
+          "threshold inactive outside lineart");
+    check(sane_m1136_control_option(handle, index, SANE_ACTION_GET_VALUE, &value, NULL) == SANE_STATUS_INVAL &&
+          sane_m1136_control_option(handle, index, SANE_ACTION_SET_VALUE, &value, NULL) == SANE_STATUS_INVAL,
+          "inactive threshold cannot be read or set");
+    char lineart[8] = "Lineart";
+    check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, lineart, &info) == SANE_STATUS_GOOD &&
+          (info & SANE_INFO_RELOAD_OPTIONS), "switch to lineart and reload options");
+    const SANE_Option_Descriptor *descriptor = sane_m1136_get_option_descriptor(handle, index);
+    check(!(descriptor->cap & SANE_CAP_INACTIVE) && descriptor->type == SANE_TYPE_INT &&
+          descriptor->unit == SANE_UNIT_PERCENT && descriptor->constraint_type == SANE_CONSTRAINT_RANGE &&
+          descriptor->constraint.range->min == 0 && descriptor->constraint.range->max == 100,
+          "lineart exposes percentage threshold");
+    check(sane_m1136_control_option(handle, index, SANE_ACTION_GET_VALUE, &value, NULL) == SANE_STATUS_GOOD &&
+          value == 50, "default threshold preserves the existing cutoff");
+    value = 101;
+    check(sane_m1136_control_option(handle, index, SANE_ACTION_SET_VALUE, &value, NULL) == SANE_STATUS_INVAL,
+          "threshold rejects values outside zero to one hundred");
+    FILE *fixture = fopen("worker.lineart", "w");
+    check(fixture && fclose(fixture) == 0, "enable synthetic lineart image");
+    const struct {
+        SANE_Word threshold;
+        unsigned char pixels[4];
+    } cases[] = {
+        {50, {0xf0, 0x40, 0x41, 0xe0}},
+        {25, {0xc0, 0x40, 0x40, 0x60}},
+        {0, {0, 0, 0, 0}},
+        {100, {0xff, 0xe0, 0xff, 0xe0}},
+        {75, {0xfc, 0x40, 0x47, 0xe0}},
+    };
+    for (size_t case_index = 0; case_index < sizeof(cases) / sizeof(cases[0]); ++case_index) {
+        value = cases[case_index].threshold;
+        check(sane_m1136_control_option(handle, index, SANE_ACTION_SET_VALUE, &value, &info) == SANE_STATUS_GOOD &&
+              !info && sane_m1136_start(handle) == SANE_STATUS_GOOD, "capture with requested threshold");
+        SANE_Parameters parameters;
+        check(sane_m1136_get_parameters(handle, &parameters) == SANE_STATUS_GOOD &&
+              parameters.depth == 1 && parameters.pixels_per_line == 11 && parameters.lines == 2 &&
+              parameters.bytes_per_line == 2, "lineart dimensions and depth");
+        value = 20;
+        check(sane_m1136_control_option(handle, index, SANE_ACTION_SET_VALUE, &value, NULL) == SANE_STATUS_DEVICE_BUSY,
+              "keep threshold unchanged while an image is being read");
+        unsigned char pixels[4];
+        SANE_Int count;
+        check(sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_GOOD &&
+              count == (SANE_Int)sizeof(pixels) && !memcmp(pixels, cases[case_index].pixels, sizeof(pixels)),
+              "exact black polarity, cutoff comparison and per-row padding");
+        check(sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_EOF && !count,
+              "lineart terminal read");
+    }
+    char gray[8] = "Gray";
+    check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, gray, &info) == SANE_STATUS_GOOD &&
+          (info & SANE_INFO_RELOAD_OPTIONS) &&
+          (sane_m1136_get_option_descriptor(handle, index)->cap & SANE_CAP_INACTIVE),
+          "switch away and deactivate threshold");
+    check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, lineart, NULL) == SANE_STATUS_GOOD &&
+          sane_m1136_control_option(handle, index, SANE_ACTION_GET_VALUE, &value, NULL) == SANE_STATUS_GOOD &&
+          value == 75, "same handle retains lineart threshold across mode changes");
 }
 
 int main(int argc, char **argv) {
@@ -93,8 +169,10 @@ int main(int argc, char **argv) {
           sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_GOOD &&
           count == (SANE_Int)sizeof(pixels) && memcmp(pixels, "0123456789ab", sizeof(pixels)) == 0,
           "600 dpi worker receives the current crop and returns exact bytes");
+    check_lineart(handle);
     sane_m1136_close(handle);
     puts("Confirmed cancellation, preserved worker failure, and verified exact pixels on the next scan.");
     puts("Verified 75 dpi geometry, 600 dpi crop forwarding and full-bed pixel-budget rejection.");
+    puts("Verified configurable lineart threshold, mode visibility and exact packed pixels.");
     return 0;
 }

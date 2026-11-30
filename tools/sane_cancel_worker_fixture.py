@@ -13,6 +13,12 @@ def cancelled(_signum, _frame):
 
 
 if sys.argv[1] == 'Gray8':
+    if Path('worker.lineart').exists():
+        if sys.argv[1:] != ['Gray8', '600', '0', '0', '200', '100']:
+            raise SystemExit(5)
+        row = bytes((0, 63, 64, 127, 128, 191, 192, 254, 255, 20, 200))
+        sys.stdout.buffer.write(struct.pack('>4sIII', b'M113', 11, 2, 1) + row + row[::-1])
+        raise SystemExit(0)
     if signal.getsignal(signal.SIGTERM) == signal.SIG_DFL:
         Path('worker.default').touch()
     signal.signal(signal.SIGTERM, cancelled)

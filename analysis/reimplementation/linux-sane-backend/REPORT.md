@@ -1,5 +1,13 @@
 # Pi 独立 SANE 后端
 
+## SANE 线稿阈值
+
+原厂 TWAIN 根据亮度改变黑白转换阈值。独立 Linux 后端使用标准 SANE `threshold` 选项直接设置同类截止点，取值为 0–100%。选项仅在线稿模式可用，同一打开句柄切回线稿时保留设置。默认 50% 对应已有实扫验证的 8 位截止点 128。Gray8 采集和选区沿用现有流程。设备结束、RELEASE 和完整灰度图均确认后，低于截止点的像素写为黑色，按最高位优先打包并按行补零。AirSane 继续使用默认阈值。[原厂阈值行为](../twain-brightness/REPORT.md) · [SANE 后端](../../../driver_reimplementation/native/sane_m1136.c)
+
+Debian 12 aarch64 隔离容器中的 GCC 12 普通构建和 ASan／UBSan 构建均通过。原生夹具校验 0、25、50、75、100% 的极性、截止点、行填充、无效参数、有效读图期间的忙态，以及切换模式时的选项刷新与阈值保持。真实 `scanimage` 1.2.1 加载本次 SANE 后端，由合成工作进程提供源图，`--mode Lineart --threshold 75` 得到逐字节一致的 11 × 2 PBM。另有 253 项采集与工作进程回归通过。本轮无实体 USB、Pi 操作或部署。[原生用例](../../../test_sane_m1136_cancel.c)
+
+ARMv6 实机验收可复用带有跨截止点灰阶的同一张非敏感原稿。在相同 DPI 与物理选区分别采集两个阈值，逐像素将每份 PBM 与该次作业保留的原始灰度图对照，同时确认来源帧、实际行列数、USB RELEASE 和共享占用已清理。600 dpi 整幅和 1200 dpi 仍待采集预算与设备验证。
+
 ## 75 dpi 整页和 600 dpi 选区
 
 基线为 `2aec930`。Linux 独立采集、SANE 后端和密封命令行入口新增 75 和 600 dpi，适用于 Gray8 和 RGB8。SANE 线稿使用原来的 Gray8 转换。75 dpi 支持 A4 整页。600 dpi 沿用 9 Mi 像素上限，可请求预算以内的选区。超出上限的请求在启动采集进程前返回参数错误。默认仍为 150 dpi。独立核验器继续检查请求与设备报告的 DPI、选区及完整像素。[采集核心](../../../driver_reimplementation/scanner_capture.py) · [SANE 后端](../../../driver_reimplementation/native/sane_m1136.c) · [独立核验器](../../../tools/scan_capture_verify.py)

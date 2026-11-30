@@ -20,7 +20,7 @@
 #endif
 
 #define API(name) sane_m1136_##name
-enum { COUNT, MODE, RESOLUTION, LEFT, TOP, RIGHT, BOTTOM, SOURCE, OPTION_COUNT };
+enum { COUNT, MODE, RESOLUTION, LEFT, TOP, RIGHT, BOTTOM, SOURCE, THRESHOLD, OPTION_COUNT };
 enum scan_mode { MODE_GRAY, MODE_COLOR, MODE_LINEART };
 _Static_assert(ATOMIC_INT_LOCK_FREE == 2, "SANE cancellation requires a signal-safe flag");
 
@@ -34,9 +34,13 @@ static const SANE_String_Const sources[] = {"Flatbed", NULL};
 static const SANE_Word resolutions[] = {4, 75, 150, 300, 600};
 static const SANE_Range x_range = {0, SANE_FIX(215.9), 0};
 static const SANE_Range y_range = {0, SANE_FIX(296.926), 0};
+static const SANE_Range threshold_range = {0, 100, 1};
 #define OPTIONS (SANE_CAP_SOFT_SELECT | SANE_CAP_SOFT_DETECT)
 #define COORD(name, label, description, limit) \
     {name, label, description, SANE_TYPE_FIXED, SANE_UNIT_MM, sizeof(SANE_Word), OPTIONS, SANE_CONSTRAINT_RANGE, {.range = limit}}
+#define LINEART_THRESHOLD(capabilities) \
+    {SANE_NAME_THRESHOLD, SANE_TITLE_THRESHOLD, SANE_DESC_THRESHOLD, SANE_TYPE_INT, SANE_UNIT_PERCENT, \
+     sizeof(SANE_Word), capabilities, SANE_CONSTRAINT_RANGE, {.range = &threshold_range}}
 static const SANE_Option_Descriptor options[] = {
     {"", "Number of options", "Number of options", SANE_TYPE_INT, SANE_UNIT_NONE, sizeof(SANE_Word), SANE_CAP_SOFT_DETECT, SANE_CONSTRAINT_NONE, {0}},
     {SANE_NAME_SCAN_MODE, SANE_TITLE_SCAN_MODE, SANE_DESC_SCAN_MODE, SANE_TYPE_STRING, SANE_UNIT_NONE, sizeof(SANE_VALUE_SCAN_MODE_LINEART), OPTIONS, SANE_CONSTRAINT_STRING_LIST, {.string_list = modes}},
@@ -46,11 +50,13 @@ static const SANE_Option_Descriptor options[] = {
     COORD(SANE_NAME_SCAN_BR_X, SANE_TITLE_SCAN_BR_X, SANE_DESC_SCAN_BR_X, &x_range),
     COORD(SANE_NAME_SCAN_BR_Y, SANE_TITLE_SCAN_BR_Y, SANE_DESC_SCAN_BR_Y, &y_range),
     {SANE_NAME_SCAN_SOURCE, SANE_TITLE_SCAN_SOURCE, SANE_DESC_SCAN_SOURCE, SANE_TYPE_STRING, SANE_UNIT_NONE, 8, OPTIONS, SANE_CONSTRAINT_STRING_LIST, {.string_list = sources}},
+    LINEART_THRESHOLD(OPTIONS),
 };
+static const SANE_Option_Descriptor inactive_threshold = LINEART_THRESHOLD(OPTIONS | SANE_CAP_INACTIVE);
 
 struct scanner {
     enum scan_mode mode;
-    int dpi, edges[4];
+    int dpi, edges[4], threshold;
     atomic_int cancelled;
     SANE_Parameters parameters;
     unsigned char *pixels;
@@ -86,6 +92,7 @@ SANE_Status API(open)(SANE_String_Const name, SANE_Handle *out) {
     if (!s) return SANE_STATUS_NO_MEM;
     atomic_init(&s->cancelled, 0);
     s->dpi = 150;
+    s->threshold = 50;
     s->edges[2] = 826;
     s->edges[3] = 1169;
     *out = s;
@@ -100,7 +107,9 @@ void API(close)(SANE_Handle handle) {
 }
 
 const SANE_Option_Descriptor *API(get_option_descriptor)(SANE_Handle handle, SANE_Int option) {
-    return handle && option >= 0 && option < OPTION_COUNT ? &options[option] : NULL;
+    struct scanner *s = handle;
+    if (!s || option < 0 || option >= OPTION_COUNT) return NULL;
+    return option == THRESHOLD && s->mode != MODE_LINEART ? &inactive_threshold : &options[option];
 }
 
 static SANE_Word fixed_mm(int hundredths) {
@@ -111,7 +120,7 @@ SANE_Status API(control_option)(SANE_Handle handle, SANE_Int index, SANE_Action 
     struct scanner *s = handle;
     const SANE_Option_Descriptor *option = API(get_option_descriptor)(s, index);
     if (info) *info = 0;
-    if (!option || !value) return SANE_STATUS_INVAL;
+    if (!option || !value || (option->cap & SANE_CAP_INACTIVE)) return SANE_STATUS_INVAL;
     SANE_Word *word = value;
     if (action == SANE_ACTION_GET_VALUE) {
         switch (index) {
@@ -119,19 +128,27 @@ SANE_Status API(control_option)(SANE_Handle handle, SANE_Int index, SANE_Action 
         case MODE: strcpy(value, modes[s->mode]); break;
         case SOURCE: strcpy(value, sources[0]); break;
         case RESOLUTION: *word = s->dpi; break;
+        case THRESHOLD: *word = s->threshold; break;
         default: *word = fixed_mm(s->edges[index - LEFT]); break;
         }
         return SANE_STATUS_GOOD;
     }
     if (action != SANE_ACTION_SET_VALUE || !(option->cap & SANE_CAP_SOFT_SELECT)) return SANE_STATUS_INVAL;
     if (s->pixels && s->offset < s->bytes && !s->cancelled) return SANE_STATUS_DEVICE_BUSY;
+    if (index == THRESHOLD) {
+        if (*word < threshold_range.min || *word > threshold_range.max) return SANE_STATUS_INVAL;
+        s->threshold = *word;
+        return SANE_STATUS_GOOD;
+    }
     if (index == SOURCE || index == MODE) {
         if (!memchr(value, 0, option->size)) return SANE_STATUS_INVAL;
         if (index == SOURCE) return strcmp(value, sources[0]) ? SANE_STATUS_INVAL : SANE_STATUS_GOOD;
+        int was_lineart = s->mode == MODE_LINEART;
         if (!strcmp(value, modes[MODE_GRAY])) s->mode = MODE_GRAY;
         else if (!strcmp(value, modes[MODE_COLOR])) s->mode = MODE_COLOR;
         else if (!strcmp(value, modes[MODE_LINEART])) s->mode = MODE_LINEART;
         else return SANE_STATUS_INVAL;
+        if (info && was_lineart != (s->mode == MODE_LINEART)) *info |= SANE_INFO_RELOAD_OPTIONS;
     } else if (index == RESOLUTION) {
         int supported = 0;
         for (SANE_Word i = 1; i <= resolutions[0]; ++i) supported |= *word == resolutions[i];
@@ -166,6 +183,7 @@ static void pack_lineart(struct scanner *s) {
     size_t width = s->parameters.pixels_per_line;
     size_t stride = s->parameters.bytes_per_line;
     size_t height = s->parameters.lines;
+    unsigned cutoff = (s->threshold * 256u + 50u) / 100u;
     /* Compress in place after validating the complete Gray8 stream. Each output
        byte overwrites only samples that have already been read. SANE depth 1
        puts black at 1, the leftmost pixel at bit 7, and pads each row separately. */
@@ -175,7 +193,7 @@ static void pack_lineart(struct scanner *s) {
         for (size_t x = 0; x < width; x += 8) {
             unsigned char packed = 0;
             for (unsigned bit = 0; bit < 8 && x + bit < width; ++bit) {
-                if (source[x + bit] < 128) packed |= (unsigned char)(0x80u >> bit);
+                if (source[x + bit] < cutoff) packed |= (unsigned char)(0x80u >> bit);
             }
             destination[x / 8] = packed;
         }
