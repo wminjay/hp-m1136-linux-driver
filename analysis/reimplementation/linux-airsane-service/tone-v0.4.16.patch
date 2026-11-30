@@ -1,0 +1,328 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -23,7 +23,8 @@
+ set(THREADS_PREFER_PTHREAD_FLAG ON)
+ find_package(Threads REQUIRED)
+ 
+-include_directories(.)
++find_package(LibXml2 REQUIRED)
++include_directories(. ${LIBXML2_INCLUDE_DIR})
+ if(CMAKE_SYSTEM_NAME STREQUAL FreeBSD)
+   include_directories(/usr/local/include)
+   link_directories(/usr/local/lib)
+@@ -109,6 +110,7 @@
+ target_link_libraries(
+     ${PROJECT_NAME}
+     Threads::Threads
++    ${LIBXML2_LIBRARIES}
+     sane
+     jpeg
+     png
+--- a/server/m1136tone.h
++++ b/server/m1136tone.h
+@@ -0,0 +1,29 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#pragma once
++
++#include "sanecpp/sanecpp.h"
++#include <sane/saneopts.h>
++
++namespace M1136Tone {
++struct Control {
++  const char* element;
++  const char* option;
++};
++
++constexpr Control controls[] = {
++  {"Brightness", SANE_NAME_BRIGHTNESS},
++  {"Contrast", SANE_NAME_CONTRAST},
++};
++constexpr int count = sizeof(controls) / sizeof(controls[0]);
++constexpr int unspecified = -1;
++constexpr int normal = 1000;
++constexpr int maximum = 2000;
++constexpr char xmlNamespace[] = "http://schemas.hp.com/imaging/escl/2011/05/03";
++
++inline bool usable(const sanecpp::option& option)
++{
++  return option.is_fixed() && option.is_active() && option.is_settable() &&
++         option.array_size() == 1 && option.unit() == SANE_UNIT_PERCENT &&
++         option.min() == -100 && option.max() == 100 && option.quant() == 0;
++}
++}
+--- a/server/scanjob.cpp
++++ b/server/scanjob.cpp
+@@ -21,9 +21,11 @@
+ #include "imageformats/pdfencoder.h"
+ #include "imageformats/pngencoder.h"
+ #include "scanner.h"
++#include "m1136tone.h"
+ #include "web/httpserver.h"
+ #include "basic/workerthread.h"
+ 
++#include <array>
+ #include <atomic>
+ #include <cassert>
+ #include <cmath>
+@@ -35,6 +37,7 @@
+ #include <limits>
+ #include <mutex>
+ 
++#include <libxml/parser.h>
+ #include <sane/saneopts.h>
+ 
+ // pwg JobStateReasonsWKV
+@@ -57,8 +60,8 @@
+ 
+ struct ScanSettingsXml
+ {
+-  ScanSettingsXml(const std::string& s)
+-    : xml(s)
++  ScanSettingsXml(const std::string& s, bool escl)
++    : xml(s), esclRequest(escl)
+   {}
+ 
+   std::string getString(const std::string& name) const
+@@ -97,7 +100,52 @@
+     return true;
+   }
+ 
++  bool getTone(std::array<int, M1136Tone::count>& values) const
++  {
++    // Do not expand entities or load external resources from scan tickets.
++    if (xml.size() > static_cast<size_t>(std::numeric_limits<int>::max()))
++      return false;
++    const std::unique_ptr<xmlDoc, decltype(&xmlFreeDoc)> document(
++      xmlReadMemory(xml.data(), xml.size(), nullptr, nullptr,
++                    XML_PARSE_NONET | XML_PARSE_NOERROR | XML_PARSE_NOWARNING), xmlFreeDoc);
++    if (!document || document->intSubset || document->extSubset)
++      return false;
++    const auto root = xmlDocGetRootElement(document.get());
++    const auto inScanNamespace = [](const xmlNode* node) {
++      return node && node->type == XML_ELEMENT_NODE && node->ns &&
++             xmlStrEqual(node->ns->href, BAD_CAST M1136Tone::xmlNamespace);
++    };
++    if (!inScanNamespace(root) || !xmlStrEqual(root->name, BAD_CAST "ScanSettings"))
++      return true;
++
++    for (const auto* node = root->children; node; node = node->next) {
++      if (!inScanNamespace(node))
++        continue;
++      const auto name = reinterpret_cast<const char*>(node->name);
++      for (int index = 0; index < M1136Tone::count; ++index) {
++        const std::string canonical = M1136Tone::controls[index].element;
++        // SANE's escl backend emits the discovery name in requests.
++        if (name != canonical && name != canonical + "Support")
++          continue;
++        if (values[index] != M1136Tone::unspecified || !node->children ||
++            node->children->type != XML_TEXT_NODE || node->children->next)
++          return false;
++        std::istringstream stream(reinterpret_cast<const char*>(node->children->content));
++        stream.imbue(std::locale::classic());
++        int value;
++        if (!(stream >> value) || value < 0 || value > M1136Tone::maximum)
++          return false;
++        stream >> std::ws;
++        if (!stream.eof())
++          return false;
++        values[index] = value;
++      }
++    }
++    return true;
++  }
++
+   std::string xml;
++  bool esclRequest;
+ };
+ 
+ template<class T> std::string describeStreamState(T& stream)
+@@ -156,6 +204,7 @@
+   bool mColorScan, mLineart;
+   bool mDuplex;
+   bool mCheckRegion;
++  std::array<int, M1136Tone::count> mTone = {M1136Tone::unspecified, M1136Tone::unspecified};
+   double mLeft_px, mTop_px, mWidth_px, mHeight_px;
+ 
+   std::atomic<int> mKind, mImagesCompleted;
+@@ -193,9 +242,10 @@
+ }
+ 
+ ScanJob&
+-ScanJob::initWithScanSettingsXml(const std::string& xml, bool autoselect, const OptionsFile::Options& deviceOptions)
++ScanJob::initWithScanSettingsXml(const std::string& xml, bool autoselect,
++                                  const OptionsFile::Options& deviceOptions, bool esclRequest)
+ {
+-  p->init(ScanSettingsXml(xml), autoselect, deviceOptions);
++  p->init(ScanSettingsXml(xml, esclRequest), autoselect, deviceOptions);
+   return *this;
+ }
+ 
+@@ -372,6 +422,17 @@
+     err = PWG_INVALID_SCAN_TICKET;
+     std::cerr << "unknown input source: " << inputSource << std::endl;
+   }
++  if (mCheckRegion && settings.esclRequest) {
++    if (!settings.getTone(mTone))
++      err = PWG_INVALID_SCAN_TICKET;
++    for (int index = 0; index < M1136Tone::count; ++index) {
++      if (mTone[index] == M1136Tone::unspecified)
++        continue;
++      if (mpScanner->toneNormal(index) == M1136Tone::unspecified || inputSource != "Platen" ||
++          (esclColorMode != "Grayscale8" && esclColorMode != "RGB24" && !esclColorMode.empty()))
++        err = PWG_INVALID_SCAN_TICKET;
++    }
++  }
+   std::clog << "job kind: " << kindString() << std::endl;
+ 
+   applyDeviceOptions(options);
+@@ -688,6 +749,14 @@
+     } else {
+       opt[SANE_NAME_SCAN_MODE] = mColorMode;
+       opt[SANE_NAME_BIT_DEPTH] = mBitDepth;
++    }
++    for (int index = 0; index < M1136Tone::count; ++index) {
++      if (mTone[index] == M1136Tone::unspecified)
++        continue;
++      const double percent = (mTone[index] - M1136Tone::normal) / 10.0;
++      auto& option = opt[M1136Tone::controls[index].option];
++      if (!M1136Tone::usable(option) || !option.set_numeric_value(percent))
++        return SANE_STATUS_INVAL;
+     }
+     bool ok = opt[SANE_NAME_SCAN_RESOLUTION].set_numeric_value(mRes_dpi);
+     if (!ok)
+--- a/server/scanjob.h
++++ b/server/scanjob.h
+@@ -37,7 +37,7 @@
+ 
+   ScanJob& initWithScanSettingsXml(const std::string&,
+                                    bool autoselectFormat,
+-                                   const OptionsFile::Options&);
++                                   const OptionsFile::Options&, bool esclRequest);
+ 
+   enum { single, adfSingle, adfConcat };
+   int kind() const;
+--- a/server/scanner.cpp
++++ b/server/scanner.cpp
+@@ -17,6 +17,7 @@
+ */
+ 
+ #include "scanner.h"
++#include "m1136tone.h"
+ 
+ #include <sane/saneopts.h>
+ 
+@@ -209,6 +210,7 @@
+   std::string mGrayScanModeName, mColorScanModeName;
+   mutable int mCurrentProfile;
+   OptionsFile::Options mDeviceOptions;
++  int mToneNormal[M1136Tone::count] = {M1136Tone::unspecified, M1136Tone::unspecified};
+ 
+   std::map<std::string, std::shared_ptr<ScanJob>> mJobs;
+   std::mutex mJobsMutex;
+@@ -293,6 +295,17 @@
+     }
+     os << "</scan:AdfOptions>\r\n"
+        << "</scan:Adf>\r\n";
++  }
++  for (int index = 0; index < M1136Tone::count; ++index) {
++    if (mToneNormal[index] == M1136Tone::unspecified)
++      continue;
++    const char* name = M1136Tone::controls[index].element;
++    os << "<scan:" << name << "Support>\r\n"
++       << "<scan:Min>0</scan:Min>\r\n"
++       << "<scan:Max>" << M1136Tone::maximum << "</scan:Max>\r\n"
++       << "<scan:Normal>" << mToneNormal[index] << "</scan:Normal>\r\n"
++       << "<scan:Step>1</scan:Step>\r\n"
++       << "</scan:" << name << "Support>\r\n";
+   }
+   os << "</scan:ScannerCapabilities>\r\n";
+ }
+@@ -561,6 +574,19 @@
+         "TextAndGraphic",
+         "Photo",
+       });
++      if (mDeviceInfo.name == "m1136:flatbed" && !mGrayScanModeName.empty() &&
++          !mColorScanModeName.empty()) {
++        for (int index = 0; index < M1136Tone::count; ++index) {
++          const auto& option = opt[M1136Tone::controls[index].option];
++          if (!M1136Tone::usable(option))
++            continue;
++          // Match the native backend's nearest tenth of a percent. The read
++          // includes any static option configured by the administrator.
++          const double value = option.numeric_value();
++          if (std::isfinite(value) && value >= -100 && value <= 100)
++            mToneNormal[index] = M1136Tone::normal + std::lround(value * 10);
++        }
++      }
+       maxBits = std::max(maxBits, mpPlaten->mMaxBits);
+       mMaxWidthPx300dpi = std::max(mMaxWidthPx300dpi, mpPlaten->mMaxWidth);
+       mMaxHeightPx300dpi = std::max(mMaxHeightPx300dpi, mpPlaten->mMaxHeight);
+@@ -724,6 +750,12 @@
+   return p->mDeviceInfo.name;
+ }
+ 
++int
++Scanner::toneNormal(int index) const
++{
++  return p->mToneNormal[index];
++}
++
+ const std::string&
+ Scanner::stableUniqueName() const
+ {
+@@ -940,10 +972,10 @@
+ 
+ std::shared_ptr<ScanJob>
+ Scanner::createJobFromScanSettingsXml(const std::string& xml,
+-                                      bool autoselectFormat)
++                                      bool autoselectFormat, bool esclRequest)
+ {
+   auto job = p->createJob();
+-  job->initWithScanSettingsXml(xml, autoselectFormat, p->mDeviceOptions);
++  job->initWithScanSettingsXml(xml, autoselectFormat, p->mDeviceOptions, esclRequest);
+   return job;
+ }
+ 
+--- a/server/scanner.h
++++ b/server/scanner.h
+@@ -45,6 +45,7 @@
+   const std::string& uuid() const;
+   const std::string& makeAndModel() const;
+   const std::string& saneName() const;
++  int toneNormal(int index) const;
+   const std::string& stableUniqueName() const;
+ 
+   void setPublishedName(const std::string&);
+@@ -86,7 +87,7 @@
+ 
+   std::shared_ptr<ScanJob> createJobFromScanSettingsXml(
+     const std::string&,
+-    bool autoselectFormat = false);
++    bool autoselectFormat = false, bool esclRequest = false);
+   std::shared_ptr<ScanJob> getJob(const std::string& uuid);
+   bool cancelJob(const std::string&);
+   int purgeJobs(int maxAgeSeconds);
+--- a/server/server.cpp
++++ b/server/server.cpp
+@@ -637,7 +637,7 @@
+   if (partialUri == ScanJobsDir && request.method() == HttpServer::HTTP_POST) {
+     bool autoselectFormat = clientIsAirscan(request);
+     std::shared_ptr<ScanJob> job = entry.pScanner->createJobFromScanSettingsXml(
+-        request.content(), autoselectFormat);
++        request.content(), autoselectFormat, /*esclRequest=*/true);
+     if (job) {
+       response.setStatus(HttpServer::HTTP_CREATED);
+       response.setHeader(HttpServer::HTTP_HEADER_LOCATION, job->uri());
+--- a/web/httpserver.cpp
++++ b/web/httpserver.cpp
+@@ -766,7 +766,9 @@
+   mStream << "HTTP/1.1 " << mStatus << " " << statusReason(mStatus) << "\r\n";
+   for (const auto& h : mHeaders)
+     if (!h.second.empty())
+-      mStream << h.first << ": " << h.second << "\r\n";
++      // SANE's escl backend looks for the literal "Location:" in HTTP 201.
++      mStream << (mStatus == 201 && h.first == HTTP_HEADER_LOCATION ? "Location" : h.first)
++              << ": " << h.second << "\r\n";
+   mStream << "\r\n" << std::flush;
+   mSent = true;
+   mContentBegin = mStream.tellp();

@@ -1,0 +1,35 @@
+# M1136 AirSane 的 eSCL 亮度和对比度
+
+候选补丁应用于 AirSane v0.4.16，位于 lineart8 的显式选区补丁之后。它只为 `m1136:flatbed` 上匹配独立驱动的固定点 SANE 百分比选项发布能力。Gray8 和 RGB8 的 eSCL 值为 0–2000，步进 1，出厂中性值 1000。换算到 SANE 的公式为 `(值 - 1000) / 10`。如果管理员设了静态默认值，`Normal` 取启动时的 SANE 读回值，并按驱动的十分之一百分点处理。省略一个字段时保留该字段的静态配置或 SANE 默认值。驱动的软件调整仍在原有位置应用，扫描工作进程的输入参数和原始像素保持原样。[SANE 对比度实现与证据](../linux-sane-backend/REPORT.md) · [候选补丁](tone-v0.4.16.patch)
+
+eSCL 能力元素为 `scan:BrightnessSupport` 和 `scan:ContrastSupport`。请求可以使用对应的标准 `scan:Brightness` 和 `scan:Contrast`，也可以使用 SANE 自带网络后端发送的两个 `Support` 别名。解析检查命名空间和根的直接子元素。重复、非整数、超限和线稿调节均在启动工作进程前作为 `InvalidScanTicket` 处理。AirSane 的内部 Web 页面仍使用原来的内部表单解析。HTTP 201 的响应使用 `Location` 拼写，兼容 Bookworm 客户端的区分大小写查找。该客户端继续沿用它原有的 PDF 文档协商。另一个网络后端 `sane-airscan` 在客户端处理这两个选项。[OpenPrinting 能力定义](https://github.com/OpenPrinting/go-mfp/blob/master/proto/escl/scannercapabilities.go) · [OpenPrinting 票据定义](https://github.com/OpenPrinting/go-mfp/blob/master/proto/escl/scansettings.go) · [SANE 1.2.1 票据与 Location 处理](https://gitlab.com/sane-project/backends/-/raw/1.2.1/backend/escl/escl_newjob.c) · [sane-airscan 选项定义](https://github.com/alexpevzner/sane-airscan/blob/master/airscan-devops.c#L310)
+
+## 重建和验证
+
+在仓库根目录执行。设 `upstream` 为 AirSane v0.4.16 归档绝对路径，其 SHA-256 为 `0cc662c39978daefa8cfcaa6627054afcb17de166614a0119be4230ad10f1f86`。第九个补丁的 SHA-256 为 `23b8ab6bbb2be1684d3eee2b7a697b7535d7ef4d0bbaf942c7fefc1e53e24c3a`。在原有 Linux 构建依赖上加 `libxml2-dev`。离线验收另需 `sane-utils`、SANE 开发头和 Python 3.11 或更新版本。
+
+```sh
+patches="$PWD/analysis/reimplementation/linux-airsane-service"
+scratch=$(mktemp -d)
+mkdir "$scratch/src"
+tar -xzf "$upstream" -C "$scratch/src" --strip-components=1
+for name in lineart geometry processing cancel status implicit-region exact-document explicit-region tone; do
+    patch --fuzz=0 -d "$scratch/src" -p1 < "$patches/$name-v0.4.16.patch"
+done
+cmake -S "$scratch/src" -B "$scratch/build" -DCMAKE_BUILD_TYPE=MinSizeRel
+cmake --build "$scratch/build" --parallel 4
+binary="$scratch/build/airsaned"
+digest=$(sha256sum "$binary" | cut -d ' ' -f 1)
+python3 "$patches/verify_escl_tone.py" "$binary" "$digest"
+```
+
+夹具为服务端单独编译原生 M1136 SANE 模块，输入来自一个只生成合成像素的工作进程。客户端使用其系统 SANE 的 `escl` 模块，通过独立目录内的 Unix socket 请求能力和图像。要使用暂存的开发头，可以在重建时指定 CMake 的 `LIBXML2_INCLUDE_DIR` 和 `LIBXML2_LIBRARY`。客户端夹具的 `--sane-include` 可以指定 SANE 开发头所在目录。[离线验收脚本](verify_escl_tone.py)
+
+## 离线结果
+
+Debian Bookworm ARM64 容器在禁用网络和设备挂载的情况下从九个补丁重建。测试使用 SANE 1.2.1 和 libxml2 2.9.14，候选程序的 SHA-256 为 `d5faa5c09ca2d69b74695c3b89bc535a64ebd047219da3c46fb358571f21d092`。
+
+- 六次真实 `scanimage -d escl:unix:…` 扫描逐字节核对 75 × 75 图像，每次 16,875 字节。Bookworm 的 PDF 解码器将 Gray8 样本复制到三个通道。客户端日志证实它使用了两个 `Support` 别名，默认请求省略两者，线稿客户端拒绝对比度参数。
+- 直接 HTTP 的显式中性值与省略字段产生完全一致的 PNG。调整后的 PNG 与静态同值配置下的省略请求完全一致。设置静态值后，能力公布对应 `Normal`，显式中性值仍可恢复原图。九种无效请求均以 `Aborted/0` 结束，错误为 `InvalidScanTicket`。十二次成功调用的工作进程参数和原始像素 SHA-256 与合成输入完全相符。
+- 同一候选通过 RGB 与一位线稿的完整交付、五类文档故障、延时状态和 eSCL 选区回归。三个合法选区包括 5100 × 7014 的整幅 600 dpi 合成图。原生 SANE 对比度夹具也通过。
+- 本次结果覆盖无设备重放和 Bookworm 的 SANE 网络后端。实体 M1136、Pi ARMv6 和移动客户端尚待各自验收。
