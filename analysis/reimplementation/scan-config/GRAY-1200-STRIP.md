@@ -52,3 +52,5 @@ Pi ARMv6 的只读准备运行通过 70 项模拟测试，预览确认四条操�
 灰度纵带和彩色横带共用私有维护子进程。它在同一把 USB 锁内完成有界的 GET、LOCK、SET、RELEASE 并核验原始配置，随后重新 GET 和确认连接。只有配置已经确认释放、连接和设置都相符时才允许 START。独立核验通过固定的目录描述符读取两阶段归档，将相同 SET、进程退出码、连接、原始命令及保存的回执关联。
 
 Bookworm ARM64 在无网络和 USB 的环境通过 63 项子进程、独立核验、设备模型及配置回归。覆盖正常扫描、GET 不匹配、确认取消、连接变化、空间不足、设备释放不明、篡改回执和重算摘要。归属不明仍保留 USB 占用。实体维护窗口仍需接入单次包消费、进程证据、USB 锁和服务恢复检查。[独立核验](../../../tools/scan_strip_verify.py) · [隔离回执](../../../toolchain/windows-driver-lab/rgb-strip-escl.kJ2Uw2/arm64-strip-proof.txt)
+
+两种条带已有独立的只读准备入口 `tools.scan_pi_strip_capture_prepare`。清单固定两个阶段的计划、命令 SET、归档 GET 模板、ARMv6 原生库及普通子进程的源码。主机按已核对的输入重建远端清单后才记录准备完成。安装版和方形包沿用原接口。隔离 ARM64 测过 5 个打包边界，灰度和彩色准备各自通过 22 项模型。同一维护窗口内的实体 SET 和 START 仍待接入。[准备入口](../../../tools/scan_pi_strip_capture_prepare.py)

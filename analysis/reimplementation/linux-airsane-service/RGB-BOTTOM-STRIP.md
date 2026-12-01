@@ -17,4 +17,6 @@ python3 analysis/reimplementation/linux-airsane-service/verify_escl_gray_strip.p
 
 无网络和 USB 的 ARM64 回放经真实 AirSane、C SANE 和模拟采集输出 36,787,087 字节 PNG。独立 libpng 解码核对 10,200×1,200、双轴每米 47,244 像素、完整 EOF 以及 36,720,000 个 RGB 字节。PPM 摘要 `0b7a1dba32d5af844513b49f0a7c285215e968fcc0629bca471831411da42622` 与 3,186 项源回执一致。取图期间检测到 Processing／0，完整 HTTP 200 后为 Completed／1，第二次取图返回 404。
 
-12 种无效票据和四种功能开关组合均返回空 404。缺少 SANE 预设、模拟耗尽 40 MiB 预留空间均返回空 503。所有失败作业为 Aborted／0，worker 启动数为零。灰度纵带、旧方形及 75–600 dpi 的普通票据在同一 ELF 上通过回归。Pi ARMv6 的 eSCL 联合回放与实体采集仍待验证。[ARM64 构建与验证](../../../toolchain/windows-driver-lab/rgb-strip-escl.kJ2Uw2/arm64-build-replay.txt)
+12 种无效票据和四种功能开关组合均返回空 404。缺少 SANE 预设、模拟耗尽 40 MiB 预留空间均返回空 503。所有失败作业为 Aborted／0，worker 启动数为零。灰度纵带、旧方形及 75–600 dpi 的普通票据在同一 ELF 上通过回归。[ARM64 构建与验证](../../../toolchain/windows-driver-lab/rgb-strip-escl.kJ2Uw2/arm64-build-replay.txt)
+
+Pi ARMv6 从同一上游包及补丁原生构建，ELF SHA-256 为 `f8100ccfa25c81aa36cb59bf9ddbb9ea31b98d47d8bb4fee142dc1675b24af48`。隔离服务用 UID 1000，并屏蔽 USB 设备及 sysfs USB 目录。彩色 PNG 交付耗时 169.3 秒，先返回 11 个 HTTP 102，再返回 HTTP 200。36,787,087 字节 PNG 的密度、解码像素、Content-Length 和作业终态均与 ARM64 一致，错误票据和磁盘预留失败也通过 Pi 复验。同一构建的灰度纵带回归在 107.2 秒交付，核对了全部 16,833,600 个灰度样本及作业终态。实体采集仍待验收。[Pi 构建及隔离回放](../../../toolchain/windows-driver-lab/rgb-strip-escl.kJ2Uw2/pi-native-and-replay.txt)
