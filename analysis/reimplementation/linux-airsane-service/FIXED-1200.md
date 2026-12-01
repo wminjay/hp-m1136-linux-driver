@@ -60,3 +60,11 @@ Pi 原生构建 lineart11，安装包 SHA-256 为 `6406a492465b2f075e89d03f45444
 在 lab61／lineart11 窗口内，真实服务进程读取临时管理员开关。ScannerCapabilities 仍公布 75、150、300、600 dpi。一次显式 Gray8 1200 dpi 票据经私有 Unix Socket 提交，取图经过两次 HTTP 102 后返回 HTTP 200，任务结束为 Completed／1 张。PNG 为 1200 × 1200，353,555 字节，双轴密度字段换算约为 1200 dpi。独立重放 20 项无 START 配置回执和 437 项采集回执，确认两阶段使用同一 SET、分别 RELEASE 并正常关闭，PNG 的 1,440,000 个样本都与 USB 原始数据吻合。像素 SHA-256 为 `77da85f207f3cb5b133e780c5ce3350c56a9289ea21739941e0260795bb0bbe6`。
 
 窗口约 134 秒且退出码为 0。回退后再次检查临时开关不存在，lab33／lineart5、原 CUPS 服务、空租约和原打印队列均已恢复。扫描的实际光学尺寸与其他 1200 dpi 区域继续验收。[实体 eSCL 及回退](../../../toolchain/windows-driver-lab/pi-lineart11-native.7v6zja/pi-physical-1200.txt) · [独立回退与 PNG 密度核对](../../../toolchain/windows-driver-lab/pi-lineart11-native.7v6zja/pi-post-window.txt)
+
+## lab63 与 lineart11 包内回归
+
+Pi ARMv6 验证两个 `.deb` 的摘要及完整文件校验表，从包中提取 lineart11 daemon 和 lab63 的真实 C SANE 库。隔离单元隐藏 USB 和 sysfs USB 目录、隔离网络，并仅在单元内把模拟工作进程只读绑定到包使用的绝对路径。eSCL 经私有 Unix 套接字运行，进程映射核对 C SANE 文件标识，库字节与包内 SHA-256 一致。[包内 ELF 核对](../../../toolchain/windows-driver-lab/pi-lab63-lineart11-escl.7tn78D/pi-extract.txt) · [包内回归工具](verify_packaged_escl_1200.py)
+
+包内启动器以 UID 1000 在两个隔离单元执行。管理员文件缺失时，调用环境传入的 `1` 被移除，1200 dpi 方形票据返回 HTTP 404 和 Aborted／0，未启动工作进程。root 专有配置提供 `1` 和换行时，启动器覆盖调用环境中的 `0`。同一方形票据完成一次模拟取图，全部 1,440,000 个灰度样本一致，作业为 Completed／1，再次取图返回 404。两种模式的公开能力字节一致，分辨率为 75／150／300／600 dpi。[包内启动器回归](../../../toolchain/windows-driver-lab/pi-lab63-lineart11-escl.7tn78D/pi-packaged-launcher.txt)
+
+同一对 ELF 另通过 75、150、300、600、1200 dpi 和随后一次 150 dpi 的 eSCL 像素回放。禁用功能、关闭严格交付，以及使用无方形预设的 lab33 SANE 库时均未启动工作进程。lab33 的公开基准为 150／300 dpi。包括灰度纵带和彩色横带在内的 30 种票据都在工作进程启动前被拒绝。真实 `scanimage` 的五种无效组合也未启动工作进程。有效方形组合交付 1200×1200 PGM，所有样本精确一致，文件 SHA-256 为 `899667dd35dead9fba4d29f2393095a63d1b7f11aa704b25bfac0e2ce8222342`。生产仍是 lab33／lineart5，当前旧扫描占用未解除，CUPS 仍暂停。[eSCL 与 scanimage 回放](../../../toolchain/windows-driver-lab/pi-lab63-lineart11-escl.7tn78D/pi-packaged-escl.txt)
