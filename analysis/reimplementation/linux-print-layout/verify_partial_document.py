@@ -10,7 +10,7 @@ import time
 from layout import A4, URI, pdf, verify
 from raw_ipp import send_gzip
 from verify_multidoc import field, request, wait_for_job
-from verify_multidoc_backend import captured_raster, pages, run
+from verify_multidoc_backend import captured_raster, pages, run, using_private_renderer
 
 
 CAPTURE = Path('capture')
@@ -130,7 +130,7 @@ def main():
         wire = (CAPTURE / f'{job}.usb-zjs').read_bytes()
         assert len(pages(wire)) == 1
         print(f'PASS {name}: one complete raster rendered through Ghostscript')
-    if Path('gstoraster.py').exists():
+    if using_private_renderer():
         cancel_renderer()
 
 

@@ -16,9 +16,14 @@ PDF = 'application/pdf'
 RAW = 'application/vnd.cups-raw'
 
 
+def using_private_renderer():
+    wrapper = Path('usr/lib/m1136-independent/cups/filter/gstoraster').resolve()
+    return Path('serverbin/filter/gstoraster').resolve() == wrapper
+
+
 def captured_raster(job):
     raster = (CAPTURE / f'{job}.ras').read_bytes()
-    if Path('gstoraster.py').exists():
+    if using_private_renderer():
         token = Path('render-token').read_bytes()
         assert raster.endswith(token)
         raster = raster[:-len(token)]

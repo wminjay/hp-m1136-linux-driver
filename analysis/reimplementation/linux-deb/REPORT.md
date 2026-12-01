@@ -2,9 +2,17 @@
 
 ## 当前 Pi 验收组合
 
-lab69+roi1200 与 lineart11 的验收归档包含两份 ARMv6 候选包、生产 lab33／lineart5 回退包、两份驱动对应源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。归档装配两次逐字节一致，新目录解包后九项校验均通过。归档 SHA-256 为 `578b2a236a707d7e6b78eb8a9738ca7ec35cb4b42224bc11c190c3fe7d9c2da3`。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab69-candidate.bhQnQc/m1136-independent-armhf-lab69-lineart11-candidate.tar.gz) · [解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab69-candidate.bhQnQc/readback.txt) · [操作指南](OPERATOR.md)
+lab70+roi1200 与 lineart11 的验收归档包含两份 ARMv6 候选包、生产 lab33／lineart5 回退包、候选和回退驱动对应源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。归档装配两次逐字节一致，新目录解包后九项校验均通过。归档 SHA-256 为 `7d54a80273707a2ef3df4e6da7007d170c7da4c92df932741d10164f2967ad30`。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab70-candidate/m1136-independent-armhf-lab70-lineart11-candidate.tar.gz) · [解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab70-candidate/readback.txt) · [操作指南](OPERATOR.md)
+
+### lab70 的压缩 PDF 完整性和空页选择候选
+
+Pi ARMv6 从 `1543a90` 对应的 77 个源文件构建 `0.1.0~lab70+roi1200`。两次原生构建的 207,644 字节安装包逐字节一致，SHA-256 为 `213f6cd621804ebc0677f92cb87c2156e5ab1f0fb06b2f53b53f8cf607735131`。源码归档也在 Pi 重建一致，SHA-256 为 `7435affc89ab1acec41bca1dca4a3d627eb9866652d827b10692acd37e5e3943`。90 个常规包内文件均通过校验，只有 `gziptoany` 和 `pdftopdf` 的内容不同于 lab69。[安装包](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/m1136-independent_0.1.0~lab70+roi1200_armhf.deb) · [对应源码](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/m1136-independent_0.1.0~lab70+roi1200_source.tar.gz) · [原生重建](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/pi-build.log) · [成员对照](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/payload-audit.txt)
+
+lab70 与 lineart11 通过 Pi 隔离 dpkg 根的升级、回退、再安装、依赖保护和卸载；生产版本、服务调用、USB 缓存计数、队列和租约快照保持一致。ARM64 和 Pi 解包候选的隔离 CUPS 均通过 30 项页范围用例、两组直接滤镜对照和 13 项真实 gzip 请求对照。四份有效压缩提交与未压缩对照的 503 字节 ZJS 完全一致，八份坏压缩提交均无 USB 尝试。Pi 回放隐藏真实 USB，只开放隔离回环；现场预检确认此前 1200 dpi 彩扫的 `scan` 租约仍保留，恢复程序缺少可核验的后续重连记录，未进行实体输出测试。[现场预检](PHYSICAL.md#lab70-候选的现场预检)[Pi 成对测试](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/pi-pair.log) · [压缩输入回放](../linux-print-layout/GZIP-IPP.md#verified-empty-selections-in-compressed-pdf-jobs)
 
 ### lab69 的 PDF 空页选择候选
+
+原 lab69+roi1200／lineart11 归档保留，SHA-256 为 `578b2a236a707d7e6b78eb8a9738ca7ec35cb4b42224bc11c190c3fe7d9c2da3`。[历史归档](../../../toolchain/windows-driver-lab/linux-armhf-lab69-candidate.bhQnQc/m1136-independent-armhf-lab69-lineart11-candidate.tar.gz) · [解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab69-candidate.bhQnQc/readback.txt)
 
 Pi ARMv6 从 `566e245` 的 76 个源文件原生构建 `0.1.0~lab69+roi1200`。在干净目录重建的源码归档逐字节一致，SHA-256 为 `b03d788562d1fa1aea8756920e9d3cb83e7207f21e5228f1a1a3ee6156a40204`。ARMv6 安装包 SHA-256 为 `16daf703f71e9b780903d836637fe8044fa74cac57db5965e71761a7b17d8deb`。90 个常规包内文件中有五个变化，涉及 PDF、Ghostscript 和光栅滤镜、CUPS 准备入口以及 USB 后端。[对应源码](../../../toolchain/windows-driver-lab/pi-lab69-empty-selection.CYTZBu/m1136-independent_0.1.0~lab69+roi1200_source.tar.gz) · [ARMv6 包](../../../toolchain/windows-driver-lab/pi-lab69-empty-selection.CYTZBu/m1136-independent_0.1.0~lab69+roi1200_armhf.deb) · [原生构建](../../../toolchain/windows-driver-lab/pi-lab69-empty-selection.CYTZBu/pi-native-build.txt) · [包内文件对比](../../../toolchain/windows-driver-lab/pi-lab69-empty-selection.CYTZBu/lab68-payload-diff.json)
 

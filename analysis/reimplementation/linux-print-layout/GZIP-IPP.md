@@ -113,8 +113,23 @@ and unframed pipe replays passed their existing checks; the ordinary layout
 replay still reports Bookworm's known PDF auto-rotation differences. The
 renderer test confirmed gzip-encoded direct CUPS Raster parity and zero
 writes after late Ghostscript failure. These are isolated checks, not
-physical printing.
+physical printing. The Pi ARMv6 replay used the filters from the extracted lab70
+archive with a private loopback network and no USB devices. Its 30 IPP
+outcomes and both direct header controls matched the ARM64 run.
+
+Pi also reproduced all 13 raw wire jobs. The four good compressed
+submissions matched the plain 503-byte control exactly, and the eight
+malformed submissions had zero USB attempts. The initial Pi wire replay
+stopped on its plain control because the test did not strip the render
+receipt when it loaded the packaged wrapper rather than a staged source
+script. After the test checked the scheduler's active filter link, the same
+package passed. [Initial harness failure](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/pi-wire-harness-failure.log) ·
+[Pi raw wire receipt](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/pi-wire.log) ·
+[Cross-architecture wire results](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/cross-arch-wire.txt)
+
 [Empty selection](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/multi-document-empty.txt) ·
+[Pi packaged replay](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/pi-empty.log) ·
+[Cross-architecture outcomes](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/cross-arch-empty.txt) ·
 [Raw wire](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/gzip-wire.txt) ·
 [Renderer failure](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/single-document-partial.txt) ·
 [Unframed PDF pipe](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/unframed-pipe-layout.txt)

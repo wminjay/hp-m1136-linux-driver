@@ -67,3 +67,7 @@ The lab61 validation archive preserves the lab57 package. Lab61 has 87 regular f
 ## lab64 candidate and rollback bundle
 
 All four armhf packages extracted from the lab64 bundle matched their package checksum tables. Both AirSane versions include the upstream source archive, license text, copyright notice, their applied patches and package build recipes. The bundle contains the corresponding lab64 and lab33 driver source archives and the separate lineart11 build-input archive. The driver-wide attribution work above remains open. [Bundle inventory](REPORT.md#lab64-的-cups-多份打印候选) · [Package payload readback](../../../toolchain/windows-driver-lab/linux-armhf-lab64-candidate.TM0y46/payload-readback.txt)
+
+## Lab70 candidate
+
+All 90 regular driver payload files matched the Debian checksum table, and the 77 source files match `1543a90`. Only the private gzip and PDF range filters differ from lab69's installed regular payload. The corresponding source adds `tools/m1136_gziptoany.py`, marked `GPL-2.0-or-later`, and modifies the PDF filter and builder. The JBIG notice is unchanged. There is still no installed package-level `copyright` file; the 21 code files without individual SPDX declarations are unchanged. Lineart11 is unchanged. This establishes the exact staged materials, not permission to publish the combined driver. [Readback](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/payload-audit.txt) · [Pi build evidence](REPORT.md#lab70-的压缩-pdf-完整性和空页选择候选)
