@@ -223,23 +223,28 @@ def verified_render_input(data, token_path, ticket):
     if len(token) != RENDER_TOKEN_SIZE:
         raise OSError('Incomplete private CUPS render token')
     documents = []
-    offset = total = 0
-    while offset < len(data) and len(documents) < ticket.document_count:
+    offset = total = completed = 0
+    while offset < len(data) and completed < ticket.document_count:
         start = offset + RENDER_HEADER_SIZE
         if start > len(data) or not hmac.compare_digest(data[offset:offset + RENDER_TOKEN_SIZE], token):
             raise ValueError('Unexpected or missing private CUPS render header')
         length, = struct.unpack_from('>I', data, offset + RENDER_TOKEN_SIZE)
         end = start + length
         total += length
-        if not length or end > len(data) or total > SIZE_LIMIT:
+        if end > len(data) or total > SIZE_LIMIT:
             raise ValueError('Incomplete private CUPS document or total render budget exceeded')
-        documents.append(data[start:end])
+        # An authenticated zero-length frame accounts for an empty PDF selection.
+        if length:
+            documents.append(data[start:end])
+        completed += 1
         offset = end
-    if len(documents) != ticket.document_count or offset != len(data):
+    if completed != ticket.document_count or offset != len(data):
         raise ValueError('CUPS job did not produce all expected documents')
+    if not documents:
+        return b''
     if len(documents) == 1:
         return documents[0]
-    return compose_rendered_documents(b''.join(documents), document_count=ticket.document_count,
+    return compose_rendered_documents(b''.join(documents), document_count=len(documents),
                                       copies=ticket.copies, handling=ticket.handling, validate_document=check_job)
 
 
@@ -307,6 +312,11 @@ def main():
                     raise ValueError('Raw ZJS requires a single-document CUPS job')
             else:
                 job = verified_render_input(job, args.render_token, ticket)
+                if not job:
+                    if canceled:
+                        return CANCEL
+                    print('INFO: No pages in the verified CUPS selection', file=sys.stderr)
+                    return OK
         result = write_once(args.state, queue, args.job[0], job, device, lambda: canceled,
                             device_lock=args.device_lock)
         if result == OK:

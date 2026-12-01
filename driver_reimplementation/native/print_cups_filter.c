@@ -162,8 +162,19 @@ static const char *convert(FILE *file) {
     if (token_path && !read_render_token(token_path, token))
         return "Cannot read private CUPS render token";
     struct raster_input input = {.file = file};
-    if (fread(input.sync, 1, sizeof(input.sync), file) != sizeof(input.sync) ||
-        (memcmp(input.sync, "RaS3", 4) && memcmp(input.sync, "3SaR", 4)))
+    if (fread(input.sync, 1, sizeof(input.sync), file) != sizeof(input.sync))
+        return "Expected uncompressed CUPS Raster version 3";
+    if (require_footer && content_type && !strcmp(content_type, "application/pdf") &&
+        !memcmp(input.sync, "M13E", 4)) {
+        unsigned char receipt[RENDER_TOKEN_SIZE];
+        if (fread(receipt, 1, sizeof(receipt), file) != sizeof(receipt) ||
+            memcmp(receipt, token, sizeof(receipt)) || fgetc(file) != EOF || !feof(file) || ferror(file))
+            return "Incomplete or invalid private CUPS empty selection";
+        if (!write_render_header(token, 0) || fflush(stdout) == EOF)
+            return "Cannot write private CUPS empty selection";
+        return NULL;
+    }
+    if (memcmp(input.sync, "RaS3", 4) && memcmp(input.sync, "3SaR", 4))
         return "Expected uncompressed CUPS Raster version 3";
     cups_raster_t *raster = cupsRasterOpenIO(read_raster, &input, CUPS_RASTER_READ);
     if (!raster) return "Cannot open CUPS raster";

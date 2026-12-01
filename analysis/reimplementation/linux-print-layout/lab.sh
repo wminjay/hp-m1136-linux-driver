@@ -91,6 +91,7 @@ fi
 END
 chmod 755 "$root/serverbin/backend/m1136capture" "$root/serverbin/filter/rastertom1136"
 uri=m1136capture:/printer
+render_environment=
 if [ "${M1136_LAYOUT_MULTIDOC_BACKEND:-0}" = 1 ]; then
     test ! -e /dev/bus/usb
     chown root:root "$root"
@@ -102,6 +103,7 @@ if [ "${M1136_LAYOUT_MULTIDOC_BACKEND:-0}" = 1 ]; then
     head -c 32 /dev/urandom > "$root/render-token"
     chown root:lp "$root/render-token"
     chmod 640 "$root/render-token"
+    render_environment="SetEnv M1136_RENDER_TOKEN_FILE $root/render-token"
     renderer=/usr/lib/cups/filter/gstoraster
     if [ "${M1136_LAYOUT_PARTIAL_DOCUMENT:-0}" = 1 ]; then
         cat > "$root/limited-gstoraster" <<'END'
@@ -167,6 +169,7 @@ StateDir $root/state
 TempDir $root/temp
 ServerRoot $root/config
 ServerBin $root/serverbin
+$render_environment
 DataDir /usr/share/cups
 Printcap $root/printcap
 CreateSelfSignedCerts No
@@ -259,6 +262,8 @@ elif [ "${M1136_LAYOUT_MULTIDOC:-0}" = 1 ]; then
     probe=verify_multidoc.py
 elif [ "${M1136_LAYOUT_MULTIDOC_FORMATS:-0}" = 1 ]; then
     probe=verify_multidoc_formats.py
+elif [ "${M1136_LAYOUT_MULTIDOC_EMPTY:-0}" = 1 ]; then
+    probe=verify_multidoc_empty.py
 elif [ "${M1136_LAYOUT_PARTIAL_DOCUMENT:-0}" = 1 ]; then
     probe=verify_partial_document.py
 elif [ "${M1136_LAYOUT_MULTIDOC_BACKEND:-0}" = 1 ]; then

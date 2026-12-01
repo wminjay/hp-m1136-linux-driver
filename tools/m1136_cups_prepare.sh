@@ -86,6 +86,7 @@ StateDir $state/state
 TempDir $state/tmp
 ServerRoot $state/config
 ServerBin $serverbin
+SetEnv M1136_RENDER_TOKEN_FILE $run/render-token
 DataDir /usr/share/cups
 Printcap $run/printcap
 CreateSelfSignedCerts No

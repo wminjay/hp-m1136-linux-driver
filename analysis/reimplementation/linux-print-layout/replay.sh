@@ -13,12 +13,15 @@ nup_ranges=0
 multidoc=0
 multidoc_backend=0
 multidoc_formats=0
+multidoc_empty=0
 partial_document=0
 case "${1:-}" in
---multi-document-backend|--multi-document-formats|--single-document-partial)
+--multi-document-backend|--multi-document-formats|--multi-document-empty|--single-document-partial)
     multidoc_backend=1
     if [ "$1" = --multi-document-formats ]; then
         multidoc_formats=1
+    elif [ "$1" = --multi-document-empty ]; then
+        multidoc_empty=1
     elif [ "$1" = --single-document-partial ]; then
         partial_document=1
     fi
@@ -97,6 +100,9 @@ fi
 if [ "$multidoc_formats" = 1 ]; then
     cp "$lab/verify_multidoc_formats.py" "$stage/"
 fi
+if [ "$multidoc_empty" = 1 ]; then
+    cp "$lab/verify_multidoc_empty.py" "$stage/"
+fi
 if [ "$partial_document" = 1 ]; then
     cp "$lab/verify_partial_document.py" "$lab/make_quality_raster.c" "$stage/"
 fi
@@ -124,6 +130,7 @@ limactl shell default -- nerdctl run --rm --pull=never --network none -i \
     -e M1136_LAYOUT_MULTIDOC="$multidoc" \
     -e M1136_LAYOUT_MULTIDOC_BACKEND="$multidoc_backend" \
     -e M1136_LAYOUT_MULTIDOC_FORMATS="$multidoc_formats" \
+    -e M1136_LAYOUT_MULTIDOC_EMPTY="$multidoc_empty" \
     -e M1136_LAYOUT_PARTIAL_DOCUMENT="$partial_document" \
     -e M1136_LAYOUT_EXPECT_PARTIAL="${M1136_LAYOUT_EXPECT_PARTIAL:-0}" \
     -e M1136_LAYOUT_RENDERER_CPU_LIMIT="${M1136_LAYOUT_RENDERER_CPU_LIMIT:-1}" \
