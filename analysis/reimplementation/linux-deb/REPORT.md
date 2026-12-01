@@ -2,9 +2,17 @@
 
 ## 当前 Pi 验收组合
 
-lab70+roi1200 与 lineart11 的验收归档包含两份 ARMv6 候选包、生产 lab33／lineart5 回退包、候选和回退驱动对应源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。归档装配两次逐字节一致，新目录解包后九项校验均通过。归档 SHA-256 为 `7d54a80273707a2ef3df4e6da7007d170c7da4c92df932741d10164f2967ad30`。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab70-candidate/m1136-independent-armhf-lab70-lineart11-candidate.tar.gz) · [解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab70-candidate/readback.txt) · [操作指南](OPERATOR.md)
+当前验收归档为 lab71+roi1200／lineart11，生产回退仍为 lab33／lineart5。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab71-candidate/m1136-independent-armhf-lab71-lineart11-candidate.tar.gz) · [操作指南](OPERATOR.md)
+
+### lab71 的压缩暂存上限候选
+
+Pi ARMv6 从与 `2847f66` 一致的 77 个源文件原生构建 `0.1.0~lab71+roi1200`。两次安装包逐字节相同；90 个常规包内文件通过校验，与 lab70 相比只有 `gziptoany` 内容变化。源码归档在 Pi 重建一致。lab71／lineart11 已通过隔离升级、回退、依赖保护和卸载，生产仍是 lab33／lineart5。包内滤镜在 Pi 隔离 CUPS 上的 15 项真实 gzip 请求回放与 ARM64 一致；两种超限作业都没有 USB 尝试。[原生重建](../../../toolchain/windows-driver-lab/local-gzip-budget/pi-build.log) · [包内对照](../../../toolchain/windows-driver-lab/local-gzip-budget/payload-audit.txt) · [Pi 成对测试](../../../toolchain/windows-driver-lab/local-gzip-budget/pi-pair.log) · [源码与上限](../linux-print-layout/GZIP-IPP.md#gzip-spool-limits-after-lab70)
+
+lab71 归档 SHA-256 为 `84e4cd3ae037bbe457caf2d3feb04d83236c7b75c9ec8397d03c1ba78b2fe2a2`。内含候选、回退、对应源码、AirSane 重建入口和显式灰度扫描票据。归档两次装配一致，新目录解包九项校验通过。没有切换到候选的生产服务，实体未复验。[候选归档](../../../toolchain/windows-driver-lab/linux-armhf-lab71-candidate/m1136-independent-armhf-lab71-lineart11-candidate.tar.gz) · [解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab71-candidate/readback.txt)
 
 ### lab70 的压缩 PDF 完整性和空页选择候选
+
+lab70／lineart11 归档保留，SHA-256 为 `7d54a80273707a2ef3df4e6da7007d170c7da4c92df932741d10164f2967ad30`。[历史归档](../../../toolchain/windows-driver-lab/linux-armhf-lab70-candidate/m1136-independent-armhf-lab70-lineart11-candidate.tar.gz) · [解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab70-candidate/readback.txt)
 
 Pi ARMv6 从 `1543a90` 对应的 77 个源文件构建 `0.1.0~lab70+roi1200`。两次原生构建的 207,644 字节安装包逐字节一致，SHA-256 为 `213f6cd621804ebc0677f92cb87c2156e5ab1f0fb06b2f53b53f8cf607735131`。源码归档也在 Pi 重建一致，SHA-256 为 `7435affc89ab1acec41bca1dca4a3d627eb9866652d827b10692acd37e5e3943`。90 个常规包内文件均通过校验，只有 `gziptoany` 和 `pdftopdf` 的内容不同于 lab69。[安装包](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/m1136-independent_0.1.0~lab70+roi1200_armhf.deb) · [对应源码](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/m1136-independent_0.1.0~lab70+roi1200_source.tar.gz) · [原生重建](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/pi-build.log) · [成员对照](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/payload-audit.txt)
 

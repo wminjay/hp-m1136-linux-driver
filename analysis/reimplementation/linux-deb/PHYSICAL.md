@@ -132,6 +132,8 @@ PYTHONPATH=. python3 -B -m tools.scan_pi_capture_execute \
 
 已在 Pi 核对 lab70／lineart11 候选、lab33／lineart5 回退包和已安装版本。六个打印／扫描单元仍处于停用状态，USB 租约保留 `scan` 标记。使用从 lab70 解包的恢复程序和原 1200 dpi RGB8 故障回执进行只读检查；内核日志没有可核验的后续断开、重连记录，程序退出 1，原租约摘要一致。没有清除租约、发送 GET、启动服务或打印。现场验收须等打印机整机重新上电、Pi 记录新连接，并在原回执下确认一次设置读取与关闭后再继续。不要重用已消费的彩扫资格。[包版本和摘要](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/pi-physical-preflight.txt) · [当前服务和租约](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/pi-physical-preflight-diagnostics.txt) · [只读恢复检查](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/pi-scan-recovery-check.txt) · [原故障回执](../scan-config/RGB-1200.md#1200-dpi-rgb8-首次实体采集)
 
+lab71 出包后，用其对应恢复程序复查同一现场回执，仍未找到可核对的后续 USB 重连。退出 1，租约摘要和生产包版本未变。[lab71 只读复查](../../../toolchain/windows-driver-lab/local-gzip-budget/pi-scan-recovery-check.txt)
+
 ## 采集结果不确定时
 
 本机 SSH 结束后，如未收到完整回执，先从 Pi 只读核对相应准备包的 `root-control/events.jsonl`、现有采集进程及服务状态。已有 `root-control` 的包记录了一次消费，保留控制目录和该次输出。事件为 `pre-spawn-services-restored` 时，复核原有服务活跃集及设备身份。事件为 `window-finished` 时，按 `known-scan-normal`、已确认 RELEASE、原生关闭及服务恢复判断能否进入下一个窗口。[一次性入口及事件](../../../tools/scan_capture_root.py) · [独立回执校验](../../../tools/scan_capture_verify.py)
