@@ -9,6 +9,16 @@ native_ranges=${M1136_LAYOUT_NATIVE_RANGES:-0}
 pdf_stdin=${M1136_LAYOUT_PDF_STDIN:-0}
 orientation_audit=0
 quality_audit=0
+nup_ranges=0
+if [ "${1:-}" = --nup-ranges ]; then
+    nup_ranges=1
+    native_ranges=1
+    shift
+    if [ "$#" -ne 0 ]; then
+        echo 'The N-up range audit takes no extra arguments.' >&2
+        exit 2
+    fi
+fi
 if [ "${1:-}" = --orientation-audit ]; then
     orientation_audit=1
     shift
@@ -41,6 +51,9 @@ cp "$lab/lab.sh" "$lab/verify.py" "$stage/"
 if [ "$orientation_audit" = 1 ]; then
     cp "$lab/verify_orientation.py" "$stage/"
 fi
+if [ "$nup_ranges" = 1 ]; then
+    cp "$lab/verify_nup_ranges.py" "$stage/"
+fi
 if [ "$native_ranges" = 1 ]; then
     cp "$repo/driver_reimplementation/native/print_pdf_ranges.cc" "$stage/source/driver_reimplementation/native/"
 fi
@@ -61,6 +74,7 @@ limactl shell default -- nerdctl run --rm --network none -i \
     -e M1136_ISOLATED_AUDIT=1 -e M1136_LAYOUT_NATIVE_RANGES="$native_ranges" \
     -e M1136_LAYOUT_ORIENTATION_AUDIT="$orientation_audit" \
     -e M1136_LAYOUT_QUALITY_AUDIT="$quality_audit" \
+    -e M1136_LAYOUT_NUP_RANGES="$nup_ranges" \
     -e M1136_LAYOUT_PDF_STDIN="$pdf_stdin" "$image" sh -ec '
         mkdir -p /tmp/m1136-layout
         cd /tmp/m1136-layout

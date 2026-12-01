@@ -163,5 +163,7 @@ if [ "${M1136_LAYOUT_ORIENTATION_AUDIT:-0}" = 1 ]; then
     probe=verify_orientation.py
 elif [ "${M1136_LAYOUT_QUALITY_AUDIT:-0}" = 1 ]; then
     probe=verify_quality.py
+elif [ "${M1136_LAYOUT_NUP_RANGES:-0}" = 1 ]; then
+    probe=verify_nup_ranges.py
 fi
 PYTHONPATH=source python3 "$probe" "$@"
