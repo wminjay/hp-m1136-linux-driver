@@ -34,13 +34,14 @@ def command(label,args):
         cwd='/',close_fds=True,env={'PATH':'/usr/bin:/bin','LANG':'C','LC_ALL':'C'},timeout=90)
     (model/(label+'.stdout')).write_bytes(r.stdout);(model/(label+'.stderr')).write_bytes(r.stderr)
     commands.append(dict(label=label,args=args,returncode=r.returncode))
-    need(r.returncode==0,label+' failed');return r.stdout
+    need(r.returncode==0,label+' failed: '+r.stderr[-4096:].decode('utf-8', 'replace'));return r.stdout
 flags=['/usr/bin/gcc','-std=c11','-Wall','-Wextra','-Werror','-O2','-g0','-march=armv6','-marm','-mfpu=vfp','-mfloat-abi=hard',
        '-I'+str(model/'driver_reimplementation/native'),'-I/usr/include/libusb-1.0']
 source=str(model/'driver_reimplementation/native/device_usb_linux.c')
 fake=model/'device-fake'
 command('compile-fake',flags+['-DDU_OFFLINE_TEST',source,str(model/'test_device_usb_linux.c'),'-o',str(fake)])
-need(command('run-fake',[str(fake)])==b'123 fixed-profile USB lifecycle/count scenarios passed; fake USB only\n','all fixed profiles')
+need(command('run-fake',[str(fake)])==b'123 fixed-profile USB and 7 CUPS usblp scenarios passed; fake USB only\n',
+     'all fixed profiles')
 library=work/'libdevice_usb_linux.so'
 command('compile-real',flags+['-fPIC','-shared','-Wl,-z,now','-Wl,-z,relro',source,'-lusb-1.0','-o',str(library)])
 library.chmod(0o500);binary=library.read_bytes();files[library.name]=binary
@@ -49,7 +50,10 @@ imports=command('imports',['/usr/bin/nm','-D','--undefined-only',str(library)]).
 needed=command('dynamic',['/usr/bin/readelf','-d',str(library)]).decode('ascii')
 need('ELF32' in elf and 'ARM' in elf and 'libusb-1.0.so.0' in needed and 'libusb_bulk_transfer' in imports and
      'libusb_claim_interface' in imports and 'hpmud' not in imports and 'bb_marvell' not in imports,'independent ARM libusb linkage')
-program='import sys,json,unittest;sys.path.insert(0,'+repr(str(model))+');r=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromNames(("test_device_linux","test_management_run","test_management_protocol")));print(json.dumps(dict(tests=r.testsRun,success=r.wasSuccessful(),skips=len(r.skipped))));sys.exit(not r.wasSuccessful() or r.testsRun!=16 or bool(r.skipped))'
+program=('import sys,json,unittest;sys.path.insert(0,'+repr(str(model))+');'
+         'r=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromNames('+repr(MODEL_MODULES)+'));'
+         'print(json.dumps(dict(tests=r.testsRun,success=r.wasSuccessful(),skips=len(r.skipped))));'
+         'sys.exit(not r.wasSuccessful() or r.testsRun!='+repr(MODEL_TEST_COUNT)+' or bool(r.skipped))')
 tested=command('model-tests',['/usr/bin/python3.11','-I','-S','-B','-c',program])
 sys.path.insert(0,str(model))
 from tools import management_package as package
@@ -65,7 +69,12 @@ args=['--library',str(library),'--library-sha256',p['library_sha256'],'--address
 preview_program='import sys;sys.path.insert(0,'+repr(str(work))+');from tools.management_once import main;raise SystemExit(main('+repr(args)+'))'
 preview=json.loads(command('preview',['/usr/bin/python3.11','-I','-S','-B','-c',preview_program]))
 need(preview==dict(result='management-plan-only',plan=plan(),native_library_loaded=False,device_opened=False),'plan-only entry')
+media_program='import sys;sys.path.insert(0,'+repr(str(work))+');from tools.management_once import main;raise SystemExit(main('+repr(args+['--media-details'])+'))'
+media_preview=json.loads(command('media-preview',['/usr/bin/python3.11','-I','-S','-B','-c',media_program]))
+need(media_preview==dict(result='management-plan-only',plan=plan(media_details=True),native_library_loaded=False,
+                         device_opened=False) and not (parent/OUTPUT_NAME).exists(),'media plan-only entry')
 package.verify(work,pin)
 print(json.dumps(dict(stage='management-prepared',directory=str(work),package_sha256=pin,plan=p,model_tests=json.loads(tested),
-    fake_scenarios=123,commands=commands,preview=preview,root_invocations=0,services_modified=False,usb_opened=False,
+    fake_scenarios=123,usblp_fake_scenarios=7,commands=commands,preview=preview,media_preview=media_preview,
+    root_invocations=0,services_modified=False,usb_opened=False,
     native_library_loaded=False,execution_consumed=False),sort_keys=True),flush=True)

@@ -4,17 +4,39 @@ import hashlib
 import json
 import os
 import stat
-from tools.scan_capture_package import need,read
+from driver_reimplementation import management_protocol as protocol
+from tools.scan_capture_package import encoded,need,read
 
 
-PRODUCT_EWS_PATHS = {
-    'PRODUCT_CONFIG': b'/DevMgmt/ProductConfigDyn.xml',
-    'PRODUCT_USAGE': b'/DevMgmt/ProductUsageDyn.xml',
+EWS_QUERIES = {
+    'CONSUMABLES': (b'/DevMgmt/ConsumableConfigDyn.xml', protocol.consumables_reply),
+    'PRODUCT_CONFIG': (b'/DevMgmt/ProductConfigDyn.xml', protocol.product_config_reply),
+    'PRODUCT_USAGE': (b'/DevMgmt/ProductUsageDyn.xml', protocol.product_usage_reply),
+    'PRODUCT_STATUS': (b'/DevMgmt/ProductStatusDyn.xml', protocol.product_status_reply),
+    'MEDIA_HANDLING': (b'/DevMgmt/MediaHandlingDyn.xml', protocol.media_handling_reply),
+    'MEDIA_DETAILS': (b'/DevMgmt/MediaHandlingDyn.xml', protocol.media_details_reply),
+    'DISCOVERY_TREE': (b'/DevMgmt/DiscoveryTree.xml', protocol.discovery_tree_reply),
+    'SCANNER_STATUS': (b'/DevMgmt/ScannerStatusDyn.xml', protocol.scanner_status_reply),
 }
-PRODUCT_EWS_HEADERS = (
+EWS_HEADERS = (
     b' HTTP/1.1\r\nHost: localhost:3910\r\nContent-Length: 0\r\n'
     b'User-Agent: m1136-readonly-research/1.0\r\nConnection: close\r\n\r\n'
 )
+PROFILE_QUERIES = {
+    'm1136-management-read-v1': ('POWERSAVETIME', 'INACTIVEOFFTIME', 'STATUS', 'PAGECOUNT', 'CONSUMABLES'),
+    'm1136-management-printer-status-v1': ('STATUS',),
+    **{'m1136-management-' + name.lower().replace('_', '-') + '-v1': (name,)
+       for name in EWS_QUERIES if name != 'CONSUMABLES'},
+}
+
+
+def fixed_exchange(schema, name):
+    if name in EWS_QUERIES:
+        path, reader = EWS_QUERIES[name]
+        return 1, b'GET ' + path + EWS_HEADERS, reader
+    if schema == 'm1136-management-printer-status-v1':
+        return 0, protocol.PJL_REQUESTS[name], protocol.printer_status_reply
+    return 0, protocol.PJL_REQUESTS[name], lambda raw: protocol.pjl_reply(name, raw)
 
 
 def verify(output,stdout,stderr,wait,expected_plan,*,expected_ids=(1000,1000)):
@@ -35,37 +57,58 @@ def verify(output,stdout,stderr,wait,expected_plan,*,expected_ids=(1000,1000)):
         result['plan']==expected_plan,'management child result binding')
     complete=result['result']=='management-complete-and-closed'
     queries = expected_plan['queries']
+    schema = expected_plan['schema']
+    names = PROFILE_QUERIES.get(schema)
+    need(names is not None and len(queries) == len(names), 'known fixed management plan')
+    exchanges = {name: fixed_exchange(schema, name) for name in names}
+    need(queries == [dict(name=name, channel=exchanges[name][0], request_bytes=len(exchanges[name][1]))
+                     for name in names], 'fixed management query descriptors')
     need((complete and wait==0 and result['queries_completed']==len(queries) and result['error'] is None) or
          (not complete and wait==2 and result['result']=='management-incomplete'),'management outcome and exit')
     events=[json.loads(line) for line in files['events.jsonl'].splitlines()]
     need([e['sequence'] for e in events]==list(range(len(events))) and events[0]['event']=='management-begin' and
+        encoded(events[0]['plan']) == encoded(expected_plan) and
         events[-1]['event']=='result-candidate' and events[-1]['result']==result,'ordered management journal')
-    lifetimes={};writes=[];responses={};current=None
+    lifetimes={};writes=[];responses={};readable={};completed={};current=None
     for event in events:
         if event['event']=='query-write-intent':
-            current=event['name'];need(current not in responses,'no query resubmission');responses[current]=[]
+            need(len(responses) < len(names) and event['name'] == names[len(responses)] and
+                 len(completed) == len(responses), 'fixed query intent order without resend')
+            current=event['name'];responses[current]=[]
+            expected_channel, expected_request, _ = exchanges[current]
+            need(event['channel'] == expected_channel and files[current+'.request'] == expected_request,
+                 'fixed EWS request bytes' if expected_channel == 1 else 'fixed PJL request bytes')
         elif event['event']=='native-return':
             channel=event['channel'];items=lifetimes.setdefault(channel,[])
             need(channel in (0,1) and event['index']==len(items),'fixed management native order');items.append(event)
             facts=event['native'];op=event['operation']
             if op=='write':
-                need(current is not None and len(writes)<len(queries) and channel==queries[len(writes)]['channel'],
+                need(current is not None and current not in completed and current not in readable and
+                     len(writes)<len(queries) and channel==queries[len(writes)]['channel'],
                      'ordered write channel')
-                request=files[current+'.request'];need(len(request)==queries[len(writes)]['request_bytes'],'request size')
-                if current in PRODUCT_EWS_PATHS:
-                    expected = b'GET ' + PRODUCT_EWS_PATHS[current] + PRODUCT_EWS_HEADERS
-                    need(request == expected, 'fixed EWS request')
                 writes.append(current)
-                if complete:need(event['result']==0 and facts['native_rc']==0 and facts['count_known']==1 and
-                                 facts['raw_count']==len(request),'complete confirmed OUT')
+                readable[current] = (event['result']==0 and facts['native_rc']==0 and facts['count_known']==1 and
+                                     facts['raw_count']==len(exchanges[current][1]))
             elif op=='read':
-                data=files[event['data_file']];need(current is not None,'read belongs to a query')
+                need(current in readable and current not in completed and channel==exchanges[current][0],
+                     'read belongs to the current written query')
+                data=files[event['data_file']]
                 known=facts['count_known']==1
                 need((known and len(data)==facts['raw_count']) or (not known and not data),'native management IN count')
                 responses[current].append(data)
-                if complete:need(event['result']==0 and facts['native_rc']==0 and known,'complete confirmed IN')
+                readable[current] &= event['result']==0 and facts['native_rc']==0 and known
+        elif event['event'] == 'query-complete':
+            need(current in readable and readable[current] and event['name'] == current and
+                 current not in completed, 'completed query requires confirmed OUT and IN')
+            response = b''.join(responses[current])
+            parsed = exchanges[current][2](response)
+            need(parsed is not None and event['response_bytes'] == len(response) and
+                 encoded(event['value']) == encoded(parsed), 'query value does not match raw response')
+            completed[current] = parsed
     need(writes==[q['name'] for q in expected_plan['queries'][:len(writes)]],'fixed request order without resend')
     for name,parts in responses.items():need(b''.join(parts)==files[name+'.response'],'native and parsed response bytes')
+    need(result['queries_completed'] == len(completed) and encoded(result['values']) == encoded(completed),
+         'management values do not match verified raw responses')
     contexts=result['contexts'];need(len(contexts)==len(lifetimes) and len(lifetimes)<=2,'all native contexts accounted')
     for context in contexts:
         items=lifetimes[context['channel']];need(context['pending'] is False and context['closed'] is True and

@@ -13,11 +13,20 @@ import stat
 import struct
 import subprocess
 import sys
+from driver_reimplementation.usb_lease import usb_lease
 from tools import print_first_page_window as window
 from tools import print_first_page_live_status as live
 from tools import print_first_page_issue as issue
 from tools import management_package as package
 from tools import management_verify as verifier
+
+DEVICE_LOCK = Path('/var/lib/m1136-independent/usb.lease')
+
+
+def idle_lease_identity():
+    with usb_lease(DEVICE_LOCK):
+        info = DEVICE_LOCK.lstat()
+        return info.st_dev, info.st_ino
 
 
 def run(directory,package_pin):
@@ -29,6 +38,7 @@ def run(directory,package_pin):
     need(type(p['address']) is int and 1<=p['address']<=127 and
          re.fullmatch('management-run-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}',p['output_name']),'fixed management parameters')
     output=path.parent/p['output_name'];need(not output.exists() and not output.is_symlink(),'new management output')
+    lease_identity = idle_lease_identity()
     result=dict(result='management-window-not-completed',services_restored=False,child_spawned=False)
     with ExitStack() as stack:
         fd=os.open(path,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC);stack.callback(os.close,fd)
@@ -66,8 +76,9 @@ def run(directory,package_pin):
             need(all(row['ActiveState']=='inactive' for row in states().values()),'paused units')
             log('paused-census',**issue.device_holders({'device':{'address':p['address']}}))
             package.verify(directory,package_pin,allow_control=True)
+            need(idle_lease_identity() == lease_identity, 'Same idle shared USB lease before management')
             args=['--library',str(path/'libdevice_usb_linux.so'),'--library-sha256',p['library_sha256'],
-                  '--address',str(p['address']),'--output',str(output),'--execute']
+                  '--address',str(p['address']),'--output',str(output),'--device-lock',str(DEVICE_LOCK),'--execute']
             program='import sys;sys.path.insert(0,'+repr(str(path))+');from tools.management_once import main;raise SystemExit(main('+repr(args)+'))'
             out=os.open('child.stdout',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=root);stack.callback(os.close,out)
             err=os.open('child.stderr',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=root);stack.callback(os.close,err)
@@ -87,6 +98,7 @@ def run(directory,package_pin):
             need(all(row['ActiveState']=='inactive' for row in states().values()),'service activated during management')
             log('known-child-cleanup',**checked)
             log('cleanup-census',**issue.device_holders({'device':{'address':p['address']}}))
+            need(idle_lease_identity() == lease_identity, 'Same settled shared USB lease before restoring services')
             for name in window.START_ORDER:
                 if original[name]['ActiveState']!='active':continue
                 states(restoring=True);log('start-intent',unit=name);restored.add(name)

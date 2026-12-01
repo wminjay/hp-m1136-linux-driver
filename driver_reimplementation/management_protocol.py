@@ -4,7 +4,7 @@ import json
 import re
 from device_protocol import (parse_pjl_messages,parse_consumables_xml,parse_product_status_xml,
                              parse_media_handling_xml,parse_discovery_tree_xml,parse_scanner_status_xml,
-                             parse_product_config_xml,parse_product_usage_xml,PRODUCT_CONFIG_FIELDS)
+                             parse_product_config_xml,parse_product_usage_xml,parse_media_details_xml,PRODUCT_CONFIG_FIELDS)
 
 UEL=b'\x1b%-12345X'
 PJL_NAMES=('POWERSAVETIME','INACTIVEOFFTIME','STATUS','PAGECOUNT')
@@ -194,6 +194,11 @@ def product_usage_reply(data):
 
 def media_handling_reply(data):
     return _optional_xml_reply(data, 'Media handling', parse_media_handling_xml, 'input_trays', 'accessories')
+
+
+def media_details_reply(data):
+    return _optional_xml_reply(data, 'Media details', parse_media_details_xml, 'default_input_tray',
+                               'default_output_bin', 'input_tray_media')
 
 
 def discovery_tree_reply(data):

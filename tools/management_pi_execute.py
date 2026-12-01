@@ -8,9 +8,10 @@ import json
 import os
 from pathlib import Path
 import secrets
+import zlib
 from tools import management_package as package
 from tools import print_first_page_root_client as client
-from tools.management_pi_prepare import ROOT_MODULES,MODELS
+from tools.management_pi_prepare import ROOT_MODULES,MODELS,MODEL_TEST_COUNT
 from tools.print_pi_first_page_prepare import ROOT,exchange,save
 
 
@@ -21,8 +22,9 @@ def review(prepared):
     package.need(receipt['ssh_wait']==0 and not (prepared/'ssh.stderr').read_bytes() and
         receipt['ssh.stdout']==dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()),'completed management preparation')
     ready=json.loads(raw)
-    package.need(ready['stage']=='management-prepared' and ready['model_tests']==dict(tests=16,success=True,skips=0) and
-        ready['fake_scenarios']==123 and ready['execution_consumed'] is False and ready['root_invocations']==0 and
+    package.need(ready['stage']=='management-prepared' and ready['model_tests']==dict(tests=MODEL_TEST_COUNT,success=True,skips=0) and
+        ready['fake_scenarios']==123 and ready['usblp_fake_scenarios']==7 and
+        ready['execution_consumed'] is False and ready['root_invocations']==0 and
         ready['usb_opened'] is False and all(c['returncode']==0 for c in ready['commands']),'reviewed build and model receipts')
     files={name:(prepared/'sources'/name).read_bytes() for name in package.FILES if not name.endswith('.so')}
     for name in set(package.SOURCES)|set(MODELS):
@@ -39,15 +41,23 @@ def review(prepared):
     return ready,payload,roots
 
 
+def sealed_loader(payload, roots):
+    bootstrap=client.bootstrap(len(payload),hashlib.sha256(payload).hexdigest(),'0'*64)
+    sentinel='\nsys.stdout.buffer.write(';package.need(bootstrap.count(sentinel)==1,'known sealed source boundary')
+    compressed=base64.b64encode(zlib.compress(package.encoded(roots),9))
+    program=bootstrap.split(sentinel)[0]+'\nimport base64,zlib\nsources=json.loads(zlib.decompress(base64.b64decode('+repr(compressed)+',validate=True)))\n'
+    program+='for name in '+repr(ROOT_MODULES)+':\n'
+    program+=' parent,_,leaf=name.rpartition(".");source=bytes.fromhex(sources[name]);m=types.ModuleType(name)\n'
+    program+=' m.__package__=parent;m.__file__="<sealed:"+name+">";sys.modules[name]=m\n'
+    program+=' if parent:setattr(sys.modules[parent],leaf,m)\n'
+    program+=' exec(compile(source,m.__file__,"exec"),m.__dict__)\n'
+    return program
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--prepared',type=Path,required=True)
     args=parser.parse_args();os.umask(0o077);ready,payload,roots=review(args.prepared)
-    bootstrap=client.bootstrap(len(payload),hashlib.sha256(payload).hexdigest(),'0'*64)
-    sentinel='\nsys.stdout.buffer.write(';package.need(bootstrap.count(sentinel)==1,'known sealed source boundary')
-    program=bootstrap.split(sentinel)[0]+'\nsources='+repr(roots)+'\n'
-    program+='for name in '+repr(ROOT_MODULES)+':\n'
-    program+=' source=bytes.fromhex(sources[name]);m=types.ModuleType(name);m.__package__="tools";m.__file__="<sealed:"+name+">"\n'
-    program+=' sys.modules[name]=m;setattr(sys.modules["tools"],name.split(".")[-1],m);exec(compile(source,m.__file__,"exec"),m.__dict__)\n'
+    program=sealed_loader(payload,roots)
     program+='result=sys.modules["tools.management_root"].run('+repr(ready['directory'])+','+repr(ready['package_sha256'])+')\n'
     # Collection happens only after the owned child and service coordination
     # have returned. It reads private data and does not invoke a second query.

@@ -602,7 +602,7 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 | M02 | 电源设置/RecentChange及发送时机 | 独立离线命令生成；未发送Linux设置写入 | 单独授权的可逆写入、读回、恢复和掉电保持；不扰动当前15/0 |
 | M03 | 状态/页数 | 独立PRINT传输及INFO匹配查询实机采集到10407、ONLINE=TRUE、5761页；UTF-8 DISPLAY 和异步回复原样保留。lab38 的单次状态入口通过实体读取，保留 10407、ONLINE 及设备通知，并标记原厂参考映射未知。[Pi 实机](../reimplementation/linux-deb/REPORT.md#lab38-原生重建与维护窗口) | 更多实机状态、错误语义、陈旧回复关联。PJL 无请求唯一编号 |
 | M04 | 耗材EWS XML | 独立EWS原生传输与严格HTTP/XML解析已实机通过；HTTP200、3121字节原回复、报告余量60%、正常关闭与恢复 | 更多有效/异常数据、状态语义；未知百分比不能变0，报告百分比不是独立物理测量 |
-| M05 | EWS产品配置及其他管理接口 | `--product-status`、`--media-handling` 和 `--discovery-tree` 在 Pi 获得三个 HTTP 200 实体 USB 回复，核对原始状态、纸盒、附件、资源清单及接口释放。分段 HTTP 200、404 和兼容性合成核验通过。ProductConfigDyn 与 ProductUsageDyn 各在实体 USB 发送一次固定只读 GET，均返回 HTTP 200，独立核对四个配置标识、总印次和接口释放。[验收记录](../reimplementation/management-usb/REPORT.md) | 发现清单中的其余端点待验证 |
+| M05 | EWS产品配置及其他管理接口 | `--product-status`、`--media-handling` 和 `--discovery-tree` 在 Pi 获得三个 HTTP 200 实体 USB 回复，核对原始状态、纸盒、附件、资源清单及接口释放。分段 HTTP 200、404 和兼容性合成核验通过。ProductConfigDyn 与 ProductUsageDyn 各在实体 USB 发送一次固定只读 GET，均返回 HTTP 200，独立核对四个配置标识、总印次和接口释放。纸盒详情通过原生 ARMv6 候选回放历史实体回应，核对默认纸盒、出纸口和 A4 普通纸。[验收记录](../reimplementation/management-usb/REPORT.md) | 新入口实体调用与发现清单中的其余端点待验证 |
 
 ## 扫描与客户端接口
 

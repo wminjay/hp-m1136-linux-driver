@@ -12,7 +12,8 @@ SOURCES=('driver_reimplementation/__init__.py','driver_reimplementation/device_l
     'driver_reimplementation/scanner_transport.py','driver_reimplementation/scanner_wire.py',
     'driver_reimplementation/loader.py','driver_reimplementation/scanner_settings.py',
     'driver_reimplementation/scanner_session.py','driver_reimplementation/scanner_completion.py',
-    'driver_reimplementation/scanner_capture_files.py','driver_reimplementation/management_protocol.py',
+    'driver_reimplementation/scanner_capture_files.py','driver_reimplementation/scanner_capture_profile.py',
+    'driver_reimplementation/management_protocol.py',
     'driver_reimplementation/management_run.py','driver_reimplementation/usb_lease.py','device_protocol.py','tools/management_once.py',
     'tools/print_first_page_issue.py')
 FILES=SOURCES+('root-payload.json','root-sources.json','libdevice_usb_linux.so')

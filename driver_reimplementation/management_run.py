@@ -9,7 +9,8 @@ from .management_protocol import (PJL_NAMES,PJL_REQUESTS,CONSUMABLES_REQUEST,PRO
                                   PRODUCT_USAGE_REQUEST,
                                   MEDIA_HANDLING_REQUEST,DISCOVERY_TREE_REQUEST,SCANNER_STATUS_REQUEST,
                                   pjl_reply,printer_status_reply,consumables_reply,product_status_reply,media_handling_reply,
-                                  discovery_tree_reply,scanner_status_reply,product_config_reply,product_usage_reply)
+                                  discovery_tree_reply,scanner_status_reply,product_config_reply,product_usage_reply,
+                                  media_details_reply)
 from .scanner_capture_files import CaptureFiles
 
 QUERIES=tuple((name,0,PJL_REQUESTS[name]) for name in PJL_NAMES)+(('CONSUMABLES',1,CONSUMABLES_REQUEST),)
@@ -18,16 +19,19 @@ PRODUCT_STATUS_QUERIES=(('PRODUCT_STATUS',1,PRODUCT_STATUS_REQUEST),)
 PRODUCT_CONFIG_QUERIES=(('PRODUCT_CONFIG',1,PRODUCT_CONFIG_REQUEST),)
 PRODUCT_USAGE_QUERIES=(('PRODUCT_USAGE',1,PRODUCT_USAGE_REQUEST),)
 MEDIA_HANDLING_QUERIES=(('MEDIA_HANDLING',1,MEDIA_HANDLING_REQUEST),)
+MEDIA_DETAILS_QUERIES=(('MEDIA_DETAILS',1,MEDIA_HANDLING_REQUEST),)
 DISCOVERY_TREE_QUERIES=(('DISCOVERY_TREE',1,DISCOVERY_TREE_REQUEST),)
 SCANNER_STATUS_QUERIES=(('SCANNER_STATUS',1,SCANNER_STATUS_REQUEST),)
 EWS_READERS={'CONSUMABLES':consumables_reply,'PRODUCT_STATUS':product_status_reply,
              'PRODUCT_CONFIG':product_config_reply,'PRODUCT_USAGE':product_usage_reply,
-             'MEDIA_HANDLING':media_handling_reply,'DISCOVERY_TREE':discovery_tree_reply,
+             'MEDIA_HANDLING':media_handling_reply,'MEDIA_DETAILS':media_details_reply,'DISCOVERY_TREE':discovery_tree_reply,
              'SCANNER_STATUS':scanner_status_reply}
 
 
-def _profile(product_status, media_handling, discovery_tree, scanner_status, printer_status, product_config, product_usage):
-    if sum((product_status, media_handling, discovery_tree, scanner_status, printer_status, product_config, product_usage)) > 1:
+def _profile(product_status, media_handling, discovery_tree, scanner_status, printer_status, product_config, product_usage,
+             media_details):
+    if sum((product_status, media_handling, discovery_tree, scanner_status, printer_status, product_config, product_usage,
+            media_details)) > 1:
         raise ValueError('Choose at most one optional management endpoint')
     if printer_status:
         return 'm1136-management-printer-status-v1', PRINTER_STATUS_QUERIES
@@ -39,6 +43,8 @@ def _profile(product_status, media_handling, discovery_tree, scanner_status, pri
         return 'm1136-management-product-usage-v1', PRODUCT_USAGE_QUERIES
     if media_handling:
         return 'm1136-management-media-handling-v1', MEDIA_HANDLING_QUERIES
+    if media_details:
+        return 'm1136-management-media-details-v1', MEDIA_DETAILS_QUERIES
     if discovery_tree:
         return 'm1136-management-discovery-tree-v1', DISCOVERY_TREE_QUERIES
     if scanner_status:
@@ -47,22 +53,23 @@ def _profile(product_status, media_handling, discovery_tree, scanner_status, pri
 
 
 def plan(*, product_status=False, media_handling=False, discovery_tree=False, scanner_status=False, printer_status=False,
-         product_config=False, product_usage=False):
+         product_config=False, product_usage=False, media_details=False):
     schema, queries = _profile(product_status, media_handling, discovery_tree, scanner_status, printer_status,
-                               product_config, product_usage)
+                               product_config, product_usage, media_details)
     return dict(schema=schema,queries=[dict(name=n,channel=c,request_bytes=len(p)) for n,c,p in queries],
                 per_query_seconds=30,read_bytes=4096,read_calls=32,response_bytes=65536,write_retries=0)
 
 
 def run(output,factory,*,clock=time.monotonic,stop=lambda:False,begin=lambda:None,product_status=False,media_handling=False,
-        discovery_tree=False,scanner_status=False,printer_status=False,product_config=False,product_usage=False):
+        discovery_tree=False,scanner_status=False,printer_status=False,product_config=False,product_usage=False,
+        media_details=False):
     values={};contexts=[];error=None
     outstanding=False
     _, queries = _profile(product_status, media_handling, discovery_tree, scanner_status, printer_status,
-                          product_config, product_usage)
+                          product_config, product_usage, media_details)
     planned = plan(product_status=product_status,media_handling=media_handling,discovery_tree=discovery_tree,
                    scanner_status=scanner_status,printer_status=printer_status,product_config=product_config,
-                   product_usage=product_usage)
+                   product_usage=product_usage,media_details=media_details)
     with CaptureFiles(output) as files:
         files.event('management-begin',plan=planned)
         backend=None;handle=None;recorded=0;current_channel=None;context=None

@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from driver_reimplementation.management_run import (run,plan,QUERIES,PRODUCT_STATUS_QUERIES,
-                                                     MEDIA_HANDLING_QUERIES,DISCOVERY_TREE_QUERIES,
+                                                     MEDIA_HANDLING_QUERIES,MEDIA_DETAILS_QUERIES,DISCOVERY_TREE_QUERIES,
                                                      SCANNER_STATUS_QUERIES,PRINTER_STATUS_QUERIES,
                                                      PRODUCT_CONFIG_QUERIES,PRODUCT_USAGE_QUERIES)
 from driver_reimplementation.management_protocol import (product_status_reply,media_handling_reply,
@@ -20,6 +20,7 @@ from driver_reimplementation.scanner_transport import ClaimResult,ReadResult,Wri
 from driver_reimplementation.scanner_capture_files import encoded
 from tools.management_verify import verify
 from tools.management_once import main
+from test_media_details_fields import PREFIX as MEDIA_PREFIX, SUFFIX as MEDIA_SUFFIX
 
 ROOT=Path(__file__).resolve().parent
 REPLIES=(b'@PJL INQUIRE POWERSAVETIME\r\n15\r\n\x0c',b'@PJL INQUIRE INACTIVEOFFTIME\r\n0\r\n\x0c',
@@ -437,6 +438,26 @@ class Runner(unittest.TestCase):
         self.assertEqual(media_handling_reply(reply),dict(http_status=200,input_trays=[],accessories=[]))
         with self.assertRaises(ValueError):
             plan(product_status=True, media_handling=True)
+
+    def test_media_details_cli_and_verified_fixed_exchange(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(main(['--library', 'missing.so', '--library-sha256', '0' * 64,
+                                   '--address', '5', '--output', str(self.output), '--media-details']), 0)
+        self.assertEqual(json.loads(out.getvalue())['plan'], plan(media_details=True))
+        self.assertFalse(self.output.exists())
+        xml = (MEDIA_PREFIX + b'<m:MediaHandlingInfo><d:DefaultInputTray>Tray1</d:DefaultInputTray>'
+               b'</m:MediaHandlingInfo><m:InputTray><d:InputBin>Tray1</d:InputBin>'
+               b'<d:MediaType>plain</d:MediaType></m:InputTray>' + MEDIA_SUFFIX)
+        reply = b'HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: %d\r\n\r\n' % len(xml) + xml
+        backend = Fake(1, queries=MEDIA_DETAILS_QUERIES, replies=(reply,))
+        result = run(self.output, lambda channel: backend, clock=lambda: 0, media_details=True)
+        self.assertEqual(backend.writes, [MEDIA_HANDLING_QUERIES[0][2]])
+        self.assertEqual(result['values']['MEDIA_DETAILS'], dict(http_status=200, default_input_tray='Tray1',
+                         default_output_bin=None, input_tray_media=[dict(input_bin='Tray1', media_type='plain',
+                                                                         media_size_name=None)]))
+        self.assertEqual(verify(self.output, encoded(result), b'', 0, plan(media_details=True),
+                                expected_ids=(os.getuid(),os.getgid()))['classification'], 'management-normal')
 
 
 if __name__=='__main__':unittest.main()

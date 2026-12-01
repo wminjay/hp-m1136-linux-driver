@@ -1,5 +1,13 @@
 # 独立 PRINT/EWS 管理读取已在 Pi 跑通
 
+## 纸盒详情和独立管理回执重放
+
+`m1136-management --media-details` 向既有 `/DevMgmt/MediaHandlingDyn.xml` 端点发送一条固定 GET。默认进纸盒、出纸口及各纸盒的介质类别和尺寸保留设备原值。缺失字段为 `null`，重复字段或嵌套标量保留解析诊断。原 `--media-handling` 保留纸盒和附件输出。历史实机 HTTP 200 回包重算为 Tray1、OutputBin1、`plain` 和 `iso_a4_210x297mm`。[原始回包重放](../../../toolchain/windows-driver-lab/management-media-details.avoOhW/archive-replay.json)
+
+独立回执核验逐字检查所有固定 PJL 与 EWS 请求，从原生 IN 回包重算每项完成的查询，再和子进程事件及最终值核对。等长请求篡改、重封的错误结果和部分完成记录里的错误值都被拒绝。默认五查询及三个历史 EWS 实机回执通过复验。维护入口与管理子进程共用原 USB 租约，服务只在同一空租约和已核验本地关闭后恢复。[核验器](../../../tools/management_verify.py) · [回归](../../../test_management_evidence_replay.py)
+
+Pi ARMv6 的普通用户构建通过 123 项固定 USB 及 7 项 usblp 替身场景和 50 项 Python 回归。旧构建脚本的测试输出预期及缺失模块已修正。新计划只列一条 147 字节 GET，在无设备访问的模式下验证计划，并在相同的候选模块重放上述 1515 字节实体 HTTP 回复。当前 USB 地址仍为 5，原扫描租约保留，CUPS 仍暂停。候选尚未安装或实体执行。[ARMv6 构建及回放](preparation/20261201-011902-a404a2/management-media-review.json) · [隔离封存加载](../../../toolchain/windows-driver-lab/management-media-details.avoOhW/sealed-loader-replay.json)
+
 ## lab56 产品配置和总印次的实体 USB 验收
 
 2026-11-30（太平洋时间），在 Pi ARMv6 上从校验过的 lab56 安装包解出管理入口。以普通用户在同一个服务暂停窗口执行两项只读查询，每项发送一次固定 EWS GET。独立核验确认实际请求逐字节正确、进程退出码为 0、原始 HTTP 回包重新解析一致、接口成功释放，且无标准错误。序列号等原始标识保留在 Pi 私有目录。

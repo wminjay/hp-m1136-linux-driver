@@ -50,6 +50,8 @@ AirSane lineart7 已在 Pi ARMv6 原生构建并通过隔离 eSCL 验收。完�
 
 lab49 常规版在 Pi ARMv6 两次构建逐字节一致，与 lineart7 在隔离根验证成对升级、回退和卸载。SANE 另新增 75／150 dpi 预览，Pi 的原生前端与真实 scanimage 已通过合成像素验证。管理入口增加产品配置和总印次两个 EWS 只读查询。lab56 在 Pi 上通过实体 USB 验收，两项均返回 HTTP 200，设备总印次为 5789，接口释放及原队列恢复已核对。[安装候选](analysis/reimplementation/linux-deb/REPORT.md#lab49-常规候选的成对升级和回退) · [SANE 预览](analysis/reimplementation/linux-sane-backend/REPORT.md#sane-预览) · [管理查询](analysis/reimplementation/management-usb/REPORT.md)
 
+管理候选增加 EWS 纸盒详情，并逐项从原始回复重算固定查询回执。Pi ARMv6 原生构建通过 50 项 Python 验证和 130 项替身 USB 验证，历史实机介质回复在该候选上重算一致。新入口尚待实体调用。[纸盒详情](analysis/reimplementation/management-usb/REPORT.md#纸盒详情和独立管理回执重放)
+
 Pi ARMv6 的 lab51 用真实 CUPS 和独立 JBIG 解码核对了 18 种固定纸型。对应源码两次构建逐字节一致，与 lineart7 的隔离成对升级和回退通过。八种既有输出与 lab50 逐字节一致，实体进纸、介质及纸面尺寸仍待验证。SANE 的 Gray8／RGB8 亮度与预览已在 Pi 上经真实客户端通过合成验证。两个新增只读 EWS 查询也通过 Pi 回归与入口预览。[纸型验收](analysis/reimplementation/linux-print-paper-sizes/REPORT.md#ppd-06-的其余十种固定纸型) · [亮度验收](analysis/reimplementation/linux-sane-backend/REPORT.md#sane-灰度和彩色亮度)
 
 WIA RAW 线稿和灰度现在以扫描项的位深属性为准。x86 和 x64 WinPE 经 USBSCAN 从虚拟设备核对了 1 位和 8 位 RAW 的头、像素与释放。0.2.0.9 测试签名候选已通过五项原生信任校验、驱动存储回滚及 x86 和 x64 WinPE 的虚拟设备绑定、COM 激活和卸载。完整 Windows WIA 服务和实体扫描仍待验收。[RAW 位深修复](analysis/reimplementation/wia-acquire/REPORT.md#raw-线稿与灰度的位深选择) · [测试签名](analysis/reimplementation/wia-installation/REPORT.md#0209-测试签名与驱动存储回滚)
