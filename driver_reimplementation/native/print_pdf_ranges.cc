@@ -10,6 +10,7 @@
 #include <charconv>
 #include <csignal>
 #include <cstdio>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <fcntl.h>
@@ -121,30 +122,78 @@ File temporary_file()
     return File(stream, std::fclose);
 }
 
-File spool_input()
+std::array<unsigned char, render_token_size> read_render_token(const char* path)
+{
+    std::array<unsigned char, render_token_size> token{};
+    int fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0)
+        system_failure("open private PDF render token");
+    struct stat info {};
+    bool valid = fstat(fd, &info) == 0 && S_ISREG(info.st_mode) && info.st_uid == 0 &&
+        (info.st_mode & 07777) == 0640 && info.st_size == static_cast<off_t>(token.size()) &&
+        read(fd, token.data(), token.size()) == static_cast<ssize_t>(token.size());
+    close(fd);
+    if (!valid)
+        throw std::runtime_error("invalid private PDF render token");
+    return token;
+}
+
+File spool_input(const char* token_path, bool& verified_gzip)
 {
     File file = temporary_file();
+    auto store = [&](const void* data, size_t size) {
+        if (std::fwrite(data, 1, size, file.get()) != size)
+            system_failure("write temporary PDF input");
+    };
+    bool framed = false;
+    uint64_t remaining = 0;
+    if (token_path) {
+        // An ordinary pipe reaching EOF is not proof of successful conversion.
+        // The private gzip filter frames its payload only after validating every member.
+        char magic[4];
+        size_t size = std::fread(magic, 1, sizeof(magic), stdin);
+        framed = size == sizeof(magic) && std::memcmp(magic, "M13G", sizeof(magic)) == 0;
+        if (framed) {
+            std::array<unsigned char, render_token_size> token{};
+            unsigned char length[8];
+            if (std::fread(token.data(), 1, token.size(), stdin) != token.size() ||
+                std::fread(length, 1, sizeof(length), stdin) != sizeof(length) ||
+                token != read_render_token(token_path))
+                throw std::runtime_error("invalid private gzip PDF header");
+            for (unsigned char byte : length)
+                remaining = (remaining << 8) | byte;
+        } else {
+            store(magic, size);
+        }
+    }
     unsigned char buffer[64 * 1024];
     while (size_t size = std::fread(buffer, 1, sizeof(buffer), stdin)) {
-        if (std::fwrite(buffer, 1, size, file.get()) != size)
-            system_failure("write temporary PDF input");
+        if (framed) {
+            if (size > remaining)
+                throw std::runtime_error("private gzip PDF exceeds declared length");
+            remaining -= size;
+        }
+        store(buffer, size);
     }
     if (std::ferror(stdin))
         system_failure("read PDF input");
+    if (framed && remaining != 0)
+        throw std::runtime_error("truncated private gzip PDF");
     if (std::fflush(file.get()) != 0 || std::fseek(file.get(), 0, SEEK_SET) != 0)
         system_failure("rewind temporary PDF input");
+    verified_gzip = framed;
     return file;
 }
 
-bool write_selected_pdf(FILE* output, const char* filename, const std::vector<Range>& ranges)
+bool write_selected_pdf(FILE* output, const char* filename, FILE* input, const std::vector<Range>& ranges)
 {
-    File spooled(nullptr, std::fclose);
     QPDF pdf;
-    if (filename) {
-        pdf.processFile(filename);
+    if (input) {
+        if (std::fseek(input, 0, SEEK_SET) != 0)
+            system_failure("rewind PDF input for selection");
+        pdf.processFile("PDF job input", input, false);
     } else {
-        spooled = spool_input();
-        pdf.processFile("PDF job input", spooled.get(), false);
+        pdf.processFile(filename);
     }
     // Match Bookworm pdftopdf and carry the original encryption through selection.
     if (!pdf.allowPrintHighRes() && !pdf.allowPrintLowRes())
@@ -176,10 +225,21 @@ bool write_selected_pdf(FILE* output, const char* filename, const std::vector<Ra
     system_failure("start system pdftopdf");
 }
 
-File clean_empty_source(const char* filename, int first_page)
+[[noreturn]] void delegate_spool(char** arguments, char* options, FILE* source)
 {
-    if (first_page == 1)
-        return File(nullptr, std::fclose);
+    int fd = fileno(source);
+    if (fcntl(fd, F_SETFD, 0) < 0)
+        system_failure("pass PDF spool to system pdftopdf");
+    auto path = "/proc/self/fd/" + std::to_string(fd);
+    char* forwarded[] = {
+        arguments[0], arguments[1], arguments[2], arguments[3], arguments[4], options, path.data(), nullptr
+    };
+    // Replacing this filter process lets CUPS cancel both preprocessing and composition.
+    delegate(forwarded);
+}
+
+File open_regular_pdf(const char* filename)
+{
     int fd = open(filename, O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC);
     if (fd < 0)
         return File(nullptr, std::fclose);
@@ -192,20 +252,27 @@ File clean_empty_source(const char* filename, int first_page)
     struct stat info {};
     if (fstat(fd, &info) != 0 || !S_ISREG(info.st_mode))
         return File(nullptr, std::fclose);
+    return file;
+}
 
+bool is_verified_empty(FILE* file, int first_page)
+{
+    if (!file || first_page == 1)
+        return false;
+    if (std::fseek(file, 0, SEEK_SET) != 0)
+        system_failure("rewind PDF for empty selection");
     try {
         QPDF pdf;
         pdf.setAttemptRecovery(false);
         pdf.setSuppressWarnings(true);
-        pdf.processFile(filename, file.get(), false);
+        pdf.processFile("PDF empty-selection input", file, false);
         const auto pages = QPDFPageDocumentHelper(pdf).getAllPages();
-        if (!pages.empty() && static_cast<size_t>(first_page) > pages.size() &&
-            (pdf.allowPrintHighRes() || pdf.allowPrintLowRes()) && pdf.getWarnings().empty())
-            return file;
+        return !pages.empty() && static_cast<size_t>(first_page) > pages.size() &&
+            (pdf.allowPrintHighRes() || pdf.allowPrintLowRes()) && pdf.getWarnings().empty();
     } catch (const QPDFExc&) {
         // Keep ordinary delegation/recovery for inputs that cannot be attested.
+        return false;
     }
-    return File(nullptr, std::fclose);
 }
 
 void write_stdout(const void* data, size_t length)
@@ -222,18 +289,9 @@ void finish_stdout()
 
 void write_empty_receipt(const char* token_path)
 {
-    std::array<unsigned char, 4 + render_token_size> receipt{'M', '1', '3', 'E'};
-    int fd = open(token_path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
-    if (fd < 0)
-        system_failure("open private PDF render token");
-    struct stat info {};
-    bool valid = fstat(fd, &info) == 0 && S_ISREG(info.st_mode) && info.st_uid == 0 &&
-        (info.st_mode & 07777) == 0640 && info.st_size == render_token_size &&
-        read(fd, receipt.data() + 4, render_token_size) == render_token_size;
-    close(fd);
-    if (!valid)
-        throw std::runtime_error("invalid private PDF render token");
-    write_stdout(receipt.data(), receipt.size());
+    auto token = read_render_token(token_path);
+    write_stdout("M13E", 4);
+    write_stdout(token.data(), token.size());
     finish_stdout();
 }
 
@@ -252,9 +310,11 @@ void confirm_delegated_empty(char** arguments, FILE* source, const char* token_p
         if (prctl(PR_SET_PDEATHSIG, SIGKILL) != 0 || getppid() != parent ||
             fcntl(source_fd, F_SETFD, 0) < 0 || dup2(fileno(stock_output.get()), STDOUT_FILENO) < 0)
             _exit(1);
-        arguments[0] = const_cast<char*>(upstream);
-        arguments[6] = source_path.data();
-        execv(upstream, arguments);
+        char* forwarded[] = {
+            const_cast<char*>(upstream), arguments[1], arguments[2], arguments[3],
+            arguments[4], arguments[5], source_path.data(), nullptr
+        };
+        execv(upstream, forwarded);
         _exit(1);
     }
     int status;
@@ -298,44 +358,57 @@ int main(int argc, char** argv)
         const char* nup = options.get("number-up");
         const char* ranges = options.get("page-ranges");
         const char* token_path = std::getenv("M1136_RENDER_TOKEN_FILE");
-        bool native_selection = nup && imposes_multiple_pages(nup);
-        bool can_attest = token_path && argc == 7 && file_type;
-        if (!ranges || (!native_selection && !can_attest))
+        bool native_selection = ranges && nup && imposes_multiple_pages(nup);
+        bool private_document = token_path && file_type;
+        bool verified_gzip = false;
+        const char* filename = argc == 7 ? argv[6] : nullptr;
+        File piped(nullptr, std::fclose);
+        if (!filename && (private_document || native_selection))
+            piped = spool_input(private_document ? token_path : nullptr, verified_gzip);
+        auto delegate_original = [&]() {
+            if (piped)
+                delegate_spool(argv, argv[5], piped.get());
             delegate(argv);
+        };
+        bool can_attest = private_document && (filename || verified_gzip);
+        if (!ranges || (!native_selection && !can_attest))
+            delegate_original();
 
         std::vector<Range> selection;
         try {
             selection = parse_ranges(ranges);
         } catch (const std::runtime_error&) {
             if (!native_selection)
-                delegate(argv);
+                delegate_original();
             throw;
         }
+        auto empty_source = [&](File& opened) -> FILE* {
+            if (!can_attest || selection.front().first == 1)
+                return nullptr;
+            if (filename)
+                opened = open_regular_pdf(filename);
+            FILE* source = filename ? opened.get() : piped.get();
+            return is_verified_empty(source, selection.front().first) ? source : nullptr;
+        };
         if (!native_selection) {
-            File source = clean_empty_source(argv[6], selection.front().first);
+            File opened(nullptr, std::fclose);
+            FILE* source = empty_source(opened);
             if (!source)
-                delegate(argv);
-            confirm_delegated_empty(argv, source.get(), token_path);
+                delegate_original();
+            confirm_delegated_empty(argv, source, token_path);
             return 0;
         }
 
         File output = temporary_file();
-        if (!write_selected_pdf(output.get(), argc == 7 ? argv[6] : nullptr, selection)) {
-            if (!can_attest || !clean_empty_source(argv[6], selection.front().first))
+        if (!write_selected_pdf(output.get(), filename, piped.get(), selection)) {
+            File opened(nullptr, std::fclose);
+            if (!empty_source(opened))
                 throw std::runtime_error("no PDF input pages selected");
             write_empty_receipt(token_path);
             return 0;
         }
         auto options_string = options.without_ranges();
-        int descriptor = fileno(output.get());
-        if (fcntl(descriptor, F_SETFD, 0) < 0)
-            system_failure("pass selected PDF to system pdftopdf");
-        auto selected_path = "/proc/self/fd/" + std::to_string(descriptor);
-        char* forwarded[] = {
-            argv[0], argv[1], argv[2], argv[3], argv[4], options_string.data(), selected_path.data(), nullptr
-        };
-        // Replacing this filter process lets CUPS cancel both preprocessing and composition.
-        delegate(forwarded);
+        delegate_spool(argv, options_string.data(), output.get());
     } catch (const std::exception& error) {
         std::fprintf(stderr, "ERROR: PDF input-page selection: %s\n", error.what());
         return 1;

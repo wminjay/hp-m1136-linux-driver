@@ -126,12 +126,20 @@ END
         printf '%s\n' "${M1136_LAYOUT_RENDERER_CPU_LIMIT:-1}" > "$root/renderer-cpu-limit"
         renderer=$root/limited-gstoraster
     fi
-    if [ -f "$root/gstoraster.py" ]; then
+    renderer_wrapper=$root/gstoraster.py
+    if [ -n "$package" ] && [ -x "$package/usr/lib/m1136-independent/cups/filter/gstoraster" ]; then
+        renderer_wrapper="$package/usr/lib/m1136-independent/cups/filter/gstoraster"
+    fi
+    if [ -f "$renderer_wrapper" ]; then
         filter=$root/usr/lib/m1136-independent/cups/filter/gstoraster
         mkdir -p "${filter%/*}" "$root/run/m1136-independent-cups"
         ln "$root/render-token" "$root/run/m1136-independent-cups/render-token"
-        sed "s|/usr/lib/cups/filter/gstoraster|$renderer|" "$root/gstoraster.py" > "$filter"
-        chmod 755 "$filter"
+        if [ "$renderer" = /usr/lib/cups/filter/gstoraster ]; then
+            install -m 755 "$renderer_wrapper" "$filter"
+        else
+            sed "s|/usr/lib/cups/filter/gstoraster|$renderer|" "$renderer_wrapper" > "$filter"
+            chmod 755 "$filter"
+        fi
         renderer=$filter
     fi
     unlink "$root/serverbin/filter/gstoraster"

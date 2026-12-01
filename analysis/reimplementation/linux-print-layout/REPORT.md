@@ -175,6 +175,8 @@ The ARM64 Bookworm scheduler passed 18 real IPP submissions with simulated USB. 
 
 The extracted lab69 package passed the same 18 cases on Pi ARMv6. The real CUPS scheduler and packaged filters ran with simulated USB and independent bitmap checks. [Pi packaged replay](../../../toolchain/windows-driver-lab/pi-lab69-empty-selection.CYTZBu/pi-packaged-empty.txt) · [Cross-architecture comparison](../../../toolchain/windows-driver-lab/pi-lab69-empty-selection.CYTZBu/arm64-pi-empty-comparison.txt)
 
+The newer PDF filter can attest an empty selection from its private gzip filter pipe after checking the runtime token and exact decoded extent. It does not extend that status to an ordinary unframed PDF pipe. The actual gzip IPP replay is recorded separately from the lab69 controls. [Verified compressed PDF selections](GZIP-IPP.md#verified-empty-selections-in-compressed-pdf-jobs)
+
 ```sh
 M1136_LAYOUT_REVISION=566e245 sh analysis/reimplementation/linux-print-layout/replay.sh --multi-document-empty
 ```

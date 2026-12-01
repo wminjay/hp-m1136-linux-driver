@@ -456,13 +456,11 @@ def verify_filter_process():
             until = time.monotonic() + 6
             while process.poll() is None and time.monotonic() < until:
                 if path is None:
-                    # Both seekable spools are unlinked while the wrapper waits for input.
-                    if (
-                        sum(
-                            " (deleted)" in os.readlink(fd)
-                            for fd in (proc / "fd").iterdir()
-                        )
-                        >= 2
+                    # Input validation waits on stdin with an unlinked input spool.
+                    # The selection-output spool is not created until input settles.
+                    if any(
+                        path.startswith(env["TMPDIR"] + "/") and path.endswith(" (deleted)")
+                        for path in (os.readlink(fd) for fd in (proc / "fd").iterdir())
                     ):
                         break
                 elif (proc / "exe").resolve() == Path("/usr/lib/cups/filter/pdftopdf"):

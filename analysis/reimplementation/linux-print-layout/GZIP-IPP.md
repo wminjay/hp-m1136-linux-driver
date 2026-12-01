@@ -8,9 +8,9 @@ The lab67 private filter directory omitted this program. Debian Bookworm
 provides it in `cups-core-drivers`, a dependency of the driver's existing
 `cups` dependency.
 
-The Debian builder now provides the private, root-owned 0555
-`filter/gziptoany` wrapper that executes the distro filter. The scheduler
-continues to do the decompression in its normal filter chain.
+Lab68 and lab69 provide a private, root-owned 0555 `filter/gziptoany`
+wrapper that executes the distro filter. The newer private implementation
+validates all gzip members before publishing decoded bytes.
 
 ## Reproduction
 
@@ -18,7 +18,10 @@ continues to do the decompression in its normal filter chain.
 sh analysis/reimplementation/linux-print-layout/replay_gzip_ipp.sh
 ```
 
-The historical replay used ipptool with the IPP compression attribute. ipptool opens its fixture through the CUPS file API and decodes gzip before transmission. The raw HTTP replay under Gzip member boundaries below sends the original gzip bytes. [OpenPrinting ipptool source](https://github.com/OpenPrinting/cups/blob/v2.4.2/tools/ipptool.c#L1291-L1305)
+The replay sends the original gzip bytes over loopback HTTP inside the IPP
+request. A precompressed `ipptool FILE` can reach CUPS as plain bytes because
+ipptool opens its fixture through the CUPS file API, which decodes gzip.
+[OpenPrinting ipptool source](https://github.com/OpenPrinting/cups/blob/v2.4.2/tools/ipptool.c#L1291-L1305)
 
 The replay uses the cached Lima/nerdctl
 `m1136-ipp-layout-native-env:local` ARM64 Bookworm image
@@ -69,3 +72,49 @@ single-member control, and all six malformed requests stopped before
 producing ZJS. This prototype covered nonempty output through the file
 backend. The packaged lab69 still forwards to the system filter.
 [Prototype raw IPP replay](../../../toolchain/windows-driver-lab/pi-lab69-empty-selection.CYTZBu/arm64-gzip-wire-strict.txt)
+
+## Private backend replay
+
+```sh
+sh analysis/reimplementation/linux-print-layout/replay.sh --gzip-wire
+sh analysis/reimplementation/linux-print-layout/replay.sh --multi-document-empty
+sh analysis/reimplementation/linux-print-layout/replay.sh --single-document-partial
+```
+
+The wire test uses the actual private backend and fake USB. Both Print-Job
+and Send-Document submit a one-member PDF control and a two-member PDF split
+inside its header. Each produces one transfer with the exact raster and ZJS
+of the plain control. The malformed cases start with a full printable PDF
+as the first member, followed by a truncated header, truncated trailer,
+incorrect CRC, or trailing bytes. In both submission paths they fail before
+the backend opens USB. [ARM64 raw wire receipt](../../../toolchain/windows-driver-lab/local-gzip-wire.20261130/gzip-wire-cf70e8e.txt)
+
+## Verified empty selections in compressed PDF jobs
+
+Without a PDF-side consumer for the gzip completion record, the first
+compressed empty document canceled the job even though its uncompressed
+sibling could print. The private PDF filter now accepts the `M13G` header
+only on its private document pipe. It verifies the scheduler's render token
+and stages exactly the declared decoded byte count through EOF. The header
+is not passed to QPDF or the system filter. The same strict QPDF checks used
+for regular files apply to verified gzip input, including the system filter
+confirmation for 1-up. An ordinary input pipe still cannot attest an empty
+selection from EOF alone. This uses two temporary disk spools, not an
+in-memory copy or a new public IPP document format.
+
+The ARM64 Bookworm replay passed 30 real IPP jobs with simulated USB. It
+checked both 1-up and 2-up, compressed empty documents before and after
+printable documents, exact pixels for selected pages from compressed PDFs,
+and zero USB attempts when every document was empty or any document had
+corrupt gzip or a malformed PDF. Direct filter controls also rejected a
+truncated header, a wrong token and short or extra decoded bodies before
+emitting anything. The gzip wire, mixed-format, multi-document, N-up
+and unframed pipe replays passed their existing checks; the ordinary layout
+replay still reports Bookworm's known PDF auto-rotation differences. The
+renderer test confirmed gzip-encoded direct CUPS Raster parity and zero
+writes after late Ghostscript failure. These are isolated checks, not
+physical printing.
+[Empty selection](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/multi-document-empty.txt) ·
+[Raw wire](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/gzip-wire.txt) ·
+[Renderer failure](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/single-document-partial.txt) ·
+[Unframed PDF pipe](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/unframed-pipe-layout.txt)
