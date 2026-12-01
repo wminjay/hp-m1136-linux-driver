@@ -56,7 +56,7 @@ SANE 前端以 16 KiB 分块写入 `/var/tmp` 的匿名临时文件。文件系�
 
 旧后端在最后一次 `sane_read` 成功交付像素后，仍持有匿名图像文件，直到句柄关闭、重新扫描或参数变化。新测试在读完 27,959,283 字节 RGB 后、客户端保留句柄且还没读 EOF 时核对描述符，在 lab72 源码上复现残留。修复后最后一次成功读立即关闭文件；保留实际参数和稳定 EOF，零长度读不会提前丢弃未读图像。原生测试还核对同句柄复扫、阻塞模式及参数变更后的状态，以及 600 dpi 整幅线稿在最后一行交付后没有匿名文件残留。取消过程中不改变工作进程或 USB 处置。
 
-ARM64 的优化及 ASan／UBSan 构建、Pi ARMv6 的优化构建均通过。两边的真实 `scanimage` 从合成工作进程收到同一份 4,319,400 字节整幅线稿，核对所有位和行填充，PBM 摘要一致。这些测试没有实体 USB，也未切换生产。[ARM64 基线和修复](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/arm64.txt) · [Pi ARMv6 和 scanimage](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/pi.txt)
+ARM64 的优化及 ASan／UBSan 构建、Pi ARMv6 的优化构建均通过。两边的真实 `scanimage` 从合成工作进程收到同一份 4,319,400 字节整幅线稿，核对所有位和行填充，PBM 摘要一致。随后用 lab73 包内二进制在 Pi 重放并得到相同 PBM。ARM64 另通过 1200 dpi 固定灰度选区及灰度／彩色条带的合成 `scanimage` 回放，主机 292 项扫描回归通过。这些测试没有实体 USB，也未切换生产。[ARM64 基线和修复](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/arm64.txt) · [Pi ARMv6 和 scanimage](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/pi.txt) · [Pi 包内回放](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/pi-packaged-sane.log) · [1200 dpi 条带](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/strips-arm64.txt)
 
 ## 分块交付与高分辨率预算
 

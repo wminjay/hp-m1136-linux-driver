@@ -2,9 +2,17 @@
 
 ## 当前 Pi 验收组合
 
-当前验收归档为 lab72+roi1200／lineart11，生产回退仍为 lab33／lineart5。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab72-candidate/m1136-independent-armhf-lab72-lineart11-candidate.tar.gz) · [操作指南](OPERATOR.md)
+当前验收归档为 lab73+roi1200／lineart11，生产回退仍为 lab33／lineart5。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab73-candidate/m1136-independent-armhf-lab73-lineart11-candidate.tar.gz) · [操作指南](OPERATOR.md)
+
+### lab73 的 SANE 图像暂存回收候选
+
+Pi ARMv6 从与 `60472aa` 一致的 77 个源文件两次原生构建 `0.1.0~lab73+roi1200`。安装包与对应源码可逐字节重建。与 lab72 相比，90 个常规包内文件中只有 `libsane-m1136.so.1` 内容变化。包内 SANE 模块在隐藏 USB 的 Pi 隔离单元，用合成工作进程验证描述符回收与 4,319,400 字节整幅线稿；系统 `scanimage` 的 PBM 与 ARM64 对照一致。隔离升级和回退通过，未切换生产。[原生构建](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/pi-build.log) · [包内对照](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/payload-audit.txt) · [包内 SANE 回放](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/pi-packaged-sane.log) · [成对验收](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/pi-pair.log)
+
+归档 SHA-256 为 `386b42cf66b3faeafd9e38b7e7c4a3b7e73910d3c2a80b298ae57b524cd5d2bc`，两次装配一致，解包九项校验通过。实体复验和公开发行许可仍未完成。[解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab73-candidate/readback.txt)
 
 ### lab72 的打印输入取消候选
+
+[lab72 历史归档](../../../toolchain/windows-driver-lab/linux-armhf-lab72-candidate/m1136-independent-armhf-lab72-lineart11-candidate.tar.gz)
 
 Pi ARMv6 用与 `30f221c` 一致的 77 个源文件两次原生构建 `0.1.0~lab72+roi1200`，安装包及对应源码重建逐字节相同。90 个包内常规文件的校验通过，与 lab71 相比只有 `print_cups_usb.py` 内容变化。Pi 隔离升级、回退、依赖保护及卸载通过，生产状态一致。包内实际后端在 CUPS 等待滤镜写端关闭时响应 `Cancel-Job`，零 USB 尝试；随后相同 PDF 的 503 字节 ZJS 与 ARM64 对照一致。另在 Pi 通过 24 项后端测试和 16 项普通多文档／直通回放，十份成功输出的完整摘要均与 ARM64 一致。[多文档对照](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/cross-arch-multidoc.txt) · [原生重建](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/pi-build.log) · [包内对照](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/payload-audit.txt) · [Pi 成对测试](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/pi-pair.log) · [取消回放](../linux-print-status/REPORT.md#等待滤镜输出时取消打印)
 
