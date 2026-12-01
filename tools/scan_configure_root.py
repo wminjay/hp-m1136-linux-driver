@@ -21,7 +21,7 @@ from tools import print_first_page_issue as issue
 from tools import scan_configure_package as package
 from tools import scan_configure_verify as verifier
 from tools import scan_capture_package as capture_package
-from driver_reimplementation.scanner_capture_profile import CONFIGURATIONS_1200, CONFIGURE_1200, GRAY_1200_STRIP, RGB_1200
+from driver_reimplementation.scanner_capture_profile import CONFIGURATIONS_1200, RGB_1200, STRIP_CONFIGURATIONS_1200
 
 
 def run(directory,package_pin):
@@ -75,7 +75,7 @@ def run(directory,package_pin):
             need(all(row['ActiveState']=='inactive' for row in states().values()),'paused units')
             profile=p['capture'].get('profile')
             rgb=profile==RGB_1200.configuration
-            strip=profile==GRAY_1200_STRIP.configuration
+            strip=profile in STRIP_CONFIGURATIONS_1200
             exact=profile in CONFIGURATIONS_1200
             paused=issue.device_holders({'device':{'address':p['address']}},scanner=True)
             boot=capture_package.kernel_boot_id() if exact else None
@@ -120,7 +120,7 @@ def run(directory,package_pin):
             result.update(result=package.restored_result(profile,checked,code),services_restored=True,
                           verification=checked,output=str(output),units=final)
             log('window-finished',verification=checked,units=final)
-            if (profile==CONFIGURE_1200 or rgb) and checked['set_acknowledged'] and checked['protocol_released']:
+            if package.may_issue_capture_grant(profile) and checked['set_acknowledged'] and checked['protocol_released']:
                 if rgb:
                     leaf=package.RGB_QUALIFICATION_FILE
                     receipt=package.rgb_qualification(boot,p['address'],cleanup['node_identity'],p['library_sha256'],

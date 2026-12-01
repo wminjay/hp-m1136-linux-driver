@@ -102,7 +102,7 @@ RGB_1200 = Reviewed1200(
     first_image_ms=90_000,
 )
 CAPTURES_1200 = {item.capture: item for item in (GRAY_1200, RGB_1200)}
-# Capture remains model-only. The Gray strip has a separate no-START inspection profile.
+# Strip acquisition remains model-only. Configuration can be inspected without START.
 GRAY_1200_STRIP = Reviewed1200(
     'gray-1200-right-strip-configure-v1', 'gray-1200-right-strip-capture-v1',
     'Gray8', (0, 750, 1169, 850),
@@ -112,14 +112,20 @@ GRAY_1200_STRIP = Reviewed1200(
     archive=ArchiveBudget(18 * MIB, 80 * MIB, 8512, 6 * MIB, 2 * MIB, 160 * MIB, 8600),
 )
 RGB_1200_STRIP = Reviewed1200(
-    None, 'rgb-1200-bottom-strip-capture-v1', 'RGB8', (1069, 0, 1169, 850),
+    'rgb-1200-bottom-strip-configure-v1', 'rgb-1200-bottom-strip-capture-v1',
+    'RGB8', (1069, 0, 1169, 850),
     'bf5769ac2f5bf2a238bdec89766b853cc5ca83c9427de55f3b37b8859710284e',
     10400, 1280, 11264, 44 * MIB, 64 * MIB, 4096,
     first_image_ms=90_000, min_width=10000, min_rows=1100, max_frames=4096, total_ms=480_000,
     archive=ArchiveBudget(40 * MIB, 144 * MIB, 8512, 6 * MIB, 2 * MIB, 240 * MIB, 8600),
     region='bottom strip',
 )
-CONFIGURATIONS_1200 = {item.configuration: item for item in (GRAY_1200, RGB_1200, GRAY_1200_STRIP)}
+STRIP_CONFIGURATIONS_1200 = {item.configuration: item for item in (GRAY_1200_STRIP, RGB_1200_STRIP)}
+CONFIGURATIONS_1200 = {
+    GRAY_1200.configuration: GRAY_1200,
+    RGB_1200.configuration: RGB_1200,
+    **STRIP_CONFIGURATIONS_1200,
+}
 ACQUISITIONS_1200 = {
     **CAPTURES_1200,
     GRAY_1200_STRIP.capture: GRAY_1200_STRIP,

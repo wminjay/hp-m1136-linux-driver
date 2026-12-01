@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import secrets
 
-from driver_reimplementation.scanner_capture_profile import CONFIGURATIONS_1200,GRAY_1200_STRIP,RGB_1200
+from driver_reimplementation.scanner_capture_profile import CONFIGURATIONS_1200,GRAY_1200_STRIP,RGB_1200,RGB_1200_STRIP
 from driver_reimplementation.scanner_configure import plan
 from driver_reimplementation.scanner_settings import ScanRect
 from tools import print_first_page_root_client as client
@@ -28,6 +28,8 @@ def model_suite(profile):
         return MODEL_MODULES+('test_scanner_configure_rgb',), MODEL_TEST_COUNT+5
     if profile==GRAY_1200_STRIP.configuration:
         return MODEL_MODULES+('test_scanner_configure_gray_strip',), MODEL_TEST_COUNT+4
+    if profile==RGB_1200_STRIP.configuration:
+        return MODEL_MODULES+('test_scanner_configure_rgb_strip',), MODEL_TEST_COUNT+5
     return MODEL_MODULES, MODEL_TEST_COUNT
 
 
