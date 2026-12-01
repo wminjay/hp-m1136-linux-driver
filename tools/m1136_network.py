@@ -129,8 +129,10 @@ def airsane_args(run, sane_dir, profile, program=AIRSANE):
 
 
 def airsane_access(profile):
-    return '\n'.join(['allow 127.0.0.1', 'allow ::1', *(f'allow {client}' for client in profile.clients),
-                      'deny 0.0.0.0/0', 'deny ::/0', ''])
+    # Cutover polls ScannerStatus at the configured LAN endpoint. Linux uses
+    # that same address as the source of the local connection.
+    return '\n'.join(['allow 127.0.0.1', 'allow ::1', f'allow {profile.address}/32',
+                      *(f'allow {client}' for client in profile.clients), 'deny 0.0.0.0/0', 'deny ::/0', ''])
 
 
 def main(argv=None):

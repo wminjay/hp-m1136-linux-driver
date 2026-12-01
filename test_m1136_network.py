@@ -80,7 +80,10 @@ class NetworkProfileTest(unittest.TestCase):
         self.assertIn('--mdns-announce=true', args)
         self.assertIn('--interface=eth0', args)
         self.assertIn('--announce-base-url=http://printpi.local:18090', args)
-        self.assertIn('allow 192.168.100.10/32\nallow fe80::10/128\ndeny 0.0.0.0/0\n', airsane_access(profile))
+        self.assertEqual(airsane_access(profile).splitlines(), [
+            'allow 127.0.0.1', 'allow ::1', 'allow 192.168.100.30/32',
+            'allow 192.168.100.10/32', 'allow fe80::10/128', 'deny 0.0.0.0/0', 'deny ::/0',
+        ])
 
     def test_ambiguous_or_malformed_profiles_fail(self):
         for candidate in (PROFILE + 'ipp_port=631\n', PROFILE.replace('18090', '1631'),

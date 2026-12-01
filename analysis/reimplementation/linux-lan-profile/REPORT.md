@@ -1,5 +1,11 @@
 # Pi 独立驱动的 Mac 网络验收
 
+## LAN AirSane 的本机状态查询
+
+配置 `lan.conf` 时，切换工具通过配置的 IPv4 地址查询 AirSane 的 `ScannerStatus`。Linux 为这条本机连接选择同一个 IPv4 地址作为源地址。若 `clients` 只列客户端地址，旧访问规则会拒绝该查询，切换或回退可能因无法确认扫描器空闲而停止。新生成的 AirSane 规则允许配置地址的一个 `/32`，保留客户端及其余拒绝规则。CUPS 规则保持原样。 [状态检查](../../../tools/m1136_cutover.py#L97) · [访问规则](../../../tools/m1136_network.py#L131)
+
+在无外部网络和 USB 的 ARM64 Bookworm 容器中，通过真实 AirSane 和合成 SANE 设备复现了这一行为。使用相同 `ScannerStatus` 路径时，旧规则拒绝本机地址，新规则返回 HTTP 200。指定客户端在两次测试中均返回 HTTP 200，未列入的地址在两次测试中均被拒绝。源码修复待随下一版驱动包交付。 [离线回放](../../../toolchain/windows-driver-lab/local-airsane-lan-self.20261201/replay.sh) · [回放回执](../../../toolchain/windows-driver-lab/local-airsane-lan-self.20261201/replay.txt)
+
 ## Mac PDF 到实体 USB
 
 Pi 保持 lab33，仅在维护窗口为 `M1136Independent` 开启共享并监听 `1631`。访问规则限于本次 Mac 的地址。Mac 通过 IPP 提交已校验的低覆盖率 A4 PDF，单面一份。独立 CUPS 的作业 `M1136Independent-5` 依次执行 `pdftopdf`、`gstoraster`、`rastertom1136` 和 `m1136usb`，状态为 `completed`。USB 尝试记录为 3079 字节，SHA-256 `9838d32c97c3a51e88a5105c884e0d6215bd80c7a16d09af5358d959e25243a0`，与此前独立解码的单页流一致。CUPS 的纸张完成计数为 0，用户在现场确认实际输出一张且标记完整。实体尺寸尚未量测。[单页解码](../print-cups-single-sheet/REPORT.md) · [Mac 提交](../../../toolchain/windows-driver-lab/pi-ipp-physical.iL4qp3/submit.log) · [Pi 结果](../../../toolchain/windows-driver-lab/pi-ipp-physical.iL4qp3/pi-final.log)
