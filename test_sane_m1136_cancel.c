@@ -20,6 +20,7 @@ SANE_Status sane_m1136_control_option(SANE_Handle, SANE_Int, SANE_Action, void *
 SANE_Status sane_m1136_get_parameters(SANE_Handle, SANE_Parameters *);
 SANE_Status sane_m1136_start(SANE_Handle);
 SANE_Status sane_m1136_read(SANE_Handle, SANE_Byte *, SANE_Int, SANE_Int *);
+SANE_Status sane_m1136_set_io_mode(SANE_Handle, SANE_Bool);
 void sane_m1136_cancel(SANE_Handle);
 
 static void check(int passed, const char *description) {
@@ -82,6 +83,9 @@ static void check_spool(SANE_Handle handle) {
           parameters.pixels_per_line == 4093 && parameters.bytes_per_line == 4093 * 3,
           "publish validated worker dimensions");
     size_t size = (size_t)parameters.bytes_per_line * parameters.lines;
+    check(descriptor_count() == descriptors + 1 &&
+          sane_m1136_read(handle, NULL, 0, &count) == SANE_STATUS_GOOD && !count &&
+          descriptor_count() == descriptors + 1, "zero-length read does not retire the live spool");
     for (size_t offset = 0; offset < size; offset += (size_t)count) {
         size_t expected = size - offset < sizeof(pixels) ? size - offset : sizeof(pixels);
         check(sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_GOOD &&
@@ -89,12 +93,27 @@ static void check_spool(SANE_Handle handle) {
         for (SANE_Int byte = 0; byte < count; ++byte)
             check(pixels[byte] == (unsigned char)((offset + (size_t)byte) & 255u), "check the large RGB stream");
     }
-    check(sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_EOF && !count &&
-          getrusage(RUSAGE_SELF, &after) == 0 && unlink("worker.large") == 0, "large frame reaches normal EOF");
+    check(descriptor_count() == descriptors, "last successful read releases the spool with the handle still open");
+    SANE_Parameters completed;
+    check(sane_m1136_get_parameters(handle, &completed) == SANE_STATUS_GOOD &&
+          completed.format == parameters.format && completed.depth == parameters.depth &&
+          completed.lines == parameters.lines && completed.pixels_per_line == parameters.pixels_per_line &&
+          completed.bytes_per_line == parameters.bytes_per_line && completed.last_frame == parameters.last_frame,
+          "actual parameters survive spool retirement");
+    check(sane_m1136_set_io_mode(handle, SANE_FALSE) == SANE_STATUS_GOOD &&
+          sane_m1136_set_io_mode(handle, SANE_TRUE) == SANE_STATUS_UNSUPPORTED,
+          "completed frame preserves blocking mode contract");
+    check(sane_m1136_read(handle, NULL, 0, &count) == SANE_STATUS_EOF && !count &&
+          sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_EOF && !count &&
+          getrusage(RUSAGE_SELF, &after) == 0 && unlink("worker.large") == 0, "large frame reaches stable EOF");
     printf("Verified %zu bytes with %ld KiB additional frontend peak RSS.\n", size, after.ru_maxrss - before.ru_maxrss);
     check(after.ru_maxrss - before.ru_maxrss < 8192, "frontend RSS does not scale with the frame");
+    check(sane_m1136_start(handle) == SANE_STATUS_GOOD && descriptor_count() == descriptors + 1 &&
+          sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_GOOD && count == 12 &&
+          descriptor_count() == descriptors, "repeat scan on the same handle releases its own spool");
     check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, color, NULL) == SANE_STATUS_GOOD &&
-          descriptor_count() == descriptors, "released the completed frame spool");
+          sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_INVAL && !count,
+          "new settings retire the completed frame metadata");
 }
 
 #if M1136_SANE_FULL_PLATEN_600_GRAY
@@ -147,6 +166,7 @@ static void check_full_platen_lineart_spool(void) {
               length == (SANE_Int)sizeof(row) && !memcmp(row, expected, sizeof(row)),
               "full-platen Lineart rows keep their bits and padding");
     }
+    check(anonymous_spool().st_size == -1, "full-platen Lineart spool is released on the last successful row");
     check(sane_m1136_read(handle, row, sizeof(row), &length) == SANE_STATUS_EOF && !length,
           "full-platen Lineart reaches exact EOF");
     sane_m1136_close(handle);

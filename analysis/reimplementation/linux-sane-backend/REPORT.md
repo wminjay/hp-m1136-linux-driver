@@ -52,6 +52,12 @@ SANE 前端以 16 KiB 分块写入 `/var/tmp` 的匿名临时文件。文件系�
 
 在隔离的 Debian 12 aarch64 容器中，GCC 12 优化构建和 ASan／UBSan 构建均通过。两个构建逐字节核对同一份 27,959,283 字节 RGB 图像，前端峰值 RSS 增量均为 0 KiB。原生测试还核对文件尺寸限制导致的短写、完整输出后的工作进程失败、尾随数据及描述符回收，并验证三行宽 32,771 像素的线稿在分块间的结果。验收使用合成工作进程，未操作 Pi 或实体设备。[原生测试](../../../test_sane_m1136_cancel.c) · [工作进程夹具](../../../tools/sane_cancel_worker_fixture.py)
 
+### 最后像素交付后立即释放暂存
+
+旧后端在最后一次 `sane_read` 成功交付像素后，仍持有匿名图像文件，直到句柄关闭、重新扫描或参数变化。新测试在读完 27,959,283 字节 RGB 后、客户端保留句柄且还没读 EOF 时核对描述符，在 lab72 源码上复现残留。修复后最后一次成功读立即关闭文件；保留实际参数和稳定 EOF，零长度读不会提前丢弃未读图像。原生测试还核对同句柄复扫、阻塞模式及参数变更后的状态，以及 600 dpi 整幅线稿在最后一行交付后没有匿名文件残留。取消过程中不改变工作进程或 USB 处置。
+
+ARM64 的优化及 ASan／UBSan 构建、Pi ARMv6 的优化构建均通过。两边的真实 `scanimage` 从合成工作进程收到同一份 4,319,400 字节整幅线稿，核对所有位和行填充，PBM 摘要一致。这些测试没有实体 USB，也未切换生产。[ARM64 基线和修复](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/arm64.txt) · [Pi ARMv6 和 scanimage](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/pi.txt)
+
 ## 分块交付与高分辨率预算
 
 SANE 工作进程先分块核对完整 PGM／PPM 的头、长度和原回执摘要，校验通过后才发出 `M113` 头。发送前逐块重算累积摘要，发送过程中出现的变化使工作进程退出失败。SANE 只有在收齐图像并确认子进程实际退出 0 后才提供像素。采集阶段及实体设备原始帧、USB 读入和回执格式继续沿用当前路径。输出报错发生在已确认 RELEASE、关闭及归档之后。[工作进程](../../../tools/scan_sane_worker.py) · [SANE 后端](../../../driver_reimplementation/native/sane_m1136.c)

@@ -8,6 +8,8 @@
 
 lab71 给私有 gzip 滤镜设置单文档 129 MiB 压缩输入、128 MiB 解压数据和 4096 成员上限。Pi ARMv6 包内 15 项原始 IPP 请求和 32 项页范围用例与 ARM64 隔离结果一致，超限不会让同作业内其他页面送印。这不是调度器总磁盘配额。[压缩暂存上限](analysis/reimplementation/linux-print-layout/GZIP-IPP.md#gzip-spool-limits-after-lab70)
 
+SANE 新源码在最后一次成功读取像素后立即关闭匿名图像暂存文件，客户端不必关闭句柄才能释放空间。ARM64 和 Pi ARMv6 分别验证描述符回收、实际参数、EOF 和同句柄复扫；实用 `scanimage` 输出的整幅合成线稿逐字节一致。[扫描暂存回收](analysis/reimplementation/linux-sane-backend/REPORT.md#最后像素交付后立即释放暂存)
+
 新打印后端在等滤镜管道时也能响应取消。ARM64 隔离 CUPS 和 Pi ARMv6 解包候选的 `Cancel-Job` 均在写端保持打开时使后端退出，没有进入 USB；随后同一 PDF 正常完成一次模拟写入。此前 lab71 的等待已复现，真实 USB 写入中的取消仍待验收。[取消回放](analysis/reimplementation/linux-print-status/REPORT.md#等待滤镜输出时取消打印)
 
 lab68 接收 IPP gzip PDF 的 Print-Job 与 Send-Document。Ghostscript 启动器只有成功退出时才向下游提交结算标记，防止在已完成一页但转换器失败时发送该页。合成 IPP 验证成功件和错误件后，另核对 PDF、PNG 和文本混合件的页序。lab69 已验证未压缩 PDF 的空选择，多文档可继续输出其余页，整份为空时零写入且正常完成。该封存包上的 gzip 或普通管道 PDF 空选择仍会取消。隔离 IPP 另复现了系统 gzip 滤镜忽略后续成员的问题。[空页选择](analysis/reimplementation/linux-print-layout/REPORT.md#verified-empty-pdf-selections) · [压缩输入](analysis/reimplementation/linux-print-layout/GZIP-IPP.md) · [光栅结算](analysis/reimplementation/linux-print-layout/REPORT.md#renderer-exit-after-a-complete-raster-page)

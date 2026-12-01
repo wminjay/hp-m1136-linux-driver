@@ -426,7 +426,7 @@ static int scan_dpi(const struct scanner *s) {
 SANE_Status API(get_parameters)(SANE_Handle handle, SANE_Parameters *out) {
     struct scanner *s = handle;
     if (!s || !out) return SANE_STATUS_INVAL;
-    if (s->image_fd >= 0 && !s->cancelled) *out = s->parameters;
+    if (s->bytes && !s->cancelled) *out = s->parameters;
     else {
         int width = s->edges[2] - s->edges[0], height = s->edges[3] - s->edges[1];
         int dpi = scan_dpi(s);
@@ -731,7 +731,7 @@ SANE_Status API(read)(SANE_Handle handle, SANE_Byte *data, SANE_Int maximum, SAN
     *length = 0;
     if (!s || maximum < 0 || (maximum && !data)) return SANE_STATUS_INVAL;
     if (s->cancelled) return SANE_STATUS_CANCELLED;
-    if (s->image_fd < 0) return SANE_STATUS_INVAL;
+    if (!s->bytes) return SANE_STATUS_INVAL;
     size_t count = s->bytes - s->offset;
     if (!count) return SANE_STATUS_EOF;
     if (count > (size_t)maximum) count = maximum;
@@ -747,6 +747,11 @@ SANE_Status API(read)(SANE_Handle handle, SANE_Byte *data, SANE_Int maximum, SAN
         copied += (size_t)n;
     }
     s->offset += count;
+    if (s->offset == s->bytes) {
+        /* Keep frame metadata and EOF on this handle, but release its disk space. */
+        close(s->image_fd);
+        s->image_fd = -1;
+    }
     *length = (SANE_Int)count;
     return SANE_STATUS_GOOD;
 }
@@ -757,7 +762,7 @@ void API(cancel)(SANE_Handle handle) {
 }
 
 SANE_Status API(set_io_mode)(SANE_Handle handle, SANE_Bool nonblocking) {
-    if (!handle || ((struct scanner *)handle)->image_fd < 0) return SANE_STATUS_INVAL;
+    if (!handle || !((struct scanner *)handle)->bytes) return SANE_STATUS_INVAL;
     return nonblocking ? SANE_STATUS_UNSUPPORTED : SANE_STATUS_GOOD;
 }
 
