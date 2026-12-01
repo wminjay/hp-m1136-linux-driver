@@ -209,7 +209,7 @@ class Gray1200Strip(unittest.TestCase):
             with self.subTest(profile=profile,mode=mode,dpi=dpi,rect=rect),self.assertRaises(ValueError):
                 plan(TEMPLATE,rect,mode=mode,dpi=dpi,profile=profile)
         self.assertNotIn(STRIP.capture,profiles.CAPTURES_1200)
-        self.assertNotIn(STRIP.configuration,profiles.CONFIGURATIONS_1200)
+        self.assertIs(profiles.CONFIGURATIONS_1200[STRIP.configuration],STRIP)
         with self.assertRaisesRegex(ValueError,'requires spooled frames and pixels'):
             SinglePageCapture(ScanJobSettings.from_wire(requested_settings()),None,self.clock,profile=STRIP.capture)
         factory=Mock()

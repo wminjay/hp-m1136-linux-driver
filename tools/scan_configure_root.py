@@ -21,7 +21,7 @@ from tools import print_first_page_issue as issue
 from tools import scan_configure_package as package
 from tools import scan_configure_verify as verifier
 from tools import scan_capture_package as capture_package
-from driver_reimplementation.scanner_capture_profile import CONFIGURE_1200, RGB_1200
+from driver_reimplementation.scanner_capture_profile import CONFIGURATIONS_1200, CONFIGURE_1200, GRAY_1200_STRIP, RGB_1200
 
 
 def run(directory,package_pin):
@@ -73,12 +73,13 @@ def run(directory,package_pin):
                 log('stop-intent',unit=name);reply=window.control('stop',name);log('stop-return',unit=name,**reply)
                 need(reply==dict(returncode=0,stdout_bytes=0,stderr_bytes=0) and states()[name]['ActiveState']=='inactive','service stop')
             need(all(row['ActiveState']=='inactive' for row in states().values()),'paused units')
-            paused=issue.device_holders({'device':{'address':p['address']}},scanner=True)
-            log('paused-census',**paused)
             profile=p['capture'].get('profile')
             rgb=profile==RGB_1200.configuration
-            exact=profile==CONFIGURE_1200 or rgb
+            strip=profile==GRAY_1200_STRIP.configuration
+            exact=profile in CONFIGURATIONS_1200
+            paused=issue.device_holders({'device':{'address':p['address']}},scanner=True)
             boot=capture_package.kernel_boot_id() if exact else None
+            log('paused-census',**paused,**({'boot_id':boot} if strip else {}))
             package.verify(directory,package_pin,allow_control=True)
             args=['--template',str(path/'template.bin'),'--template-sha256',p['capture']['template_sha256'],
                   '--library',str(path/'libscan_usb_linux.so'),'--library-sha256',p['library_sha256'],
@@ -103,10 +104,11 @@ def run(directory,package_pin):
             need(all(row['ActiveState']=='inactive' for row in states().values()),'service activated during capture')
             log('known-child-cleanup',**checked)
             cleanup=issue.device_holders({'device':{'address':p['address']}},scanner=True)
-            log('cleanup-census',**cleanup)
+            cleanup_boot=capture_package.kernel_boot_id() if exact else None
+            log('cleanup-census',**cleanup,**({'boot_id':cleanup_boot} if strip else {}))
             need(issue.same_scan_connection(paused,cleanup),'same USB connection throughout configuration')
             if exact:
-                need(boot==capture_package.kernel_boot_id(),'same boot throughout configuration')
+                need(boot==cleanup_boot,'same boot throughout configuration')
             for name in window.START_ORDER:
                 if original[name]['ActiveState']!='active':continue
                 states(restoring=True);log('start-intent',unit=name);restored.add(name)
@@ -115,9 +117,10 @@ def run(directory,package_pin):
                 need(reply==dict(returncode=0,stdout_bytes=0,stderr_bytes=0) and
                      states(restoring=True)[name]['ActiveState']=='active','service restore')
             final=states(restoring=True);need(all(final[n]['ActiveState']==original[n]['ActiveState'] for n in window.UNITS),'original active set')
-            result.update(result='scan-config-window-finished',services_restored=True,verification=checked,output=str(output),units=final)
+            result.update(result=package.restored_result(profile,checked,code),services_restored=True,
+                          verification=checked,output=str(output),units=final)
             log('window-finished',verification=checked,units=final)
-            if exact and checked['set_acknowledged'] and checked['protocol_released']:
+            if (profile==CONFIGURE_1200 or rgb) and checked['set_acknowledged'] and checked['protocol_released']:
                 if rgb:
                     leaf=package.RGB_QUALIFICATION_FILE
                     receipt=package.rgb_qualification(boot,p['address'],cleanup['node_identity'],p['library_sha256'],

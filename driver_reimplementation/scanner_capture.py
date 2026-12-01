@@ -167,7 +167,8 @@ class SinglePageCapture:
             self._max_rows=full_platen.MAX_ROWS
             limits=replace(limits,total_ms=full_platen.TOTAL_MS)
             policy=Policy(max_payload=full_platen.FRAME_PAYLOAD)
-        _check_pixel_budget(rect, settings.resolution_dpi, self._pixel_limit)
+        _check_pixel_budget(rect, settings.resolution_dpi,
+                            configuration.pixels if configuration else self._pixel_limit)
         if expected_rows is not None and (type(expected_rows) is not int or not 1<=expected_rows<=10000):
             raise ValueError('Positive explicit expected row count or None required')
         if expected_width is not None and (type(expected_width) is not int or not 1<=expected_width<=65536):

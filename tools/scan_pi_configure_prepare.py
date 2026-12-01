@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import secrets
 
-from driver_reimplementation.scanner_capture_profile import CONFIGURE_1200,CONFIGURE_1200_RECT,RGB_1200
+from driver_reimplementation.scanner_capture_profile import CONFIGURATIONS_1200,GRAY_1200_STRIP,RGB_1200
 from driver_reimplementation.scanner_configure import plan
 from driver_reimplementation.scanner_settings import ScanRect
 from tools import print_first_page_root_client as client
@@ -26,12 +26,14 @@ MODEL_SOURCES=('test_scanner_capture.py','test_scanner_capture_run.py','test_sca
 def model_suite(profile):
     if profile==RGB_1200.configuration:
         return MODEL_MODULES+('test_scanner_configure_rgb',), MODEL_TEST_COUNT+5
+    if profile==GRAY_1200_STRIP.configuration:
+        return MODEL_MODULES+('test_scanner_configure_gray_strip',), MODEL_TEST_COUNT+4
     return MODEL_MODULES, MODEL_TEST_COUNT
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--native-build',type=Path,required=True)
-    parser.add_argument('--profile',choices=(CONFIGURE_1200,RGB_1200.configuration))
+    parser.add_argument('--profile',choices=tuple(CONFIGURATIONS_1200))
     parser.add_argument('--address',type=int,choices=range(1,128),metavar='USB_ADDRESS')
     args=parser.parse_args();os.umask(0o077)
     built=args.native_build.resolve(strict=True)
@@ -58,13 +60,14 @@ def main():
     files['template.bin']=source.read_bytes()
     known=json.loads((source.parent.parent/'assessment.json').read_bytes())
     package.need(hashlib.sha256(files['template.bin']).hexdigest()==known['settings_sha256'],'observed settings snapshot')
-    rect=ScanRect(*(CONFIGURE_1200_RECT if args.profile is not None else (0,0,100,100)))
+    candidate=CONFIGURATIONS_1200.get(args.profile)
+    rect=ScanRect(*(candidate.rect if candidate else (0,0,100,100)))
     prepared=dict(capture=plan(files['template.bin'],rect,profile=args.profile),address=args.address or native['address'],
                   library_sha256=native['library_sha256'],library_bytes=native['library_bytes'],output_name='scan-config-run-'+stamp)
     for name,data in files.items():
         target=work/'package'/name;target.parent.mkdir(mode=0o700,parents=True,exist_ok=True);target.write_bytes(data)
     modules,expected_tests=model_suite(args.profile)
-    extra=('test_scanner_configure_rgb.py',) if args.profile==RGB_1200.configuration else ()
+    extra=tuple(name+'.py' for name in modules if name not in MODEL_MODULES)
     models={name:(ROOT/name).read_bytes() for name in MODEL_SOURCES+extra}
     save(work,'plan.json',prepared);save(work,'native-build-reference.json',dict(evidence=str(built),**native))
     save(work,'source-pins.json',{name:hashlib.sha256(data).hexdigest() for name,data in {**files,**models}.items()})

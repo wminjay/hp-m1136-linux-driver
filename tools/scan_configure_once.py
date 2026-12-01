@@ -6,7 +6,7 @@ Exit130 denotes the deliberate pre-start cancellation, not an image result.
 """
 import argparse,json,os,resource
 from pathlib import Path
-from driver_reimplementation.scanner_capture_profile import (CONFIGURE_1200, CONFIGURE_1200_NATIVE_BYTES,
+from driver_reimplementation.scanner_capture_profile import (CONFIGURATIONS_1200, CONFIGURE_1200_NATIVE_BYTES,
                                                              CONFIGURE_1200_NATIVE_CALLS, RGB_1200)
 from driver_reimplementation.scanner_configure import plan,run
 from driver_reimplementation.scanner_settings import ScanRect
@@ -21,7 +21,7 @@ def main(argv=None):
     p.add_argument('--address',type=int,required=True);p.add_argument('--output',type=Path,required=True)
     p.add_argument('--device-lock',type=Path,help='provisioned shared Linux USB lease file')
     p.add_argument('--roi',type=int,nargs=4,required=True)
-    p.add_argument('--profile',choices=(CONFIGURE_1200, RGB_1200.configuration))
+    p.add_argument('--profile',choices=tuple(CONFIGURATIONS_1200))
     p.add_argument('--execute',action='store_true');a=p.parse_args(argv)
     template=read_template(a.template,a.template_sha256);rect=ScanRect(*a.roi);prepared=plan(template,rect,profile=a.profile)
     if not 1<=a.address<=127:raise ValueError('Current device address required')

@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import stat
 
-from driver_reimplementation.scanner_capture_profile import RGB_1200, configure_1200_selected
+from driver_reimplementation.scanner_capture_profile import GRAY_1200_STRIP, RGB_1200, configure_1200_selected
 
 DRIVER_MODULES=('__init__','loader','scanner_settings','scanner_wire','scanner_rows','scanner_session','scanner_transport',
     'scanner_completion','scanner_bridge','scanner_linux','scanner_capture','scanner_capture_files','scanner_capture_profile',
@@ -38,10 +38,24 @@ def configuration_arguments(capture):
         RGB_1200.check(capture['mode'],capture['resolution_dpi'],capture['rect'])
         need(capture['schema']=='m1136-one-rgb-scan-v1' and capture['source']=='Flatbed' and
              capture['settings_sha256']==RGB_1200.set_sha256,'reviewed RGB 1200 dpi SET')
+    elif profile==GRAY_1200_STRIP.configuration:
+        GRAY_1200_STRIP.check(capture['mode'],capture['resolution_dpi'],capture['rect'])
+        need(capture['schema']=='m1136-one-gray-scan-v1' and capture['source']=='Flatbed' and
+             capture['settings_sha256']==GRAY_1200_STRIP.set_sha256,'reviewed Gray8 1200 dpi strip SET')
     else:
         need(configure_1200_selected(profile,capture['mode'],capture['resolution_dpi'],capture['rect']),
              'reviewed 1200 dpi configuration profile')
     return ['--profile',profile,'--device-lock','/var/lib/m1136-independent/usb.lease']
+
+
+def restored_result(profile, verification, child_wait):
+    if profile==GRAY_1200_STRIP.configuration and not (
+        child_wait==130 and verification['classification']=='known-settings-acknowledged-released-without-start' and
+        verification['set_acknowledged'] is True and verification['protocol_released'] is True and
+        verification['start_sent'] is False
+    ):
+        return 'scan-config-window-set-not-acknowledged'
+    return 'scan-config-window-finished'
 
 
 def rgb_qualification(boot,address,node,library_pin,capture,package_pin,verified):
