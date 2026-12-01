@@ -57,8 +57,10 @@ Bookworm ARM64 在无网络和 USB 的环境通过 63 项子进程、独立核�
 
 维护窗口在暂停服务前把包摘要登记到 root 专有目录，并把已校验的源码、设置模板和原生库复制到普通用户只读的运行目录。子进程以 UID 1000 运行，在两个阶段开始前分别核对服务和 USB 连接。只有独立核验子进程、同一设备接口、同一空闲租约和未改动的服务配置后，监督进程才恢复原服务集合。失败时记录实际退出状态、租约 inode 和保留阶段，供只读工具复核。[维护窗口](../../../tools/scan_strip_root.py) · [单次登记](../../../tools/scan_strip_registry.py) · [失败回执](../../../tools/scan_strip_recovery_evidence.py)
 
-Pi 的扫描入口由主机重新核验准备包，再通过标准输入交给隔离解释器核对源码摘要。只读检查、目录初始化、实体执行和重连预检各有显式参数。隔离 ARM64 Linux 的 129 项回归验证了源码篡改拒绝、退出码与回执绑定、目录初始化、租约 inode 替换、重连判定、继承只读锁后的单次 GET6 及 1200 dpi 两阶段模型。实际重连判定还要求原租约与终止回执吻合、USB 断开及重新枚举、原有服务仍暂停。实体恢复阶段仍需把探针和服务恢复接入同一流程。[受信入口](../../../tools/scan_pi_strip_capture_execute.py) · [重连预检](../../../tools/scan_strip_recovery.py) · [GET6 探针](../../../tools/scan_strip_reconnect_probe.py)
+Pi 的扫描入口由主机重新核验准备包，再通过标准输入交给隔离解释器核对源码摘要。只读检查、目录初始化、实体执行、重连预检和重连恢复各有显式参数。隔离 ARM64 Linux 的 141 项回归验证了源码篡改拒绝、退出码与回执绑定、目录初始化、租约 inode 替换、重连判定、继承只读锁后的单次 GET6 及 1200 dpi 两阶段模型。实际重连判定要求原租约与终止回执吻合、USB 断开及重新枚举、原有服务仍暂停。[受信入口](../../../tools/scan_pi_strip_capture_execute.py) · [重连预检](../../../tools/scan_strip_recovery.py) · [GET6 探针](../../../tools/scan_strip_reconnect_probe.py)
 
 灰度和彩色准备包均在 Pi ARMv6 以 UID 1000 各通过 22 项模型且无跳过。主机重新构建清单并核对远端字节。两份包均固定在当时的 USB 地址 5，实体运行前应使用当前设备地址对应的准备包。[灰度准备回执](strip-capture-preparation/20261201-004220-1f0f6c/reviewed-package.json) · [彩色准备回执](strip-capture-preparation/20261201-004220-a8a9a4/reviewed-package.json)
 
 Pi ARMv6 的受信入口验证了灰度包并创建 root:root 0700 的 `strip-consumed` 和 `strip-windows`，随后只读验证彩色包和同一对目录。两次 SSH 和 root 调用均返回 0，两个目录为空。USB 地址仍为 5，CUPS 三个单元仍暂停，旧扫描租约仍为 `scan`。实体扫描尚未启动。[灰度核验与初始化](strip-capture-execution/20261201-005229-d1ad37/reviewed-result.json) · [彩色只读核验](strip-capture-execution/20261201-005245-332050/reviewed-result.json)
+
+`--restore-reconnect CHILD_SHA256` 使用原准备包和停止回执，每次核验通过的新连接只允许一个恢复尝试。普通探针继承父进程持有的只读锁，成功核对 GET6 及本地 USB 关闭后，root 再检查连接、持有者和原租约。探针及清除意图分别先落盘。只有同一租约 inode 已持久清空并留下回执，才依次恢复原活动服务。测试覆盖探针失败、重连变化、清空同步失败和服务启动失败，分别保留各阶段的证据。完整入口已在 Pi ARMv6 完成只读包核验，当前 USB 地址仍为 5，实体恢复和采集待验收。[恢复监督](../../../tools/scan_strip_restore.py) · [Pi 只读回执](strip-capture-execution/20261201-010051-a8493d/reviewed-result.json)
