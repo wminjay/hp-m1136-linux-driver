@@ -37,8 +37,10 @@ def _query(resource, operation, selector, fields, request_id):
 def _exchange(path, query):
     parent = path.parent.lstat()
     endpoint = path.lstat()
+    # CUPS can assign its socket to the service user. Authenticate the
+    # listening process and require its path to be in the protected directory.
     if (not stat.S_ISDIR(parent.st_mode) or parent.st_uid or parent.st_mode & 0o022 or
-            not stat.S_ISSOCK(endpoint.st_mode) or endpoint.st_uid):
+            not stat.S_ISSOCK(endpoint.st_mode)):
         raise ValueError('Unexpected private CUPS socket')
 
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as stream:
