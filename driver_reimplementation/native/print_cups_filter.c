@@ -14,6 +14,7 @@ enum { MAX_WIDTH = 4900, MAX_HEIGHT = 8200, MAX_STRIDE = (MAX_WIDTH + 31) / 32 *
 /* Private page options in the uncompressed CUPS Raster header. Zero-filled
    fields from older PPDs keep toner save off and RET enabled. */
 enum { TONER_SAVE = 9, RET_DISABLED = 10 };
+enum { RENDER_TOKEN_SIZE = 32 };
 
 struct paper {
     unsigned points_x, points_y_min, points_y_max, width, height, zjs;
@@ -78,6 +79,8 @@ struct raster_input {
     unsigned char sync[4];
     size_t sync_offset;
     uint64_t bytes;
+    uint64_t header_start;
+    unsigned char header_prefix[RENDER_TOKEN_SIZE];
 };
 
 /* Uncompressed CUPS raster reads exactly the requested header or row. Keep
@@ -91,6 +94,12 @@ static ssize_t read_raster(void *context, unsigned char *buffer, size_t length) 
         input->sync_offset += prefix;
     }
     size_t bytes = prefix + fread(buffer + prefix, 1, length - prefix, input->file);
+    uint64_t offset = input->bytes - input->header_start;
+    if (offset < sizeof(input->header_prefix)) {
+        size_t capture = sizeof(input->header_prefix) - (size_t)offset;
+        if (capture > bytes) capture = bytes;
+        memcpy(input->header_prefix + offset, buffer, capture);
+    }
     input->bytes += bytes;
     return ferror(input->file) ? -1 : (ssize_t)bytes;
 }
@@ -124,23 +133,34 @@ static int read_page(cups_raster_t *raster, const cups_page_header2_t *header,
     return 1;
 }
 
-static int write_render_header(const char *token_path, uint32_t length) {
-    unsigned char header[36];
+static int read_render_token(const char *token_path, unsigned char *token) {
     struct stat info;
     int fd = open(token_path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0) return 0;
-    int token_size = sizeof(header) - 4;
     int ok = !fstat(fd, &info) && S_ISREG(info.st_mode) && info.st_uid == 0 &&
-        (info.st_mode & 07777) == 0640 && info.st_size == token_size &&
-        read(fd, header, token_size) == token_size;
+        (info.st_mode & 07777) == 0640 && info.st_size == RENDER_TOKEN_SIZE &&
+        read(fd, token, RENDER_TOKEN_SIZE) == RENDER_TOKEN_SIZE;
     close(fd);
-    if (!ok) return 0;
+    return ok;
+}
+
+static int write_render_header(const unsigned char *token, uint32_t length) {
+    unsigned char header[RENDER_TOKEN_SIZE + 4];
+    memcpy(header, token, RENDER_TOKEN_SIZE);
     for (int i = 0; i < 4; ++i)
-        header[token_size + i] = (unsigned char)(length >> (24 - 8 * i));
+        header[RENDER_TOKEN_SIZE + i] = (unsigned char)(length >> (24 - 8 * i));
     return fwrite(header, 1, sizeof(header), stdout) == sizeof(header);
 }
 
 static const char *convert(FILE *file) {
+    unsigned char token[RENDER_TOKEN_SIZE];
+    const char *token_path = getenv("M1136_RENDER_TOKEN_FILE");
+    const char *content_type = getenv("CONTENT_TYPE");
+    /* Direct CUPS raster skips Ghostscript, including when CUPS decompresses it. */
+    int direct_raster = content_type && !strcmp(content_type, "application/vnd.cups-raster");
+    int require_footer = token_path && !direct_raster;
+    if (token_path && !read_render_token(token_path, token))
+        return "Cannot read private CUPS render token";
     struct raster_input input = {.file = file};
     if (fread(input.sync, 1, sizeof(input.sync), file) != sizeof(input.sync) ||
         (memcmp(input.sync, "RaS3", 4) && memcmp(input.sync, "3SaR", 4)))
@@ -158,10 +178,14 @@ static const char *convert(FILE *file) {
     unsigned copies = 0, collate = 0;
     for (;;) {
         cups_page_header2_t header;
-        uint64_t before = input.bytes;
+        input.header_start = input.bytes;
         if (!cupsRasterReadHeader2(raster, &header)) {
-            if (input.bytes == before && feof(file) && !ferror(file) && has_page) break;
-            error = "Incomplete or invalid CUPS raster page header";
+            uint64_t tail = input.bytes - input.header_start;
+            int complete = require_footer ? tail == RENDER_TOKEN_SIZE &&
+                !memcmp(input.header_prefix, token, RENDER_TOKEN_SIZE) : tail == 0;
+            if (complete && feof(file) && !ferror(file) && has_page) break;
+            error = require_footer ? "Incomplete private CUPS raster or missing renderer success receipt" :
+                "Incomplete or invalid CUPS raster page header";
             goto done;
         }
         if (!header.NumCopies || header.NumCopies > 999 || header.Collate > 1) {
@@ -216,8 +240,7 @@ static const char *convert(FILE *file) {
         goto done;
     }
 
-    const char *token = getenv("M1136_RENDER_TOKEN_FILE");
-    if (token && !write_render_header(token, position)) {
+    if (token_path && !write_render_header(token, position)) {
         error = "Cannot write private CUPS render header";
         goto done;
     }
