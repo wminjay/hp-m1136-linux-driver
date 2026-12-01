@@ -6,6 +6,12 @@
 
 归档两次装配逐字节一致。从新目录解包，八个交付文件均通过校验。归档 SHA-256 为 `8e5627ece0f3f5c745b2cfc12e2bcc4b03aa40bccdc0d3eaad06187779cde202`。[新版验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab61-candidate.XhmtmU/m1136-independent-armhf-lab57-lab61-lineart11-candidate.tar.gz) · [归档校验](../../../toolchain/windows-driver-lab/linux-armhf-lab61-candidate.XhmtmU/readback.txt) · [Pi 成对验收](../../../toolchain/windows-driver-lab/pi-lineart11-native.7v6zja/pi-paired-lifecycle.txt) · [1200 dpi 实机](../linux-airsane-service/FIXED-1200.md#pi-上的-1200-dpi-固定选区实机-escl)
 
+### lab64 的 CUPS 多份打印候选
+
+Pi ARMv6 从 `1da678b` 的 73 个源文件原生构建 `0.1.0~lab64+roi1200`。源码归档在本地从干净解包目录重建后逐字节相同，SHA-256 为 `38fe0081ac3523ace66f4d9c9dfa6da2497aad7d73d3e433d19d46b722680b00`。从 Pi 取回的 ARM 包 SHA-256 为 `d36a59f0f10a06d2cb890fce3b89806ec49a2284338ab5b277c6f0c18a7213a5`。lab63 与 lab64 的 87 个常规文件中只有 `usr/lib/cups/filter/rastertom1136` 内容变化。[对应源码](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/m1136-independent_0.1.0~lab64+roi1200_source.tar.gz) · [ARMv6 包](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/m1136-independent_0.1.0~lab64+roi1200_armhf.deb) · [原生构建](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/pi-native-build.txt) · [包内文件对比](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/lab63-payload-diff.json)
+
+隔离 Pi 的实际包内滤镜对 34 页光栅的文件和管道输入生成相同 ZJS，32 页输出与 lab63 逐字节相同。末行截断和超过 16 MiB 输出预算的输入均产生零字节输出。lab64 与 lineart11 在独立 dpkg 根完成成对升级、回退、再安装、依赖保护和卸载。生产仍为 lab33／lineart5。[包内滤镜](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/pi-packaged-budget.txt) · [成对测试](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/pi-paired-lifecycle.txt)
+
 ### lab63 的纸盒详情候选
 
 Pi ARMv6 从 `d5ce688` 的 73 个源文件构建 `0.1.0~lab63+roi1200`。对应源码归档从干净解包目录重建后逐字节相同，SHA-256 为 `08ebdf886ffa1ae634fb35d86e48eafc5f76ca98dd727bcbb7f9ef4f529e04c6`。ARM 包取回后与 Pi 的 SHA-256 `cc81d4136210700e7fdff54528e037671372a01c9616e60f09b9df2ff96f0d94` 一致。包内原生 SANE 库保留 ARMv6 和 VFP ABI，1200 dpi 首图等待导出仍可用。[对应源码](../../../toolchain/windows-driver-lab/pi-lab63-management.JL3Lfk/m1136-independent_0.1.0~lab63+roi1200_source.tar.gz) · [ARMv6 包](../../../toolchain/windows-driver-lab/pi-lab63-management.JL3Lfk/m1136-independent_0.1.0~lab63+roi1200_armhf.deb) · [原生构建](../../../toolchain/windows-driver-lab/pi-lab63-management.JL3Lfk/pi-native-build.txt)
