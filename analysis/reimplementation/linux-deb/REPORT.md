@@ -4,7 +4,7 @@
 
 lab64+roi1200 与 lineart11 的验收归档包含两份 ARMv6 候选包、生产 lab33／lineart5 回退包、两份驱动对应源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。归档装配两次逐字节一致，新目录解包后九项校验均通过。归档 SHA-256 为 `7842dcc9a93dc87854f2a9c5ba3b6c772a89e335ef0f421975bc1e49e3a36878`。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab64-candidate.TM0y46/m1136-independent-armhf-lab64-lineart11-candidate.tar.gz) · [解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab64-candidate.TM0y46/readback.txt) · [操作指南](OPERATOR.md)
 
-### lab57／lab61 与 lineart11 历史归档
+### lab57、lab61 和 lineart11 历史归档
 
 此历史归档包含常规 lab57、可选高分辨率 lab61、lineart11、对应源码及实测的固定 1200 dpi eSCL 票据。两份驱动分别与 lineart11 通过 Pi ARMv6 隔离升级、回退、再安装、卸载、依赖及开机接管标记核对。实际打印服务、USB 计数、队列摘要、服务调用 ID 和租约经首尾对照。lab61／lineart11 临时启用后完成实体 1200 dpi Gray8 eSCL 取图，随后回退原服务并清除临时标志。
 
