@@ -2,9 +2,9 @@
 
 当前交付为 HP M1136 的独立 Linux 驱动，以 Raspberry Pi Model B Rev2／ARMv6 为验收平台。原厂 Windows CAB 和既有 Windows 试验用于确定协议及功能行为。历史开发记录保留此前的 Windows 候选及其测试结果。[当前交付与验收](#1-交付范围)
 
-现用 Pi 的 lab68／lineart11 验收归档包含候选、lab33／lineart5 回退包、对应的驱动源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。lab68 在 Pi ARMv6 两次原生构建逐字节一致，并通过隔离升级及回退。归档装配两次逐字节一致。lab66 的 600 dpi 整幅线稿修复经包内 SANE 及真实 `scanimage` 核对了 4,319,400 字节的合成 PBM。实体复测和公开发行许可仍待验收。[验收归档](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [操作指南](analysis/reimplementation/linux-deb/OPERATOR.md)
+现用 Pi 的 lab69／lineart11 验收归档包含候选、lab33／lineart5 回退包、对应的驱动源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。lab69 在 Pi ARMv6 两次原生构建逐字节一致，并通过隔离升级及回退。归档装配两次逐字节一致。lab66 的 600 dpi 整幅线稿修复经包内 SANE 及真实 `scanimage` 核对了 4,319,400 字节的合成 PBM。候选的实体复测和公开发行许可仍待验收。[验收归档](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [操作指南](analysis/reimplementation/linux-deb/OPERATOR.md)
 
-lab68 接收 IPP gzip PDF 的 Print-Job 与 Send-Document。Ghostscript 启动器只有成功退出时才向下游提交结算标记，防止在已完成一页但转换器失败时发送该页。合成 IPP 验证成功件和错误件后，另核对 PDF、PNG 和文本混合件的页序。不命中任何页面的独立 PDF 尚需可核验的空选择结果。[压缩输入](analysis/reimplementation/linux-print-layout/GZIP-IPP.md) · [光栅结算](analysis/reimplementation/linux-print-layout/REPORT.md#renderer-exit-after-a-complete-raster-page)
+lab68 接收 IPP gzip PDF 的 Print-Job 与 Send-Document。Ghostscript 启动器只有成功退出时才向下游提交结算标记，防止在已完成一页但转换器失败时发送该页。合成 IPP 验证成功件和错误件后，另核对 PDF、PNG 和文本混合件的页序。lab69 已验证未压缩 PDF 的空选择，多文档可继续输出其余页，整份为空时零写入且正常完成。gzip 或管道 PDF 的空选择仍会取消。隔离 IPP 另复现了系统 gzip 滤镜忽略后续成员的问题。[空页选择](analysis/reimplementation/linux-print-layout/REPORT.md#verified-empty-pdf-selections) · [压缩输入](analysis/reimplementation/linux-print-layout/GZIP-IPP.md) · [光栅结算](analysis/reimplementation/linux-print-layout/REPORT.md#renderer-exit-after-a-complete-raster-page)
 
 lab65 为活动扫描恢复记录每次连接的 GET6 尝试与结算，Pi 隔离验证重复恢复、连接地址复用和中断续接。LAN AirSane 允许 Pi 自身地址查询 ScannerStatus，隔离验证原客户端名单的约束。CUPS USB 后端在读取直通 ZJS 前取消额外 IPP 份数请求。[扫描恢复](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md#活动扫描恢复的设置请求重试) · [LAN 状态](analysis/reimplementation/linux-lan-profile/REPORT.md) · [直通份数](analysis/reimplementation/linux-print-status/REPORT.md#zjs-直通的份数边界)
 

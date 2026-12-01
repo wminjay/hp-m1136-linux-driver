@@ -18,6 +18,8 @@ continues to do the decompression in its normal filter chain.
 sh analysis/reimplementation/linux-print-layout/replay_gzip_ipp.sh
 ```
 
+The historical replay used ipptool with the IPP compression attribute. ipptool opens its fixture through the CUPS file API and decodes gzip before transmission. The raw HTTP replay under Gzip member boundaries below sends the original gzip bytes. [OpenPrinting ipptool source](https://github.com/OpenPrinting/cups/blob/v2.4.2/tools/ipptool.c#L1291-L1305)
+
 The replay uses the cached Lima/nerdctl
 `m1136-ipp-layout-native-env:local` ARM64 Bookworm image
 (`sha256:5986ac69875d25aaaca3590f2f079296df79712a965bf6dfb22eaf146c1b7bf4`),
@@ -41,4 +43,29 @@ the complete ZJS stream matched the uncompressed control byte for byte
 (`eea4bc63cdad5cce305dcda13b418eb129357b1ca7c9338e767d5de3aa512d82`,
 SHA-256). The independently decoded JBIG page also matched the captured
 CUPS raster and the control page. This replay qualifies valid gzip PDF
-transport with a file backend.
+filter-chain selection with a file backend.
+
+## Gzip member boundaries
+
+A direct comparison on Bookworm `cups-core-drivers` 2.4.2-3+deb12u10
+showed that the system `gziptoany` returns success and copies only the
+first gzip member. GNU `gzip -t` accepts the one-member and two-member
+controls and returns a nonzero status for a truncated later header, a
+truncated later trailer, and trailing non-member bytes.
+[Direct filter comparison](../../../toolchain/windows-driver-lab/pi-lab69-empty-selection.CYTZBu/arm64-gzip-integrity-controls.txt)
+
+The extracted lab69 package reproduced the behavior through real
+loopback IPP by sending the original gzip bytes in raw HTTP requests. In both Print-Job and Send-Document, a valid PDF split
+across two gzip members stopped with zero ZJS bytes. With the full
+PDF in the first member, a truncated later header, a truncated later
+trailer, or trailing non-member bytes each produced the same 503-byte
+ZJS stream as the single-member control. These results establish that
+success from the system filter cannot attest completion of the
+compressed input. [Raw IPP comparison](../../../toolchain/windows-driver-lab/pi-lab69-empty-selection.CYTZBu/arm64-gzip-wire-stock.txt)
+
+A scratch replacement used GNU gzip and spooled decoded bytes until
+the helper exited successfully. The valid two-member PDF matched the
+single-member control, and all six malformed requests stopped before
+producing ZJS. This prototype covered nonempty output through the file
+backend. The packaged lab69 still forwards to the system filter.
+[Prototype raw IPP replay](../../../toolchain/windows-driver-lab/pi-lab69-empty-selection.CYTZBu/arm64-gzip-wire-strict.txt)
