@@ -16,13 +16,17 @@ from tools.print_pi_first_page_prepare import ROOT, exchange, save
 
 EVIDENCE = Path('analysis/reimplementation/scan-config/strip-capture-execution')
 ENTRY_SOURCES = (
+    'tools/scan_reconnect_probe.py',
     'tools/scan_recover_reconnect.py',
     'tools/scan_strip_launcher.py',
     'tools/scan_strip_provision.py',
     'tools/scan_strip_reconnect.py',
+    'tools/scan_strip_reconnect_probe.py',
     'tools/scan_strip_recovery.py',
     'tools/scan_strip_recovery_evidence.py',
+    'tools/scan_strip_recovery_launcher.py',
     'tools/scan_strip_registry.py',
+    'tools/scan_strip_restore.py',
     'tools/scan_strip_root.py',
 )
 MAX_PAYLOAD = 1_000_000
@@ -82,10 +86,15 @@ class SealedSources(importlib.abc.MetaPathFinder, importlib.abc.Loader):
 sys.meta_path.insert(0, SealedSources())
 from tools import scan_strip_root
 if CHILD_PIN is not None:
-    scan_strip_root.require_root_runtime()
-    from tools import scan_strip_recovery
-    result = scan_strip_recovery.check(PACKAGE_PIN, CHILD_PIN)
-    status = 0
+    if DIRECTORY is None:
+        scan_strip_root.require_root_runtime()
+        from tools import scan_strip_recovery
+        result = scan_strip_recovery.check(PACKAGE_PIN, CHILD_PIN)
+        status = 0
+    else:
+        from tools import scan_strip_restore
+        result = scan_strip_restore.run(DIRECTORY, PACKAGE_PIN, CHILD_PIN)
+        status = 0 if result['result'] == 'strip-reconnect-restored' else 2
 elif SOURCE_KIND is None:
     for name in MODULES:
         __import__(name)
@@ -154,19 +163,21 @@ def pinned_program(payload, **request):
     return program
 
 
-def root_program(ready, payload, source_kind, *, provision_state=False):
+def root_program(ready, payload, source_kind, *, provision_state=False, child_pin=None):
     package.need(source_kind in (None, 'non-sensitive', 'empty') and type(provision_state) is bool and
-                 (not provision_state or source_kind is None), 'Exactly one root strip action')
+                 (not provision_state or source_kind is None) and
+                 (child_pin is None or (package.sha256_pin(child_pin) and not provision_state and source_kind is None)),
+                 'Exactly one root strip action')
     path = Path(ready['directory'])
     package.need(path.parent == package.PACKAGE_PARENT and
                  path.name == 'scan-strip-package-' + ready['plan']['output_name'].removeprefix('scan-strip-run-') and
                  package.sha256_pin(ready['package_sha256']), 'Independently reviewed package reference')
     return pinned_program(payload, DIRECTORY=str(path), PACKAGE_PIN=ready['package_sha256'], SOURCE_KIND=source_kind,
-                          PROVISION_STATE=provision_state, CHILD_PIN=None)
+                          PROVISION_STATE=provision_state, CHILD_PIN=child_pin)
 
 
-def prepare_remote(ready, payload, source_kind, *, provision_state=False):
-    return wrap_remote(root_program(ready, payload, source_kind, provision_state=provision_state), payload)
+def prepare_remote(ready, payload, source_kind, *, provision_state=False, child_pin=None):
+    return wrap_remote(root_program(ready, payload, source_kind, provision_state=provision_state, child_pin=child_pin), payload)
 
 
 def wrap_remote(program, payload):
@@ -174,7 +185,7 @@ def wrap_remote(program, payload):
     return (''.join(f'{name}={value!r}\n' for name, value in settings.items()) + REMOTE).encode('ascii')
 
 
-def verify_result(work, ssh_wait, ready, payload, source_kind, *, provision_state=False, child_pin=None):
+def verify_result(work, ssh_wait, ready, payload, source_kind, *, provision_state=False, child_pin=None, restore=False):
     receipt = json.loads((work / 'ssh-result.json').read_bytes())
     with (work / 'ssh.stdout').open('rb') as stream:
         outer = stream.read(4 * MAX_REPLY + 1)
@@ -191,7 +202,16 @@ def verify_result(work, ssh_wait, ready, payload, source_kind, *, provision_stat
                  report['root_payload_sha256'] == package.digest(payload) and
                  report['package_sha256'] == ready['package_sha256'], 'Sealed root result pins')
     result = report['result']
-    if child_pin is not None:
+    if restore:
+        outcome = result.get('result')
+        expected = ((0, 'strip-reconnect-restored', True, True), (2, 'strip-reconnect-stopped', False, False),
+                    (2, 'strip-reconnect-stopped', False, None), (2, 'strip-reconnect-stopped', False, True))
+        package.need(result.get('package_sha256') == ready['package_sha256'] and result.get('child_sha256') == child_pin and
+                     type(result['services_restored']) is bool and
+                     (result['lease_cleared'] is None or type(result['lease_cleared']) is bool) and
+                     (ssh_wait, outcome, result['services_restored'], result['lease_cleared']) in expected,
+                     'Verified strip recovery result and wait')
+    elif child_pin is not None:
         package.need(ssh_wait == 0 and result.get('package_sha256') == ready['package_sha256'] and
                      result.get('child_sha256') == child_pin and result.get('restoration_authorized') is False,
                      'Verified read-only strip reconnect result')
@@ -221,6 +241,8 @@ def main(argv=None):
     mode.add_argument('--execute', choices=('non-sensitive', 'empty'), metavar='SOURCE_KIND')
     mode.add_argument('--check-reconnect', nargs=2, metavar=('PACKAGE_SHA256', 'CHILD_SHA256'),
                       help='check retained strip recovery evidence without probing USB or clearing the lease')
+    mode.add_argument('--restore-reconnect', metavar='CHILD_SHA256',
+                      help='verify a new connection, probe GET6 and restore the stopped strip window')
     args = parser.parse_args(argv)
     os.umask(0o077)
     payload = root_payload()
@@ -230,26 +252,32 @@ def main(argv=None):
         if args.prepared or not all(map(package.sha256_pin, (package_pin, child_pin))):
             parser.error('Reconnect check takes the two recorded SHA-256 pins and no preparation directory')
         ready = dict(package_sha256=package_pin)
-        program = wrap_remote(pinned_program(payload, PACKAGE_PIN=package_pin, CHILD_PIN=child_pin), payload)
+        program = wrap_remote(pinned_program(payload, PACKAGE_PIN=package_pin, CHILD_PIN=child_pin, DIRECTORY=None), payload)
         scope = 'read stopped strip window, retained lease and current kernel reconnect evidence; no USB probe or service action'
     else:
         if args.prepared is None:
             parser.error('Package review, provisioning and execution require --prepared')
+        child_pin = args.restore_reconnect
+        if child_pin is not None and not package.sha256_pin(child_pin):
+            parser.error('Reconnect restoration requires the recorded child SHA-256')
         ready = prepare.review_prepared(args.prepared)
-        program = prepare_remote(ready, payload, args.execute, provision_state=args.provision_state)
+        program = prepare_remote(ready, payload, args.execute, provision_state=args.provision_state, child_pin=child_pin)
         scope = ('review strip package using sealed root sources; no lease, service or USB action' if args.verify_only else
                  'one prepared non-sensitive 1200dpi flatbed strip in fixed maintenance window; retain unresolved ownership')
         if args.provision_state:
             scope = 'verify strip package and provision fixed private root directories; no lease, service or USB action'
+        if child_pin is not None:
+            scope = 'one GET6 after verified strip reconnect; clear the proven lease and restore original idle services'
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d-%H%M%S') + '-' + secrets.token_hex(3)
     work = ROOT / EVIDENCE / stamp
     work.mkdir(mode=0o700, parents=True, exist_ok=False)
     save(work, 'prepared-reference.json', dict(preparation=str(args.prepared.resolve()) if args.prepared else None,
-         ready=ready, child_sha256=child_pin,
+         ready=ready, child_sha256=child_pin, restore_reconnect=args.restore_reconnect is not None,
          source_kind=args.execute, provision_state=args.provision_state, root_payload_sha256=package.digest(payload),
          source_count=len(ROOT_MODULES)))
     status = exchange(work, program, scope=scope)
-    result = verify_result(work, status, ready, payload, args.execute, provision_state=args.provision_state, child_pin=child_pin)
+    result = verify_result(work, status, ready, payload, args.execute, provision_state=args.provision_state, child_pin=child_pin,
+                           restore=args.restore_reconnect is not None)
     save(work, 'reviewed-result.json', result)
     print(json.dumps(result, sort_keys=True), flush=True)
     return status

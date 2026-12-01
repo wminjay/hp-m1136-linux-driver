@@ -2,12 +2,13 @@
 """Read-only Pi entry for checking a stopped strip window after USB reconnect."""
 
 from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass
 import fcntl
 import grp
 import os
-from pathlib import Path
 import stat
 import struct
+from typing import Callable
 
 from tools import print_first_page_issue as issue
 from tools import print_first_page_window as service_window
@@ -44,19 +45,31 @@ def open_directory(stack, name, mode, parent=None):
     return fd
 
 
-def lease_observation(fd, parent, name, group):
-    def metadata(info):
-        need(stat.S_ISREG(info.st_mode) and
-             (info.st_uid, info.st_gid, stat.S_IMODE(info.st_mode), info.st_nlink) == (0, group, 0o660, 1),
-             'Fixed root:lp USB lease metadata required')
-        return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+def lease_metadata(info, group):
+    need(stat.S_ISREG(info.st_mode) and
+         (info.st_uid, info.st_gid, stat.S_IMODE(info.st_mode), info.st_nlink) == (0, group, 0o660, 1),
+         'Fixed root:lp USB lease metadata required')
+    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
 
-    before = metadata(os.fstat(fd))
+
+def lease_observation(fd, parent, name, group):
+    before = lease_metadata(os.fstat(fd), group)
     need(0 < before[2] <= 32, 'Expected a bounded retained strip lease marker')
     marker = os.pread(fd, 33, 0)
-    need(len(marker) == before[2] and before == metadata(os.fstat(fd)) ==
-         metadata(os.stat(name, dir_fd=parent, follow_symlinks=False)), 'USB lease changed during observation')
+    need(len(marker) == before[2] and before == lease_metadata(os.fstat(fd), group) ==
+         lease_metadata(os.stat(name, dir_fd=parent, follow_symlinks=False), group), 'USB lease changed during observation')
     return dict(lease_identity=before[:2], lease_marker=marker, lease_changed_usec=max(before[3:]) // 1000)
+
+
+@dataclass(frozen=True)
+class LockedEvidence:
+    receipts: dict
+    lease: int
+    state: int
+    control: int
+    group: int
+    observe: Callable
+    check_paths: Callable
 
 
 @contextmanager
@@ -94,11 +107,11 @@ def _locked_evidence(package_pin, child_pin):
         check_paths()
         receipts = evidence.inspect(EVIDENCE / package_pin, package_sha256=package_pin, child_sha256=child_pin)
         check_paths()
-        yield receipts, lease, observe
+        yield LockedEvidence(receipts, lease, state, control, group, observe, check_paths)
         check_paths()
 
 
 def check(package_pin, child_pin):
     """Check trusted reconnect evidence while holding the evidence and USB lease locks."""
-    with _locked_evidence(package_pin, child_pin) as (receipts, _, observe):
-        return reconnect.verify_reconnect(receipts, observe=observe)
+    with _locked_evidence(package_pin, child_pin) as held:
+        return reconnect.verify_reconnect(held.receipts, observe=held.observe)

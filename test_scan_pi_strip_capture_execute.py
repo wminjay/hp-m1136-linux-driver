@@ -44,11 +44,28 @@ class SealedEntryTests(unittest.TestCase):
                 row[1] = base64.b64encode(fixture).decode('ascii')
         payload = package.encoded(rows)
         child_pin = 'e' * 64
-        program = entry.pinned_program(payload, PACKAGE_PIN=self.ready['package_sha256'], CHILD_PIN=child_pin)
+        program = entry.pinned_program(payload, PACKAGE_PIN=self.ready['package_sha256'], CHILD_PIN=child_pin, DIRECTORY=None)
         returned = self.subprocess(program, payload)
         self.assertEqual((returned.returncode, returned.stderr), (0, b''))
         self.assertEqual(json.loads(returned.stdout)['result'], dict(package_sha256=self.ready['package_sha256'],
                          child_sha256=child_pin, restoration_authorized=False))
+
+    def test_restore_route_keeps_a_stopped_result_nonzero(self):
+        rows = json.loads(self.real_payload)
+        for row in rows:
+            if row[0] == 'tools.scan_strip_restore':
+                fixture = b'def run(d, p, c):\n    return dict(directory=d, package_sha256=p, child_sha256=c, result="strip-reconnect-stopped", lease_cleared=None, services_restored=False)\n'
+                row[1] = base64.b64encode(fixture).decode('ascii')
+        payload = package.encoded(rows)
+        child_pin = 'e' * 64
+        program = entry.root_program(self.ready, payload, None, child_pin=child_pin)
+        returned = self.subprocess(program, payload)
+        self.assertEqual((returned.returncode, returned.stderr), (2, b''))
+        result = json.loads(returned.stdout)['result']
+        self.assertEqual((result['directory'], result['package_sha256'], result['child_sha256']),
+                         (self.ready['directory'], self.ready['package_sha256'], child_pin))
+        self.assertIsNone(result['lease_cleared'])
+        self.assertIs(result['services_restored'], False)
 
     def test_modified_or_extra_payload_bytes_are_rejected(self):
         program = entry.root_program(self.ready, self.real_payload, None)

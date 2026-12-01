@@ -161,7 +161,8 @@ def inspect_receipts(log, stdout, stderr, *, package_sha256, child_sha256):
     need(all(type(value) is int and value > 0 for value in known_times) and
          known_times == sorted(set(known_times)), 'ordered owned process and terminal journal times')
     return dict(schema='m1136-strip-recovery-evidence-v1', package_sha256=package_sha256, child_sha256=child_sha256,
-                profile=child['profile'], boot_id=boot, address=address, node_identity=node, port_identity=port,
+                profile=child['profile'], library_sha256=child['library_sha256'], boot_id=boot, address=address,
+                node_identity=node, port_identity=port,
                 interface_identity=interfaces, original_units=units, first_reported_intent='scan-settings',
                 last_reported_intent=latest, last_child_accepted_phase=accepted_stage,
                 last_child_accepted_classification=accepted, root_reported_pending_lease=pending, qualification=qualification,

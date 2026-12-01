@@ -104,10 +104,11 @@ class ReadOnlyCheck(unittest.TestCase):
         self.holders.assert_not_called()
 
     def test_context_exposes_only_the_read_only_lock_for_its_lifetime(self):
-        with recovery._locked_evidence(PACKAGE, CHILD) as (receipts, lease_fd, observe):
-            self.assertEqual(receipts, {'pinned': True})
+        with recovery._locked_evidence(PACKAGE, CHILD) as held:
+            lease_fd = held.lease
+            self.assertEqual(held.receipts, {'pinned': True})
             self.assertEqual(fcntl.fcntl(lease_fd, fcntl.F_GETFL) & os.O_ACCMODE, os.O_RDONLY)
-            self.assertEqual(observe()['lease_marker'], MARKER)
+            self.assertEqual(held.observe()['lease_marker'], MARKER)
         with self.assertRaises(OSError):
             os.fstat(lease_fd)
 
