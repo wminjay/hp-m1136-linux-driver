@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/resource.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -95,6 +96,63 @@ static void check_spool(SANE_Handle handle) {
     check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, color, NULL) == SANE_STATUS_GOOD &&
           descriptor_count() == descriptors, "released the completed frame spool");
 }
+
+#if M1136_SANE_FULL_PLATEN_600_GRAY
+static struct stat anonymous_spool(void) {
+    DIR *directory = opendir("/proc/self/fd");
+    check(directory != NULL, "list frontend spool descriptors");
+    struct stat spool = {.st_size = -1};
+    struct dirent *entry;
+    while ((entry = readdir(directory))) {
+        struct stat facts;
+        check(fstatat(dirfd(directory), entry->d_name, &facts, 0) == 0,
+              "read open frontend descriptors");
+        if (S_ISREG(facts.st_mode) && !facts.st_nlink) {
+            check(spool.st_size == -1, "one anonymous spool");
+            spool = facts;
+        }
+    }
+    check(closedir(directory) == 0, "close frontend spool descriptor listing");
+    return spool;
+}
+
+static void check_full_platen_lineart_spool(void) {
+    SANE_Handle handle;
+    check(sane_m1136_open("flatbed", &handle) == SANE_STATUS_GOOD, "open full-platen lineart handle");
+    char mode[8] = "Lineart";
+    SANE_Word dpi = 600, right = SANE_FIX(215.9), bottom = SANE_FIX(296.926);
+    check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, mode, NULL) == SANE_STATUS_GOOD &&
+          sane_m1136_control_option(handle, 2, SANE_ACTION_SET_VALUE, &dpi, NULL) == SANE_STATUS_GOOD &&
+          sane_m1136_control_option(handle, 5, SANE_ACTION_SET_VALUE, &right, NULL) == SANE_STATUS_GOOD &&
+          sane_m1136_control_option(handle, 6, SANE_ACTION_SET_VALUE, &bottom, NULL) == SANE_STATUS_GOOD,
+          "set the exact 600 dpi full-platen Lineart region");
+    marker("worker.full-lineart");
+    SANE_Parameters parameters;
+    check(sane_m1136_start(handle) == SANE_STATUS_GOOD &&
+          sane_m1136_get_parameters(handle, &parameters) == SANE_STATUS_GOOD &&
+          parameters.format == SANE_FRAME_GRAY && parameters.depth == 1 && parameters.lines == 6900 &&
+          parameters.pixels_per_line == 5001 && parameters.bytes_per_line == 626,
+          "publish the actual full-platen lineart parameters");
+    struct stat spool = anonymous_spool();
+    printf("Full-platen Lineart spool: %lld bytes, %lld allocated.\n",
+           (long long)spool.st_size, 512LL * spool.st_blocks);
+    check(spool.st_size == (off_t)parameters.bytes_per_line * parameters.lines,
+          "reserved lineart spool ends at the packed image length");
+    unsigned char row[626], expected[626];
+    memset(expected, 0xff, sizeof(expected));
+    expected[sizeof(expected) - 1] = 0x80;
+    SANE_Int length;
+    for (SANE_Int line = 0; line < parameters.lines; ++line) {
+        check(sane_m1136_read(handle, row, sizeof(row), &length) == SANE_STATUS_GOOD &&
+              length == (SANE_Int)sizeof(row) && !memcmp(row, expected, sizeof(row)),
+              "full-platen Lineart rows keep their bits and padding");
+    }
+    check(sane_m1136_read(handle, row, sizeof(row), &length) == SANE_STATUS_EOF && !length,
+          "full-platen Lineart reaches exact EOF");
+    sane_m1136_close(handle);
+    check(unlink("worker.full-lineart") == 0, "remove full-platen fixture marker");
+}
+#endif
 
 static void *cancel_once_ready(void *handle) {
     const struct timespec pause = {.tv_nsec = 10000000};
@@ -486,6 +544,9 @@ int main(int argc, char **argv) {
     check_preview();
     check_brightness();
     check_contrast();
+#if M1136_SANE_FULL_PLATEN_600_GRAY
+    check_full_platen_lineart_spool();
+#endif
     puts("Confirmed cancellation, preserved worker failure, and verified exact pixels on the next scan.");
     puts("Verified 75 dpi geometry, 600 dpi crop forwarding and full-bed pixel-budget rejection.");
     puts("Verified configurable lineart threshold, mode visibility and exact packed pixels.");

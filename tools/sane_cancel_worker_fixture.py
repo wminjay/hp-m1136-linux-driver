@@ -34,6 +34,16 @@ if Path('worker.preview').exists():
     sys.stdout.buffer.write(struct.pack('>4sIII', b'M113', 2, 2, 3) + b'0123456789ab')
     raise SystemExit(0)
 
+if Path('worker.full-lineart').exists():
+    if sys.argv[1:] != ['Gray8', '600', '0', '0', '1169', '850', '--profile', 'full-platen-600-gray-v1']:
+        raise SystemExit(5)
+    width, height = 5001, 6900
+    sys.stdout.buffer.write(struct.pack('>4sIII', b'M113', width, height, 1))
+    row = bytes(width)
+    for _ in range(height):
+        sys.stdout.buffer.write(row)
+    raise SystemExit(0)
+
 if sys.argv[1] == 'Gray8':
     if Path('worker.lineart').exists():
         if sys.argv[1:] != ['Gray8', '600', '0', '0', '200', '100']:

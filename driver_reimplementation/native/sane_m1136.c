@@ -657,10 +657,12 @@ static SANE_Status acquire(struct scanner *s, int resolution, size_t limit, int 
             if (spool < 0) spool = open_spool();
             if (spool >= 0 &&
                 spool_image(s, child, &sent, output[0], spool, width, size) == 0 &&
-                read_pipe(s, child, &sent, output[0], &extra, 1) == 0 &&
-                (!spool_bytes || ftruncate(spool, (off_t)size) == 0)) {
+                read_pipe(s, child, &sent, output[0], &extra, 1) == 0) {
                 parameters(s, width, height, &frame);
-                result = SANE_STATUS_GOOD;
+                /* Lineart stores packed rows even when reserved for Gray8 input. */
+                off_t delivered = (off_t)frame.bytes_per_line * frame.lines;
+                if (!spool_bytes || ftruncate(spool, delivered) == 0)
+                    result = SANE_STATUS_GOOD;
             }
         }
     }
