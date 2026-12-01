@@ -6,6 +6,16 @@
 
 归档两次装配逐字节一致。从新目录解包，八个交付文件均通过校验。归档 SHA-256 为 `8e5627ece0f3f5c745b2cfc12e2bcc4b03aa40bccdc0d3eaad06187779cde202`。[新版验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab61-candidate.XhmtmU/m1136-independent-armhf-lab57-lab61-lineart11-candidate.tar.gz) · [归档校验](../../../toolchain/windows-driver-lab/linux-armhf-lab61-candidate.XhmtmU/readback.txt) · [Pi 成对验收](../../../toolchain/windows-driver-lab/pi-lineart11-native.7v6zja/pi-paired-lifecycle.txt) · [1200 dpi 实机](../linux-airsane-service/FIXED-1200.md#pi-上的-1200-dpi-固定选区实机-escl)
 
+### lab63 的纸盒详情候选
+
+Pi ARMv6 从 `d5ce688` 的 73 个源文件构建 `0.1.0~lab63+roi1200`。对应源码归档从干净解包目录重建后逐字节相同，SHA-256 为 `08ebdf886ffa1ae634fb35d86e48eafc5f76ca98dd727bcbb7f9ef4f529e04c6`。ARM 包取回后与 Pi 的 SHA-256 `cc81d4136210700e7fdff54528e037671372a01c9616e60f09b9df2ff96f0d94` 一致。包内原生 SANE 库保留 ARMv6 和 VFP ABI，1200 dpi 首图等待导出仍可用。[对应源码](../../../toolchain/windows-driver-lab/pi-lab63-management.JL3Lfk/m1136-independent_0.1.0~lab63+roi1200_source.tar.gz) · [ARMv6 包](../../../toolchain/windows-driver-lab/pi-lab63-management.JL3Lfk/m1136-independent_0.1.0~lab63+roi1200_armhf.deb) · [原生构建](../../../toolchain/windows-driver-lab/pi-lab63-management.JL3Lfk/pi-native-build.txt)
+
+第二次 ARMv6 构建在另一个目录解包同一源码归档，生成的 Debian 包与第一次逐字节相同。lab62 与 lab63 的 87 个文件清单一致，systemd 单元内容保持一致。[第二次构建](../../../toolchain/windows-driver-lab/pi-lab63-management.JL3Lfk/pi-binary-rebuild.txt) · [包内文件对比](../../../toolchain/windows-driver-lab/pi-lab63-management.JL3Lfk/lab62-payload-diff.json)
+
+解包的 `m1136-management --media-details` 只计划一条 147 字节 GET。包内解析器从 1515 字节历史实机回复重算 Tray1、OutputBin1 与 A4 普通纸，畸形 XML 返回诊断，截断回复保持未完成。默认管理与旧纸盒计划和 lab62 逐字节相同。隔离 `scanimage` 确认默认为 75／150／300／600 dpi，执行 Gray8 方形预设后可选 1200 dpi，两组选项输出与 lab62 一致。[只读包内回放](../../../toolchain/windows-driver-lab/pi-lab63-management.JL3Lfk/pi-packaged-management.txt) · [SANE 选项](../../../toolchain/windows-driver-lab/pi-lab63-management.JL3Lfk/pi-sane-options.txt)
+
+lab63 和 lineart11 在独立 dpkg 根通过升级、回退、再安装及卸载。模拟 USB 租约、打印回执和条带登记及窗口记录的内容、权限及 inode 一致。生产仍为 lab33／lineart5，服务调用、USB 状态、真实租约及队列配置在成对测试前后一致。候选未安装到生产根，实体复测待验收。[成对测试](../../../toolchain/windows-driver-lab/pi-lab63-management.JL3Lfk/pi-paired-lifecycle.txt)
+
 ### lab62 的首图等待与断线恢复候选
 
 Pi ARMv6 从 `09e3fed` 的 73 个源文件构建 `0.1.0~lab62+roi1200`。源码归档从干净解包目录重建后逐字节相同，SHA-256 为 `e3b39d7e29e94ee755650ac7f9d52254876eb5f108968c2c3a615e12ece89dac`。ARM 包 SHA-256 为 `63979a6c89acbffc6c635cd10bc7eb0a7b2f29630214f69ac01a467e8aa7dc95`，取回后核对一致。包内共享库导出 `su_read_first_image`，恢复命令与已提交源码一致，依赖探测器包含在包内。包内模块可从隔离解包目录加载。[对应源码](../../../toolchain/windows-driver-lab/pi-lab62-scan-recovery.ZTBut0/m1136-independent_0.1.0~lab62+roi1200_source.tar.gz) · [ARMv6 包](../../../toolchain/windows-driver-lab/pi-lab62-scan-recovery.ZTBut0/m1136-independent_0.1.0~lab62+roi1200_armhf.deb) · [原生构建](../../../toolchain/windows-driver-lab/pi-lab62-scan-recovery.ZTBut0/pi-native-build.txt)
