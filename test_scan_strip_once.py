@@ -159,6 +159,20 @@ class StripChild(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'receipt differs from verified evidence'):
             self.verify_parent(encoded(receipt), code)
 
+    def test_parent_rejects_archive_directory_replaced_during_replay(self):
+        code, receipt = self.execute(config_template=CHANGED)
+        verify_configuration = parent.verify_configuration
+
+        def move_archive(path, *args, **kwargs):
+            path.rename(self.output / 'old-qualification')
+            path.mkdir(mode=0o700)
+            # The original evidence FD stays valid even after the pathname changes.
+            return verify_configuration(path, *args, **kwargs)
+
+        with patch.object(parent, 'verify_configuration', side_effect=move_archive):
+            with self.assertRaisesRegex(ValueError, 'strip evidence directory changed'):
+                self.verify_parent(encoded(receipt), code)
+
     def test_successful_configuration_then_cancel_has_no_acquisition_archive(self):
         code, receipt = self.execute(stopped=lambda: self.closed(1))
         self.assertEqual((code, receipt['classification']), (130, 'cancelled-before-start'))
