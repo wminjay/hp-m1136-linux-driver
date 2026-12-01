@@ -20,7 +20,7 @@ else
     cc -std=c11 -O2 -Wall -Wextra -Werror "$src/print_cups_filter.c" "$src/print_job.c" -lcups -o "$root/real-filter"
 fi
 ln -s /usr/lib/cups/daemon "$root/serverbin/daemon"
-for f in gstoraster gziptoany pdftops pstops; do
+for f in gstoraster gziptoany imagetopdf texttopdf pdftops pstops; do
     if [ -x "/usr/lib/cups/filter/$f" ]; then
         ln -s "/usr/lib/cups/filter/$f" "$root/serverbin/filter/$f"
     fi
@@ -30,7 +30,6 @@ if [ "${M1136_LAYOUT_QUALITY_AUDIT:-0}" = 1 ]; then
         -o "$root/serverbin/filter/rastertopdf"
     cc -std=c11 -O2 -Wall -Wextra -Werror "$root/make_quality_raster.c" -lcups \
         -o "$root/make-quality-raster"
-    ln -s /usr/lib/cups/filter/imagetopdf "$root/serverbin/filter/imagetopdf"
 fi
 if [ -n "$package" ] && [ "$M1136_LAYOUT_NATIVE_RANGES" = 1 ]; then
     target="$package/usr/lib/m1136-independent/cups/filter/pdftopdf"
@@ -229,6 +228,8 @@ elif [ "${M1136_LAYOUT_NUP_RANGES:-0}" = 1 ]; then
     probe=verify_nup_ranges.py
 elif [ "${M1136_LAYOUT_MULTIDOC:-0}" = 1 ]; then
     probe=verify_multidoc.py
+elif [ "${M1136_LAYOUT_MULTIDOC_FORMATS:-0}" = 1 ]; then
+    probe=verify_multidoc_formats.py
 elif [ "${M1136_LAYOUT_MULTIDOC_BACKEND:-0}" = 1 ]; then
     probe=verify_multidoc_backend.py
 fi

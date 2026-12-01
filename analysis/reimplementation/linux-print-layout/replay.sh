@@ -12,8 +12,12 @@ quality_audit=0
 nup_ranges=0
 multidoc=0
 multidoc_backend=0
-if [ "${1:-}" = --multi-document-backend ]; then
+multidoc_formats=0
+if [ "${1:-}" = --multi-document-backend ] || [ "${1:-}" = --multi-document-formats ]; then
     multidoc_backend=1
+    if [ "$1" = --multi-document-formats ]; then
+        multidoc_formats=1
+    fi
     native_ranges=1
     revision=${M1136_LAYOUT_REVISION:-HEAD}
     shift
@@ -82,6 +86,9 @@ fi
 if [ "$multidoc_backend" = 1 ]; then
     cp "$lab/multidoc_fake_usb.py" "$lab/verify_multidoc_backend.py" "$stage/"
 fi
+if [ "$multidoc_formats" = 1 ]; then
+    cp "$lab/verify_multidoc_formats.py" "$stage/"
+fi
 if [ "$native_ranges" = 1 ] && [ "$multidoc_backend" != 1 ]; then
     cp "$repo/driver_reimplementation/native/print_pdf_ranges.cc" "$stage/source/driver_reimplementation/native/"
 fi
@@ -105,6 +112,7 @@ limactl shell default -- nerdctl run --rm --pull=never --network none -i \
     -e M1136_LAYOUT_NUP_RANGES="$nup_ranges" \
     -e M1136_LAYOUT_MULTIDOC="$multidoc" \
     -e M1136_LAYOUT_MULTIDOC_BACKEND="$multidoc_backend" \
+    -e M1136_LAYOUT_MULTIDOC_FORMATS="$multidoc_formats" \
     -e M1136_MULTIDOC_SETTLE_SECONDS="${M1136_MULTIDOC_SETTLE_SECONDS:-30}" \
     -e M1136_LAYOUT_PDF_STDIN="$pdf_stdin" "$image" sh -ec '
         mkdir -p /tmp/m1136-layout
