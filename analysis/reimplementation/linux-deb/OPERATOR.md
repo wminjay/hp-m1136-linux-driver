@@ -1,14 +1,14 @@
 # HP M1136 的 Pi 候选操作指南
 
-lab67+roi1200 与 lineart11 面向已配置的 Raspberry Pi Model B Rev 2、Raspberry Pi OS Bookworm armhf 和通过 USB 连接的 HP M1136。两包通过 Pi ARMv6 隔离安装、回退和卸载。lab67 的实体复验仍待完成。仓库中较早的 lab57／lab61 组合归档继续作为历史验收材料。以下步骤用于准备新组合和维护窗口。公开发行许可仍待核对。 [lab67 验收](REPORT.md#lab67-的多文档打印候选) · [源码与许可清单](LICENSES.md)
+lab68+roi1200 与 lineart11 面向已配置的 Raspberry Pi Model B Rev 2、Raspberry Pi OS Bookworm armhf 和通过 USB 连接的 HP M1136。两包通过 Pi ARMv6 隔离安装、回退和卸载。lab68 的实体复验仍待完成。仓库中较早的 lab57／lab61 组合归档继续作为历史验收材料。以下步骤用于准备新组合和维护窗口。公开发行许可仍待核对。 [lab68 验收](REPORT.md#lab68-的压缩输入和渲染结算候选) · [源码与许可清单](LICENSES.md)
 
 ## 文件和校验
 
-可直接解包验收归档，在归档根目录运行 `sha256sum -c SHA256SUMS`。安装文件位于 `packages/`，回退文件位于 `rollback/`。下文逐个下载的命令示例使用平铺目录。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab67-candidate.74vQtT/m1136-independent-armhf-lab67-lineart11-candidate.tar.gz)
+可直接解包验收归档，在归档根目录运行 `sha256sum -c SHA256SUMS`。安装文件位于 `packages/`，回退文件位于 `rollback/`。下文逐个下载的命令示例使用平铺目录。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab68-candidate.dSITSf/m1136-independent-armhf-lab68-lineart11-candidate.tar.gz)
 
 将下面两份候选包和两份回退包按原文件名放入同一私有目录。回退包对应验收时原有的 lab33／lineart5。若计划安装前的实际版本不同，先准备该版本的回退包。
 
-- [lab67+roi1200 驱动](../../../toolchain/windows-driver-lab/pi-lab67-cups-multidoc.JBCrHH/m1136-independent_0.1.0~lab67+roi1200_armhf.deb) · [lab67 对应源码](../../../toolchain/windows-driver-lab/pi-lab67-cups-multidoc.JBCrHH/m1136-independent_0.1.0~lab67+roi1200_source.tar.gz)
+- [lab68+roi1200 驱动](../../../toolchain/windows-driver-lab/pi-lab68-raster-completion.yeAg3J/m1136-independent_0.1.0~lab68+roi1200_armhf.deb) · [lab68 对应源码](../../../toolchain/windows-driver-lab/pi-lab68-raster-completion.yeAg3J/m1136-independent_0.1.0~lab68+roi1200_source.tar.gz)
 - [lineart11 AirSane](../../../toolchain/windows-driver-lab/pi-lineart11-native.7v6zja/m1136-independent-airsane-lineart_0.4.16+lineart11_armhf.deb)
 - [lab33 驱动回退包](../../../toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/m1136-independent_0.1.0~lab33_armhf.deb) · [lineart5 AirSane 回退包](../../../toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/m1136-independent-airsane-lineart_0.4.16+lineart5_armhf.deb)
 
@@ -16,15 +16,15 @@ lab67+roi1200 与 lineart11 面向已配置的 Raspberry Pi Model B Rev 2、Rasp
 
 ```sh
 sha256sum -c <<'CHECKSUMS'
-8c392ba881f45fa725f6e4668eed3874e682baac7719cae7a08cd1655b63f891  m1136-independent_0.1.0~lab67+roi1200_armhf.deb
-e31758a1008bc0ceb108f3100dd8b9e9020b438131967f77a7d8307d145c7bf3  m1136-independent_0.1.0~lab67+roi1200_source.tar.gz
+5484c4def0d9b3d87452ce6bbd912fb2c30faaf452b923de620ea5905e8d2ce0  m1136-independent_0.1.0~lab68+roi1200_armhf.deb
+53ef77d5c1f6a3095bb0f43b7506e3b5c960760b96b60fd0f38819b86997a0ee  m1136-independent_0.1.0~lab68+roi1200_source.tar.gz
 6406a492465b2f075e89d03f454442aed8134a52cc716e544b4283a40fbdfc17  m1136-independent-airsane-lineart_0.4.16+lineart11_armhf.deb
 4ac47b13c750c81be8b4b205ff89e7319de474c40e045161dced38eb92299de9  m1136-independent_0.1.0~lab33_armhf.deb
 b0f002e2bb4ae3671ad6ef077bc2230476a9b0558287d755d1260474a5d14c2f  m1136-independent-airsane-lineart_0.4.16+lineart5_armhf.deb
 CHECKSUMS
 ```
 
-对应源码归档可单独保存。lab67 的重建时间戳为 `1796092501`，启用 `--full-platen-600-rgb-candidate --full-platen-600-gray-candidate --gray-1200-roi-candidate`。lineart11 包内的 `/usr/share/doc/m1136-independent-airsane-lineart/` 包含上游源码归档、补丁、许可文本及重建说明。 [驱动重建](BUILD.md) · [AirSane 重建](../linux-airsane-service/FIXED-1200.md#构建与离线验证)
+对应源码归档可单独保存。lab68 的重建时间戳为 `1796093958`，启用 `--full-platen-600-rgb-candidate --full-platen-600-gray-candidate --gray-1200-roi-candidate`。lineart11 包内的 `/usr/share/doc/m1136-independent-airsane-lineart/` 包含上游源码归档、补丁、许可文本及重建说明。 [驱动重建](BUILD.md) · [AirSane 重建](../linux-airsane-service/FIXED-1200.md#构建与离线验证)
 
 ## 安装前检查
 
@@ -32,7 +32,7 @@ CHECKSUMS
 
 ```sh
 scratch=$(mktemp -d)
-dpkg-deb -x ./m1136-independent_0.1.0~lab67+roi1200_armhf.deb "$scratch"
+dpkg-deb -x ./m1136-independent_0.1.0~lab68+roi1200_armhf.deb "$scratch"
 "$scratch/usr/bin/m1136-management" --media-details --address 1 --output "$scratch/preview"
 test ! -e "$scratch/preview"
 ```
@@ -44,7 +44,7 @@ test ! -e "$scratch/preview"
 在准备完毕的维护窗口成对安装候选，然后显式切换服务。
 
 ```sh
-sudo dpkg -i ./m1136-independent_0.1.0~lab67+roi1200_armhf.deb \
+sudo dpkg -i ./m1136-independent_0.1.0~lab68+roi1200_armhf.deb \
   ./m1136-independent-airsane-lineart_0.4.16+lineart11_armhf.deb
 dpkg -V m1136-independent m1136-independent-airsane-lineart
 sudo /usr/sbin/m1136-cutover activate
@@ -52,7 +52,7 @@ sudo /usr/sbin/m1136-cutover activate
 
 缺省使用本机套接字。CUPS 队列为 `M1136Independent`，设备 URI 为 `m1136usb:/printer`。AirSane 的正常发现公布 75、150、300、600 dpi。已有管理员 LAN 配置的 Pi 使用实际配置的接口、端口和客户端名单。 [切换验证](../linux-cutover/REPORT.md) · [LAN 配置](../linux-lan-profile/REPORT.md)
 
-独立 CUPS 队列支持在同一 IPP 作业内提交多份经滤镜渲染的 PDF，按整份作业的设置进行逐份或非逐份整理。直通 ZJS 使用一份文档及 `copies=1`，设备份数由 ZJS 本身指定。[多文档回放](../linux-print-layout/REPORT.md#ipp-jobs-with-more-than-one-document)
+独立 CUPS 队列支持在同一 IPP 作业内提交多份经滤镜渲染的 PDF，按整份作业的设置进行逐份或非逐份整理。独立队列也接受 gzip 压缩 PDF。多文档页范围完全排除某份 PDF 时，整份作业仍会取消。直通 ZJS 使用一份文档及 `copies=1`，设备份数由 ZJS 本身指定。[多文档回放](../linux-print-layout/REPORT.md#ipp-jobs-with-more-than-one-document)
 
 ```sh
 CUPS_SERVER=/run/m1136-independent-cups/cups.sock lpstat -p M1136Independent -v
@@ -61,7 +61,7 @@ curl --fail --silent --show-error \
   http://localhost/eSCL/ScannerStatus
 ```
 
-lab67 保留 lab64 的多份修复，Pi 隔离 IPP 的 17 页两份在逐份整理和不整理两种模式下均输出 34 页。超过 16 MiB 的 ZJS 作业会整份拒绝。固定 1200 dpi 功能限于 Gray8、离左上各一英寸的一英寸方形平板区域。使用 eSCL 时，激活前由管理员设置 root 所有的 `0644` 文件 `/etc/m1136-independent/airsane-fixed-gray-1200`，内容为 `1` 加换行，并提交文档所列显式 PNG 票据。默认发现仍为最高 600 dpi。1200 dpi 条带留在隔离验收入口。 [打印回放](../linux-print-copies-boundary/REPORT.md) · [固定 1200 dpi 票据](../linux-airsane-service/FIXED-1200.md)
+lab68 保留 lab64 的多份修复，Pi 隔离 IPP 的 17 页两份在逐份整理和不整理两种模式下均输出 34 页。超过 16 MiB 的 ZJS 作业会整份拒绝。固定 1200 dpi 功能限于 Gray8、离左上各一英寸的一英寸方形平板区域。使用 eSCL 时，激活前由管理员设置 root 所有的 `0644` 文件 `/etc/m1136-independent/airsane-fixed-gray-1200`，内容为 `1` 加换行，并提交文档所列显式 PNG 票据。默认发现仍为最高 600 dpi。1200 dpi 条带留在隔离验收入口。 [打印回放](../linux-print-copies-boundary/REPORT.md) · [固定 1200 dpi 票据](../linux-airsane-service/FIXED-1200.md)
 
 完成临时窗口后暂停提交并确认设备释放，在候选工具仍安装时运行 `sudo /usr/sbin/m1136-cutover rollback`。此前启用了开机接管时，使用 `sudo /usr/sbin/m1136-cutover disable-on-boot` 恢复旧服务与开机配置。核对相应回执和原有活动服务后，再成对降级。
 

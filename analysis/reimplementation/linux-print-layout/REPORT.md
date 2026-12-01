@@ -159,6 +159,8 @@ Direct CUPS Raster, including gzip-compressed direct input, bypasses Ghostscript
 
 The receipt verifies exit status at the Ghostscript stage. Earlier filters still have independent exit semantics. An offline comparison found that a recoverable malformed PDF and a valid no-page selection can both yield zero bytes from the stock PDF filter followed by a successful sync-only raster result. The backend still requires a trustworthy PDF-stage empty result for legitimate skipped documents. [Upstream status comparison](../../../toolchain/windows-driver-lab/local-ipp-empty-selection.hxUVU9/upstream-exit-comparison.txt)
 
+The extracted lab68 package also ran in a Pi ARMv6 CUPS namespace. Both gzip PDF entry points matched the uncompressed raster and exact 503-byte ZJS. The failure fixture ran the real renderer, then returned 1 after its complete 4,098,000-byte raster. The packaged wrapper withheld the completion receipt and the backend made no simulated USB transaction. [Pi packaged replay](../../../toolchain/windows-driver-lab/pi-lab68-raster-completion.yeAg3J/pi-packaged-ipp.txt)
+
 ```sh
 M1136_LAYOUT_REVISION=300d9f1 M1136_LAYOUT_EXPECT_PARTIAL=1 \
   sh analysis/reimplementation/linux-print-layout/replay.sh --single-document-partial
