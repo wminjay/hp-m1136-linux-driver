@@ -54,3 +54,5 @@ Pi ARMv6 的只读准备运行通过 70 项模拟测试，预览确认四条操�
 Bookworm ARM64 在无网络和 USB 的环境通过 63 项子进程、独立核验、设备模型及配置回归。覆盖正常扫描、GET 不匹配、确认取消、连接变化、空间不足、设备释放不明、篡改回执和重算摘要。归属不明仍保留 USB 占用。实体维护窗口仍需接入单次包消费、进程证据、USB 锁和服务恢复检查。[独立核验](../../../tools/scan_strip_verify.py) · [隔离回执](../../../toolchain/windows-driver-lab/rgb-strip-escl.kJ2Uw2/arm64-strip-proof.txt)
 
 两种条带已有独立的只读准备入口 `tools.scan_pi_strip_capture_prepare`。清单固定两个阶段的计划、命令 SET、归档 GET 模板、ARMv6 原生库及普通子进程的源码。主机按已核对的输入重建远端清单后才记录准备完成。安装版和方形包沿用原接口。隔离 ARM64 测过 5 个打包边界，灰度和彩色准备各自通过 22 项模型。同一维护窗口内的实体 SET 和 START 仍待接入。[准备入口](../../../tools/scan_pi_strip_capture_prepare.py)
+
+维护窗口在暂停服务前把包摘要登记到 root 专有目录，并把已校验的源码、设置模板和原生库复制到普通用户只读的运行目录。子进程以 UID 1000 运行，在两个阶段开始前分别核对服务和 USB 连接。只有独立核验子进程、同一设备接口、同一空闲租约和未改动的服务配置后，监督进程才恢复原服务集合。失败时记录实际退出状态与保留的租约，供只读工具复核。Pi 的受信调用入口和故障重连后的实体恢复仍待接入。[维护窗口](../../../tools/scan_strip_root.py) · [单次登记](../../../tools/scan_strip_registry.py) · [失败回执](../../../tools/scan_strip_recovery_evidence.py)
