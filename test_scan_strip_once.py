@@ -3,6 +3,7 @@ from contextlib import ExitStack, nullcontext, redirect_stdout
 from hashlib import sha256
 from io import BytesIO, TextIOWrapper
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory, TemporaryFile
 import unittest
@@ -11,13 +12,13 @@ from unittest.mock import Mock, call, patch
 from driver_reimplementation import scanner_linux
 from driver_reimplementation.scanner_capture_files import encoded
 from driver_reimplementation.scanner_configure import header
-from driver_reimplementation.scanner_settings import ScanJobSettings
+from driver_reimplementation.scanner_settings import ScanJobSettings, ScanRect
 from driver_reimplementation.scanner_transport_simulation import ManualClock
 import test_scan_capture_gray1200_strip as gray
 import test_scan_capture_rgb1200_strip as rgb
 from test_scan_capture_verify import RecordedBackend
 from test_scanner_capture import frame
-from tools import scan_sane_1200 as service, scan_strip_once as child
+from tools import scan_sane_1200 as service, scan_strip_once as child, scan_strip_verify as parent
 
 
 IDENTITY = ('1' * 32, (2, 3, 4), (5, 6))
@@ -26,6 +27,7 @@ CHANGED = ScanJobSettings.from_wire(gray.TEMPLATE).with_words({0x04: 0}).to_wire
 
 class StripChild(unittest.TestCase):
     def setUp(self):
+        self.addCleanup(os.umask, os.umask(0o077))
         temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.stage = Path(temporary.name).resolve()
@@ -55,7 +57,22 @@ class StripChild(unittest.TestCase):
         self.assertEqual(envelope['library_sha256'], '0' * 64)
         self.assertEqual(envelope['template_sha256'], pin or sha256(gray.TEMPLATE).hexdigest())
         self.assertEqual([row['sequence'] for row in envelope['events']], list(range(len(envelope['events']))))
+        if pin is not None or code == 4:
+            reason = 'receipt pins' if pin is not None else 'ownership remains unresolved'
+            with self.assertRaisesRegex(ValueError, reason):
+                self.verify_parent(raw, code, candidate)
+        else:
+            verified = self.verify_parent(raw, code, candidate)
+            self.assertEqual(verified['classification'], envelope['classification'])
         return code, envelope
+
+    def verify_parent(self, raw, code, candidate=gray.STRIP):
+        capture = service.reviewed_plan(gray.TEMPLATE, ScanRect(*candidate.rect), candidate.mode,
+                                       1200, candidate=candidate)
+        configuration = dict(capture, profile=candidate.configuration)
+        return parent.verify(self.output, raw, b'', code, configuration, capture, address=4,
+                             library_sha256='0'*64, connection=IDENTITY,
+                             expected_ids=(os.geteuid(), os.getegid()))
 
     def execute(self, *, fixture=gray, config_template=gray.TEMPLATE, capture_template=None,
                 release=True, capture_data=b'', stopped=lambda: False):
@@ -126,6 +143,21 @@ class StripChild(unittest.TestCase):
         self.assertIsNone(receipt['capture'])
         self.assertEqual(len(self.backends), 1)
         self.assertEqual(self.lease.method_calls, [call.begin('scan-settings'), call.settle()])
+
+    def test_parent_rejects_forged_wait_settlement_identity_and_saved_proof(self):
+        code, receipt = self.execute(config_template=CHANGED)
+        with self.assertRaisesRegex(ValueError, 'wait or event sequence'):
+            self.verify_parent(encoded(receipt), 0)
+        events = receipt['events']
+        for modified in (events[:-1], [dict(events[0], port_identity=[9, 9]), *events[1:]]):
+            with self.assertRaisesRegex(ValueError, 'wait or event sequence'):
+                self.verify_parent(encoded(dict(receipt, events=modified)), code)
+        saved_path = self.output / 'qualification.json'
+        saved = json.loads(saved_path.read_bytes())
+        saved['verification']['set_acknowledged'] = True
+        saved_path.write_bytes(encoded(saved))
+        with self.assertRaisesRegex(ValueError, 'receipt differs from verified evidence'):
+            self.verify_parent(encoded(receipt), code)
 
     def test_successful_configuration_then_cancel_has_no_acquisition_archive(self):
         code, receipt = self.execute(stopped=lambda: self.closed(1))
