@@ -1,11 +1,14 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include <cups/cups.h>
 #include <qpdf/QPDF.hh>
+#include <qpdf/QPDFExc.hh>
 #include <qpdf/QPDFPageDocumentHelper.hh>
 #include <qpdf/QPDFWriter.hh>
 
+#include <array>
 #include <cerrno>
 #include <charconv>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -14,12 +17,16 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <sys/prctl.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
 #include <system_error>
 #include <unistd.h>
 #include <vector>
 
 namespace {
 constexpr char upstream[] = "/usr/lib/cups/filter/pdftopdf";
+constexpr size_t render_token_size = 32;
 using File = std::unique_ptr<FILE, decltype(&std::fclose)>;
 
 [[noreturn]] void system_failure(const char* operation)
@@ -129,7 +136,7 @@ File spool_input()
     return file;
 }
 
-void write_selected_pdf(FILE* output, const char* filename, const std::vector<Range>& ranges)
+bool write_selected_pdf(FILE* output, const char* filename, const std::vector<Range>& ranges)
 {
     File spooled(nullptr, std::fclose);
     QPDF pdf;
@@ -146,7 +153,7 @@ void write_selected_pdf(FILE* output, const char* filename, const std::vector<Ra
     QPDFPageDocumentHelper document(pdf);
     const auto pages = document.getAllPages();
     if (pages.empty() || static_cast<size_t>(ranges.front().first) > pages.size())
-        throw std::runtime_error("no PDF input pages selected");
+        return false;
     auto range = ranges.rbegin();
     for (size_t page = pages.size(); page != 0; --page) {
         while (range != ranges.rend() && page < static_cast<size_t>(range->first))
@@ -159,6 +166,7 @@ void write_selected_pdf(FILE* output, const char* filename, const std::vector<Ra
     writer.write();
     if (std::fflush(output) != 0)
         system_failure("flush selected PDF");
+    return true;
 }
 
 [[noreturn]] void delegate(char** arguments)
@@ -166,6 +174,114 @@ void write_selected_pdf(FILE* output, const char* filename, const std::vector<Ra
     arguments[0] = const_cast<char*>(upstream);
     execv(upstream, arguments);
     system_failure("start system pdftopdf");
+}
+
+File clean_empty_source(const char* filename, int first_page)
+{
+    if (first_page == 1)
+        return File(nullptr, std::fclose);
+    int fd = open(filename, O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC);
+    if (fd < 0)
+        return File(nullptr, std::fclose);
+    FILE* stream = fdopen(fd, "rb");
+    if (!stream) {
+        close(fd);
+        return File(nullptr, std::fclose);
+    }
+    File file(stream, std::fclose);
+    struct stat info {};
+    if (fstat(fd, &info) != 0 || !S_ISREG(info.st_mode))
+        return File(nullptr, std::fclose);
+
+    try {
+        QPDF pdf;
+        pdf.setAttemptRecovery(false);
+        pdf.setSuppressWarnings(true);
+        pdf.processFile(filename, file.get(), false);
+        const auto pages = QPDFPageDocumentHelper(pdf).getAllPages();
+        if (!pages.empty() && static_cast<size_t>(first_page) > pages.size() &&
+            (pdf.allowPrintHighRes() || pdf.allowPrintLowRes()) && pdf.getWarnings().empty())
+            return file;
+    } catch (const QPDFExc&) {
+        // Keep ordinary delegation/recovery for inputs that cannot be attested.
+    }
+    return File(nullptr, std::fclose);
+}
+
+void write_stdout(const void* data, size_t length)
+{
+    if (fwrite(data, 1, length, stdout) != length)
+        system_failure("write PDF filter output");
+}
+
+void finish_stdout()
+{
+    if (fflush(stdout) == EOF)
+        system_failure("flush PDF filter output");
+}
+
+void write_empty_receipt(const char* token_path)
+{
+    std::array<unsigned char, 4 + render_token_size> receipt{'M', '1', '3', 'E'};
+    int fd = open(token_path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0)
+        system_failure("open private PDF render token");
+    struct stat info {};
+    bool valid = fstat(fd, &info) == 0 && S_ISREG(info.st_mode) && info.st_uid == 0 &&
+        (info.st_mode & 07777) == 0640 && info.st_size == render_token_size &&
+        read(fd, receipt.data() + 4, render_token_size) == render_token_size;
+    close(fd);
+    if (!valid)
+        throw std::runtime_error("invalid private PDF render token");
+    write_stdout(receipt.data(), receipt.size());
+    finish_stdout();
+}
+
+void confirm_delegated_empty(char** arguments, FILE* source, const char* token_path)
+{
+    // Stock pdftopdf can add pages during booklet imposition, even when the
+    // requested page range falls outside the original page count.
+    File stock_output = temporary_file();
+    int source_fd = fileno(source);
+    auto source_path = "/proc/self/fd/" + std::to_string(source_fd);
+    pid_t parent = getpid();
+    pid_t child = fork();
+    if (child < 0)
+        system_failure("start PDF selection confirmation");
+    if (child == 0) {
+        if (prctl(PR_SET_PDEATHSIG, SIGKILL) != 0 || getppid() != parent ||
+            fcntl(source_fd, F_SETFD, 0) < 0 || dup2(fileno(stock_output.get()), STDOUT_FILENO) < 0)
+            _exit(1);
+        arguments[0] = const_cast<char*>(upstream);
+        arguments[6] = source_path.data();
+        execv(upstream, arguments);
+        _exit(1);
+    }
+    int status;
+    while (waitpid(child, &status, 0) < 0) {
+        if (errno != EINTR)
+            system_failure("wait for PDF selection confirmation");
+    }
+    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0)
+        throw std::runtime_error("system pdftopdf could not confirm PDF selection");
+    if (fseek(stock_output.get(), 0, SEEK_SET) != 0)
+        system_failure("rewind PDF selection output");
+
+    unsigned char buffer[64 * 1024];
+    size_t size = fread(buffer, 1, sizeof(buffer), stock_output.get());
+    if (ferror(stock_output.get()))
+        system_failure("read PDF selection output");
+    if (size == 0) {
+        write_empty_receipt(token_path);
+        return;
+    }
+    do {
+        write_stdout(buffer, size);
+        size = fread(buffer, 1, sizeof(buffer), stock_output.get());
+    } while (size > 0);
+    if (ferror(stock_output.get()))
+        system_failure("read PDF selection output");
+    finish_stdout();
 }
 } // namespace
 
@@ -181,12 +297,35 @@ int main(int argc, char** argv)
         Options options(argv[5]);
         const char* nup = options.get("number-up");
         const char* ranges = options.get("page-ranges");
-        if (!ranges || !nup || !imposes_multiple_pages(nup))
+        const char* token_path = std::getenv("M1136_RENDER_TOKEN_FILE");
+        bool native_selection = nup && imposes_multiple_pages(nup);
+        bool can_attest = token_path && argc == 7 && file_type;
+        if (!ranges || (!native_selection && !can_attest))
             delegate(argv);
 
-        auto selection = parse_ranges(ranges);
+        std::vector<Range> selection;
+        try {
+            selection = parse_ranges(ranges);
+        } catch (const std::runtime_error&) {
+            if (!native_selection)
+                delegate(argv);
+            throw;
+        }
+        if (!native_selection) {
+            File source = clean_empty_source(argv[6], selection.front().first);
+            if (!source)
+                delegate(argv);
+            confirm_delegated_empty(argv, source.get(), token_path);
+            return 0;
+        }
+
         File output = temporary_file();
-        write_selected_pdf(output.get(), argc == 7 ? argv[6] : nullptr, selection);
+        if (!write_selected_pdf(output.get(), argc == 7 ? argv[6] : nullptr, selection)) {
+            if (!can_attest || !clean_empty_source(argv[6], selection.front().first))
+                throw std::runtime_error("no PDF input pages selected");
+            write_empty_receipt(token_path);
+            return 0;
+        }
         auto options_string = options.without_ranges();
         int descriptor = fileno(output.get());
         if (fcntl(descriptor, F_SETFD, 0) < 0)
