@@ -42,16 +42,25 @@ class StripRecoveryEvidence(unittest.TestCase):
                           classification='unknown-ownership', events=events(*self.begin), qualification=None,
                           capture=None, error=dict(type='ValueError', message='synthetic evidence'))
 
-    def inspect(self, *, code=4, pin=PACKAGE, child_pin=None, extra=(), paused=None, stderr=b''):
+    def inspect(self, *, code=4, pin=PACKAGE, child_pin=None, extra=(), paused=None, stderr=b'',
+                lease_identity=None, stopped_fields=None):
         raw = encoded(self.child)
         child_hash = hashlib.sha256(raw).hexdigest()
         units = {unit: dict(ActiveState='inactive' if unit == 'airsaned.service' else 'active', Job='')
                  for unit in evidence.UNITS}
-        rows = events(('window-begin', dict(self.identity, package_sha256=PACKAGE, units=units)),
+        begin = dict(self.identity, package_sha256=PACKAGE, units=units)
+        stopped = dict(child_spawned=True, pending_lease='scan-settings')
+        if lease_identity is not None:
+            begin['lease_identity'] = lease_identity
+            stopped.update(lease_identity=lease_identity, spawn_attempted=True, monotonic_usec=30)
+        stopped.update(stopped_fields or {})
+        rows = events(('window-begin', begin),
                       ('stop-intent', dict(unit='cups.service')), ('stop-intent', dict(unit='cups.path')),
-                      ('paused-census', self.identity if paused is None else paused), ('child-spawn-intent', {}),
-                      ('child-wait-return', dict(returncode=code, stdout_bytes=len(raw), stderr_bytes=len(stderr))),
-                      *extra, ('window-stopped', dict(child_spawned=True, pending_lease='scan-settings')))
+                      ('paused-census', self.identity if paused is None else paused),
+                      ('child-spawn-intent', dict(monotonic_usec=10)),
+                      ('child-wait-return', dict(returncode=code, stdout_bytes=len(raw), stderr_bytes=len(stderr),
+                                                 monotonic_usec=20)),
+                      *extra, ('window-stopped', stopped))
         journal = b''.join(map(encoded, rows))
         return evidence.inspect_receipts(journal, raw, stderr, package_sha256=pin,
                                          child_sha256=child_hash if child_pin is None else child_pin)
@@ -117,6 +126,14 @@ class StripRecoveryEvidence(unittest.TestCase):
             control.symlink_to(temporary, target_is_directory=True)
             with self.assertRaises(OSError):
                 evidence.inspect(control, package_sha256=PACKAGE, child_sha256='1' * 64)
+
+    def test_recorded_reconnect_inputs_require_matching_lease_and_terminal_receipt(self):
+        result = self.inspect(lease_identity=[1, 2])
+        self.assertEqual(result['lease_identity'], [1, 2])
+        self.assertEqual(result['monotonic_usec'], [10, 20, 30])
+        for field, value in (('lease_identity', [1, 3]), ('spawn_attempted', False), ('monotonic_usec', 9)):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.inspect(lease_identity=[1, 2], stopped_fields={field: value})
 
     def test_actual_child_receipt_for_missing_configuration_release(self):
         child = modeled.StripChild()

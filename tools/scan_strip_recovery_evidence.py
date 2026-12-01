@@ -51,8 +51,13 @@ def phase_result(child, stage, profile):
     need(type(value.get('result')) is str and type(value.get('protocol_ownership')) is str and
          all(type(value.get(key)) is bool for key in ('scan_may_have_started', 'native_pending', 'local_closed',
                                                      'query_local_closed')), 'bounded phase state')
-    return {key: value[key] for key in ('result', 'protocol_ownership', 'scan_may_have_started', 'native_pending',
-                                        'local_closed', 'query_local_closed', 'manifest_sha256')}
+    facts = {key: value[key] for key in ('result', 'protocol_ownership', 'scan_may_have_started', 'native_pending',
+                                         'local_closed', 'query_local_closed', 'manifest_sha256')}
+    backend_error = value.get('transport_backend_error')
+    if backend_error is not None:
+        need(type(backend_error) is str and len(backend_error) <= 256, 'bounded transport error')
+        facts['transport_backend_error'] = backend_error
+    return facts
 
 
 def inspect_receipts(log, stdout, stderr, *, package_sha256, child_sha256):
@@ -145,12 +150,22 @@ def inspect_receipts(log, stdout, stderr, *, package_sha256, child_sha256):
     pending = stopped.get('pending_lease')
     need(pending in (None, 'empty', 'scan-settings', 'scan-query', 'scan', 'other', 'unknown'),
          'root-reported lease state')
+    lease_identity = begin.get('lease_identity')
+    need((lease_identity is None or numbers(lease_identity, (2,))) and stopped.get('lease_identity') == lease_identity,
+         'stable recorded lease identity')
+    if lease_identity is not None:
+        need(stopped.get('child_spawned') is True and stopped.get('spawn_attempted') is True,
+             'root terminal event must confirm owned child launch')
+    timing = [row.get('monotonic_usec') for row in (spawn, wait, stopped)]
+    known_times = [value for value in timing if value is not None]
+    need(all(type(value) is int and value > 0 for value in known_times) and
+         known_times == sorted(set(known_times)), 'ordered owned process and terminal journal times')
     return dict(schema='m1136-strip-recovery-evidence-v1', package_sha256=package_sha256, child_sha256=child_sha256,
                 profile=child['profile'], boot_id=boot, address=address, node_identity=node, port_identity=port,
                 interface_identity=interfaces, original_units=units, first_reported_intent='scan-settings',
                 last_reported_intent=latest, last_child_accepted_phase=accepted_stage,
                 last_child_accepted_classification=accepted, root_reported_pending_lease=pending, qualification=qualification,
-                capture=capture, restoration_authorized=False)
+                capture=capture, lease_identity=lease_identity, monotonic_usec=timing, restoration_authorized=False)
 
 
 def inspect(control, *, package_sha256, child_sha256):
@@ -162,6 +177,7 @@ def inspect(control, *, package_sha256, child_sha256):
         before = os.fstat(fd)
         need((before.st_uid, before.st_gid, stat.S_IMODE(before.st_mode)) == (0, 0, 0o700),
              'private root-owned strip control directory')
+        journal = os.stat('events.jsonl', dir_fd=fd, follow_symlinks=False)
         result = inspect_receipts(read(fd, 'events.jsonl', LIMIT, 0o600, owner=0),
                                   read(fd, 'child.stdout', LIMIT, 0o600, owner=0),
                                   read(fd, 'child.stderr', 0, 0o600, owner=0),
@@ -169,6 +185,10 @@ def inspect(control, *, package_sha256, child_sha256):
         after = os.lstat(control)
         need(os.path.samestat(before, after) and before.st_mtime_ns == after.st_mtime_ns and
              before.st_ctime_ns == after.st_ctime_ns, 'strip control directory changed during inspection')
+        latest = os.stat('events.jsonl', dir_fd=fd, follow_symlinks=False)
+        need(os.path.samestat(journal, latest) and (journal.st_mtime_ns, journal.st_ctime_ns) ==
+             (latest.st_mtime_ns, latest.st_ctime_ns), 'terminal journal changed during inspection')
+        result['terminal_journal_realtime_usec'] = max(latest.st_mtime_ns, latest.st_ctime_ns) // 1000
         return result
     finally:
         os.close(fd)
