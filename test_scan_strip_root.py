@@ -31,6 +31,7 @@ class RootWindowTests(unittest.TestCase):
         self.holders = self.stub(root.issue, 'device_holders', return_value=self.census)
         self.verify = self.stub(root.scan_strip_verify, 'verify', return_value={'classification': 'known-normal'})
         self.lease = Mock()
+        self.lease.identity = (50, 7)
         self.lease.clear.side_effect = nullcontext
         self.lease.pending.return_value = 'scan'
         self.consume = Mock(return_value={'record_sha256': 'd' * 64})
@@ -78,6 +79,10 @@ class RootWindowTests(unittest.TestCase):
         self.verify.side_effect = ValueError('unknown child')
         self.assertFalse(self.run_window()['services_restored'])
         self.assertEqual(self.journal.log.call_args.kwargs['pending_lease'], 'scan')
+        self.assertEqual(self.journal.log.call_args.kwargs['lease_identity'], [50, 7])
+        wait = next(call.kwargs['monotonic_usec'] for call in self.journal.log.call_args_list
+                    if call.args[0] == 'child-wait-return')
+        self.assertGreaterEqual(self.journal.log.call_args.kwargs['monotonic_usec'], wait)
         self.assert_paused()
 
     def test_verified_noop_still_needs_clean_lease(self):

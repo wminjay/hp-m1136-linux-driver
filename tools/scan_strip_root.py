@@ -218,7 +218,7 @@ def _maintain(plan, pin, output, source_kind, lease, journal, consume, spawn):
             consumed = consume()
         log('window-begin', boot_id=boot, node_identity=before[1], port_identity=port, interface_identity=interfaces,
             address=address, units=original, package_sha256=pin, source_kind_declared=source_kind, output=str(output),
-            consumption=consumed)
+            consumption=consumed, lease_identity=list(lease.identity))
         services.pause()
         with lease.clear():
             standby = issue.device_holders(scope, scanner=True)
@@ -277,21 +277,37 @@ def _maintain(plan, pin, output, source_kind, lease, journal, consume, spawn):
         except (OSError, ValueError):
             pending = 'unknown'
         log('window-stopped', error=log_result['error'], reason=log_result['reason'], spawn_attempted=spawn_attempted,
-            child_spawned=log_result['child_spawned'], pending_lease=pending)
+            child_spawned=log_result['child_spawned'], pending_lease=pending, lease_identity=list(lease.identity),
+            monotonic_usec=time.monotonic_ns() // 1000)
     return log_result
 
 
-def run(directory, package_pin, source_kind):
-    """Run only from the trusted root process on the Pi."""
-    from tools import scan_strip_launcher, scan_strip_registry
-
+def require_root_runtime():
     machine = os.uname()
     need((machine.nodename, machine.machine, os.getuid(), os.geteuid(), os.getgid(), os.getegid(), struct.calcsize('P')) ==
          ('printpi', 'armv6l', 0, 0, 0, 0, 4), 'Fixed root Pi process')
     need(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and os.getcwd() == '/',
          'Isolated root process')
+
+
+def review(directory, package_pin, *, provision_state=False):
+    """Validate the ordinary package without changing services or taking the USB lease."""
+    from tools import scan_strip_provision
+
+    require_root_runtime()
+    reviewed = package.verify(directory, package_pin)
+    state = scan_strip_provision.provision() if provision_state else scan_strip_provision.check()
+    return dict(result='strip-package-verified', package_sha256=package_pin, plan=reviewed['plan'], root_state=state)
+
+
+def run(directory, package_pin, source_kind):
+    """Run only from the trusted root process on the Pi."""
+    from tools import scan_strip_launcher, scan_strip_provision, scan_strip_registry
+
+    require_root_runtime()
     need(source_kind in ('non-sensitive', 'empty'), 'Current non-sensitive source information required')
     reviewed, files = package.read_verified(directory, package_pin)
+    need(scan_strip_provision.check()['ready'], 'Strip root state must be provisioned first')
     plan = reviewed['plan']
     strip = package.validate_plan(plan)
     output = package.PACKAGE_PARENT / plan['output_name']
