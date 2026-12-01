@@ -133,7 +133,7 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000),configurati
     return verify_evidence(output,external,plan,expected_ids=expected_ids,configuration_only=configuration_only)
 
 
-def verify_evidence(output,external,plan,*,expected_ids,configuration_only=False):
+def verify_evidence(output,external,plan,*,expected_ids,configuration_only=False,archive_fd=None):
     """Validate owned results and raw artifacts without claiming a process wait."""
     color = plan['mode'] == 'RGB8'
     dpi = plan['resolution_dpi']
@@ -165,7 +165,8 @@ def verify_evidence(output,external,plan,*,expected_ids,configuration_only=False
         entry_limit=archive.entries
     pixel_limit = full_platen.PIXELS if candidate else (9 if dpi >= 300 else 4)*MiB
     if roi_1200:pixel_limit=roi_1200.pixels
-    fd=os.open(output,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
+    fd=(os.open(output,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
+        if archive_fd is None else os.dup(archive_fd))
     try:
         s=os.fstat(fd);need((s.st_uid,s.st_gid,stat.S_IMODE(s.st_mode))==(*expected_ids,0o700),'private scan output')
         manifest=read(fd,'manifest.json',manifest_limit,0o600,owner=expected_ids[0],group=expected_ids[1])
@@ -354,6 +355,9 @@ def verify_artifacts(files,external,plan,color,dpi,pixel_limit,candidate,entry_l
             operation,length,_=files.frame(command);operations.append(operation);counts.append(32)
             if length:counts.append(length)
         need(writes.get('capture',[])==counts,'native writes and planned segments differ')
+        if roi_1200 and roi_1200.archive is not None:
+            need(result.get('scan_may_have_started') is (2 in operations),
+                 'strip START state differs from verified commands')
         parsed_records=[files.frame(name) for name in frames]
         parsed=[(op,length) for op,length,_ in parsed_records]
         if normal:

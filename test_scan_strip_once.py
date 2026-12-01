@@ -208,6 +208,29 @@ class StripChild(unittest.TestCase):
         self.assertTrue(receipt['capture']['scan_may_have_started'])
         self.lease.settle.assert_called_once_with()
 
+    def test_parent_rejects_resealed_false_pre_start_cancellation(self):
+        responses = b''.join(frame(op).to_wire() for op in (0, 7, 4, 2, 1))
+        code, receipt = self.execute(capture_data=responses, stopped=self.sent_start)
+        archive = self.output / 'capture'
+        result_path = archive / 'result.json'
+        result = json.loads(result_path.read_bytes())
+        result['scan_may_have_started'] = False
+        altered = encoded(result)
+        result_path.write_bytes(altered)
+        manifest_path = archive / 'manifest.json'
+        manifest = json.loads(manifest_path.read_bytes())
+        manifest['files']['result.json'] = dict(bytes=len(altered), sha256=sha256(altered).hexdigest())
+        manifest_path.write_bytes(encoded(manifest))
+        receipt['capture'].update(scan_may_have_started=False, manifest_sha256=sha256(encoded(manifest)).hexdigest())
+        receipt['classification'] = 'cancelled-before-start'
+        sidecar_path = self.output / 'capture.json'
+        sidecar = json.loads(sidecar_path.read_bytes())
+        sidecar['result'] = receipt['capture']
+        sidecar['verification']['manifest_sha256'] = receipt['capture']['manifest_sha256']
+        sidecar_path.write_bytes(encoded(sidecar))
+        with self.assertRaisesRegex(ValueError, 'START state differs from verified commands'):
+            self.verify_parent(encoded(receipt), code)
+
     def test_interrupted_acquisition_retains_both_raw_results_and_lease(self):
         responses = b''.join(frame(op).to_wire() for op in (0, 7, 2))
         code, receipt = self.execute(capture_data=responses)

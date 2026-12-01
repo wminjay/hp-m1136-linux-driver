@@ -1,4 +1,5 @@
 """Reconcile both phases of a sealed strip acquisition before restoring services."""
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -42,6 +43,10 @@ def verify(output, stdout, stderr, wait, config_plan, capture_plan, *, address, 
          all(type(event) is dict for event in matched_events), 'bounded strip event envelope')
 
     expected_events = []
+    output_state = None
+
+    def identity_of(meta):
+        return (meta.st_dev, meta.st_ino, meta.st_mtime_ns, meta.st_ctime_ns)
 
     def note(event, **fields):
         expected_events.append(dict(sequence=len(expected_events), event=event, **fields))
@@ -52,6 +57,8 @@ def verify(output, stdout, stderr, wait, config_plan, capture_plan, *, address, 
     def finish(known, exit_code, **verified):
         need(classification == known and wait == exit_code and matched_events == expected_events,
              'strip phase outcome, wait or event sequence differs')
+        if output_state is not None:
+            need(identity_of(os.lstat(output)) == output_state, 'strip output directory changed')
         return dict(classification=known, **verified)
 
     def open_private_output():
@@ -80,6 +87,7 @@ def verify(output, stdout, stderr, wait, config_plan, capture_plan, *, address, 
         if os.path.lexists(output):
             fd = open_private_output()
             try:
+                output_state = identity_of(os.fstat(fd))
                 need(not os.listdir(fd), 'unexpected evidence before USB intent')
             finally:
                 os.close(fd)
@@ -91,13 +99,26 @@ def verify(output, stdout, stderr, wait, config_plan, capture_plan, *, address, 
     note('qualification-intent')
     note('qualification-return')
     root = open_private_output()
+    output_state = identity_of(os.fstat(root))
     try:
+        @contextmanager
+        def opened_phase(name):
+            fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=root)
+            try:
+                before = identity_of(os.fstat(fd))
+                yield fd
+                after = os.stat(name, dir_fd=root, follow_symlinks=False)
+                need(identity_of(after) == before, 'strip evidence directory changed')
+            finally:
+                os.close(fd)
+
         def require_saved(name, expected):
             raw = read(root, name, RECEIPT_LIMIT, 0o600, owner=expected_ids[0], group=expected_ids[1])
             need(encoded(expected) == raw, 'strip phase receipt differs from verified evidence')
 
-        proof = verify_configuration(output / 'qualification', qualification, config_plan,
-                                     expected_ids=expected_ids)
+        with opened_phase('qualification') as fd:
+            proof = verify_configuration(output / 'qualification', qualification, config_plan,
+                                         expected_ids=expected_ids, archive_fd=fd)
         note('qualification-verified', classification=proof['classification'])
         require_saved('qualification.json', dict(result=qualification, verification=proof,
                       library_sha256=library_sha256, connection=identity, address=address))
@@ -114,7 +135,9 @@ def verify(output, stdout, stderr, wait, config_plan, capture_plan, *, address, 
             return finish('cancelled-before-start', 130, qualification=proof)
 
         note('capture-intent')
-        checked = verify_capture(output / 'capture', capture, capture_plan, expected_ids=expected_ids)
+        with opened_phase('capture') as fd:
+            checked = verify_capture(output / 'capture', capture, capture_plan,
+                                     expected_ids=expected_ids, archive_fd=fd)
         if capture['result'] not in ('settings-changed-before-lock', 'cancelled-before-open', 'cancelled-after-settings'):
             note('capture-lock-intent')
         note('capture-return')

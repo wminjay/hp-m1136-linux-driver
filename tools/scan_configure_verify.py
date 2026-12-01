@@ -12,12 +12,13 @@ def verify(output,stdout,stderr,wait,plan,*,expected_ids=(1000,1000)):
     return _verify_configuration(output,json.loads(stdout),plan,checked,expected_ids)
 
 
-def verify_evidence(output,result,plan,*,expected_ids):
-    checked=verify_capture_evidence(output,result,plan,expected_ids=expected_ids,configuration_only=True)
-    return _verify_configuration(output,result,plan,checked,expected_ids)
+def verify_evidence(output,result,plan,*,expected_ids,archive_fd=None):
+    checked=verify_capture_evidence(output,result,plan,expected_ids=expected_ids,configuration_only=True,
+                                    archive_fd=archive_fd)
+    return _verify_configuration(output,result,plan,checked,expected_ids,archive_fd=archive_fd)
 
 
-def _verify_configuration(output,external,plan,checked,expected_ids):
+def _verify_configuration(output,external,plan,checked,expected_ids,*,archive_fd=None):
     changed=checked['classification']=='known-settings-changed-before-lock'
     exact=plan.get('profile') in CONFIGURATIONS_1200
     if changed:
@@ -29,7 +30,8 @@ def _verify_configuration(output,external,plan,checked,expected_ids):
              external.get('scan_may_have_started') is False and external.get('guarded_segment_counts')==[1,4],
              'configuration-only cancelled process')
     with ExitStack() as stack:
-        fd=os.open(output,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC);stack.callback(os.close,fd)
+        fd=(os.open(output,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
+            if archive_fd is None else os.dup(archive_fd));stack.callback(os.close,fd)
         def take(name):return read(fd,name,1024*1024,0o600,owner=expected_ids[0],group=expected_ids[1])
         def header(operation,size=0):
             return struct.pack('>8I',0x41535001,operation,0,0,0,size,0,0)
