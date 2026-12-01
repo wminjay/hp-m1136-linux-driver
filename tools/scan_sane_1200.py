@@ -52,12 +52,27 @@ def execute(output, template, rect, address, library_path, library_pin, device_l
 def _execute_reviewed(candidate, output, template, rect, address, library_path, library_pin, device_lock, *, admit):
     if profile.CAPTURES_1200.get(candidate.capture) is not candidate:
         raise ValueError('Built-in reviewed 1200 dpi profile required')
+    return _execute_two_stage(candidate, output, template, rect, address, library_path,
+                              library_pin, device_lock, admit=admit)
+
+
+def _execute_strip(candidate, output, template, rect, address, library_path, library_pin, device_lock, *, admit):
+    if (candidate.archive is None or profile.ACQUISITIONS_1200.get(candidate.capture) is not candidate or
+            profile.CONFIGURATIONS_1200.get(candidate.configuration) is not candidate):
+        raise ValueError('Built-in reviewed 1200 dpi strip profile required')
+    return _execute_two_stage(candidate, output, template, rect, address, library_path,
+                              library_pin, device_lock, admit=admit)
+
+
+def _execute_two_stage(candidate, output, template, rect, address, library_path, library_pin, device_lock, *, admit):
     prepared = reviewed_plan(template, rect, candidate.mode, 1200, candidate=candidate)
     config_plan = plan(template, rect, mode=candidate.mode, dpi=1200, profile=candidate.configuration)
     if config_plan['settings_sha256'] != prepared['settings_sha256']:
         raise ValueError('Configuration and acquisition must use the same 1200 dpi SET')
     if device_lock is None or not Path(device_lock).is_absolute():
         raise ValueError('1200 dpi service capture requires the shared device lease')
+    if candidate.archive is not None:
+        profile.require_capture_space(Path(output).parent, archive=candidate.archive)
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     os.umask(0o077)
     expected_ids = (os.geteuid(), os.getegid())
