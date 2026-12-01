@@ -42,7 +42,7 @@ DISPLAY job-id
 ''')
     (jid,) = re.findall(rb'^\s+job-id \(integer\) = ([0-9]+)\s*$', result, re.M)
     jid = jid.decode()
-    limit = time.monotonic() + 45
+    limit = time.monotonic() + int(os.environ.get('M1136_COPY_SETTLE_SECONDS', '45'))
     while time.monotonic() < limit:
         status = ipp(name + '-status', f'''
 OPERATION Get-Job-Attributes
@@ -62,7 +62,10 @@ DISPLAY job-state-reasons
         time.sleep(0.1)
     else:
         raise RuntimeError(f'No settled job result for {name}. Last reported state: {state!r}')
-    binary = Path(f'capture/{jid}.zjs').read_bytes()
+    capture = Path(f'capture/{jid}.zjs')
+    if not capture.exists():
+        raise RuntimeError(f'Job {jid} ({name}) settled as {state.decode()} without a backend capture')
+    binary = capture.read_bytes()
     if failed:
         lines = Path('scheduler.log').read_text().splitlines()
         assert state in (b'aborted', b'processing-stopped') and not binary and any(

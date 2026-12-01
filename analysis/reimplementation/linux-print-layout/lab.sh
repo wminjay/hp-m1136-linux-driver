@@ -10,7 +10,15 @@ for d in config cache spool state temp capture serverbin serverbin/filter server
     mkdir -p "$root/$d"
 done
 chown lp:lp "$root/temp" "$root/capture"
-cc -std=c11 -O2 -Wall -Wextra -Werror "$src/print_cups_filter.c" "$src/print_job.c" -lcups -o "$root/real-filter"
+package=${M1136_LAYOUT_PACKAGE_ROOT:-}
+model="$src/m1136-cups.ppd"
+if [ -n "$package" ]; then
+    install -m 755 "$package/usr/lib/cups/filter/rastertom1136" "$root/real-filter"
+    model="$package/usr/share/ppd/m1136-independent/m1136.ppd"
+    sha256sum "$root/real-filter" "$model"
+else
+    cc -std=c11 -O2 -Wall -Wextra -Werror "$src/print_cups_filter.c" "$src/print_job.c" -lcups -o "$root/real-filter"
+fi
 ln -s /usr/lib/cups/daemon "$root/serverbin/daemon"
 for f in gstoraster pdftops pstops; do
     if [ -x "/usr/lib/cups/filter/$f" ]; then
@@ -24,7 +32,12 @@ if [ "${M1136_LAYOUT_QUALITY_AUDIT:-0}" = 1 ]; then
         -o "$root/make-quality-raster"
     ln -s /usr/lib/cups/filter/imagetopdf "$root/serverbin/filter/imagetopdf"
 fi
-if [ "$M1136_LAYOUT_NATIVE_RANGES" = 1 ]; then
+if [ -n "$package" ] && [ "$M1136_LAYOUT_NATIVE_RANGES" = 1 ]; then
+    target="$package/usr/lib/m1136-independent/cups/filter/pdftopdf"
+    sha256sum "$target"
+    # CUPS requires the executable selected as a filter to be owned by root.
+    install -m 755 "$target" "$root/serverbin/filter/pdftopdf"
+elif [ "$M1136_LAYOUT_NATIVE_RANGES" = 1 ]; then
     sha256sum "$src/print_pdf_ranges.cc"
     qpdf --version
     c++ -std=c++17 -Wall -Wextra -Werror -O2 -DPOINTERHOLDER_TRANSITION=4 \
@@ -111,7 +124,6 @@ pid=$!
 trap 'kill "$pid" >/dev/null 2>&1 || :; wait "$pid" || :' EXIT
 for tick in 1 2 3 4 5; do [ ! -S "$root/cups.sock" ] || break; sleep 1; done
 export CUPS_SERVER="$root/cups.sock"
-model="$src/m1136-cups.ppd"
 if [ "$M1136_LAYOUT_PDF_STDIN" = 1 ]; then
     # Forward PDF unchanged to exercise the scheduler pipe instead of argv[6].
     cat > "$root/serverbin/filter/layout-pdf-pipe" <<'END'
