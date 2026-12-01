@@ -13,10 +13,13 @@ class JobTicketTests(unittest.TestCase):
         attrs = b''.join(ipp._attr(shape[name], name, value.to_bytes(4, 'big') if isinstance(value, int) else value)
                          for name, value in fields.items())
         request_id = ipp.HEAD.unpack_from(query.body)[3]
-        body = ipp.HEAD.pack(2, 0, 0, request_id) + bytes((ipp.OP,)) + op + bytes((group,)) + attrs + bytes((ipp.END,))
+        body = ipp.HEAD.pack(2, 0, 0, request_id) + bytes((ipp.OP,)) + op
+        if fields:
+            body += bytes((group,)) + attrs
+        body += bytes((ipp.END,))
         return ipp.Exchange(query, 200, 'application/ipp', body)
 
-    def read(self, argv_copies='2', **change):
+    def read(self, argv_copies='2', *, published_default=True, **change):
         fields = {b'job-id': 7, b'job-printer-uri': b'ipp://lan.local:8631/printers/Lab', b'job-state': 5,
                   b'number-of-documents': 2, b'copies': 2,
                   b'multiple-document-handling': b'separate-documents-collated-copies'}
@@ -36,7 +39,7 @@ class JobTicketTests(unittest.TestCase):
             self.assertEqual(opcode, 0x000b)
             default = ticket._HANDLING_DEFAULT
             return self.response(query, ipp.PRINTER, {default: ipp.KEYWORD},
-                                 {default: b'separate-documents-uncollated-copies'})
+                                 {default: b'separate-documents-collated-copies'} if published_default else {})
 
         with patch.object(ticket, '_exchange', side_effect=exchange) as request:
             result = ticket.read_job_ticket(Path('/run/lab/cups.sock'), 'Lab', '7', argv_copies)
@@ -47,6 +50,8 @@ class JobTicketTests(unittest.TestCase):
 
     def test_omitted_handling_resolves_private_queue_default_only_when_needed(self):
         self.assertEqual(self.read(multiple_document_handling=None),
+                         (ticket.JobTicket(2, 2, 'separate-documents-collated-copies'), 2))
+        self.assertEqual(self.read(multiple_document_handling=None, published_default=False),
                          (ticket.JobTicket(2, 2, 'separate-documents-uncollated-copies'), 2))
         self.assertEqual(self.read('1', number_of_documents=1, copies=None, multiple_document_handling=None),
                          (ticket.JobTicket(1, 1, 'separate-documents-uncollated-copies'), 1))

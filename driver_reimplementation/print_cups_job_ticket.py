@@ -93,9 +93,9 @@ def read_job_ticket(path: Path, queue: str, job_id: str, copies: str) -> JobTick
         query = _query(resource, 0x000b, b'', (_HANDLING_DEFAULT,), 2)
         groups = ipp._groups(_exchange(path, query), query, ipp.PRINTER, 1,
                              shape={_HANDLING_DEFAULT: ipp.KEYWORD})
-        if len(groups) != 1:
-            raise ValueError('Expected one CUPS document-handling default')
-        handling = groups[0][_HANDLING_DEFAULT]
+        if groups:
+            handling = groups[0][_HANDLING_DEFAULT]
     if handling is None:
+        # Stock Bookworm can omit the attribute and has no collate default.
         handling = b'separate-documents-uncollated-copies'
     return JobTicket(count, requested_copies, handling.decode('ascii'))
