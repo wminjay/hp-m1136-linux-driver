@@ -18,6 +18,8 @@ Pi ARMv6 从 `1da678b` 的 73 个源文件原生构建 `0.1.0~lab64+roi1200`。�
 
 第二次 Pi ARMv6 原生构建在独立目录从相同源码解包，生成的 196,138 字节安装包与首包逐字节一致。[第二次构建](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/rebuild2/pi-native-build.txt) · [二进制比对](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/rebuild2/comparison.txt)
 
+解包后的 PPD 和两份滤镜通过 Pi ARMv6 隔离 CUPS 的真实回环 IPP。四项 PDF 生成 17、32、34、34 页，独立核对逐页像素、两种整理顺序及完整 ZJS 摘要。文件端口测试无 USB 访问。[包内 IPP 回放](../linux-print-copies-boundary/REPORT.md#packaged-pi-replay)
+
 ### lab63 的纸盒详情候选
 
 Pi ARMv6 从 `d5ce688` 的 73 个源文件构建 `0.1.0~lab63+roi1200`。对应源码归档从干净解包目录重建后逐字节相同，SHA-256 为 `08ebdf886ffa1ae634fb35d86e48eafc5f76ca98dd727bcbb7f9ef4f529e04c6`。ARM 包取回后与 Pi 的 SHA-256 `cc81d4136210700e7fdff54528e037671372a01c9616e60f09b9df2ff96f0d94` 一致。包内原生 SANE 库保留 ARMv6 和 VFP ABI，1200 dpi 首图等待导出仍可用。[对应源码](../../../toolchain/windows-driver-lab/pi-lab63-management.JL3Lfk/m1136-independent_0.1.0~lab63+roi1200_source.tar.gz) · [ARMv6 包](../../../toolchain/windows-driver-lab/pi-lab63-management.JL3Lfk/m1136-independent_0.1.0~lab63+roi1200_armhf.deb) · [原生构建](../../../toolchain/windows-driver-lab/pi-lab63-management.JL3Lfk/pi-native-build.txt)
