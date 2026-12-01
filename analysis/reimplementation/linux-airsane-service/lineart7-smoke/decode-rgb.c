@@ -2,8 +2,10 @@
 #include <stdio.h>
 #include <png.h>
 
-#ifdef M1136_DECODE_GRAY_STRIP
+#if defined(M1136_DECODE_GRAY_STRIP)
 enum { WIDTH = 1200, HEIGHT = 14028, ROW_BYTES = WIDTH, COLOR_TYPE = PNG_COLOR_TYPE_GRAY };
+#elif defined(M1136_DECODE_RGB_STRIP)
+enum { WIDTH = 10200, HEIGHT = 1200, ROW_BYTES = WIDTH * 3, COLOR_TYPE = PNG_COLOR_TYPE_RGB };
 #else
 enum { WIDTH = 5100, HEIGHT = 7014, ROW_BYTES = WIDTH * 3, COLOR_TYPE = PNG_COLOR_TYPE_RGB };
 #endif
@@ -22,7 +24,7 @@ int main(int argc, char **argv) {
         png_get_bit_depth(png, info) != 8 || png_get_color_type(png, info) != COLOR_TYPE ||
         png_get_interlace_type(png, info) != PNG_INTERLACE_NONE ||
         png_get_rowbytes(png, info) != ROW_BYTES) return 4;
-#ifdef M1136_DECODE_GRAY_STRIP
+#if defined(M1136_DECODE_GRAY_STRIP) || defined(M1136_DECODE_RGB_STRIP)
     png_uint_32 x, y;
     int unit;
     if (!png_get_pHYs(png, info, &x, &y, &unit) || x != 47244 || y != x || unit != PNG_RESOLUTION_METER) return 4;
