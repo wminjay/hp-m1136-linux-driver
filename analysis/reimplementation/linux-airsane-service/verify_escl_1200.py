@@ -32,10 +32,8 @@ TICKET = f'''<scan:ScanSettings xmlns:scan="{NS}" xmlns:pwg="{PWG}">
 </scan:ScanSettings>'''
 
 
-def setup(stage, worker_log, candidate):
-    stage.mkdir()
-    worker = stage / 'worker'
-    worker.write_text(f"""#!/usr/bin/python3
+def worker_source(worker_log):
+    return f"""#!/usr/bin/python3
 import json, struct, sys
 sys.path.insert(0, {str(ROOT)!r})
 with open({str(worker_log)!r}, 'a') as log:
@@ -66,11 +64,21 @@ else:
     assert (left, top, right, bottom) == ('100', '100', '200', '200'), sys.argv
     size = int(dpi)
     sys.stdout.buffer.write(struct.pack('>4sIII', b'M113', size, size, 1) + bytes([71]) * size**2)
-""")
-    worker.chmod(0o500)
+"""
+
+
+def configure_backend(stage):
+    stage.mkdir()
     (stage / 'dll.conf').write_text('m1136\n')
     for name in ('options.conf', 'ignore.conf'):
         (stage / name).touch()
+
+
+def setup(stage, worker_log, candidate):
+    configure_backend(stage)
+    worker = stage / 'worker'
+    worker.write_text(worker_source(worker_log))
+    worker.chmod(0o500)
     library = stage / 'libsane-m1136.so.1'
     subprocess.run(['cc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2', '-fPIC', '-shared',
                     '-Wl,-z,defs', f'-DM1136_SANE_1200_GRAY_ROI={int(candidate)}',
@@ -151,9 +159,7 @@ def malformed_tickets():
     yield 'equivalent pixel ROI', TICKET.replace('escl:ThreeHundredthsOfInches', 'escl:Pixels').replace('>300<', '>1200<')
 
 
-def run(stage, binary, historical):
-    calls = stage / 'worker.log'
-    calls.touch()
+def run_cases(stage, binary, calls, setup_backend, *, historical=None, test_missing=True, compare_missing=True):
     capabilities = None
     for name, selected_binary, backend_flag, env, error in (
         ('historical', historical, False, {}, None),
@@ -162,19 +168,21 @@ def run(stage, binary, historical):
         ('missing-preset', binary, False, {FEATURE: '1'}, 503),
         ('enabled', binary, True, {FEATURE: '1'}, None),
     ):
-        if selected_binary is None:
+        if selected_binary is None or (name == 'missing-preset' and not test_missing):
             continue
         root = stage / name
-        library = setup(root, calls, backend_flag)
+        library = setup_backend(root, backend_flag)
         with HTTP['daemon'](selected_binary, root, expected_library=library, extra_env=env) as address:
             statuses, _, payload = request(address, 'GET', '/eSCL/ScannerCapabilities')
             node = ElementTree.fromstring(payload)
             for axis in ('X', 'Y'):
                 resolutions = {n.text for n in node.iter(f'{{{NS}}}{axis}Resolution')}
                 check(resolutions == {'75', '150', '300', '600'}, resolutions)
-            check(statuses == [200] and (capabilities is None or capabilities == payload),
-                  'ScannerCapabilities changed across candidate settings')
-            capabilities = payload
+            check(statuses == [200], statuses)
+            if name != 'missing-preset' or compare_missing:
+                check(capabilities is None or capabilities == payload,
+                      'ScannerCapabilities changed across candidate settings')
+                capabilities = payload
             if error is not None:
                 rejected(address, TICKET, status=error)
                 check(not calls.read_bytes(), (name, calls.read_text()))
@@ -193,6 +201,12 @@ def run(stage, binary, historical):
                 check([json.loads(line) for line in calls.read_text().splitlines()] == expected_calls, calls.read_text())
                 print(f'{dpi} dpi: {dpi} × {dpi} exact Gray8 pixels, Completed/1, one worker and no second document',
                       flush=True)
+
+
+def run(stage, binary, historical):
+    calls = stage / 'worker.log'
+    calls.touch()
+    run_cases(stage, binary, calls, lambda root, candidate: setup(root, calls, candidate), historical=historical)
 
 
 def main():
