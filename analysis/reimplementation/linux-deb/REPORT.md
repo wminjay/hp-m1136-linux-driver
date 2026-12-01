@@ -2,7 +2,11 @@
 
 ## 当前 Pi 验收组合
 
-当前组合包含常规 lab57、可选高分辨率 lab61、lineart11、对应源码及实测的固定 1200 dpi eSCL 票据。两份驱动分别与 lineart11 通过 Pi ARMv6 隔离升级、回退、再安装、卸载、依赖及开机接管标记核对。实际打印服务、USB 计数、队列摘要、服务调用 ID 和租约经首尾对照。lab61／lineart11 临时启用后完成实体 1200 dpi Gray8 eSCL 取图，随后回退原服务并清除临时标志。
+lab64+roi1200 与 lineart11 的验收归档包含两份 ARMv6 候选包、生产 lab33／lineart5 回退包、两份驱动对应源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。归档装配两次逐字节一致，新目录解包后九项校验均通过。归档 SHA-256 为 `7842dcc9a93dc87854f2a9c5ba3b6c772a89e335ef0f421975bc1e49e3a36878`。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab64-candidate.TM0y46/m1136-independent-armhf-lab64-lineart11-candidate.tar.gz) · [解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab64-candidate.TM0y46/readback.txt) · [操作指南](OPERATOR.md)
+
+### lab57／lab61 与 lineart11 历史归档
+
+此历史归档包含常规 lab57、可选高分辨率 lab61、lineart11、对应源码及实测的固定 1200 dpi eSCL 票据。两份驱动分别与 lineart11 通过 Pi ARMv6 隔离升级、回退、再安装、卸载、依赖及开机接管标记核对。实际打印服务、USB 计数、队列摘要、服务调用 ID 和租约经首尾对照。lab61／lineart11 临时启用后完成实体 1200 dpi Gray8 eSCL 取图，随后回退原服务并清除临时标志。
 
 归档两次装配逐字节一致。从新目录解包，八个交付文件均通过校验。归档 SHA-256 为 `8e5627ece0f3f5c745b2cfc12e2bcc4b03aa40bccdc0d3eaad06187779cde202`。[新版验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab61-candidate.XhmtmU/m1136-independent-armhf-lab57-lab61-lineart11-candidate.tar.gz) · [归档校验](../../../toolchain/windows-driver-lab/linux-armhf-lab61-candidate.XhmtmU/readback.txt) · [Pi 成对验收](../../../toolchain/windows-driver-lab/pi-lineart11-native.7v6zja/pi-paired-lifecycle.txt) · [1200 dpi 实机](../linux-airsane-service/FIXED-1200.md#pi-上的-1200-dpi-固定选区实机-escl)
 
@@ -11,6 +15,8 @@
 Pi ARMv6 从 `1da678b` 的 73 个源文件原生构建 `0.1.0~lab64+roi1200`。源码归档在本地从干净解包目录重建后逐字节相同，SHA-256 为 `38fe0081ac3523ace66f4d9c9dfa6da2497aad7d73d3e433d19d46b722680b00`。从 Pi 取回的 ARM 包 SHA-256 为 `d36a59f0f10a06d2cb890fce3b89806ec49a2284338ab5b277c6f0c18a7213a5`。lab63 与 lab64 的 87 个常规文件中只有 `usr/lib/cups/filter/rastertom1136` 内容变化。[对应源码](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/m1136-independent_0.1.0~lab64+roi1200_source.tar.gz) · [ARMv6 包](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/m1136-independent_0.1.0~lab64+roi1200_armhf.deb) · [原生构建](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/pi-native-build.txt) · [包内文件对比](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/lab63-payload-diff.json)
 
 隔离 Pi 的实际包内滤镜对 34 页光栅的文件和管道输入生成相同 ZJS，32 页输出与 lab63 逐字节相同。末行截断和超过 16 MiB 输出预算的输入均产生零字节输出。lab64 与 lineart11 在独立 dpkg 根完成成对升级、回退、再安装、依赖保护和卸载。生产仍为 lab33／lineart5。[包内滤镜](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/pi-packaged-budget.txt) · [成对测试](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/pi-paired-lifecycle.txt)
+
+第二次 Pi ARMv6 原生构建在独立目录从相同源码解包，生成的 196,138 字节安装包与首包逐字节一致。[第二次构建](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/rebuild2/pi-native-build.txt) · [二进制比对](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/rebuild2/comparison.txt)
 
 ### lab63 的纸盒详情候选
 

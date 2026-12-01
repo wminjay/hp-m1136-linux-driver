@@ -4,6 +4,8 @@ lab64+roi1200 与 lineart11 面向已配置的 Raspberry Pi Model B Rev 2、Rasp
 
 ## 文件和校验
 
+可直接解包验收归档，在归档根目录运行 `sha256sum -c SHA256SUMS`。安装文件位于 `packages/`，回退文件位于 `rollback/`。下文逐个下载的命令示例使用平铺目录。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab64-candidate.TM0y46/m1136-independent-armhf-lab64-lineart11-candidate.tar.gz)
+
 将下面两份候选包和两份回退包按原文件名放入同一私有目录。回退包对应验收时原有的 lab33／lineart5。若计划安装前的实际版本不同，先准备该版本的回退包。
 
 - [lab64+roi1200 驱动](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/m1136-independent_0.1.0~lab64+roi1200_armhf.deb) · [lab64 对应源码](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/m1136-independent_0.1.0~lab64+roi1200_source.tar.gz)

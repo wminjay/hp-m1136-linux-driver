@@ -2,7 +2,7 @@
 
 当前交付为 HP M1136 的独立 Linux 驱动，以 Raspberry Pi Model B Rev2／ARMv6 为验收平台。原厂 Windows CAB 和既有 Windows 试验用于确定协议及功能行为。历史开发记录保留此前的 Windows 候选及其测试结果。[当前交付与验收](#1-交付范围)
 
-现用 Pi 的新版验收归档包含 lab57、可选整平板与 1200 dpi 的 lab61、lineart11、对应源码及实测 eSCL 票据。两种组合均在 Pi ARMv6 隔离根验证升级、回退及卸载，归档装配可逐字节复现。归档交付现场使用候选和回退方式，公开发行许可维持待确认。[验收归档](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合)
+现用 Pi 的 lab64／lineart11 验收归档包含候选、lab33／lineart5 回退包、对应的驱动源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。lab64 两次 Pi ARMv6 原生构建及归档两次装配均逐字节一致。候选已通过隔离升级、回退及卸载，实体复测和公开发行许可仍待验收。[验收归档](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [操作指南](analysis/reimplementation/linux-deb/OPERATOR.md)
 
 lab62 候选支持 1200 dpi RGB8 首个图像帧的延长等待，并要求中断的扫描在重连后读回设置再恢复服务。Pi ARMv6 两次构建字节一致，与 lineart11 通过隔离升级、回退及卸载。新候选的彩扫实机复测待打印机重新上电后继续。[lab62 验收](analysis/reimplementation/linux-deb/REPORT.md#lab62-的首图等待与断线恢复候选)
 
