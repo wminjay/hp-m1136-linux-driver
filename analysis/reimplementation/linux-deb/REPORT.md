@@ -2,9 +2,21 @@
 
 ## 当前 Pi 验收组合
 
-lab66+roi1200 与 lineart11 的验收归档包含两份 ARMv6 候选包、生产 lab33／lineart5 回退包、两份驱动对应源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。归档装配两次逐字节一致，新目录解包后九项校验均通过。归档 SHA-256 为 `f68902f71ddfffbc3924ff7810bd6769c8a2bae600fd357dcb98776c7cfe7dc7`。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab66-candidate.ZiGpcc/m1136-independent-armhf-lab66-lineart11-candidate.tar.gz) · [解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab66-candidate.ZiGpcc/readback.txt) · [操作指南](OPERATOR.md)
+lab67+roi1200 与 lineart11 的验收归档包含两份 ARMv6 候选包、生产 lab33／lineart5 回退包、两份驱动对应源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。归档装配两次逐字节一致，新目录解包后九项校验均通过。归档 SHA-256 为 `7217a64f5624916f46bb0277e3da5441de70b7974c4d25d08fc75f2b11a75eff`。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab67-candidate.74vQtT/m1136-independent-armhf-lab67-lineart11-candidate.tar.gz) · [解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab67-candidate.74vQtT/readback.txt) · [操作指南](OPERATOR.md)
+
+### lab67 的多文档打印候选
+
+Pi ARMv6 从 `2fe2641` 的 75 个源文件原生构建 `0.1.0~lab67+roi1200`。在干净解包目录重建的源码归档逐字节相同，SHA-256 为 `e31758a1008bc0ceb108f3100dd8b9e9020b438131967f77a7d8307d145c7bf3`。ARMv6 安装包 SHA-256 为 `8c392ba881f45fa725f6e4668eed3874e682baac7719cae7a08cd1655b63f891`。相对 lab66，包内新增两个 CUPS 模块，另有六个打印相关文件变化。[对应源码](../../../toolchain/windows-driver-lab/pi-lab67-cups-multidoc.JBCrHH/m1136-independent_0.1.0~lab67+roi1200_source.tar.gz) · [ARMv6 包](../../../toolchain/windows-driver-lab/pi-lab67-cups-multidoc.JBCrHH/m1136-independent_0.1.0~lab67+roi1200_armhf.deb) · [原生构建](../../../toolchain/windows-driver-lab/pi-lab67-cups-multidoc.JBCrHH/pi-native-build.txt) · [包内文件对比](../../../toolchain/windows-driver-lab/pi-lab67-cups-multidoc.JBCrHH/lab66-payload-diff.json)
+
+lab67 与 lineart11 在 Pi 隔离 dpkg 根通过成对升级、回退、再安装、依赖保护和卸载。生产仍为 lab33／lineart5。106 项本地回归通过，ARM64 隔离 CUPS 另通过页范围与多页合一的 18 项，并核对 Draft、Normal、省墨和 RET 的精确像素。[成对测试](../../../toolchain/windows-driver-lab/pi-lab67-cups-multidoc.JBCrHH/pi-paired-lifecycle.txt) · [本地回归](../../../toolchain/windows-driver-lab/pi-lab67-cups-multidoc.JBCrHH/host-qualification.txt) · [布局回放](../../../toolchain/windows-driver-lab/pi-lab67-cups-multidoc.JBCrHH/arm64-nup-ranges.txt) · [质量回放](../../../toolchain/windows-driver-lab/pi-lab67-cups-multidoc.JBCrHH/arm64-quality.txt)
+
+第二次 Pi ARMv6 原生构建在独立目录中读取同一对应源码和构建时间戳。两份 201,228 字节安装包逐字节一致。[第二次构建](../../../toolchain/windows-driver-lab/pi-lab67-cups-multidoc.JBCrHH/rebuild2/pi-native-build.txt) · [二进制比对](../../../toolchain/windows-driver-lab/pi-lab67-cups-multidoc.JBCrHH/rebuild2/comparison.txt)
+
+Pi 隔离回放解包使用实际 PPD、PDF 与光栅滤镜及后端模块。包内准备入口生成了 root:lp 的 32 字节运行期标记，权限为 0640。覆盖 16 个 IPP 用例，10 个成功输出的长度和 SHA-256 与 ARM64 完全相同，另外六个用例没有模拟 USB 打开、占用或写入。首次回放缺少系统 `gziptoany` 的夹具链接，补齐后复验滤镜与直通混合作业及两项整理默认值。[Pi 复验](../linux-print-layout/REPORT.md#private-backend-integration) · [跨架构比对](../../../toolchain/windows-driver-lab/pi-lab67-cups-multidoc.JBCrHH/pi-arm64-multidoc-comparison.txt)
 
 ### lab66 的整幅线稿候选
+
+lab66 与 lineart11 的历史归档 SHA-256 为 `f68902f71ddfffbc3924ff7810bd6769c8a2bae600fd357dcb98776c7cfe7dc7`。[历史归档](../../../toolchain/windows-driver-lab/linux-armhf-lab66-candidate.ZiGpcc/m1136-independent-armhf-lab66-lineart11-candidate.tar.gz) · [解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab66-candidate.ZiGpcc/readback.txt)
 
 Pi ARMv6 从 `f270b79` 原生构建 `0.1.0~lab66+roi1200`。对应源码归档在干净目录重建后逐字节一致，SHA-256 为 `217c355c99457ca0cfecb2e029a32590961f61eacce48713bc22eea5a4c88821`。ARM 包 SHA-256 为 `156bcfd60d5eda8a5776b5fa6f4283fd2ad2307a22151e390591ca935c92fd71`。与 lab65 对照，87 个常规文件中只有 SANE 共享库内容发生变化。[对应源码](../../../toolchain/windows-driver-lab/pi-lab66-lineart-spool.GzUXdD/m1136-independent_0.1.0~lab66+roi1200_source.tar.gz) · [ARMv6 包](../../../toolchain/windows-driver-lab/pi-lab66-lineart-spool.GzUXdD/m1136-independent_0.1.0~lab66+roi1200_armhf.deb) · [原生构建](../../../toolchain/windows-driver-lab/pi-lab66-lineart-spool.GzUXdD/pi-native-build.txt) · [包内文件对比](../../../toolchain/windows-driver-lab/pi-lab66-lineart-spool.GzUXdD/lab65-payload-diff.json)
 

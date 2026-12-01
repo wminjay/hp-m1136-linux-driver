@@ -2,11 +2,11 @@
 
 当前交付为 HP M1136 的独立 Linux 驱动，以 Raspberry Pi Model B Rev2／ARMv6 为验收平台。原厂 Windows CAB 和既有 Windows 试验用于确定协议及功能行为。历史开发记录保留此前的 Windows 候选及其测试结果。[当前交付与验收](#1-交付范围)
 
-现用 Pi 的 lab66／lineart11 验收归档包含候选、lab33／lineart5 回退包、对应的驱动源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。lab66 已在 Pi ARMv6 原生构建并通过隔离升级、回退及卸载。600 dpi 整幅线稿按每行打包后的实际大小保留，包内 SANE 及真实 `scanimage` 验证了 4,319,400 字节的合成 PBM。归档两次装配逐字节一致。实体复测和公开发行许可仍待验收。[验收归档](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [操作指南](analysis/reimplementation/linux-deb/OPERATOR.md)
+现用 Pi 的 lab67／lineart11 验收归档包含候选、lab33／lineart5 回退包、对应的驱动源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。lab67 已在 Pi ARMv6 原生构建。归档两次装配逐字节一致。lab66 的 600 dpi 整幅线稿修复经包内 SANE 及真实 `scanimage` 核对了 4,319,400 字节的合成 PBM。实体复测和公开发行许可仍待验收。[验收归档](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [操作指南](analysis/reimplementation/linux-deb/OPERATOR.md)
 
 lab65 为活动扫描恢复记录每次连接的 GET6 尝试与结算，Pi 隔离验证重复恢复、连接地址复用和中断续接。LAN AirSane 允许 Pi 自身地址查询 ScannerStatus，隔离验证原客户端名单的约束。CUPS USB 后端在读取直通 ZJS 前取消额外 IPP 份数请求。[扫描恢复](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md#活动扫描恢复的设置请求重试) · [LAN 状态](analysis/reimplementation/linux-lan-profile/REPORT.md) · [直通份数](analysis/reimplementation/linux-print-status/REPORT.md#zjs-直通的份数边界)
 
-隔离 CUPS 已记录一个 IPP 作业内的两份文件分别生成 ZJS。两份完整输出串联时被 lab65 后端拒绝。第一份或最后一份渲染失败时，后端可收到通过现有格式校验的子集。回放核对了整份作业的文档计数以及逐份整理需要的跨文档顺序，整份作业处理仍待实现。[多文档回放](analysis/reimplementation/linux-print-layout/REPORT.md#ipp-jobs-with-more-than-one-document)
+lab67 的独立 CUPS 后端根据本机调度器的活动作业文档数验证滤镜输出，将完整文档合为一次提交。ARM64 和 Pi ARMv6 隔离 CUPS 覆盖 16 项真实 IPP 回放，10 项成功输出摘要一致，首末文档失败等六项没有模拟 USB 写入。lab67 两次 ARMv6 构建的安装包逐字节一致，候选与 lineart11 已通过 Pi 隔离升级、回退及卸载。[多文档基线与回放](analysis/reimplementation/linux-print-layout/REPORT.md#ipp-jobs-with-more-than-one-document) · [包与重建](analysis/reimplementation/linux-deb/REPORT.md#lab67-的多文档打印候选)
 
 lab62 候选支持 1200 dpi RGB8 首个图像帧的延长等待，并要求中断的扫描在重连后读回设置再恢复服务。Pi ARMv6 两次构建字节一致，与 lineart11 通过隔离升级、回退及卸载。新候选的彩扫实机复测待打印机重新上电后继续。[lab62 验收](analysis/reimplementation/linux-deb/REPORT.md#lab62-的首图等待与断线恢复候选)
 

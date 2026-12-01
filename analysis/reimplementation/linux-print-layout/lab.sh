@@ -20,7 +20,7 @@ else
     cc -std=c11 -O2 -Wall -Wextra -Werror "$src/print_cups_filter.c" "$src/print_job.c" -lcups -o "$root/real-filter"
 fi
 ln -s /usr/lib/cups/daemon "$root/serverbin/daemon"
-for f in gstoraster pdftops pstops; do
+for f in gstoraster gziptoany pdftops pstops; do
     if [ -x "/usr/lib/cups/filter/$f" ]; then
         ln -s "/usr/lib/cups/filter/$f" "$root/serverbin/filter/$f"
     fi
