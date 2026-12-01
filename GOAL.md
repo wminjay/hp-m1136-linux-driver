@@ -2,13 +2,13 @@
 
 当前交付为 HP M1136 的独立 Linux 驱动，以 Raspberry Pi Model B Rev2／ARMv6 为验收平台。原厂 Windows CAB 和既有 Windows 试验用于确定协议及功能行为。历史开发记录保留此前的 Windows 候选及其测试结果。[当前交付与验收](#1-交付范围)
 
-现用 Pi 的 lab71／lineart11 验收归档包含候选、lab33／lineart5 回退包、对应的驱动源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。lab71 在 Pi ARMv6 两次原生构建逐字节一致，并通过隔离升级及回退，生产仍保持 lab33／lineart5。归档装配两次逐字节一致。lab66 的 600 dpi 整幅线稿修复经包内 SANE 及真实 `scanimage` 核对了 4,319,400 字节的合成 PBM。候选的实体复测和公开发行许可仍待验收。[验收归档](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [操作指南](analysis/reimplementation/linux-deb/OPERATOR.md)
+现用 Pi 的 lab72／lineart11 验收归档包含候选、lab33／lineart5 回退包、对应的驱动源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。lab72 在 Pi ARMv6 两次原生构建逐字节一致，并通过隔离升级及回退，生产仍保持 lab33／lineart5。归档装配两次逐字节一致。lab66 的 600 dpi 整幅线稿修复经包内 SANE 及真实 `scanimage` 核对了 4,319,400 字节的合成 PBM。候选的实体复测和公开发行许可仍待验收。[验收归档](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [操作指南](analysis/reimplementation/linux-deb/OPERATOR.md)
 
 新源码接通了私有 gzip 滤镜与 PDF 页范围滤镜：只在完整 gzip 成员、运行期标记和解压长度均核对后允许确认空选择。ARM64 和 Pi ARMv6 解包候选的 30 项隔离 IPP 提交结果一致，覆盖两种多页合一设置、空选择与可打印文档混排及整份零页；损坏的压缩成员或畸形 PDF 使试验作业零 USB 尝试。这不是实体出纸证明，也不改变已封存的 lab69。[压缩 PDF 空选择](analysis/reimplementation/linux-print-layout/GZIP-IPP.md#verified-empty-selections-in-compressed-pdf-jobs)
 
 lab71 给私有 gzip 滤镜设置单文档 129 MiB 压缩输入、128 MiB 解压数据和 4096 成员上限。Pi ARMv6 包内 15 项原始 IPP 请求和 32 项页范围用例与 ARM64 隔离结果一致，超限不会让同作业内其他页面送印。这不是调度器总磁盘配额。[压缩暂存上限](analysis/reimplementation/linux-print-layout/GZIP-IPP.md#gzip-spool-limits-after-lab70)
 
-新打印后端在等滤镜管道时也能响应取消。ARM64 隔离 CUPS 的 `Cancel-Job` 在写端保持打开时使后端退出，没有进入 USB；随后同一 PDF 正常完成一次模拟写入。此前 lab71 的等待已复现，真实 USB 写入中的取消仍待验收。[取消回放](analysis/reimplementation/linux-print-status/REPORT.md#等待滤镜输出时取消打印)
+新打印后端在等滤镜管道时也能响应取消。ARM64 隔离 CUPS 和 Pi ARMv6 解包候选的 `Cancel-Job` 均在写端保持打开时使后端退出，没有进入 USB；随后同一 PDF 正常完成一次模拟写入。此前 lab71 的等待已复现，真实 USB 写入中的取消仍待验收。[取消回放](analysis/reimplementation/linux-print-status/REPORT.md#等待滤镜输出时取消打印)
 
 lab68 接收 IPP gzip PDF 的 Print-Job 与 Send-Document。Ghostscript 启动器只有成功退出时才向下游提交结算标记，防止在已完成一页但转换器失败时发送该页。合成 IPP 验证成功件和错误件后，另核对 PDF、PNG 和文本混合件的页序。lab69 已验证未压缩 PDF 的空选择，多文档可继续输出其余页，整份为空时零写入且正常完成。该封存包上的 gzip 或普通管道 PDF 空选择仍会取消。隔离 IPP 另复现了系统 gzip 滤镜忽略后续成员的问题。[空页选择](analysis/reimplementation/linux-print-layout/REPORT.md#verified-empty-pdf-selections) · [压缩输入](analysis/reimplementation/linux-print-layout/GZIP-IPP.md) · [光栅结算](analysis/reimplementation/linux-print-layout/REPORT.md#renderer-exit-after-a-complete-raster-page)
 

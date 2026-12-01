@@ -2,7 +2,13 @@
 
 ## 当前 Pi 验收组合
 
-当前验收归档为 lab71+roi1200／lineart11，生产回退仍为 lab33／lineart5。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab71-candidate/m1136-independent-armhf-lab71-lineart11-candidate.tar.gz) · [操作指南](OPERATOR.md)
+当前验收归档为 lab72+roi1200／lineart11，生产回退仍为 lab33／lineart5。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab72-candidate/m1136-independent-armhf-lab72-lineart11-candidate.tar.gz) · [操作指南](OPERATOR.md)
+
+### lab72 的打印输入取消候选
+
+Pi ARMv6 用与 `30f221c` 一致的 77 个源文件两次原生构建 `0.1.0~lab72+roi1200`，安装包及对应源码重建逐字节相同。90 个包内常规文件的校验通过，与 lab71 相比只有 `print_cups_usb.py` 内容变化。Pi 隔离升级、回退、依赖保护及卸载通过，生产状态一致。包内实际后端在 CUPS 等待滤镜写端关闭时响应 `Cancel-Job`，零 USB 尝试；随后相同 PDF 的 503 字节 ZJS 与 ARM64 对照一致。另在 Pi 通过 24 项后端测试。[原生重建](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/pi-build.log) · [包内对照](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/payload-audit.txt) · [Pi 成对测试](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/pi-pair.log) · [取消回放](../linux-print-status/REPORT.md#等待滤镜输出时取消打印)
+
+归档 SHA-256 为 `882b545a68f5765eb8f9cb4d4f3b3b60e57075ba4387609cac1f0349ab26b9b7`，两次装配一致，解包九项校验通过。生产未切换，实体复测仍待完成。[解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab72-candidate/readback.txt)
 
 ### lab71 的压缩暂存上限候选
 

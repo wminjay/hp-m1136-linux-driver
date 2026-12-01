@@ -34,4 +34,6 @@ ARM64 Bookworm 隔离 CUPS 在驱动滤镜生成完整输出后，刻意保持�
 sh analysis/reimplementation/linux-print-layout/replay.sh --cancel-waiting-backend
 ```
 
-[lab71 基线](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/lab71-before.txt) · [隔离修复回放](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/cancel.txt)
+Pi ARMv6 用 lab72 包内实际过滤器和后端，得到相同的 `canceled`、零 USB 尝试及下一份成功作业。后者完整 503 字节 ZJS 与 ARM64 对照同 SHA-256。24 项 Pi 后端测试通过。第一次进程测试在并行编译时未能于 5 秒内启动解释器；把启动等待和收到信号后的退出等待分开，后端未改，重新验证通过。
+
+[lab71 基线](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/lab71-before.txt) · [ARM64 回放](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/cancel.txt) · [Pi 包内回放](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/pi-cancel.log) · [Pi 24 项回归](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/pi-unit2.log)

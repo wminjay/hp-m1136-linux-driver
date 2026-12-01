@@ -132,7 +132,7 @@ PYTHONPATH=. python3 -B -m tools.scan_pi_capture_execute \
 
 已在 Pi 核对 lab70／lineart11 候选、lab33／lineart5 回退包和已安装版本。六个打印／扫描单元仍处于停用状态，USB 租约保留 `scan` 标记。使用从 lab70 解包的恢复程序和原 1200 dpi RGB8 故障回执进行只读检查；内核日志没有可核验的后续断开、重连记录，程序退出 1，原租约摘要一致。没有清除租约、发送 GET、启动服务或打印。现场验收须等打印机整机重新上电、Pi 记录新连接，并在原回执下确认一次设置读取与关闭后再继续。不要重用已消费的彩扫资格。[包版本和摘要](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/pi-physical-preflight.txt) · [当前服务和租约](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/pi-physical-preflight-diagnostics.txt) · [只读恢复检查](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/pi-scan-recovery-check.txt) · [原故障回执](../scan-config/RGB-1200.md#1200-dpi-rgb8-首次实体采集)
 
-lab71 出包后，用其对应恢复程序复查同一现场回执，仍未找到可核对的后续 USB 重连。退出 1，租约摘要和生产包版本未变。[lab71 只读复查](../../../toolchain/windows-driver-lab/local-gzip-budget/pi-scan-recovery-check.txt)
+用 lab71、lab72 的包内恢复程序复查同一现场回执，仍未找到可核对的后续 USB 重连。两次均退出 1，租约摘要和生产包版本未变。无需为这个操作重启 Pi；先把打印机整机断电再上电。[lab71 只读复查](../../../toolchain/windows-driver-lab/local-gzip-budget/pi-scan-recovery-check.txt) · [lab72 只读复查](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/pi-scan-recovery-check.txt)
 
 ## 采集结果不确定时
 
