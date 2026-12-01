@@ -185,7 +185,7 @@ prefix=${{entry%{entry}}}
 test "$prefix" != "$entry"
 exec /usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from tools.{module} import main; raise SystemExit(main())' "$prefix{RUNTIME}" "$@"
 ''', 0o555)
-    for path in ('daemon/cups-exec', 'filter/gstoraster', 'filter/imagetopdf', 'filter/texttopdf'):
+    for path in ('daemon/cups-exec', 'filter/gstoraster', 'filter/gziptoany', 'filter/imagetopdf', 'filter/texttopdf'):
         generate(stage / CUPS_INSTANCE.lstrip('/') / path,
                  f'#!/bin/sh\nexec /usr/lib/cups/{path} "$@"\n', 0o555)
     pdf_filter = stage / CUPS_INSTANCE.lstrip('/') / 'filter/pdftopdf'
