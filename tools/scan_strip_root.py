@@ -201,7 +201,8 @@ def _maintain(plan, pin, output, source_kind, lease, journal, consume, spawn):
     standby = None
     before = None
     spawn_attempted = False
-    log_result = dict(result='strip-window-not-completed', services_restored=False, child_spawned=False)
+    log_result = dict(result='strip-window-not-completed', services_restored=False, child_spawned=False,
+                      source_kind_declared=source_kind)
     try:
         # The live idle survey requires the original service listeners, while the
         # root holder census requires them stopped. Compare stable USB identity

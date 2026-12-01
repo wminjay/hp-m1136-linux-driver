@@ -188,7 +188,8 @@ def verify_result(work, ssh_wait, ready, payload, source_kind, *, provision_stat
                      state['ready'] is ('missing' not in state['directories'].values()), 'Verified root review result')
     else:
         from tools.scan_strip_root import exit_status
-        package.need(exit_status(result) == ssh_wait, 'Root result and wait disagree')
+        package.need(result.get('source_kind_declared') == source_kind and exit_status(result) == ssh_wait,
+                     'Root result, source declaration and wait disagree')
     return result
 
 
