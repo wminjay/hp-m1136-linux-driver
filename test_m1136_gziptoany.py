@@ -3,6 +3,7 @@ import gzip
 import io
 import os
 from pathlib import Path
+import resource
 import select
 import struct
 import subprocess
@@ -99,6 +100,18 @@ class StrictCupsGzip(unittest.TestCase):
                 self.assertEqual(run.returncode, 1, run.stderr)
                 self.assertIn(b'gzip member limit exceeded', run.stderr)
                 self.assertEqual(run.stdout, b'')
+
+    def test_os_spool_write_failure_does_not_publish_partial_input(self):
+        def cap_file_size():
+            resource.setrlimit(resource.RLIMIT_FSIZE, (8192, 8192))
+
+        encoded = gzip.compress(b'valid document' * (BLOCK * 2))
+        run = subprocess.run(COMMAND, input=encoded, capture_output=True, env=self.env,
+                             preexec_fn=cap_file_size, timeout=5)
+        self.assertEqual(run.returncode, 1, run.stderr)
+        self.assertIn(b'Cannot decode complete CUPS gzip document', run.stderr)
+        self.assertEqual(run.stdout, b'')
+        self.assertEqual(list(self.root.iterdir()), [])
 
     def test_short_spool_write_aborts(self):
         class ShortSink:

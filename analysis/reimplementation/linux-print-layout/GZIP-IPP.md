@@ -150,7 +150,9 @@ an otherwise-valid member exceeding the decoded byte budget, and a PDF
 followed by too many empty members. Both were canceled before a USB
 attempt. Multi-document submissions with a good first document and an
 over-limit second document also canceled before USB for 1-up and 2-up.
-Direct tests cover exact-limit acceptance, rejection one unit past each
-limit, short spool writes, and no receipt on budget rejection.
+Ten direct tests passed on ARM64 and Pi ARMv6. They cover exact-limit
+acceptance, rejection one unit past each limit, short writes, an actual
+OS-imposed spool-file write failure and no receipt on budget rejection.
+[ARMv6 direct tests](../../../toolchain/windows-driver-lab/local-gzip-budget/pi-unit.txt) ·
 [Raw IPP](../../../toolchain/windows-driver-lab/local-gzip-budget/gzip-wire.txt) ·
 [Multi-document replay](../../../toolchain/windows-driver-lab/local-gzip-budget/multi-document-empty.txt)
