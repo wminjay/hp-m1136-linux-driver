@@ -218,6 +218,37 @@ def parse_media_handling_xml(data: bytes) -> dict:
                 accessories=_reported_xml_values(root, 'Accessories', 'MediaHandlingDeviceFunctionType', 'accessories'))
 
 
+def parse_media_details_xml(data: bytes) -> dict:
+    """Read the reported defaults and tray media from the observed LEDM revision."""
+    namespace = '{http://www.hp.com/schemas/imaging/con/ledm/mediahandlingdyn/2007/11/21}'
+    root = _parse_xml(data, 'media details')
+    if root.tag != namespace + 'MediaHandlingDyn':
+        raise ValueError('Not a MediaHandlingDyn 2007/11/21 document')
+    groups = root.findall(namespace + 'MediaHandlingInfo')
+    if len(groups) > 1:
+        raise ValueError('Duplicate MediaHandlingInfo group')
+    trays = root.findall(namespace + 'InputTray')
+    if len(trays) > 64:
+        raise ValueError('Too many InputTray groups')
+
+    def scalar(group, tag):
+        fields = group.findall(HP_DATA_DICTIONARY + tag) if group is not None else []
+        value = (fields[0].text or '').strip() if fields else ''
+        if len(fields) > 1 or (fields and len(fields[0])) or len(value) > 128:
+            raise ValueError(f'Invalid media details {tag} field')
+        return value or None
+
+    info = groups[0] if groups else None
+    result = dict(default_input_tray=scalar(info, 'DefaultInputTray'),
+                  default_output_bin=scalar(info, 'DefaultOutputBin'),
+                  input_tray_media=[dict(input_bin=scalar(tray, 'InputBin'),
+                                         media_type=scalar(tray, 'MediaType'),
+                                         media_size_name=scalar(tray, 'MediaSizeName')) for tray in trays])
+    if len(json.dumps(result, ensure_ascii=True)) > 24 * 1024:
+        raise ValueError('Media details summary exceeds the receipt budget')
+    return result
+
+
 def parse_scanner_status_xml(data: bytes) -> dict:
     """Return the state reported by the management endpoint."""
     root = _parse_xml(data, 'scanner status')
