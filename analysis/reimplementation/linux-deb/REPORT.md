@@ -6,7 +6,7 @@
 
 ### lab72 的打印输入取消候选
 
-Pi ARMv6 用与 `30f221c` 一致的 77 个源文件两次原生构建 `0.1.0~lab72+roi1200`，安装包及对应源码重建逐字节相同。90 个包内常规文件的校验通过，与 lab71 相比只有 `print_cups_usb.py` 内容变化。Pi 隔离升级、回退、依赖保护及卸载通过，生产状态一致。包内实际后端在 CUPS 等待滤镜写端关闭时响应 `Cancel-Job`，零 USB 尝试；随后相同 PDF 的 503 字节 ZJS 与 ARM64 对照一致。另在 Pi 通过 24 项后端测试。[原生重建](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/pi-build.log) · [包内对照](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/payload-audit.txt) · [Pi 成对测试](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/pi-pair.log) · [取消回放](../linux-print-status/REPORT.md#等待滤镜输出时取消打印)
+Pi ARMv6 用与 `30f221c` 一致的 77 个源文件两次原生构建 `0.1.0~lab72+roi1200`，安装包及对应源码重建逐字节相同。90 个包内常规文件的校验通过，与 lab71 相比只有 `print_cups_usb.py` 内容变化。Pi 隔离升级、回退、依赖保护及卸载通过，生产状态一致。包内实际后端在 CUPS 等待滤镜写端关闭时响应 `Cancel-Job`，零 USB 尝试；随后相同 PDF 的 503 字节 ZJS 与 ARM64 对照一致。另在 Pi 通过 24 项后端测试和 16 项普通多文档／直通回放，十份成功输出的完整摘要均与 ARM64 一致。[多文档对照](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/cross-arch-multidoc.txt) · [原生重建](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/pi-build.log) · [包内对照](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/payload-audit.txt) · [Pi 成对测试](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/pi-pair.log) · [取消回放](../linux-print-status/REPORT.md#等待滤镜输出时取消打印)
 
 归档 SHA-256 为 `882b545a68f5765eb8f9cb4d4f3b3b60e57075ba4387609cac1f0349ab26b9b7`，两次装配一致，解包九项校验通过。生产未切换，实体复测仍待完成。[解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab72-candidate/readback.txt)
 
