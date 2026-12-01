@@ -14,3 +14,7 @@ python3 analysis/reimplementation/linux-airsane-service/verify_escl_gray_strip.p
 ```
 
 补丁 SHA-256 为 `a2457fd234aec78d388bffbe9df85dd1413654532887aabec01f74a1579dd794`。两个独立的离线 Bookworm ARM64 构建生成相同 ELF，SHA-256 为 `99c319c41acc25d607c108f964b3860604b0f9220c83b22af13a1cf71743441d`。`--lineart13 --deb` 被明确拒绝。实体设备的[彩色条带采集](../scan-config/RGB-1200-BOTTOM-STRIP.md)仍待验收。
+
+无网络和 USB 的 ARM64 回放经真实 AirSane、C SANE 和模拟采集输出 36,787,087 字节 PNG。独立 libpng 解码核对 10,200×1,200、双轴每米 47,244 像素、完整 EOF 以及 36,720,000 个 RGB 字节。PPM 摘要 `0b7a1dba32d5af844513b49f0a7c285215e968fcc0629bca471831411da42622` 与 3,186 项源回执一致。取图期间检测到 Processing／0，完整 HTTP 200 后为 Completed／1，第二次取图返回 404。
+
+12 种无效票据和四种功能开关组合均返回空 404。缺少 SANE 预设、模拟耗尽 40 MiB 预留空间均返回空 503。所有失败作业为 Aborted／0，worker 启动数为零。灰度纵带、旧方形及 75–600 dpi 的普通票据在同一 ELF 上通过回归。Pi ARMv6 的 eSCL 联合回放与实体采集仍待验证。[ARM64 构建与验证](../../../toolchain/windows-driver-lab/rgb-strip-escl.kJ2Uw2/arm64-build-replay.txt)

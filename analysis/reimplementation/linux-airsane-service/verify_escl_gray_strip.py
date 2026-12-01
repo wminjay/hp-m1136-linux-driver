@@ -84,6 +84,8 @@ def full_scan(root, address, decoder, ticket, reserve, *, rgb):
                 (root / 'processing-seen').touch()
                 break
             time.sleep(.05)
+        if pending.done():
+            pending.result()
         check((root / 'processing-seen').is_file(), 'No Processing state while the worker was active')
         transfer = pending.result(timeout=300)
     check(transfer['png_bytes'] <= reserve, transfer)
