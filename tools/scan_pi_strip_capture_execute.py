@@ -11,6 +11,7 @@ import secrets
 
 from tools import print_first_page_root_client as client
 from tools import scan_pi_strip_capture_prepare as prepare
+from tools import scan_pi_strip_readdress as readdress
 from tools import scan_strip_package as package
 from tools.print_pi_first_page_prepare import ROOT, exchange, save
 
@@ -101,7 +102,8 @@ elif SOURCE_KIND is None:
     result = scan_strip_root.review(DIRECTORY, PACKAGE_PIN, provision_state=PROVISION_STATE)
     status = 0
 else:
-    result = scan_strip_root.run(DIRECTORY, PACKAGE_PIN, SOURCE_KIND)
+    result = scan_strip_root.run(DIRECTORY, PACKAGE_PIN, SOURCE_KIND, prepared_connection=PREPARED_CONNECTION,
+                                 previous=PREVIOUS)
     status = scan_strip_root.exit_status(result)
 print(json.dumps(dict(root_payload_sha256=DIGEST, package_sha256=PACKAGE_PIN, result=result),
                  sort_keys=True, separators=(',', ':'), ensure_ascii=True), flush=True)
@@ -172,8 +174,13 @@ def root_program(ready, payload, source_kind, *, provision_state=False, child_pi
     package.need(path.parent == package.PACKAGE_PARENT and
                  path.name == 'scan-strip-package-' + ready['plan']['output_name'].removeprefix('scan-strip-run-') and
                  package.sha256_pin(ready['package_sha256']), 'Independently reviewed package reference')
+    previous = None
+    connection = ready.get('connection')
+    if connection is not None:
+        previous = (ready['previous_directory'], ready['previous_package_sha256'])
     return pinned_program(payload, DIRECTORY=str(path), PACKAGE_PIN=ready['package_sha256'], SOURCE_KIND=source_kind,
-                          PROVISION_STATE=provision_state, CHILD_PIN=child_pin)
+                          PROVISION_STATE=provision_state, CHILD_PIN=child_pin, PREPARED_CONNECTION=connection,
+                          PREVIOUS=previous)
 
 
 def prepare_remote(ready, payload, source_kind, *, provision_state=False, child_pin=None):
@@ -260,7 +267,11 @@ def main(argv=None):
         child_pin = args.restore_reconnect
         if child_pin is not None and not package.sha256_pin(child_pin):
             parser.error('Reconnect restoration requires the recorded child SHA-256')
-        ready = prepare.review_prepared(args.prepared)
+        evidence = args.prepared.resolve(strict=True)
+        if evidence.parent == ROOT / readdress.PREPARATION:
+            ready = readdress.review_readdressed(evidence)
+        else:
+            ready = prepare.review_prepared(evidence)
         program = prepare_remote(ready, payload, args.execute, provision_state=args.provision_state, child_pin=child_pin)
         scope = ('review strip package using sealed root sources; no lease, service or USB action' if args.verify_only else
                  'one prepared non-sensitive 1200dpi flatbed strip in fixed maintenance window; retain unresolved ownership')

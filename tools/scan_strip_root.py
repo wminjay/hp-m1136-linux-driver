@@ -191,7 +191,19 @@ def independent_idle():
     return states
 
 
-def _maintain(plan, pin, output, source_kind, lease, journal, consume, spawn):
+def consume_package(directory, package_pin, previous):
+    from tools import scan_strip_registry
+
+    if previous is None:
+        return scan_strip_registry.consume(package_pin, Path(directory).name)
+    prior_directory, prior_pin = previous
+    # All aliases of the same original preparation share one reservation.
+    lineage = scan_strip_registry.consume(prior_pin, Path(prior_directory).name)
+    record = scan_strip_registry.consume(package_pin, Path(directory).name)
+    return dict(record, previous=lineage)
+
+
+def _maintain(plan, pin, output, source_kind, lease, journal, consume, spawn, *, prepared_connection=None):
     log = journal.log
     address = plan['address']
     scope = {'device': {'address': address}}
@@ -209,6 +221,9 @@ def _maintain(plan, pin, output, source_kind, lease, journal, consume, spawn):
         # on either side using the existing ordinary scanner identity check.
         from tools.scan_sane_1200 import connection
         before = connection(address)
+        if prepared_connection is not None:
+            need(package.encoded(before) == package.encoded(prepared_connection),
+                 'Prepared USB connection changed before maintenance')
         port, interfaces = issue.scan_interface_identity(USB_PORT)
         need(before[0] == boot and before[2] == port, 'Original scanner connection differs')
         independent = independent_idle()
@@ -301,15 +316,22 @@ def review(directory, package_pin, *, provision_state=False):
     return dict(result='strip-package-verified', package_sha256=package_pin, plan=reviewed['plan'], root_state=state)
 
 
-def run(directory, package_pin, source_kind):
+def run(directory, package_pin, source_kind, *, prepared_connection=None, previous=None):
     """Run only from the trusted root process on the Pi."""
-    from tools import scan_strip_launcher, scan_strip_provision, scan_strip_registry
+    from tools import scan_strip_launcher, scan_strip_provision
 
     require_root_runtime()
     need(source_kind in ('non-sensitive', 'empty'), 'Current non-sensitive source information required')
     reviewed, files = package.read_verified(directory, package_pin)
     need(scan_strip_provision.check()['ready'], 'Strip root state must be provisioned first')
     plan = reviewed['plan']
+    need((prepared_connection is None) == (previous is None), 'Readdressed connection and prior package must agree')
+    if previous is not None:
+        old_directory, old_pin = previous
+        old, old_files = package.read_verified(old_directory, old_pin)
+        need(old_pin != package_pin and old['plan']['address'] != plan['address'] and old_files == files and
+             dict(old['plan'], address=plan['address'], output_name=plan['output_name']) == plan,
+             'Readdressed package must retain the exact earlier bytes and plans')
     strip = package.validate_plan(plan)
     output = package.PACKAGE_PARENT / plan['output_name']
     need(not os.path.lexists(output), 'New strip output path required')
@@ -327,6 +349,7 @@ def run(directory, package_pin, source_kind):
         stack.callback(os.close, root)
         journal = Journal(root, stack)
         args = package.child_arguments(directory, plan)
-        consume = lambda: scan_strip_registry.consume(package_pin, Path(directory).name)
         with scan_strip_launcher.stage(files, args) as launch:
-            return _maintain(plan, package_pin, output, source_kind, lease, journal, consume, launch)
+            return _maintain(plan, package_pin, output, source_kind, lease, journal,
+                             lambda: consume_package(directory, package_pin, previous), launch,
+                             prepared_connection=prepared_connection)

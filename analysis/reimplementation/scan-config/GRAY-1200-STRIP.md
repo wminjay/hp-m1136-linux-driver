@@ -64,3 +64,9 @@ Pi 的扫描入口由主机重新核验准备包，再通过标准输入交给�
 Pi ARMv6 的受信入口验证了灰度包并创建 root:root 0700 的 `strip-consumed` 和 `strip-windows`，随后只读验证彩色包和同一对目录。两次 SSH 和 root 调用均返回 0，两个目录为空。USB 地址仍为 5，CUPS 三个单元仍暂停，旧扫描租约仍为 `scan`。实体扫描尚未启动。[灰度核验与初始化](strip-capture-execution/20261201-005229-d1ad37/reviewed-result.json) · [彩色只读核验](strip-capture-execution/20261201-005245-332050/reviewed-result.json)
 
 `--restore-reconnect CHILD_SHA256` 使用原准备包和停止回执，每次核验通过的新连接只允许一个恢复尝试。普通探针继承父进程持有的只读锁，成功核对 GET6 及本地 USB 关闭后，root 再检查连接、持有者和原租约。探针及清除意图分别先落盘。只有同一租约 inode 已持久清空并留下回执，才依次恢复原活动服务。测试覆盖探针失败、重连变化、清空同步失败和服务启动失败，分别保留各阶段的证据。完整入口已在 Pi ARMv6 完成只读包核验，当前 USB 地址仍为 5，实体恢复和采集待验收。[恢复监督](../../../tools/scan_strip_restore.py) · [Pi 只读回执](strip-capture-execution/20261201-010051-a8493d/reviewed-result.json)
+
+### USB 地址变化后的重新封装
+
+`python3 -B -m tools.scan_pi_strip_readdress --prepared 原准备目录 --address 新地址` 先在主机回验原准备回执，Pi 再核对原包摘要及所有字节。新包只改 USB 地址和对应输出名，沿用相同源码、模板、原生库和两阶段计划的模型证据。普通暂存进程在发布前后核对同一启动、USB 节点和物理端口。受信执行入口在登记和暂停服务之前再次核对该身份，原包和同源重新封装包共享一次执行登记。旧扫描租约的恢复仍需独立证明。[重新封装入口](../../../tools/scan_pi_strip_readdress.py) · [受信执行入口](../../../tools/scan_pi_strip_capture_execute.py)
+
+隔离 ARM64 Linux 的 154 项测试全部通过，其中 1 项以 UID/GID 1000 单独运行。Pi ARMv6 在地址仍为 5 时拒绝了请求中的地址 6，确认新包及输出目录都未生成，原彩色包随后仍通过只读验证。CUPS 仍暂停且旧租约为 `scan`。实际换址和实扫待验收。[Pi 地址拒绝记录](strip-capture-readdressing/20261201-010635-79e1fc/ssh.stderr) · [原包复验](strip-capture-execution/20261201-010836-fed6d0/reviewed-result.json)

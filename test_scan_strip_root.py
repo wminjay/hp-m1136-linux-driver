@@ -58,10 +58,20 @@ class RootWindowTests(unittest.TestCase):
         self.units[name] = self.row(verb == 'start', '2' * 32)
         return root.OK
 
-    def run_window(self):
+    def run_window(self, **options):
         plan = dict(address=10, qualification={}, capture={}, library_sha256='b' * 64)
         return root._maintain(plan, 'a' * 64, Path('/fixture'), 'empty', self.lease, self.journal,
-                              self.consume, self.spawn)
+                              self.consume, self.spawn, **options)
+
+    def test_readdress_generation_mismatch_never_consumes_or_pauses(self):
+        pending = self.run_window(prepared_connection=['d' * 32, list(self.connection[1]), list(self.port)])
+        self.assertIn('Prepared USB connection changed', pending['reason'])
+        self.consume.assert_not_called()
+        self.control.assert_not_called()
+        self.spawn.assert_not_called()
+
+    def test_readdress_same_generation_can_enter_the_normal_window(self):
+        self.assertTrue(self.run_window(prepared_connection=self.connection)['services_restored'])
 
     def assert_paused(self):
         self.assertTrue(all(row['ActiveState'] == 'inactive' for row in self.units.values()))
