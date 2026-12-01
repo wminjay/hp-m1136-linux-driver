@@ -116,3 +116,25 @@ In each broken-document case, the backend receives a structurally valid subset a
 ```sh
 M1136_LAYOUT_REVISION=ac7dd74 sh analysis/reimplementation/linux-print-layout/replay.sh --multi-document
 ```
+
+### Private backend integration
+
+The isolated Bookworm replay at project revision `2fe2641` exercised 16 jobs through an actual CUPS scheduler and the private Python backend. IPP went over loopback and the backend read the live ticket over the scheduler's Unix socket. The replay changed only the USB discovery and transport boundary. It recorded the real transfer-attempt marker, checked the shared lease during each fake USB write, and confirmed that both pending states cleared after successful cleanup.
+
+| Pattern | Final decoded page order | USB transactions |
+| --- | --- | --- |
+| Two filtered documents, one copy | A1 A2 B1 B2 | 1 |
+| Two filtered documents, two collated copies | A1 A2 B1 B2 A1 A2 B1 B2 | 1 |
+| Two filtered documents, two uncollated copies | A1 A1 A2 A2 B1 B1 B2 B2 | 1 |
+| Two filtered documents, two copies, handling omitted | Uncollated on the stock queue, collated after explicitly changing its default | 1 |
+| Bad first or last PDF | No pages sent | 0 |
+| Single valid raw ZJS, one copy | Exact submitted bytes | 1 |
+| Single raw ZJS with two copies, two raw inputs, or either order of raw and filtered inputs | No pages sent | 0 |
+
+CUPS stopped two raw documents and raw followed by PDF before launching the backend. The backend canceled malformed PDF pairs and PDF followed by raw without opening the fake USB device. One-document PDF `Print-Job`, `Create-Job` with one `Send-Document`, and both single-document copy modes also passed. The replay decoded each final page with JBIG-KIT 2.2 and matched those bitmaps to independently rendered one-copy controls. The final collated and uncollated wire SHA-256 values were `27a274736c5f30dccb45461618476ea8ac78731cf440f6992241bbf4b5ba25a8` and `7432110a6cdbbb6df2a0916ac2071304008089d20ac9bfe8978a2f108a4a7a86`. [Replay receipt](../../../toolchain/windows-driver-lab/local-ipp-multidoc-integration.20261130/verification.txt)
+
+```sh
+M1136_LAYOUT_REVISION=2fe2641 sh analysis/reimplementation/linux-print-layout/replay.sh --multi-document-backend
+```
+
+This run used the pinned ARM64 native lab image and no physical USB device. The backend fixture accepts `M1136_MULTIDOC_SETTLE_SECONDS` for slower isolated environments.

@@ -64,6 +64,7 @@ cat > "$root/serverbin/filter/rastertom1136" <<'END'
 #!/bin/bash
 set -euo pipefail
 base=/tmp/m1136-layout
+[ ! -e "$base/isolated-fake-usb" ] || export M1136_RENDER_TOKEN_FILE="$base/render-token"
 printf '%s\n' "$5" > "$base/capture/$1.options"
 if [ "$#" -eq 6 ]; then
     tee "$base/capture/$1.ras" < "$6" | "$base/real-filter" "$1" "$2" "$3" "$4" "$5"
@@ -85,6 +86,28 @@ if [ "$#" -gt 0 ] && [ -x /tmp/m1136-layout/multidoc-backend ]; then
 fi
 END
 chmod 755 "$root/serverbin/backend/m1136capture" "$root/serverbin/filter/rastertom1136"
+uri=m1136capture:/printer
+if [ "${M1136_LAYOUT_MULTIDOC_BACKEND:-0}" = 1 ]; then
+    test ! -e /dev/bus/usb
+    chown root:root "$root"
+    touch "$root/isolated-fake-usb"
+    mkdir -m 700 "$root/backend-state"
+    chown lp:lp "$root/backend-state"
+    mkdir -m 755 "$root/lease"
+    install -o root -g lp -m 660 /dev/null "$root/lease/device.lock"
+    head -c 32 /dev/urandom > "$root/render-token"
+    chown root:lp "$root/render-token"
+    chmod 640 "$root/render-token"
+    cat > "$root/serverbin/backend/m1136usb" <<'END'
+#!/bin/sh
+set -eu
+base=/tmp/m1136-layout
+export PYTHONPATH="$base/source"
+exec /usr/bin/python3 "$base/multidoc_fake_usb.py" "$@"
+END
+    chmod 755 "$root/serverbin/backend/m1136usb"
+    uri=m1136usb:/printer
+fi
 if [ "${M1136_LAYOUT_MULTIDOC:-0}" = 1 ]; then
     cat > "$root/multidoc-backend" <<'END'
 #!/bin/sh
@@ -147,6 +170,9 @@ END
 pid=$!
 trap 'kill "$pid" >/dev/null 2>&1 || :; wait "$pid" || :' EXIT
 for tick in 1 2 3 4 5; do [ ! -S "$root/cups.sock" ] || break; sleep 1; done
+if [ "${M1136_LAYOUT_MULTIDOC_BACKEND:-0}" = 1 ]; then
+    stat -c '%A %a %u:%g %n' "$root" "$root/cups.sock"
+fi
 export CUPS_SERVER="$root/cups.sock"
 if [ "$M1136_LAYOUT_PDF_STDIN" = 1 ]; then
     # Forward PDF unchanged to exercise the scheduler pipe instead of argv[6].
@@ -162,7 +188,7 @@ END
     model="$root/pipe.ppd"
     printf '\n*cupsPreFilter: "application/pdf 0 layout-pdf-pipe"\n' >> "$model"
 fi
-lpadmin -p M1136 -E -v m1136capture:/printer -P "$model" -o printer-is-shared=true -o printer-error-policy=abort-job
+lpadmin -p M1136 -E -v "$uri" -P "$model" -o printer-is-shared=true -o printer-error-policy=abort-job
 if [ "${M1136_LAYOUT_QUALITY_AUDIT:-0}" = 1 ]; then
     cupstestppd -I filters "$model"
     lpadmin -p Baseline -E -v m1136capture:/printer -P "$root/quality-baseline.ppd" \
@@ -203,5 +229,7 @@ elif [ "${M1136_LAYOUT_NUP_RANGES:-0}" = 1 ]; then
     probe=verify_nup_ranges.py
 elif [ "${M1136_LAYOUT_MULTIDOC:-0}" = 1 ]; then
     probe=verify_multidoc.py
+elif [ "${M1136_LAYOUT_MULTIDOC_BACKEND:-0}" = 1 ]; then
+    probe=verify_multidoc_backend.py
 fi
 PYTHONPATH=source python3 "$probe" "$@"

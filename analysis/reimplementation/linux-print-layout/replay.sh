@@ -11,6 +11,17 @@ orientation_audit=0
 quality_audit=0
 nup_ranges=0
 multidoc=0
+multidoc_backend=0
+if [ "${1:-}" = --multi-document-backend ]; then
+    multidoc_backend=1
+    native_ranges=1
+    revision=${M1136_LAYOUT_REVISION:-HEAD}
+    shift
+    if [ "$#" -ne 0 ] || [ "$pdf_stdin" = 1 ]; then
+        echo 'The multi-document backend test requires the normal scheduler filter chain.' >&2
+        exit 2
+    fi
+fi
 if [ "${1:-}" = --multi-document ]; then
     multidoc=1
     native_ranges=1
@@ -64,11 +75,14 @@ fi
 if [ "$nup_ranges" = 1 ]; then
     cp "$lab/verify_nup_ranges.py" "$stage/"
 fi
-if [ "$multidoc" = 1 ]; then
+if [ "$multidoc" = 1 ] || [ "$multidoc_backend" = 1 ]; then
     cp "$lab/verify.py" "$stage/layout.py"
     cp "$lab/verify_multidoc.py" "$stage/"
 fi
-if [ "$native_ranges" = 1 ]; then
+if [ "$multidoc_backend" = 1 ]; then
+    cp "$lab/multidoc_fake_usb.py" "$lab/verify_multidoc_backend.py" "$stage/"
+fi
+if [ "$native_ranges" = 1 ] && [ "$multidoc_backend" != 1 ]; then
     cp "$repo/driver_reimplementation/native/print_pdf_ranges.cc" "$stage/source/driver_reimplementation/native/"
 fi
 if [ "$quality_audit" = 1 ]; then
@@ -84,12 +98,14 @@ limactl shell default -- nerdctl image inspect "$image" --format '{{.Id}} {{.Arc
 
 # The container has neither an external network nor a real print backend.
 COPYFILE_DISABLE=1 tar --format=ustar -cf "$stage.tar" -C "$stage" .
-limactl shell default -- nerdctl run --rm --network none -i \
+limactl shell default -- nerdctl run --rm --pull=never --network none -i \
     -e M1136_ISOLATED_AUDIT=1 -e M1136_LAYOUT_NATIVE_RANGES="$native_ranges" \
     -e M1136_LAYOUT_ORIENTATION_AUDIT="$orientation_audit" \
     -e M1136_LAYOUT_QUALITY_AUDIT="$quality_audit" \
     -e M1136_LAYOUT_NUP_RANGES="$nup_ranges" \
     -e M1136_LAYOUT_MULTIDOC="$multidoc" \
+    -e M1136_LAYOUT_MULTIDOC_BACKEND="$multidoc_backend" \
+    -e M1136_MULTIDOC_SETTLE_SECONDS="${M1136_MULTIDOC_SETTLE_SECONDS:-30}" \
     -e M1136_LAYOUT_PDF_STDIN="$pdf_stdin" "$image" sh -ec '
         mkdir -p /tmp/m1136-layout
         cd /tmp/m1136-layout

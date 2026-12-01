@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Observe document boundaries at the backend of a private CUPS queue."""
 from hashlib import sha256
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -29,36 +30,17 @@ STATUS successful-ok
                           check=True, text=True, timeout=15).stdout
 
 
-def field(response, name, kind):
+def field(response, name, kind, *, missing=None):
     values = re.findall(rf'^\s+{name} \({kind}\) = (.+)$', response, flags=re.MULTILINE)
+    if not values and missing is not None:
+        return missing
     assert len(values) == 1, response
     return values[0]
 
 
 def submit(name, sources, copies=1, collated=True):
-    handling = 'collated' if collated else 'uncollated'
-    created = request('Create-Job', f'''ATTR name job-name {name}
-GROUP job-attributes-tag
-ATTR keyword media iso_a4_210x297mm
-ATTR integer copies {copies}
-ATTR keyword multiple-document-handling separate-documents-{handling}-copies''')
-    job = field(created, 'job-id', 'integer')
-    for index, filename in enumerate(sources, start=1):
-        last = 'true' if index == len(sources) else 'false'
-        request('Send-Document', f'''ATTR integer job-id {job}
-ATTR boolean last-document {last}
-ATTR mimetype document-format application/pdf
-FILE {filename}''')
-    deadline = time.monotonic() + 30
-    while time.monotonic() < deadline:
-        response = request('Get-Job-Attributes', f'''ATTR integer job-id {job}
-ATTR keyword requested-attributes job-state''')
-        state = field(response, 'job-state', 'enum')
-        if state in ('completed', 'aborted', 'canceled', 'processing-stopped'):
-            break
-        time.sleep(0.1)
-    else:
-        raise RuntimeError(f'{name} did not settle')
+    job, state = submit_documents(name, [(filename, 'application/pdf') for filename in sources],
+                                  copies, collated)
     active = (Path('capture') / (job + '.active.ipp')).read_text(encoding='ascii')
     assert field(active, 'job-state', 'enum') == 'processing', active
     count = int(field(active, 'number-of-documents', 'integer'))
@@ -76,6 +58,39 @@ ATTR keyword requested-attributes job-state''')
     for pages in documents:
         print(pages, flush=True)
     return state, documents, verdict
+
+
+def submit_documents(name, sources, copies=1, collated=True):
+    handling = ''
+    if collated is not None:
+        keyword = 'collated' if collated else 'uncollated'
+        handling = f'\nATTR keyword multiple-document-handling separate-documents-{keyword}-copies'
+    created = request('Create-Job', f'''ATTR name job-name {name}
+GROUP job-attributes-tag
+ATTR keyword media iso_a4_210x297mm
+ATTR integer copies {copies}{handling}''')
+    job = field(created, 'job-id', 'integer')
+    for index, (filename, mime_type) in enumerate(sources, start=1):
+        last = 'true' if index == len(sources) else 'false'
+        request('Send-Document', f'''ATTR integer job-id {job}
+ATTR boolean last-document {last}
+ATTR mimetype document-format {mime_type}
+FILE {filename}''')
+    return job, wait_for_job(name, job)
+
+
+def wait_for_job(name, job):
+    deadline = time.monotonic() + int(os.environ.get('M1136_MULTIDOC_SETTLE_SECONDS', '30'))
+    while time.monotonic() < deadline:
+        response = request('Get-Job-Attributes', f'''ATTR integer job-id {job}
+ATTR keyword requested-attributes job-state''')
+        state = field(response, 'job-state', 'enum')
+        if state in ('completed', 'aborted', 'canceled', 'processing-stopped', 'pending-held'):
+            break
+        time.sleep(0.1)
+    else:
+        raise RuntimeError(f'{name} did not settle')
+    return state
 
 
 def summarize(data):
