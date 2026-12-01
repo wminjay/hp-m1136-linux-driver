@@ -97,3 +97,22 @@ The orientation and crop experiment has a separate scratch replay. Pass `split` 
 The native modes compile the private PDF filter from the working tree and print its source digest. They require the expected source pages and additionally verify the encrypted printable and restricted documents, downstream failure and cancellation. The default native image `m1136-ipp-layout-native-env:local` adds G++, Bookworm's QPDF 11.3.0 headers and `qpdf` test utilities to the baseline requirements. Its ARM64 image ID was `sha256:5986ac69875d25aaaca3590f2f079296df79712a965bf6dfb22eaf146c1b7bf4`. The traces label complete ZJS digests with `wire` for cross-run comparison.
 
 The replay archives project revision `c37e30d43a9206a441cb8ac235bafaab30afeaae` and checks the local JBIG-KIT 2.2 archive against SHA-256 `3302109c93b7befbffa3cfe8bceb4355f19dea0ee7dcb5f33710b1648bf6645c`. The lab image `m1136-ipp-envelope-env:local` was ARM64 image ID `sha256:f3fc71c06aaa93d51c5bd525066f31ba4bbecd8bed9141ab2ebf3c4169350dab`. A compatible Debian Bookworm image can be prepared with `cups`, `cups-ipp-utils`, `cups-filters`, `ghostscript`, `libcups2-dev`, `libcupsimage2-dev`, `gcc`, `libc6-dev`, and `python3`, then supplied as `M1136_LAYOUT_IMAGE`. The measured versions were CUPS `2.4.2-3+deb12u10`, cups-filters `1.28.17-3+deb12u2`, and Ghostscript `10.0.0~dfsg-11+deb12u9`. The trace is stored locally in `toolchain/windows-driver-lab/local-ipp-layout.20261130/replay.txt`.
+
+## IPP jobs with more than one document
+
+The private Bookworm queue advertises `multiple-document-jobs-supported=true`. Two `Send-Document` operations under one `Create-Job` give the file backend a single invocation with consecutive complete ZJS documents. That stream fails the lab65 USB backend's document validation. The replay records each document's page hashes and copy fields against separate one-document controls. [Replay receipt](../../../toolchain/windows-driver-lab/local-ipp-multidoc.znuTaJ/ipp-multidoc.txt) · [CUPS scheduler backend pipe](https://github.com/OpenPrinting/cups/blob/v2.4.2/scheduler/job.c#L1197-L1215)
+
+| IPP input | Page order in the captured filter outputs | Lab65 stream validation |
+| --- | --- | --- |
+| A with two pages | A1 A2 | Accepts |
+| A and B, one copy | A1 A2 / B1 | Rejects |
+| A and B, two collated copies | A1 A2 A1 A2 / B1 B1 | Rejects |
+| A and B, two uncollated copies | A1 A1 A2 A2 / B1 B1 | Rejects |
+| Broken first document, then B | B1 | Accepts the surviving document |
+| A, then broken last document | A1 A2 | Accepts the surviving document |
+
+In each broken-document case, the backend receives a structurally valid subset and the file-backed job subsequently stops with filter errors. Independent USB admission must establish completeness before sending that subset. The test backend queried the same scheduler after reading EOF and before exiting. The active IPP job still reported two documents in both failure cases with `PreserveJobFiles No`. For fully rendered jobs, collated copies also need whole-job order A1 A2 B1 A1 A2 B1. The observed per-document output would need reordering as well as document framing. This replay measures the open boundary with a file backend. [IPP copy order](https://www.rfc-editor.org/rfc/rfc8011.html#section-5.2.4) · [CUPS job document count](https://github.com/OpenPrinting/cups/blob/v2.4.2/scheduler/ipp.c#L4457-L4463)
+
+```sh
+M1136_LAYOUT_REVISION=ac7dd74 sh analysis/reimplementation/linux-print-layout/replay.sh --multi-document
+```

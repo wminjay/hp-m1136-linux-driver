@@ -6,6 +6,8 @@
 
 lab65 为活动扫描恢复记录每次连接的 GET6 尝试与结算，Pi 隔离验证重复恢复、连接地址复用和中断续接。LAN AirSane 允许 Pi 自身地址查询 ScannerStatus，隔离验证原客户端名单的约束。CUPS USB 后端在读取直通 ZJS 前取消额外 IPP 份数请求。[扫描恢复](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md#活动扫描恢复的设置请求重试) · [LAN 状态](analysis/reimplementation/linux-lan-profile/REPORT.md) · [直通份数](analysis/reimplementation/linux-print-status/REPORT.md#zjs-直通的份数边界)
 
+隔离 CUPS 已记录一个 IPP 作业内的两份文件分别生成 ZJS。两份完整输出串联时被 lab65 后端拒绝。第一份或最后一份渲染失败时，后端可收到通过现有格式校验的子集。回放核对了整份作业的文档计数以及逐份整理需要的跨文档顺序，整份作业处理仍待实现。[多文档回放](analysis/reimplementation/linux-print-layout/REPORT.md#ipp-jobs-with-more-than-one-document)
+
 lab62 候选支持 1200 dpi RGB8 首个图像帧的延长等待，并要求中断的扫描在重连后读回设置再恢复服务。Pi ARMv6 两次构建字节一致，与 lineart11 通过隔离升级、回退及卸载。新候选的彩扫实机复测待打印机重新上电后继续。[lab62 验收](analysis/reimplementation/linux-deb/REPORT.md#lab62-的首图等待与断线恢复候选)
 
 lab63 已打包纸盒详情。Pi ARMv6 上两次原生二进制构建逐字节一致。包内管理和 SANE 保持已发布选项兼容，lab63 与 lineart11 通过隔离升级、回退、再安装及卸载。生产仍为 lab33／lineart5，实体复测待恢复设备后进行。[lab63 安装候选](analysis/reimplementation/linux-deb/REPORT.md#lab63-的纸盒详情候选)

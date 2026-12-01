@@ -80,8 +80,32 @@ elif [ "$#" -eq 6 ]; then
 else
     cat > "/tmp/m1136-layout/capture/$1.zjs"
 fi
+if [ "$#" -gt 0 ] && [ -x /tmp/m1136-layout/multidoc-backend ]; then
+    exec /tmp/m1136-layout/multidoc-backend "$1"
+fi
 END
 chmod 755 "$root/serverbin/backend/m1136capture" "$root/serverbin/filter/rastertom1136"
+if [ "${M1136_LAYOUT_MULTIDOC:-0}" = 1 ]; then
+    cat > "$root/multidoc-backend" <<'END'
+#!/bin/sh
+set -eu
+base=/tmp/m1136-layout/capture/$1
+cat > "$base.active.test" <<TEST
+{
+OPERATION Get-Job-Attributes
+GROUP operation-attributes-tag
+ATTR charset attributes-charset utf-8
+ATTR language attributes-natural-language en
+ATTR uri printer-uri \$uri
+ATTR integer job-id $1
+ATTR keyword requested-attributes job-state,number-of-documents
+STATUS successful-ok
+}
+TEST
+ipptool -tv ipp://127.0.0.1:8631/printers/M1136 "$base.active.test" > "$base.active.ipp"
+END
+    chmod 755 "$root/multidoc-backend"
+fi
 cat > "$root/cups-files.conf" <<END
 AccessLog stderr
 ErrorLog stderr
@@ -177,5 +201,7 @@ elif [ "${M1136_LAYOUT_QUALITY_AUDIT:-0}" = 1 ]; then
     probe=verify_quality.py
 elif [ "${M1136_LAYOUT_NUP_RANGES:-0}" = 1 ]; then
     probe=verify_nup_ranges.py
+elif [ "${M1136_LAYOUT_MULTIDOC:-0}" = 1 ]; then
+    probe=verify_multidoc.py
 fi
 PYTHONPATH=source python3 "$probe" "$@"
