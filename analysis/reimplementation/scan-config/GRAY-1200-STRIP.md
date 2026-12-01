@@ -46,3 +46,9 @@ Pi ARMv6 在看不到 USB 设备节点和 sysfs USB 设备目录的隔离服务�
 封存的 `gray-1200-right-strip-configure-v1` 接受相同纵带的精确 SET。它只允许 GET、LOCK、SET、RELEASE。根回执记录同一引导和 USB 连接。完整 SET 应答与 RELEASE 才算通过。GET 发现设置不匹配时，在确认清理后恢复服务，并返回独立的非成功状态。该路径只记录配置应答，采集入口和已安装的客户端继续使用各自现有资格。
 
 Pi ARMv6 的只读准备运行通过 70 项模拟测试，预览确认四条操作、固定纵带及完全匹配的 SET 摘要。包摘要为 `7b74375a7bb267a2b2a69cde10cbfcbc3beed2d893d40afc0df3a60a0d22bfda`。准备未取得 root、未打开设备或加载原生库，包尚未执行。地址 5 只表示本次准备的设备缓存，执行前须使用实际恢复后的连接重新准备。[Pi 准备回执](preparation/20261201-000033-88e87c/ssh.stdout)
+
+## 同一锁内的两阶段维护模型
+
+灰度纵带和彩色横带共用私有维护子进程。它在同一把 USB 锁内完成有界的 GET、LOCK、SET、RELEASE 并核验原始配置，随后重新 GET 和确认连接。只有配置已经确认释放、连接和设置都相符时才允许 START。独立核验通过固定的目录描述符读取两阶段归档，将相同 SET、进程退出码、连接、原始命令及保存的回执关联。
+
+Bookworm ARM64 在无网络和 USB 的环境通过 63 项子进程、独立核验、设备模型及配置回归。覆盖正常扫描、GET 不匹配、确认取消、连接变化、空间不足、设备释放不明、篡改回执和重算摘要。归属不明仍保留 USB 占用。实体维护窗口仍需接入单次包消费、进程证据、USB 锁和服务恢复检查。[独立核验](../../../tools/scan_strip_verify.py) · [隔离回执](../../../toolchain/windows-driver-lab/rgb-strip-escl.kJ2Uw2/arm64-strip-proof.txt)
