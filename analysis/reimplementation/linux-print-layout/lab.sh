@@ -104,6 +104,14 @@ if [ "${M1136_LAYOUT_MULTIDOC_BACKEND:-0}" = 1 ]; then
     chown root:lp "$root/render-token"
     chmod 640 "$root/render-token"
     render_environment="SetEnv M1136_RENDER_TOKEN_FILE $root/render-token"
+    gzip_filter=$root/gziptoany.py
+    if [ -n "$package" ] && [ -x "$package/usr/lib/m1136-independent/cups/filter/gziptoany" ]; then
+        gzip_filter="$package/usr/lib/m1136-independent/cups/filter/gziptoany"
+    fi
+    if [ -f "$gzip_filter" ]; then
+        unlink "$root/serverbin/filter/gziptoany"
+        install -m 755 "$gzip_filter" "$root/serverbin/filter/gziptoany"
+    fi
     renderer=/usr/lib/cups/filter/gstoraster
     if [ "${M1136_LAYOUT_PARTIAL_DOCUMENT:-0}" = 1 ]; then
         cat > "$root/limited-gstoraster" <<'END'
@@ -266,6 +274,8 @@ elif [ "${M1136_LAYOUT_MULTIDOC_EMPTY:-0}" = 1 ]; then
     probe=verify_multidoc_empty.py
 elif [ "${M1136_LAYOUT_PARTIAL_DOCUMENT:-0}" = 1 ]; then
     probe=verify_partial_document.py
+elif [ "${M1136_LAYOUT_GZIP_WIRE:-0}" = 1 ]; then
+    probe=verify_gzip_wire.py
 elif [ "${M1136_LAYOUT_MULTIDOC_BACKEND:-0}" = 1 ]; then
     probe=verify_multidoc_backend.py
 fi

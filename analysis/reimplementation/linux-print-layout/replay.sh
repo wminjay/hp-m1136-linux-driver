@@ -15,8 +15,9 @@ multidoc_backend=0
 multidoc_formats=0
 multidoc_empty=0
 partial_document=0
+gzip_wire=0
 case "${1:-}" in
---multi-document-backend|--multi-document-formats|--multi-document-empty|--single-document-partial)
+--multi-document-backend|--multi-document-formats|--multi-document-empty|--single-document-partial|--gzip-wire)
     multidoc_backend=1
     if [ "$1" = --multi-document-formats ]; then
         multidoc_formats=1
@@ -24,6 +25,8 @@ case "${1:-}" in
         multidoc_empty=1
     elif [ "$1" = --single-document-partial ]; then
         partial_document=1
+    elif [ "$1" = --gzip-wire ]; then
+        gzip_wire=1
     fi
     native_ranges=1
     revision=${M1136_LAYOUT_REVISION:-HEAD}
@@ -92,9 +95,12 @@ if [ "$multidoc" = 1 ] || [ "$multidoc_backend" = 1 ]; then
     cp "$lab/verify_multidoc.py" "$stage/"
 fi
 if [ "$multidoc_backend" = 1 ]; then
-    cp "$lab/multidoc_fake_usb.py" "$lab/verify_multidoc_backend.py" "$stage/"
+    cp "$lab/multidoc_fake_usb.py" "$lab/verify_multidoc_backend.py" "$lab/raw_ipp.py" "$stage/"
     if git -C "$repo" cat-file -e "$revision:tools/m1136_gstoraster.py" 2>/dev/null; then
         git -C "$repo" show "$revision:tools/m1136_gstoraster.py" > "$stage/gstoraster.py"
+    fi
+    if git -C "$repo" cat-file -e "$revision:tools/m1136_gziptoany.py" 2>/dev/null; then
+        git -C "$repo" show "$revision:tools/m1136_gziptoany.py" > "$stage/gziptoany.py"
     fi
 fi
 if [ "$multidoc_formats" = 1 ]; then
@@ -105,6 +111,9 @@ if [ "$multidoc_empty" = 1 ]; then
 fi
 if [ "$partial_document" = 1 ]; then
     cp "$lab/verify_partial_document.py" "$lab/make_quality_raster.c" "$stage/"
+fi
+if [ "$gzip_wire" = 1 ]; then
+    cp "$lab/verify_gzip_wire.py" "$stage/"
 fi
 if [ "$native_ranges" = 1 ] && [ "$multidoc_backend" != 1 ]; then
     cp "$repo/driver_reimplementation/native/print_pdf_ranges.cc" "$stage/source/driver_reimplementation/native/"
@@ -132,6 +141,7 @@ limactl shell default -- nerdctl run --rm --pull=never --network none -i \
     -e M1136_LAYOUT_MULTIDOC_FORMATS="$multidoc_formats" \
     -e M1136_LAYOUT_MULTIDOC_EMPTY="$multidoc_empty" \
     -e M1136_LAYOUT_PARTIAL_DOCUMENT="$partial_document" \
+    -e M1136_LAYOUT_GZIP_WIRE="$gzip_wire" \
     -e M1136_LAYOUT_EXPECT_PARTIAL="${M1136_LAYOUT_EXPECT_PARTIAL:-0}" \
     -e M1136_LAYOUT_RENDERER_CPU_LIMIT="${M1136_LAYOUT_RENDERER_CPU_LIMIT:-1}" \
     -e M1136_MULTIDOC_SETTLE_SECONDS="${M1136_MULTIDOC_SETTLE_SECONDS:-30}" \

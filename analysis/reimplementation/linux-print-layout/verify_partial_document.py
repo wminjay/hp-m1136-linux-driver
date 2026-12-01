@@ -7,7 +7,8 @@ from pathlib import Path
 import subprocess
 import time
 
-from layout import A4, pdf, verify
+from layout import A4, URI, pdf, verify
+from raw_ipp import send_gzip
 from verify_multidoc import field, request, wait_for_job
 from verify_multidoc_backend import captured_raster, pages, run
 
@@ -16,13 +17,15 @@ CAPTURE = Path('capture')
 
 
 def print_job(name, filename, mime_type='application/pdf', compression='none'):
-    reply = request('Print-Job', f'''ATTR name job-name {name}
+    if compression == 'gzip':
+        job = send_gzip(URI, Path(filename).read_bytes(), name=name, mime=mime_type)
+    else:
+        reply = request('Print-Job', f'''ATTR name job-name {name}
 ATTR mimetype document-format {mime_type}
-ATTR keyword compression {compression}
 GROUP job-attributes-tag
 ATTR keyword media iso_a4_210x297mm
 FILE {filename}''')
-    job = field(reply, 'job-id', 'integer')
+        job = field(reply, 'job-id', 'integer')
     state = wait_for_job(name, job)
     logs = '\n'.join(line for line in Path('scheduler.log').read_text().splitlines()
                      if f'[Job {job}]' in line)
