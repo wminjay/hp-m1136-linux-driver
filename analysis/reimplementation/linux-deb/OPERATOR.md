@@ -1,0 +1,70 @@
+# HP M1136 的 Pi 候选操作指南
+
+lab64+roi1200 与 lineart11 面向已配置的 Raspberry Pi Model B Rev 2、Raspberry Pi OS Bookworm armhf 和通过 USB 连接的 HP M1136。两包通过 Pi ARMv6 隔离安装、回退和卸载。lab64 的实体复验仍待完成。仓库中较早的 lab57／lab61 组合归档继续作为历史验收材料。以下步骤用于准备新组合和维护窗口。公开发行许可仍待核对。 [lab64 验收](REPORT.md#lab64-的-cups-多份打印候选) · [源码与许可清单](LICENSES.md)
+
+## 文件和校验
+
+将下面两份候选包和两份回退包按原文件名放入同一私有目录。回退包对应验收时原有的 lab33／lineart5。若计划安装前的实际版本不同，先准备该版本的回退包。
+
+- [lab64+roi1200 驱动](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/m1136-independent_0.1.0~lab64+roi1200_armhf.deb) · [lab64 对应源码](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/m1136-independent_0.1.0~lab64+roi1200_source.tar.gz)
+- [lineart11 AirSane](../../../toolchain/windows-driver-lab/pi-lineart11-native.7v6zja/m1136-independent-airsane-lineart_0.4.16+lineart11_armhf.deb)
+- [lab33 驱动回退包](../../../toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/m1136-independent_0.1.0~lab33_armhf.deb) · [lineart5 AirSane 回退包](../../../toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/m1136-independent-airsane-lineart_0.4.16+lineart5_armhf.deb)
+
+在上述目录核对五份文件。
+
+```sh
+sha256sum -c <<'CHECKSUMS'
+d36a59f0f10a06d2cb890fce3b89806ec49a2284338ab5b277c6f0c18a7213a5  m1136-independent_0.1.0~lab64+roi1200_armhf.deb
+38fe0081ac3523ace66f4d9c9dfa6da2497aad7d73d3e433d19d46b722680b00  m1136-independent_0.1.0~lab64+roi1200_source.tar.gz
+6406a492465b2f075e89d03f454442aed8134a52cc716e544b4283a40fbdfc17  m1136-independent-airsane-lineart_0.4.16+lineart11_armhf.deb
+4ac47b13c750c81be8b4b205ff89e7319de474c40e045161dced38eb92299de9  m1136-independent_0.1.0~lab33_armhf.deb
+b0f002e2bb4ae3671ad6ef077bc2230476a9b0558287d755d1260474a5d14c2f  m1136-independent-airsane-lineart_0.4.16+lineart5_armhf.deb
+CHECKSUMS
+```
+
+对应源码归档可单独保存。lab64 的重建时间戳为 `1796089447`，启用 `--full-platen-600-rgb-candidate --full-platen-600-gray-candidate --gray-1200-roi-candidate`。lineart11 包内的 `/usr/share/doc/m1136-independent-airsane-lineart/` 包含上游源码归档、补丁、许可文本及重建说明。 [驱动重建](BUILD.md) · [AirSane 重建](../linux-airsane-service/FIXED-1200.md#构建与离线验证)
+
+## 安装前检查
+
+可在独立 Linux 目录先解包并预览管理计划。以下命令读取包文件并生成一条计划，`native_library_loaded` 和 `device_opened` 均应为 `false`。这里的地址只用于计划预览。 [管理接口验收](../management-usb/REPORT.md)
+
+```sh
+scratch=$(mktemp -d)
+dpkg-deb -x ./m1136-independent_0.1.0~lab64+roi1200_armhf.deb "$scratch"
+"$scratch/usr/bin/m1136-management" --media-details --address 1 --output "$scratch/preview"
+test ! -e "$scratch/preview"
+```
+
+现场安装前暂停客户端提交，核对旧队列和独立 spool 无未完成作业，并保存旧活动服务集、队列和 PPD。确认现用设备的 `/etc/m1136-independent/sane-template.bin` 和对应的 `sane-template.sha256` 已配置。安装依赖按当前 Bookworm 的 APT 方案复核。USB 租约有残留事务时，应先完成该事务适用的恢复流程并验证原队列。仅看到打印机重新枚举不足以结算之前的扫描。 [现场核对](PHYSICAL.md) · [扫描中断与恢复](../scan-config/RGB-1200.md#1200-dpi-rgb8-首次实体采集)
+
+## 临时使用与回退
+
+在准备完毕的维护窗口成对安装候选，然后显式切换服务。
+
+```sh
+sudo dpkg -i ./m1136-independent_0.1.0~lab64+roi1200_armhf.deb \
+  ./m1136-independent-airsane-lineart_0.4.16+lineart11_armhf.deb
+dpkg -V m1136-independent m1136-independent-airsane-lineart
+sudo /usr/sbin/m1136-cutover activate
+```
+
+缺省使用本机套接字。CUPS 队列为 `M1136Independent`，设备 URI 为 `m1136usb:/printer`。AirSane 的正常发现公布 75、150、300、600 dpi。已有管理员 LAN 配置的 Pi 使用实际配置的接口、端口和客户端名单。 [切换验证](../linux-cutover/REPORT.md) · [LAN 配置](../linux-lan-profile/REPORT.md)
+
+```sh
+CUPS_SERVER=/run/m1136-independent-cups/cups.sock lpstat -p M1136Independent -v
+curl --fail --silent --show-error \
+  --unix-socket /run/m1136-independent-airsane/eSCL.sock \
+  http://localhost/eSCL/ScannerStatus
+```
+
+lab64 的多份修复经过隔离 IPP 验证，17 页两份的逐份整理和不整理均输出 34 页。超过 16 MiB 的 ZJS 作业会整份拒绝。固定 1200 dpi 功能限于 Gray8、离左上各一英寸的一英寸方形平板区域。使用 eSCL 时，激活前由管理员设置 root 所有的 `0644` 文件 `/etc/m1136-independent/airsane-fixed-gray-1200`，内容为 `1` 加换行，并提交文档所列显式 PNG 票据。默认发现仍为最高 600 dpi。1200 dpi 条带留在隔离验收入口。 [打印回放](../linux-print-copies-boundary/REPORT.md) · [固定 1200 dpi 票据](../linux-airsane-service/FIXED-1200.md)
+
+完成临时窗口后暂停提交并确认设备释放，在候选工具仍安装时运行 `sudo /usr/sbin/m1136-cutover rollback`。此前启用了开机接管时，使用 `sudo /usr/sbin/m1136-cutover disable-on-boot` 恢复旧服务与开机配置。核对相应回执和原有活动服务后，再成对降级。
+
+```sh
+sudo dpkg -i ./m1136-independent_0.1.0~lab33_armhf.deb \
+  ./m1136-independent-airsane-lineart_0.4.16+lineart5_armhf.deb
+dpkg -V m1136-independent m1136-independent-airsane-lineart
+```
+
+回退后核对原队列和 PPD、原活动服务以及原 USB 租约已空。清理本次临时建立的固定 1200 dpi 开关时，保留此前的管理员配置。若有未结算事务或回退被拦截，保留租约、包及现场回执以便恢复。 [回退行为](../linux-cutover/REPORT.md#临时维护窗口) · [现场回执](PHYSICAL.md)

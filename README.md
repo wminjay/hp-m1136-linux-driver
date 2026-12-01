@@ -2,6 +2,8 @@
 
 交付目标是在 Raspberry Pi ARMv6 上用独立 USB 核心提供打印、平板扫描、设备管理及 CUPS／SANE／AirSane 集成。原厂 Windows 驱动及既有 Windows 试验是协议和行为参考。[当前验收范围](GOAL.md#1-交付范围)
 
+**Linux 候选使用说明**　lab64+roi1200 与 lineart11 的包、对应源码、校验和临时切换回退步骤见 [Pi 候选操作指南](analysis/reimplementation/linux-deb/OPERATOR.md)。lab64 已通过隔离包测试，尚待实体复验。下方保留开发阶段记录。
+
 **最新导出增量：** [INFO只读查询、参数验证与导出暂存](analysis/reimplementation/twain-export-staging/REPORT.md)分开队首信息与实际取页，修正无效MEMORY头和state6清理顺序；独立Source区分预取与已导出计数。完整原导出/SDK/异常、Windows原生、非敏感实扫及整个驱动仍未完成。
 
 **最新 pending 增量：** [原状态/Count 分支与 RESET 保留所有权](analysis/reimplementation/twain-pending-compat/REPORT.md)接入两个 TWAIN 前端，修正异常 END 的退休、RESET 后保留图像与模块寿命。完整导出/SDK/活跃异常、Windows原生、非敏感实扫及整个驱动仍未完成。
@@ -14,7 +16,7 @@
 
 **最新增量：** [独立实扫入口](analysis/reimplementation/scan-usb/capture-entry-prep/20261126-095913-20997b/REPORT.md)已在Pi准备好，24项合成入口/文件/恢复测试及CLI预览通过；尚未启动图像采集，原稿信息仍待答复。新增[Windows支持层卸载控制核心](analysis/reimplementation/loader-unload/20261126-100230/REPORT.md)，37项装载/卸载相关测试通过，Windows ABI仍未实测。本轮340项相关回归通过。整个驱动目标继续，未标为完成。
 
-## 当前实现进度（独立作业真实 USB 正常返回；纸面待确认）
+## 历史实现进度（11 月 26 日的独立作业与扫描入口）
 
 [固定测试页实机流程](analysis/reimplementation/print-usb/first-page-execution/20261126-080024-822dac/REPORT.md)已通过：独立生成的 2807 字节 A4/600dpi 作业经真实 libusb 的一次 bulk 全部确认，native/root/issuer 实际 wait 均为 0，39 帧原生日志与 stdout 一致，四个服务恢复 active/running。已询问用户实际出纸、页数和完整性，纸面尚未确认；完整驱动仍未完成。
 
