@@ -134,20 +134,21 @@ static const char *convert(FILE *file) {
     uint32_t position;
     if (!bitmap || !work || pj_stage_begin(work, PJ_MAX_OUTPUT, &position) != PJ_OK) goto done;
     const uint32_t pages_start = position;
-    unsigned count = 0, copies = 0, collate = 0;
+    int has_page = 0;
+    unsigned copies = 0, collate = 0;
     for (;;) {
         cups_page_header2_t header;
         uint64_t before = input.bytes;
         if (!cupsRasterReadHeader2(raster, &header)) {
-            if (input.bytes == before && feof(file) && !ferror(file) && count) break;
+            if (input.bytes == before && feof(file) && !ferror(file) && has_page) break;
             error = "Incomplete or invalid CUPS raster page header";
             goto done;
         }
-        if (++count > PJ_MAX_PAGES || !header.NumCopies || header.NumCopies > 999 || header.Collate > 1) {
-            error = "CUPS raster page or copy count out of range";
+        if (!header.NumCopies || header.NumCopies > 999 || header.Collate > 1) {
+            error = "CUPS raster copy count out of range";
             goto done;
         }
-        if (count == 1) {
+        if (!has_page) {
             copies = header.NumCopies;
             collate = header.Collate;
         } else if (copies != header.NumCopies || (copies > 1 && collate != (unsigned)header.Collate)) {
@@ -182,10 +183,13 @@ static const char *convert(FILE *file) {
             error = "Unsupported raster color format, settings or incomplete pixels";
             goto done;
         }
+        /* CUPS may expand copies into more raster pages than the offline API
+           accepts in a page array. Each encoded page consumes the job budget. */
         if (pj_stage_page(work, PJ_MAX_OUTPUT, &position, &page, collate ? 1 : copies, !ret_disabled) != PJ_OK) {
             error = "ZJS page encoding exceeded its budget";
             goto done;
         }
+        has_page = 1;
     }
     if (pj_stage_end(work, PJ_MAX_OUTPUT, &position, pages_start, collate ? copies : 1) != PJ_OK) {
         error = "ZJS document exceeded its budget";
