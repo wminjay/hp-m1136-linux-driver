@@ -49,6 +49,29 @@ class CupsUsbTests(unittest.TestCase):
             self.assertEqual(cups.main(), cups.OK)
         output.assert_not_called()
 
+    def test_only_raw_scheduler_copy_requests_are_canceled_before_reading_or_claim(self):
+        base = ['m1136usb', '--library', '/absent.so', '--sha256', '0' * 64,
+                '--state', str(self.state), '1', 'lab', 'Test']
+        for content_type, copies, outcome in (
+            ('application/vnd.cups-raw', '2', cups.CANCEL),
+            ('application/vnd.cups-raw', '1', cups.OK),
+            ('application/pdf', '2', cups.OK),
+        ):
+            with (self.subTest(content_type=content_type, copies=copies),
+                  patch('sys.argv', [*base, copies, '']),
+                  patch.dict('os.environ', DEVICE_URI=cups.URI, PRINTER='Lab', CONTENT_TYPE=content_type),
+                  patch('sys.stdin', Mock(buffer=BytesIO(JOB))) as stream,
+                  patch('sys.stderr', new_callable=StringIO) as errors,
+                  patch.object(cups, 'write_once', return_value=cups.OK) as write,
+                  patch.object(cups.signal, 'signal')):
+                self.assertEqual(cups.main(), outcome)
+                if outcome == cups.CANCEL:
+                    self.assertIn('Submit raw jobs with copies=1', errors.getvalue())
+                    write.assert_not_called()
+                    self.assertEqual(stream.buffer.tell(), 0)
+                else:
+                    self.assertEqual(write.call_args.args[3], JOB)
+
     def test_absent_usb_device_holds_job_without_recording_an_attempt(self):
         command = ['m1136usb', '--library', '/absent.so', '--sha256', '0' * 64,
                    '--state', str(self.state), '1', 'lab', 'Test', '1', '']

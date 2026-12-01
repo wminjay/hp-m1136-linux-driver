@@ -16,7 +16,7 @@ JOB = ROOT / 'analysis/reimplementation/print-cups-usb/job.bin'
 QUEUE = 'M1136Status'
 
 
-def run(stage, module_root):
+def run(stage, module_root, *, raw_copy_boundary=False):
     stage.chmod(0o755)
     for leaf in ('conf', 'cache', 'spool', 'state', 'temp', 'backend-state', 'serverbin/backend'):
         (stage / leaf).mkdir(parents=True)
@@ -138,6 +138,37 @@ STATUS successful-ok
                 raise RuntimeError(output)
             time.sleep(0.05)
 
+    def raw_copy_rejected(mime):
+        upload = stage / 'raw-copy.test'
+        upload.write_text(f"""{{
+OPERATION Print-Job
+GROUP operation-attributes-tag
+ATTR charset attributes-charset utf-8
+ATTR language attributes-natural-language en
+ATTR uri printer-uri $uri
+ATTR mimetype document-format {mime}
+ATTR boolean ipp-attribute-fidelity true
+GROUP job-attributes-tag
+ATTR integer copies 2
+FILE {job}
+STATUS successful-ok
+DISPLAY job-id
+}}
+""")
+        posted = command('ipptool', '-tv', uri, upload)
+        job_id = int(re.search(r'job-id \(integer\) = (\d+)', posted)[1])
+        deadline = time.monotonic() + 15
+        while True:
+            reply = ipp('Get-Job-Attributes', ('job-state', 'job-printer-state-message'), job_id)
+            if 'job-state (enum) = canceled' in reply and 'Submit raw jobs with copies=1' in reply:
+                break
+            if time.monotonic() >= deadline:
+                raise RuntimeError(reply)
+            time.sleep(0.05)
+        assert not (stage / 'backend-state' / f'{QUEUE}.{job_id}.attempt').exists()
+        assert lease.read_bytes() == b''
+        print(mime, 'raw copies=2 canceled before backend device admission', flush=True)
+
     with (stage / 'scheduler.log').open('w') as log, lease.open('r+b', buffering=0) as held_lease:
         process = subprocess.Popen([*daemon, '-f'], stdout=log, stderr=log)
         try:
@@ -179,6 +210,10 @@ STATUS successful-ok
             for job_id, expected in held:
                 job_status(job_id, expected)
             assert len(list((stage / 'backend-state').glob('*.attempt'))) == 1
+            if raw_copy_boundary:
+                for mime in ('application/vnd.cups-raw', 'application/octet-stream'):
+                    raw_copy_rejected(mime)
+                assert len(list((stage / 'backend-state').glob('*.attempt'))) == 1
         finally:
             process.terminate()
             process.wait(timeout=10)
@@ -187,6 +222,8 @@ STATUS successful-ok
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--module-root', type=Path, default=ROOT)
+    parser.add_argument('--raw-copy-boundary', action='store_true',
+                        help='also exercise IPP copy rejection for explicit and auto-typed raw jobs')
     args = parser.parse_args()
     if os.geteuid():
         raise SystemExit('Run in a disposable Linux CUPS container as root')
@@ -194,7 +231,7 @@ def main():
     if not (module_root / 'driver_reimplementation/print_cups_usb.py').is_file():
         raise SystemExit('Expected a directory containing driver_reimplementation/print_cups_usb.py')
     with TemporaryDirectory(prefix='m1136-cups-status-') as directory:
-        run(Path(directory), module_root)
+        run(Path(directory), module_root, raw_copy_boundary=args.raw_copy_boundary)
 
 
 if __name__ == '__main__':

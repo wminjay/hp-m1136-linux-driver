@@ -224,6 +224,11 @@ def main():
         return OK
     if len(args.job) not in (5, 6) or os.getenv('DEVICE_URI') != URI:
         return CANCEL
+    # CUPS can pass explicit raw and unrecognized automatic-format inputs
+    # through unchanged. Their copy counts belong to the supplied ZJS.
+    if os.getenv('CONTENT_TYPE') == 'application/vnd.cups-raw' and args.job[3] != '1':
+        print('ERROR: Raw ZJS already specifies its copy counts. Submit raw jobs with copies=1.', file=sys.stderr)
+        return CANCEL
     canceled = False
 
     def stop(signum, frame):
