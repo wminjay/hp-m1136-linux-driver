@@ -1,0 +1,233 @@
+--- a/basic/fdbuf.h
++++ b/basic/fdbuf.h
+@@ -24,7 +24,7 @@
+ class fdbuf : public std::streambuf
+ {
+ public:
+-  explicit fdbuf(int fd, int putback = 1);
++  explicit fdbuf(int fd, int putback = 1, std::streamsize writeLimit = 0);
+   ~fdbuf();
+   int_type overflow(int_type c) override;
+   int_type sync() override;
+@@ -37,7 +37,7 @@
+   static const size_t bufsize = 4096;
+   int mFd;
+   int mPutback;
+-  std::streamsize mTotalWritten;
++  std::streamsize mTotalWritten, mWriteLimit;
+   char mOutbuf[bufsize], mInbuf[bufsize];
+ };
+ 
+--- a/basic/fdbuf.cpp
++++ b/basic/fdbuf.cpp
+@@ -22,10 +22,11 @@
+ #include <sys/ioctl.h>
+ #include <unistd.h>
+ 
+-fdbuf::fdbuf(int fd, int putback)
++fdbuf::fdbuf(int fd, int putback, std::streamsize writeLimit)
+   : mFd(fd)
+   , mPutback(putback)
+   , mTotalWritten(0)
++  , mWriteLimit(writeLimit)
+ {
+   assert(mPutback < sizeof(mInbuf));
+   setp(mOutbuf, mOutbuf + sizeof(mOutbuf) - 1);
+@@ -55,6 +56,8 @@
+ {
+   auto n = pptr() - pbase();
+   pbump(-n);
++  if (mWriteLimit && n > mWriteLimit - mTotalWritten)
++    return -1;
+   const char* p = pbase();
+   while (n > 0) {
+     int written = ::write(mFd, p, n);
+--- a/server/scanjob.cpp
++++ b/server/scanjob.cpp
+@@ -135,8 +135,21 @@
+   return true;
+ }
+ 
+-bool fixed1200Ticket(const xmlNode* root, bool rightStrip)
++struct Fixed1200Ticket
+ {
++  const char* colorMode;
++  const char* x;
++  const char* y;
++  const char* width;
++  const char* height;
++};
++
++constexpr Fixed1200Ticket square1200{"Grayscale8", "300", "300", "300", "300"};
++constexpr Fixed1200Ticket grayStrip1200{"Grayscale8", "2250", "0", "300", "3507"};
++constexpr Fixed1200Ticket rgbStrip1200{"RGB24", "0", "3207", "2550", "300"};
++
++bool fixed1200Ticket(const xmlNode* root, const Fixed1200Ticket& ticket)
++{
+   if (!elementNamed(root, "ScanSettings") || !inNamespace(root, M1136Tone::xmlNamespace))
+     return false;
+   const auto field = [root](const xmlNode* parent, const char* name, const char* ns) {
+@@ -155,14 +168,14 @@
+                    !scalarText(intent).empty() && scalarText(intent) != "Preview")) &&
+       scalarText(field(root, "XResolution", scan)) == "1200" &&
+       scalarText(field(root, "YResolution", scan)) == "1200" &&
+-      scalarText(field(root, "ColorMode", scan)) == "Grayscale8" &&
++      scalarText(field(root, "ColorMode", scan)) == ticket.colorMode &&
+       scalarText(field(root, "InputSource", pwgNamespace)) == "Platen" &&
+       scalarText(field(root, "DocumentFormat", pwgNamespace)) == "image/png" &&
+       scalarText(field(region, "ContentRegionUnits", pwgNamespace)) == "escl:ThreeHundredthsOfInches" &&
+-      scalarText(field(region, "XOffset", pwgNamespace)) == (rightStrip ? "2250" : "300") &&
+-      scalarText(field(region, "YOffset", pwgNamespace)) == (rightStrip ? "0" : "300") &&
+-      scalarText(field(region, "Width", pwgNamespace)) == "300" &&
+-      scalarText(field(region, "Height", pwgNamespace)) == (rightStrip ? "3507" : "300");
++      scalarText(field(region, "XOffset", pwgNamespace)) == ticket.x &&
++      scalarText(field(region, "YOffset", pwgNamespace)) == ticket.y &&
++      scalarText(field(region, "Width", pwgNamespace)) == ticket.width &&
++      scalarText(field(region, "Height", pwgNamespace)) == ticket.height;
+ }
+ 
+ bool fixed1200Enabled(const char* optIn)
+@@ -326,6 +339,7 @@
+   bool mCheckRegion;
+   bool mFixed1200 = false;
+   bool mRightStrip1200 = false;
++  bool mBottomStrip1200 = false;
+   std::array<int, M1136Tone::count> mTone = {M1136Tone::unspecified, M1136Tone::unspecified};
+   double mLeft_px, mTop_px, mWidth_px, mHeight_px;
+ 
+@@ -447,10 +461,12 @@
+     const bool validTone = root && ScanSettingsXml::getTone(root, mTone);
+     bool validHighResolution = true;
+     if (mFixed1200) {
+-      const bool square = fixed1200Enabled("M1136_AIRSANE_FIXED_GRAY_1200") && fixed1200Ticket(root, false);
+-      mRightStrip1200 = fixed1200Enabled("M1136_AIRSANE_GRAY_1200_RIGHT_STRIP") && fixed1200Ticket(root, true);
+-      validHighResolution = (square || mRightStrip1200) && !options.synthesize_gray;
+-      if (mRightStrip1200) {
++      const bool square = fixed1200Enabled("M1136_AIRSANE_FIXED_GRAY_1200") && fixed1200Ticket(root, square1200);
++      mRightStrip1200 = fixed1200Enabled("M1136_AIRSANE_GRAY_1200_RIGHT_STRIP") && fixed1200Ticket(root, grayStrip1200);
++      mBottomStrip1200 = fixed1200Enabled("M1136_AIRSANE_RGB_1200_BOTTOM_STRIP") &&
++          mpScanner->saneName() == "m1136:flatbed" && fixed1200Ticket(root, rgbStrip1200);
++      validHighResolution = mBottomStrip1200 || ((square || mRightStrip1200) && !options.synthesize_gray);
++      if (mRightStrip1200 || mBottomStrip1200) {
+         for (int& value : mTone) {
+           if (value != M1136Tone::unspecified && value != M1136Tone::normal)
+             validHighResolution = false;
+@@ -486,6 +502,11 @@
+       if (std::strcmp(name, "YOffset") == 0) return 0.0;
+       if (std::strcmp(name, "Height") == 0) return 3507.0;
+     }
++    if (mBottomStrip1200) {
++      if (std::strcmp(name, "XOffset") == 0) return 0.0;
++      if (std::strcmp(name, "YOffset") == 0) return 3207.0;
++      if (std::strcmp(name, "Width") == 0) return 2550.0;
++    }
+     if (mFixed1200)
+       return 300.0;
+     if (!mCheckRegion)
+@@ -521,7 +542,8 @@
+   mBitDepth = 0;
+   mColorScan = false;
+ 
+-  std::string esclColorMode = mFixed1200 ? "Grayscale8" : settings.getString("ColorMode");
++  const auto fixedColorMode = mBottomStrip1200 ? rgbStrip1200.colorMode : square1200.colorMode;
++  std::string esclColorMode = mFixed1200 ? fixedColorMode : settings.getString("ColorMode");
+   mLineart = esclColorMode == "BlackAndWhite1";
+   std::smatch m;
+   if (mLineart) {
+@@ -646,8 +668,9 @@
+     initGammaTable(gamma);
+   }
+   else {
+-    std::clog << "using color gamma of " << options.color_gamma << std::endl;
+-    initGammaTable(options.color_gamma);
++    const auto gamma = mBottomStrip1200 ? 1.0 : options.color_gamma;
++    std::clog << "using color gamma of " << gamma << std::endl;
++    initGammaTable(gamma);
+   }
+   if (!mColorScan) {
+     if (options.synthesize_gray) {
+@@ -856,6 +879,10 @@
+ size_t
+ ScanJob::documentReserveBytes() const
+ {
++  // RGB8 includes 39,936,000 samples and 1280 row filter bytes at
++  // the largest accepted geometry. The remainder covers PNG overhead.
++  if (p->mBottomStrip1200)
++    return 40 * 1024 * 1024;
+   // Includes Gray8 filter bytes, zlib overhead and PNG chunk framing for
+   // up to 1280 by 14200 samples, including poorly compressible images.
+   return p->mRightStrip1200 ? 20 * 1024 * 1024 : 0;
+@@ -931,10 +958,10 @@
+ 
+     // The order in which options are set matters for some backends.
+     if (mFixed1200) {
+-      if (mScanSource.empty() || mColorMode.empty() || mColorScan ||
++      if (mScanSource.empty() || mColorMode.empty() || mColorScan != mBottomStrip1200 ||
+           !opt[SANE_NAME_SCAN_SOURCE].set_string_value(mScanSource) ||
+           !opt[SANE_NAME_SCAN_MODE].set_string_value(mColorMode) ||
+-          !opt[mRightStrip1200 ? "gray-1200-right-strip" : "gray-1200-roi"].press_button())
++          (!mBottomStrip1200 && !opt[mRightStrip1200 ? "gray-1200-right-strip" : "gray-1200-roi"].press_button()))
+         return SANE_STATUS_INVAL;
+     } else {
+       opt[SANE_NAME_SCAN_SOURCE] = mScanSource;
+@@ -952,19 +979,26 @@
+       const double percent = (mTone[index] - M1136Tone::normal) / 10.0;
+       auto& option = opt[M1136Tone::controls[index].option];
+       if (!M1136Tone::usable(option) || !option.set_numeric_value(percent) ||
+-          (mRightStrip1200 && option.numeric_value() != 0.0))
++          ((mRightStrip1200 || mBottomStrip1200) && option.numeric_value() != 0.0))
+         return SANE_STATUS_INVAL;
+     }
+     if (mFixed1200) {
++      // The RGB preset becomes active only after both SANE tone controls
++      // have been set to neutral on this job handle.
++      if (mBottomStrip1200 &&
++          (opt[SANE_NAME_SCAN_SOURCE].string_value() != mScanSource ||
++           opt[SANE_NAME_SCAN_MODE].string_value() != SANE_VALUE_SCAN_MODE_COLOR ||
++           !opt["rgb-1200-bottom-strip"].press_button()))
++        return SANE_STATUS_INVAL;
+       const auto exact_edge = [&](const char* name, int hundredths) {
+         const auto& edge = opt[name];
+         const auto fixed = static_cast<SANE_Word>(int64_t(hundredths) * 254 * 65536 / 1000);
+         return edge.is_fixed() && edge.unit() == SANE_UNIT_MM && edge.numeric_value() == SANE_UNFIX(fixed);
+       };
+-      if (!exact_edge(SANE_NAME_SCAN_TL_X, mRightStrip1200 ? 750 : 100) ||
+-          !exact_edge(SANE_NAME_SCAN_TL_Y, mRightStrip1200 ? 0 : 100) ||
+-          !exact_edge(SANE_NAME_SCAN_BR_X, mRightStrip1200 ? 850 : 200) ||
+-          !exact_edge(SANE_NAME_SCAN_BR_Y, mRightStrip1200 ? 1169 : 200) ||
++      const std::array<int, 4> edges = mBottomStrip1200 ? std::array<int, 4>{0, 1069, 850, 1169} :
++          mRightStrip1200 ? std::array<int, 4>{750, 0, 850, 1169} : std::array<int, 4>{100, 100, 200, 200};
++      if (!exact_edge(SANE_NAME_SCAN_TL_X, edges[0]) || !exact_edge(SANE_NAME_SCAN_TL_Y, edges[1]) ||
++          !exact_edge(SANE_NAME_SCAN_BR_X, edges[2]) || !exact_edge(SANE_NAME_SCAN_BR_Y, edges[3]) ||
+           !opt[SANE_NAME_SCAN_RESOLUTION].set_numeric_value(mRes_dpi) ||
+           opt[SANE_NAME_SCAN_RESOLUTION].numeric_value() != mRes_dpi)
+         return SANE_STATUS_INVAL;
+@@ -1132,10 +1166,14 @@
+     else
+       pEncoder->setColorspace(ImageEncoder::Grayscale);
+     auto p = mpSession->parameters();
+-    const bool stripGeometry = p->pixels_per_line >= 1100 && p->pixels_per_line <= 1280 &&
++    const bool grayStripGeometry = p->pixels_per_line >= 1100 && p->pixels_per_line <= 1280 &&
+         p->lines >= 13800 && p->lines <= 14200 && p->bytes_per_line == p->pixels_per_line;
+-    if (exact && (!p->last_frame || p->pixels_per_line <= 0 || p->pixels_per_line > 65536 ||
+-                  (mRightStrip1200 ? !stripGeometry : p->lines <= 0 || p->lines > 10000) || p->bytes_per_line <= 0 ||
++    const bool rgbStripGeometry = p->pixels_per_line >= 10000 && p->pixels_per_line <= 10400 &&
++        p->lines >= 1100 && p->lines <= 1280 && p->bytes_per_line == 3 * p->pixels_per_line;
++    const bool geometry = mBottomStrip1200 ? rgbStripGeometry :
++        mRightStrip1200 ? grayStripGeometry : p->lines > 0 && p->lines <= 10000;
++    if (exact && (!geometry || !p->last_frame || p->pixels_per_line <= 0 || p->pixels_per_line > 65536 ||
++                  p->bytes_per_line <= 0 ||
+                   p->bytes_per_line > 65536 * 3 || p->depth != (mLineart ? 1 : 8) ||
+                   p->format != (mColorScan || synthesize ? SANE_FRAME_RGB : SANE_FRAME_GRAY))) {
+       updateStatus(SANE_STATUS_IO_ERROR);
+--- a/server/server.cpp
++++ b/server/server.cpp
+@@ -684,7 +684,7 @@
+             fd = openScanDocument();
+             if (fd < 0)
+               return false;
+-            spool.reset(new fdbuf(fd));
++            spool.reset(new fdbuf(fd, 1, reserveBytes));
+             if (reserveBytes && ::posix_fallocate(fd, 0, reserveBytes) != 0)
+               return false;
+             document.rdbuf(spool.get());

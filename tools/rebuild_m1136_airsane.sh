@@ -6,7 +6,14 @@ set -eu
 lineart10=false
 lineart11=false
 lineart12=false
-if [ "${1:-}" = --lineart12 ]; then
+lineart13=false
+if [ "${1:-}" = --lineart13 ]; then
+    lineart10=true
+    lineart11=true
+    lineart12=true
+    lineart13=true
+    shift
+elif [ "${1:-}" = --lineart12 ]; then
     lineart10=true
     lineart11=true
     lineart12=true
@@ -20,13 +27,17 @@ elif [ "${1:-}" = --lineart10 ]; then
     shift
 fi
 if [ "$#" -lt 3 ]; then
-    printf 'Usage: %s [--lineart10|--lineart11|--lineart12] --binary|--deb UPSTREAM_ARCHIVE OUTPUT [CMAKE_OPTION ...]\n' "$0" >&2
+    printf 'Usage: %s [--lineart10|--lineart11|--lineart12|--lineart13] --binary|--deb UPSTREAM_ARCHIVE OUTPUT [CMAKE_OPTION ...]\n' "$0" >&2
     exit 2
 fi
 mode=$1
 case "$mode" in
     --binary) ;;
     --deb)
+        if [ "$lineart13" = true ]; then
+            printf 'lineart13 is an isolated binary-only fixture.\n' >&2
+            exit 2
+        fi
         if [ "$lineart12" = true ]; then
             printf 'lineart12 is an isolated binary-only fixture.\n' >&2
             exit 2
@@ -98,6 +109,12 @@ if [ "$lineart12" = true ]; then
     (cd "$patch_dir" && printf '%s  %s\n' \
         4ab1350aa9dd06bb1695beb097fa200556cf3b98e86ab342f3e5f2c022041ee7 gray-1200-right-strip-v0.4.16.patch | sha256sum -c -)
     patch --batch --forward --fuzz=0 -d "$source_dir" -p1 < "$patch_dir/gray-1200-right-strip-v0.4.16.patch"
+fi
+
+if [ "$lineart13" = true ]; then
+    (cd "$patch_dir" && printf '%s  %s\n' \
+        a2457fd234aec78d388bffbe9df85dd1413654532887aabec01f74a1579dd794 rgb-1200-bottom-strip-v0.4.16.patch | sha256sum -c -)
+    patch --batch --forward --fuzz=0 -d "$source_dir" -p1 < "$patch_dir/rgb-1200-bottom-strip-v0.4.16.patch"
 fi
 
 # Upstream's version.cmake probes Git. The pinned archive is a release
