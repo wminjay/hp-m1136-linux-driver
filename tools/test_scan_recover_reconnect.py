@@ -453,6 +453,8 @@ class ReconnectRetryTests(unittest.TestCase):
         self.settings_probe.side_effect = ValueError('SCAN settings exchange failed')
         with self.assertRaisesRegex(ValueError, 'SCAN settings exchange failed'):
             self.run_recovery()
+        with self.assertRaisesRegex(ValueError, 'already attempted on this USB connection'):
+            self.run_recovery()
         self.settings_probe.assert_called_once()
         self.assertEqual(self.lease.read_bytes(), b'scan\n')
         self.assertFalse(self.starts)
@@ -477,8 +479,39 @@ class ReconnectRetryTests(unittest.TestCase):
             self.assertFalse(self.starts)
             self.assertFalse((self.control / 'reconnect-intent.json').exists())
             settings.side_effect = None
+            self.connection = dict(self.connection, attached_monotonic_usec=900)
             self.assertTrue(self.run_recovery(independent=True)['restored'])
             self.assertEqual(settings.call_count, 2)
+
+    def test_retry_uses_settled_settings_after_losing_the_recovery_intent_write(self):
+        save = recovery.save
+
+        def drop_intent(control, name, evidence):
+            if name == 'reconnect-intent.json':
+                raise OSError('Interrupted before recovery intent publication')
+            save(control, name, evidence)
+
+        with patch.object(recovery, 'save', side_effect=drop_intent):
+            with self.assertRaisesRegex(OSError, 'before recovery intent publication'):
+                self.run_recovery()
+        self.assertEqual(self.lease.read_bytes(), b'scan\n')
+        self.assertFalse(self.starts)
+        self.assertTrue(self.run_recovery()['restored'])
+        self.settings_probe.assert_called_once()
+
+    def test_service_activity_after_probe_prevents_clearing_the_lease(self):
+        def activate_service(*_):
+            self.current['cups.socket']['ActiveState'] = 'active'
+
+        self.settings_probe.side_effect = activate_service
+        with self.assertRaisesRegex(ValueError, 'services changed during recovery'):
+            self.run_recovery()
+        self.current['cups.socket']['ActiveState'] = 'inactive'
+        with self.assertRaisesRegex(ValueError, 'already attempted on this USB connection'):
+            self.run_recovery()
+        self.settings_probe.assert_called_once()
+        self.assertEqual(self.lease.read_bytes(), b'scan\n')
+        self.assertFalse(self.starts)
 
     def test_completion_cannot_clear_a_new_scan(self):
         self.run_recovery()

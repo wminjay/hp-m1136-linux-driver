@@ -387,6 +387,29 @@ def require_scan_settings(address, lease_fd):
     raise ValueError(f'SCAN settings exchange failed after USB reconnect{message}; scan lease retained')
 
 
+def settle_scan_probe(control, evidence, connection, lease_fd, scan_services):
+    # A reassigned USB address alone does not identify one connection.
+    prefix = f"reconnect-probe-{connection['boot_id']}-{connection['attached_monotonic_usec']}"
+    record = {key: evidence[key] for key in ('child_sha256', 'new_address', 'lease_inode', 'lease_device')}
+    record['connection'] = connection
+    settled = prefix + '-settled.json'
+    try:
+        raw, _ = root_receipt(control, settled)
+    except FileNotFoundError:
+        try:
+            save(control, prefix + '-attempt.json', record)
+        except FileExistsError:
+            raise ValueError('SCAN settings probe already attempted on this USB connection; '
+                             'reconnect the printer before retrying; scan lease retained') from None
+        require_scan_settings(evidence['new_address'], lease_fd)
+        raw = None
+    else:
+        require(json.loads(raw) == record, 'Settled SCAN settings probe does not match this recovery')
+    require((states() | independent_states()) == scan_services, 'Printer or scanner services changed during recovery')
+    if raw is None:
+        save(control, settled, record)
+
+
 def recover(control, digest, restore, *, independent=False):
     old, since, original, scan_boot, detach_window = inspect_window(control, digest)
     new = address()
@@ -453,7 +476,7 @@ def recover(control, digest, restore, *, independent=False):
             scan_services = current if independent else current | independent_states()
             require(all(row['ActiveState'] == 'inactive' and not row.get('Job') for row in scan_services.values()),
                     'Pause printer and scanner services before probing SCAN')
-            require_scan_settings(new, stream.fileno())
+            settle_scan_probe(control, base, connection, stream.fileno(), scan_services)
         require(address() == new and reconnect(*reconnect_args) == connection,
                 'The USB connection changed during recovery')
         if pending:
