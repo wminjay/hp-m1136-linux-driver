@@ -40,3 +40,9 @@ Pi ARMv6 使用相同源码以普通用户通过 3 项离线纵带测试。采�
 在无网络和 USB 的 Debian Bookworm ARM64 容器中，真实 `scanimage` 输出 1200×14,028 的 PGM，全部 16,833,600 个像素与独立核验一致。提前选 1200 dpi、彩色、预览、改变宽度或切换预设均在 worker 启动前拒绝。旧 1200 dpi 方形预设继续通过 1,440,000 像素的模拟维护链路，25 项相关 Python 测试通过。C 夹具确认空间预留失败时不启动 worker，并拒绝短数据、尾随字节和越界几何。[客户端夹具](../linux-sane-backend/verify_1200_gray_strip.py) · [ARM64 回执](../../../toolchain/windows-driver-lab/local-sane1200-strip.M2lSp5/bookworm-scanimage-final.txt)
 
 Pi ARMv6 在看不到 USB 设备节点和 sysfs USB 设备目录的隔离服务环境，以 UID 1000 执行真实 `scanimage` 1.1.1。完整链路约 100.3 秒，子进程峰值 RSS 31,464 KiB。文件核验数量、图像像素数和 PGM 摘要均与 ARM64 一致。旧方形客户端和同一 C 夹具复验一并通过。[Pi 隔离回执](../../../toolchain/windows-driver-lab/local-sane1200-strip.M2lSp5/pi-isolated-scanimage-retry.txt) · [Pi C 夹具回执](../../../toolchain/windows-driver-lab/local-sane1200-strip.M2lSp5/pi-isolated-c-fixture.txt)
+
+## 无 START 设置探测入口
+
+封存的 `gray-1200-right-strip-configure-v1` 接受相同纵带的精确 SET。它只允许 GET、LOCK、SET、RELEASE。根回执记录同一引导和 USB 连接。完整 SET 应答与 RELEASE 才算通过。GET 发现设置不匹配时，在确认清理后恢复服务，并返回独立的非成功状态。该路径只记录配置应答，采集入口和已安装的客户端继续使用各自现有资格。
+
+Pi ARMv6 的只读准备运行通过 70 项模拟测试，预览确认四条操作、固定纵带及完全匹配的 SET 摘要。包摘要为 `7b74375a7bb267a2b2a69cde10cbfcbc3beed2d893d40afc0df3a60a0d22bfda`。准备未取得 root、未打开设备或加载原生库，包尚未执行。地址 5 只表示本次准备的设备缓存，执行前须使用实际恢复后的连接重新准备。[Pi 准备回执](preparation/20261201-000033-88e87c/ssh.stdout)
