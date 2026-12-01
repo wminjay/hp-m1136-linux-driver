@@ -156,7 +156,8 @@ class CupsUsbTests(unittest.TestCase):
                 stderr=subprocess.PIPE, env=env,
             ) as child:
                 try:
-                    self.assertTrue(select.select([child.stdout], [], [], 5)[0], 'backend is not ready')
+                    # The ARMv6 interpreter may start alongside a native build.
+                    self.assertTrue(select.select([child.stdout], [], [], 30)[0], 'backend is not ready')
                     self.assertEqual(child.stdout.readline(), b'ready\n')
                     child.stdin.write(sent)
                     child.stdin.flush()
