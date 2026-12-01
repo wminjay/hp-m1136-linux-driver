@@ -108,6 +108,7 @@ def main(argv=None):
     parser.add_argument('--worker-sha256')
     parser.add_argument('--legacy-sane-library', type=Path)
     parser.add_argument('--legacy-sane-library-sha256')
+    parser.add_argument('--legacy-dpi', type=int, nargs='+', choices=(75, 150, 300, 600))
     args = parser.parse_args(argv)
     if args.prepare_worker is not None:
         print(json.dumps(prepare(args.prepare_worker), sort_keys=True))
@@ -115,6 +116,8 @@ def main(argv=None):
     if not all((args.stage, args.airsane, args.airsane_sha256, args.sane_library, args.sane_library_sha256,
                 args.worker_sha256)) or bool(args.legacy_sane_library) != bool(args.legacy_sane_library_sha256):
         parser.error('Test mode requires stage, AirSane, SANE library, and expected hashes')
+    if args.legacy_dpi is not None and args.legacy_sane_library is None:
+        parser.error('An explicit legacy DPI set requires a legacy SANE library')
     stage = args.stage.resolve(strict=True)
     check(stage == args.stage and stage.is_dir(), 'Pass the same absolute stage used to create the worker')
     log = check_isolation(stage, args.worker_sha256)
@@ -131,7 +134,8 @@ def main(argv=None):
                 return stage_backend(root, candidate if has_preset else legacy,
                                      args.sane_library_sha256 if has_preset else args.legacy_sane_library_sha256)
 
-            run_cases(work, binary, log, setup_backend, test_missing=legacy is not None, compare_missing=False)
+            run_cases(work, binary, log, setup_backend, test_missing=legacy is not None, compare_missing=False,
+                      missing_resolutions=set(map(str, args.legacy_dpi)) if args.legacy_dpi is not None else None)
             direct = scanimage_cases(work / 'enabled' / 'libsane-m1136.so.1', log)
         except (RuntimeError, subprocess.SubprocessError):
             for trace in sorted(work.glob('*/daemon.log')):

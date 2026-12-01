@@ -157,9 +157,16 @@ def malformed_tickets():
         yield label, changed
     yield 'axis names in wrong case', TICKET.replace('XResolution', 'xresolution').replace('YResolution', 'yresolution')
     yield 'equivalent pixel ROI', TICKET.replace('escl:ThreeHundredthsOfInches', 'escl:Pixels').replace('>300<', '>1200<')
+    right_strip = REGION.replace('>300</pwg:XOffset>', '>2250</pwg:XOffset>').replace(
+        '>300</pwg:YOffset>', '>0</pwg:YOffset>').replace('>300</pwg:Height>', '>3507</pwg:Height>')
+    yield 'gray right-edge strip', TICKET.replace(REGION, right_strip)
+    bottom_strip = REGION.replace('>300</pwg:XOffset>', '>0</pwg:XOffset>').replace(
+        '>300</pwg:YOffset>', '>3207</pwg:YOffset>').replace('>300</pwg:Width>', '>2550</pwg:Width>')
+    yield 'RGB bottom strip', TICKET.replace(REGION, bottom_strip).replace('Grayscale8', 'RGB24')
 
 
-def run_cases(stage, binary, calls, setup_backend, *, historical=None, test_missing=True, compare_missing=True):
+def run_cases(stage, binary, calls, setup_backend, *, historical=None, test_missing=True, compare_missing=True,
+              missing_resolutions=None):
     capabilities = None
     for name, selected_binary, backend_flag, env, error in (
         ('historical', historical, False, {}, None),
@@ -177,7 +184,9 @@ def run_cases(stage, binary, calls, setup_backend, *, historical=None, test_miss
             node = ElementTree.fromstring(payload)
             for axis in ('X', 'Y'):
                 resolutions = {n.text for n in node.iter(f'{{{NS}}}{axis}Resolution')}
-                check(resolutions == {'75', '150', '300', '600'}, resolutions)
+                expected = missing_resolutions if name == 'missing-preset' and missing_resolutions is not None else {
+                    '75', '150', '300', '600'}
+                check(resolutions == expected, resolutions)
             check(statuses == [200], statuses)
             if name != 'missing-preset' or compare_missing:
                 check(capabilities is None or capabilities == payload,
