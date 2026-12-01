@@ -71,9 +71,25 @@ base=/tmp/m1136-layout
 [ ! -e "$base/isolated-fake-usb" ] || export M1136_RENDER_TOKEN_FILE="$base/render-token"
 printf '%s\n' "$5" > "$base/capture/$1.options"
 if [ "$#" -eq 6 ]; then
-    tee "$base/capture/$1.ras" < "$6" | "$base/real-filter" "$1" "$2" "$3" "$4" "$5"
+    tee "$base/capture/$1.ras" < "$6" | "$base/real-filter" "$1" "$2" "$3" "$4" "$5" || exit $?
 else
-    tee "$base/capture/$1.ras" | "$base/real-filter" "$@"
+    tee "$base/capture/$1.ras" | "$base/real-filter" "$@" || exit $?
+fi
+if [ "$3" = cancel-waiting-backend ] && [ -f "$base/isolated-fake-usb" ] && [ -f "$base/cancel-test-enabled" ]; then
+    # Test fixture only: keep the producer end open after the final bytes even
+    # when cupsd asks all filters to stop. The test releases it explicitly.
+    trap '' TERM
+    pipe=$(readlink "/proc/$$/fd/1") || exit 1
+    printf '%s %s\n' "$$" "$pipe" > "$base/capture/$1.producer-open"
+    for i in $(seq 1 300); do
+        [ ! -f "$base/capture/$1.producer-release" ] || exit 0
+        if [ -f "$base/capture/$1.producer-probe" ] && [ ! -e "$base/capture/$1.producer-probed" ]; then
+            pipe=$(readlink "/proc/$$/fd/1") || exit 1
+            printf '%s %s\n' "$$" "$pipe" > "$base/capture/$1.producer-probed"
+        fi
+        sleep .1
+    done
+    exit 1
 fi
 END
 cat > "$root/serverbin/backend/m1136capture" <<'END'
@@ -96,6 +112,9 @@ if [ "${M1136_LAYOUT_MULTIDOC_BACKEND:-0}" = 1 ]; then
     test ! -e /dev/bus/usb
     chown root:root "$root"
     touch "$root/isolated-fake-usb"
+    if [ "${M1136_LAYOUT_CANCEL_WAITING_BACKEND:-0}" = 1 ]; then
+        touch "$root/cancel-test-enabled"
+    fi
     mkdir -m 700 "$root/backend-state"
     chown lp:lp "$root/backend-state"
     mkdir -m 755 "$root/lease"

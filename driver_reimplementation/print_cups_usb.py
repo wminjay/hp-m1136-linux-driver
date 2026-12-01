@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import select
 import signal
 import stat
 import struct
@@ -248,6 +249,29 @@ def verified_render_input(data, token_path, ticket):
                                       copies=ticket.copies, handling=ticket.handling, validate_document=check_job)
 
 
+def read_job_input(fd, limit, stopped):
+    """Read a complete CUPS stream, or return None on cancellation before EOF."""
+    poller = select.poll()
+    poller.register(fd, select.POLLIN)
+    data = bytearray()
+    while not stopped():
+        ready = poller.poll(100)
+        if stopped():
+            break
+        if not ready:
+            continue
+        # Read on hangup too: a closed writer can still leave buffered bytes.
+        chunk = os.read(fd, min(USB_BLOCK, limit + 1 - len(data)))
+        if stopped():
+            break
+        if not chunk:
+            return bytes(data)
+        data.extend(chunk)
+        if len(data) > limit:
+            raise ValueError('CUPS print stream exceeded its budget')
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--library', type=Path, required=True)
@@ -294,12 +318,10 @@ def main():
             limit += RENDER_HEADER_SIZE * zjs.MAX_CHUNKS
         if len(args.job) == 6:
             with open(args.job[5], 'rb') as source:
-                job = source.read(limit + 1)
+                job = read_job_input(source.fileno(), limit, lambda: canceled)
         else:
-            job = sys.stdin.buffer.read(limit + 1)
-        if len(job) > limit:
-            raise ValueError('CUPS print stream exceeded its budget')
-        if canceled:
+            job = read_job_input(sys.stdin.fileno(), limit, lambda: canceled)
+        if job is None or canceled:
             return CANCEL
         queue = os.getenv('PRINTER', '')
         if args.cups_socket:

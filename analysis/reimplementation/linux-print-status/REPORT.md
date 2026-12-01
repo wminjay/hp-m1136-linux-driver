@@ -23,3 +23,15 @@ Pi ARMv6 在隔离 CUPS 中加载 lab65 实际 Debian 包内的后端模块，�
 ```sh
 (umask 022; python3 -u analysis/reimplementation/linux-print-status/verify.py --raw-copy-boundary)
 ```
+
+## 等待滤镜输出时取消打印
+
+lab71 的后端用缓冲读取等待滤镜管道 EOF。若上游仍持有写端，CUPS 的取消信号只设置标记，读取本身继续等待。独立后端改为在有界轮询中分块读取，并检查取消标记；EOF、挂断时的剩余字节和现有作业大小上限仍区分处理。等待阶段取消直接返回 CUPS `CANCEL`，不查询作业票据、不取得 USB 租约，也不创建打印回执。已开始 USB 写入的保守暂挂机制不变。
+
+ARM64 Bookworm 隔离 CUPS 在驱动滤镜生成完整输出后，刻意保持写端打开。本地 IPP `Cancel-Job` 在 lab71 上重现等待；修正版在写端仍打开时返回 5，调度器报告 `canceled`，模拟 USB 没有打开、写入或残留占用。释放测试滤镜后，下一份相同 PDF 按正常路径完成一次模拟 USB 传输。进程测试另外分别在无输入和部分输入时发送 TERM 与 INT，保持输入管道打开，并确认取消不会进入票据查询或 USB 准入。
+
+```sh
+sh analysis/reimplementation/linux-print-layout/replay.sh --cancel-waiting-backend
+```
+
+[lab71 基线](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/lab71-before.txt) · [隔离修复回放](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/cancel.txt)

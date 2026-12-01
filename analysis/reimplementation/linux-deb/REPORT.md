@@ -6,7 +6,7 @@
 
 ### lab71 的压缩暂存上限候选
 
-Pi ARMv6 从与 `2847f66` 一致的 77 个源文件原生构建 `0.1.0~lab71+roi1200`。两次安装包逐字节相同；90 个常规包内文件通过校验，与 lab70 相比只有 `gziptoany` 内容变化。源码归档在 Pi 重建一致。lab71／lineart11 已通过隔离升级、回退、依赖保护和卸载，生产仍是 lab33／lineart5。包内滤镜在 Pi 隔离 CUPS 上的 15 项真实 gzip 请求回放与 ARM64 一致；两种超限作业都没有 USB 尝试。[原生重建](../../../toolchain/windows-driver-lab/local-gzip-budget/pi-build.log) · [包内对照](../../../toolchain/windows-driver-lab/local-gzip-budget/payload-audit.txt) · [Pi 成对测试](../../../toolchain/windows-driver-lab/local-gzip-budget/pi-pair.log) · [源码与上限](../linux-print-layout/GZIP-IPP.md#gzip-spool-limits-after-lab70)
+Pi ARMv6 从与 `2847f66` 一致的 77 个源文件原生构建 `0.1.0~lab71+roi1200`。两次安装包逐字节相同；90 个常规包内文件通过校验，与 lab70 相比只有 `gziptoany` 内容变化。源码归档在 Pi 重建一致。lab71／lineart11 已通过隔离升级、回退、依赖保护和卸载，生产仍是 lab33／lineart5。包内滤镜在 Pi 隔离 CUPS 上的 15 项真实 gzip 请求和 32 项页范围用例与 ARM64 一致；超限作业没有 USB 尝试，包括打印文档之后有超限兄弟文档的 1-up 和 2-up。[跨架构页范围回执](../../../toolchain/windows-driver-lab/local-gzip-budget/cross-arch-empty.txt)[原生重建](../../../toolchain/windows-driver-lab/local-gzip-budget/pi-build.log) · [包内对照](../../../toolchain/windows-driver-lab/local-gzip-budget/payload-audit.txt) · [Pi 成对测试](../../../toolchain/windows-driver-lab/local-gzip-budget/pi-pair.log) · [源码与上限](../linux-print-layout/GZIP-IPP.md#gzip-spool-limits-after-lab70)
 
 lab71 归档 SHA-256 为 `84e4cd3ae037bbe457caf2d3feb04d83236c7b75c9ec8397d03c1ba78b2fe2a2`。内含候选、回退、对应源码、AirSane 重建入口和显式灰度扫描票据。归档两次装配一致，新目录解包九项校验通过。没有切换到候选的生产服务，实体未复验。[候选归档](../../../toolchain/windows-driver-lab/linux-armhf-lab71-candidate/m1136-independent-armhf-lab71-lineart11-candidate.tar.gz) · [解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab71-candidate/readback.txt)
 

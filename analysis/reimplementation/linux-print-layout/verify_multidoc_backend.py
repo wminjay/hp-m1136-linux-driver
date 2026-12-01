@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Check atomic IPP multi-document admission with the real backend and fake USB."""
 from hashlib import sha256
+import os
 from pathlib import Path
 import subprocess
+import time
 
 from driver_reimplementation import print_zjs as zjs
 from driver_reimplementation.print_cups_usb import check_job
@@ -87,7 +89,60 @@ FILE {filename}''')
     return data, job
 
 
+def cancel_waiting_backend():
+    name = 'cancel-waiting-backend'
+    pdf('cancel.pdf', [(*A4, [(54, 170, 24, 20)])])
+    response = request('Print-Job', f'''ATTR name job-name {name}
+ATTR mimetype document-format {PDF}
+GROUP job-attributes-tag
+ATTR keyword media iso_a4_210x297mm
+FILE cancel.pdf''')
+    job = field(response, 'job-id', 'integer')
+    gate = CAPTURE / f'{job}.producer-open'
+    probe = CAPTURE / f'{job}.producer-probe'
+    probed = CAPTURE / f'{job}.producer-probed'
+    release = CAPTURE / f'{job}.producer-release'
+    events = CAPTURE / f'{job}.usb-events'
+
+    def read_events():
+        return events.read_text().splitlines() if events.exists() else []
+
+    try:
+        deadline = time.monotonic() + int(os.getenv('M1136_MULTIDOC_SETTLE_SECONDS', '30'))
+        while not (gate.exists() and gate.read_text().strip() and read_events()):
+            assert time.monotonic() < deadline, 'producer or backend did not start'
+            time.sleep(.05)
+        producer, pipe = gate.read_text().split()
+        assert producer.isdecimal() and pipe.startswith('pipe:['), (producer, pipe)
+        before = read_events()
+        assert len(before) == 1 and before[0].startswith('backend '), before
+        request('Cancel-Job', f'ATTR integer job-id {job}')
+        deadline = time.monotonic() + 5
+        while read_events() == before:
+            assert time.monotonic() < deadline, 'backend did not exit while the producer remained open'
+            time.sleep(.05)
+        assert read_events() == [*before, 'return 5']
+        probe.touch()
+        deadline = time.monotonic() + 3
+        while not (probed.exists() and probed.read_text().strip()):
+            assert time.monotonic() < deadline, 'producer pipe closed before cancellation completed'
+            time.sleep(.05)
+        assert probed.read_text().split() == [producer, pipe]
+        assert wait_for_job(name, job) == 'canceled'
+        assert not (CAPTURE / f'{job}.usb-zjs').exists()
+        assert not Path(f'backend-state/M1136.{job}.attempt').exists()
+        assert not Path('backend-state/device.pending').exists()
+        assert Path('lease/device.lock').read_bytes() == b''
+        print('Cancel-Job: backend returned 5 with the producer pipe still open, no USB attempts', flush=True)
+    finally:
+        release.touch()
+    run('after-cancel-control', (('cancel.pdf', PDF),), success=True, print_job=True)
+
+
 def main():
+    if Path('cancel-test-enabled').exists():
+        cancel_waiting_backend()
+        return
     capability = request('Get-Printer-Attributes',
                          'ATTR keyword requested-attributes multiple-document-jobs-supported')
     assert field(capability, 'multiple-document-jobs-supported', 'boolean') == 'true'

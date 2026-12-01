@@ -1,8 +1,14 @@
 """CUPS job framing and durable PRINT replay guard with a modeled device."""
 from contextlib import nullcontext
-from io import BytesIO, StringIO
+from io import StringIO
+import os
 from pathlib import Path
+import select
+import signal
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
+import textwrap
 import unittest
 from unittest.mock import Mock, patch
 
@@ -60,7 +66,7 @@ class CupsUsbTests(unittest.TestCase):
             with (self.subTest(content_type=content_type, copies=copies),
                   patch('sys.argv', [*base, copies, '']),
                   patch.dict('os.environ', DEVICE_URI=cups.URI, PRINTER='Lab', CONTENT_TYPE=content_type),
-                  patch('sys.stdin', Mock(buffer=BytesIO(JOB))) as stream,
+                  patch.object(cups, 'read_job_input', return_value=JOB) as read,
                   patch('sys.stderr', new_callable=StringIO) as errors,
                   patch.object(cups, 'write_once', return_value=cups.OK) as write,
                   patch.object(cups.signal, 'signal')):
@@ -68,7 +74,7 @@ class CupsUsbTests(unittest.TestCase):
                 if outcome == cups.CANCEL:
                     self.assertIn('Submit raw jobs with copies=1', errors.getvalue())
                     write.assert_not_called()
-                    self.assertEqual(stream.buffer.tell(), 0)
+                    read.assert_not_called()
                 else:
                     self.assertEqual(write.call_args.args[3], JOB)
 
@@ -76,7 +82,7 @@ class CupsUsbTests(unittest.TestCase):
         command = ['m1136usb', '--library', '/absent.so', '--sha256', '0' * 64,
                    '--state', str(self.state), '1', 'lab', 'Test', '1', '']
         with patch('sys.argv', command), patch.dict('os.environ', DEVICE_URI=cups.URI, PRINTER='Lab'), \
-                patch('sys.stdin', Mock(buffer=BytesIO(JOB))), patch('sys.stderr', new_callable=StringIO) as errors, \
+                patch.object(cups, 'read_job_input', return_value=JOB), patch('sys.stderr', new_callable=StringIO) as errors, \
                 patch.object(cups, 'device_address', side_effect=cups.UsbPrinterMissing), \
                 patch.object(cups, 'DeviceLibrary') as library, patch.object(cups.signal, 'signal'):
             self.assertEqual(cups.main(), cups.HOLD)
@@ -94,7 +100,7 @@ class CupsUsbTests(unittest.TestCase):
         ):
             with self.subTest(failure=failure), patch('sys.argv', command), \
                     patch.dict('os.environ', DEVICE_URI=cups.URI, PRINTER='Lab'), \
-                    patch('sys.stdin', Mock(buffer=BytesIO(JOB))), patch('sys.stderr', new_callable=StringIO) as errors, \
+                    patch.object(cups, 'read_job_input', return_value=JOB), patch('sys.stderr', new_callable=StringIO) as errors, \
                     patch.object(cups, 'usb_lease', side_effect=failure), \
                     patch.object(cups, 'device_address') as address, patch.object(cups.signal, 'signal'):
                 self.assertEqual(cups.main(), cups.HOLD)
@@ -102,6 +108,68 @@ class CupsUsbTests(unittest.TestCase):
                 self.assertNotIn('STATE:', errors.getvalue())
                 address.assert_not_called()
                 self.assertEqual(list(self.state.iterdir()), [])
+
+    def test_input_reads_final_bytes_at_hangup_and_checks_exact_budget(self):
+        for limit, expected in ((len(JOB), JOB), (len(JOB) - 1, None)):
+            with self.subTest(limit=limit):
+                read_fd, write_fd = os.pipe()
+                try:
+                    self.assertEqual(os.write(write_fd, JOB), len(JOB))
+                    os.close(write_fd)
+                    write_fd = None
+                    if expected is None:
+                        with self.assertRaisesRegex(ValueError, 'print stream exceeded its budget'):
+                            cups.read_job_input(read_fd, limit, lambda: False)
+                    else:
+                        self.assertEqual(cups.read_job_input(read_fd, limit, lambda: False), expected)
+                finally:
+                    os.close(read_fd)
+                    if write_fd is not None:
+                        os.close(write_fd)
+
+    def test_backend_cancels_without_eof_or_usb_even_after_partial_input(self):
+        command = textwrap.dedent('''
+            import signal
+            from driver_reimplementation import print_cups_usb as cups
+
+            def unexpected(*args, **kwargs):
+                raise AssertionError('canceled input reached the scheduler ticket or USB admission')
+
+            cups.read_job_ticket = cups.write_once = unexpected
+            register = signal.signal
+
+            def registered(signum, handler):
+                previous = register(signum, handler)
+                if signum == signal.SIGINT:
+                    print('ready', flush=True)
+                return previous
+
+            signal.signal = registered
+            raise SystemExit(cups.main())
+        ''')
+        env = dict(os.environ, DEVICE_URI=cups.URI, PRINTER='Lab', CONTENT_TYPE='application/pdf')
+        for sent, signum in ((b'', signal.SIGTERM), (JOB[:-1], signal.SIGINT)):
+            with self.subTest(sent=len(sent), signal=signum), subprocess.Popen(
+                [sys.executable, '-c', command, '--library', '/absent.so', '--sha256', '0' * 64,
+                 '--state', str(self.state), '--cups-socket', '/no-cups', '--render-token', '/no-token',
+                 '1', 'lab', 'Test', '1', ''], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, env=env,
+            ) as child:
+                try:
+                    self.assertTrue(select.select([child.stdout], [], [], 5)[0], 'backend is not ready')
+                    self.assertEqual(child.stdout.readline(), b'ready\n')
+                    child.stdin.write(sent)
+                    child.stdin.flush()
+                    with self.assertRaises(subprocess.TimeoutExpired):
+                        child.wait(timeout=0.2)
+                    child.send_signal(signum)
+                    status = child.wait(timeout=3)  # writer stays open throughout cancellation
+                    self.assertEqual(status, cups.CANCEL, child.stderr.read())
+                    self.assertEqual(list(self.state.iterdir()), [])
+                finally:
+                    if child.poll() is None:
+                        child.kill()
+                        child.wait(timeout=5)
 
     def test_only_settled_native_open_reports_availability(self):
         self.device.claim.return_value = ClaimResult(None, False, error='fault')

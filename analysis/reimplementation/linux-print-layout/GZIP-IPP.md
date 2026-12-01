@@ -149,8 +149,10 @@ ARM64 Bookworm and the extracted lab71 package on Pi ARMv6 matched on
 all 15 raw IPP jobs. They sent a complete printable PDF followed by an
 otherwise-valid member exceeding the decoded byte budget, and a PDF
 followed by too many empty members. Both were canceled before a USB
-attempt. In the ARM64 replay, multi-document submissions with a good first document and an
-over-limit second document also canceled before USB for 1-up and 2-up.
+attempt. All 32 page-selection jobs and both direct header controls also
+matched across architectures. Multi-document submissions with a good
+first document and an over-limit second document canceled before USB for
+both 1-up and 2-up.
 Ten direct tests passed on ARM64 and Pi ARMv6. They cover exact-limit
 acceptance, rejection one unit past each limit, short writes, an actual
 OS-imposed spool-file write failure and no receipt on budget rejection.
@@ -158,4 +160,6 @@ OS-imposed spool-file write failure and no receipt on budget rejection.
 [ARM64 raw IPP](../../../toolchain/windows-driver-lab/local-gzip-budget/gzip-wire.txt) ·
 [Pi raw IPP](../../../toolchain/windows-driver-lab/local-gzip-budget/pi-wire.log) ·
 [Cross-architecture wire comparison](../../../toolchain/windows-driver-lab/local-gzip-budget/cross-arch-wire.txt) ·
-[Multi-document replay](../../../toolchain/windows-driver-lab/local-gzip-budget/multi-document-empty.txt)
+[ARM64 multi-document replay](../../../toolchain/windows-driver-lab/local-gzip-budget/multi-document-empty.txt) ·
+[Pi multi-document replay](../../../toolchain/windows-driver-lab/local-gzip-budget/pi-empty.log) ·
+[Cross-architecture page selections](../../../toolchain/windows-driver-lab/local-gzip-budget/cross-arch-empty.txt)
