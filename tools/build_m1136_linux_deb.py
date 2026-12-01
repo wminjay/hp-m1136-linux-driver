@@ -23,7 +23,7 @@ BACKEND = '/usr/lib/cups/backend/m1136usb'
 CUPS_INSTANCE = f'{RUNTIME}/cups'
 MODULES = (
     '__init__', 'device_linux', 'loader', 'management_protocol', 'management_run',
-    'print_cups_usb', 'print_job', 'print_jbig', 'print_jbig_at', 'print_jbig_tables',
+    'print_cups_documents', 'print_cups_job_ticket', 'print_cups_usb', 'print_job', 'print_jbig', 'print_jbig_at', 'print_jbig_tables',
     'print_jbig_tpb', 'print_maintenance_http', 'print_maintenance_ipp', 'print_maintenance_scanner',
     'print_zjs', 'scanner_bridge', 'scanner_capture', 'scanner_capture_files',
     'scanner_capture_profile', 'scanner_capture_run', 'scanner_completion', 'scanner_configure', 'scanner_linux',
@@ -90,12 +90,15 @@ def copy(source, path, mode=0o644):
     path.chmod(mode)
 
 
-def launch_script(entry, module, library, digest, *, backend=False, device_lock=True):
+def launch_script(entry, module, library, digest, *, backend=False, device_lock=True, private_cups=False):
     program = f'import sys; sys.path.insert(0, sys.argv.pop(1)); from {module} import main; raise SystemExit(main())'
     pin = '--sha256' if backend else '--library-sha256'
     options = f'--library "$base/{library}" {pin} {digest}'
     if device_lock:
         options += f' --device-lock "$prefix{STATE}/usb.lease"'
+    if private_cups:
+        options += ' --cups-socket "$prefix/run/m1136-independent-cups/cups.sock"'
+        options += ' --render-token "$prefix/run/m1136-independent-cups/render-token"'
     if backend:
         arguments = f'{options} --state "$prefix{STATE}/print" -- "$@"'
     else:
@@ -168,7 +171,8 @@ exec /usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv.pop(1));
                                                          library, pins[library], backend=True), 0o555)
     instance_backend = f'{CUPS_INSTANCE}/backend/m1136usb'
     generate(stage / instance_backend.lstrip('/'), launch_script(instance_backend, 'driver_reimplementation.print_cups_usb',
-                                                                 library, pins[library], backend=True), 0o555)
+                                                                 library, pins[library], backend=True,
+                                                                 private_cups=True), 0o555)
     copy(ROOT / 'tools/m1136_cups_prepare.sh', runtime / 'cups-prepare', 0o555)
     copy(ROOT / 'tools/m1136_network.py', runtime / 'm1136-network', 0o555)
     copy(ROOT / 'tools/scan_recover_reconnect.py', stage / 'usr/sbin/m1136-usb-recover', 0o555)
@@ -199,6 +203,7 @@ set -eu
 entry=$(readlink -f -- "$0")
 prefix=${{entry%{filter_entry}}}
 test "$prefix" != "$entry"
+export M1136_RENDER_TOKEN_FILE="$prefix/run/m1136-independent-cups/render-token"
 exec "$prefix/usr/lib/cups/filter/rastertom1136" "$@"
 ''', 0o555)
     for name, (module, library) in COMMANDS.items():

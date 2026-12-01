@@ -4,16 +4,20 @@ import argparse
 from contextlib import ExitStack, suppress
 import fcntl
 import hashlib
+import hmac
 import os
 from pathlib import Path
 import re
 import secrets
 import signal
 import stat
+import struct
 import sys
 
 from . import print_zjs as zjs
 from .device_linux import DeviceBackend, DeviceLibrary
+from .print_cups_documents import compose_rendered_documents
+from .print_cups_job_ticket import read_job_ticket
 from .print_job import PROLOGUE
 from .usb_lease import UsbBusy, usb_lease
 
@@ -22,6 +26,8 @@ URI = 'm1136usb:/printer'
 OK, HOLD, CANCEL = 0, 3, 5  # cups/backend.h
 USB_BLOCK = 65536
 SIZE_LIMIT = zjs.MAX_STREAM
+RENDER_TOKEN_SIZE = 32
+RENDER_HEADER_SIZE = RENDER_TOKEN_SIZE + 4
 EMPTY_END = (zjs.Chunk(zjs.END_JBIG, (), b''), zjs.Chunk(zjs.END_PAGE, (), b''))
 USB_PORT = Path('/sys/bus/usb/devices/1-1.3')
 # ZJS ID and aligned JBIG width and height. JB5 and Monarch share code 96.
@@ -207,12 +213,44 @@ def write_once(state, queue, job_id, job, make_device, stopped, *, device_lock=N
         return OK
 
 
+def verified_render_input(data, token_path, ticket):
+    with os.fdopen(os.open(token_path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC), 'rb') as token_file:
+        info = os.fstat(token_file.fileno())
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid or stat.S_IMODE(info.st_mode) != 0o640
+                or info.st_size != RENDER_TOKEN_SIZE):
+            raise OSError('Unexpected private CUPS render token')
+        token = token_file.read(RENDER_TOKEN_SIZE + 1)
+    if len(token) != RENDER_TOKEN_SIZE:
+        raise OSError('Incomplete private CUPS render token')
+    documents = []
+    offset = total = 0
+    while offset < len(data) and len(documents) < ticket.document_count:
+        start = offset + RENDER_HEADER_SIZE
+        if start > len(data) or not hmac.compare_digest(data[offset:offset + RENDER_TOKEN_SIZE], token):
+            raise ValueError('Unexpected or missing private CUPS render header')
+        length, = struct.unpack_from('>I', data, offset + RENDER_TOKEN_SIZE)
+        end = start + length
+        total += length
+        if not length or end > len(data) or total > SIZE_LIMIT:
+            raise ValueError('Incomplete private CUPS document or total render budget exceeded')
+        documents.append(data[start:end])
+        offset = end
+    if len(documents) != ticket.document_count or offset != len(data):
+        raise ValueError('CUPS job did not produce all expected documents')
+    if len(documents) == 1:
+        return documents[0]
+    return compose_rendered_documents(b''.join(documents), document_count=ticket.document_count,
+                                      copies=ticket.copies, handling=ticket.handling, validate_document=check_job)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--library', type=Path, required=True)
     parser.add_argument('--sha256', required=True)
     parser.add_argument('--state', type=Path, required=True)
     parser.add_argument('--device-lock', type=Path, help='provisioned shared Linux USB lease file')
+    parser.add_argument('--cups-socket', type=Path, help='private scheduler Unix socket')
+    parser.add_argument('--render-token', type=Path, help='private scheduler render token file')
     parser.add_argument('job', nargs='*')
     args = parser.parse_args()
     if not args.job:
@@ -224,9 +262,13 @@ def main():
         return OK
     if len(args.job) not in (5, 6) or os.getenv('DEVICE_URI') != URI:
         return CANCEL
+    if (args.cups_socket is None) != (args.render_token is None):
+        print('ERROR: Incomplete private CUPS backend configuration', file=sys.stderr)
+        return HOLD
+    raw = os.getenv('CONTENT_TYPE') == 'application/vnd.cups-raw'
     # CUPS can pass explicit raw and unrecognized automatic-format inputs
     # through unchanged. Their copy counts belong to the supplied ZJS.
-    if os.getenv('CONTENT_TYPE') == 'application/vnd.cups-raw' and args.job[3] != '1':
+    if raw and args.job[3] != '1':
         print('ERROR: Raw ZJS already specifies its copy counts. Submit raw jobs with copies=1.', file=sys.stderr)
         return CANCEL
     canceled = False
@@ -242,12 +284,30 @@ def main():
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     try:
+        limit = SIZE_LIMIT
+        if args.cups_socket and not raw:
+            limit += RENDER_HEADER_SIZE * zjs.MAX_CHUNKS
         if len(args.job) == 6:
             with open(args.job[5], 'rb') as source:
-                job = source.read(SIZE_LIMIT + 1)
+                job = source.read(limit + 1)
         else:
-            job = sys.stdin.buffer.read(SIZE_LIMIT + 1)
-        result = write_once(args.state, os.getenv('PRINTER', ''), args.job[0], job, device, lambda: canceled,
+            job = sys.stdin.buffer.read(limit + 1)
+        if len(job) > limit:
+            raise ValueError('CUPS print stream exceeded its budget')
+        if canceled:
+            return CANCEL
+        queue = os.getenv('PRINTER', '')
+        if args.cups_socket:
+            try:
+                ticket = read_job_ticket(args.cups_socket, queue, args.job[0], args.job[3])
+            except (OSError, ValueError) as exc:
+                raise OSError('Cannot verify active private CUPS job attributes') from exc
+            if raw:
+                if ticket.document_count != 1:
+                    raise ValueError('Raw ZJS requires a single-document CUPS job')
+            else:
+                job = verified_render_input(job, args.render_token, ticket)
+        result = write_once(args.state, queue, args.job[0], job, device, lambda: canceled,
                             device_lock=args.device_lock)
         if result == OK:
             print(f'INFO: Independent USB confirmed {len(job)} bytes', file=sys.stderr)

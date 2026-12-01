@@ -84,7 +84,7 @@ def _jobs_body(rid, resource):
     return Query(resource.decode('ascii'),body)
 
 
-def _groups(exchange, expected, group, limit):
+def _groups(exchange, expected, group, limit, *, shape=None, optional=()):
     _need(type(exchange) is Exchange and type(exchange.request) is Query and
           type(exchange.request.resource) is str and type(exchange.request.body) is bytes and
           exchange.request==expected, 'request-scope-or-order')
@@ -107,15 +107,18 @@ def _groups(exchange, expected, group, limit):
         _need(attr()==(name,val),'operation-attributes')
     if pos<len(b) and b[pos]>=0x10:
         name,(tag,_)=attr();_need(name==b'status-message' and tag==TEXT,'unexpected-operation-attribute')
-    shape=dict(ATTRS) if group==PRINTER else {b'job-state':ENUM}
+    if shape is None:
+        shape=dict(ATTRS) if group==PRINTER else {b'job-state':ENUM}
+    required=shape.keys()-set(optional)
     result=[]
     while pos<len(b) and b[pos]!=END:
         _need(take(1)[0]==group and len(result)<limit,'unexpected-or-too-many-groups')
         fields={}
-        for _ in range(len(shape)):
+        while pos<len(b) and b[pos]>=0x10:
             name,(tag,value)=attr()
             _need(name in shape and shape[name]==tag and name not in fields,'unexpected-or-duplicate-attribute')
             fields[name]=value
+        _need(required<=fields.keys(),'missing-required-attribute')
         result.append(fields)
     _need(take(1)==bytes([END]) and pos==len(b),'end-of-attributes')
     return result

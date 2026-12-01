@@ -1,10 +1,14 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
+#define _POSIX_C_SOURCE 200809L
 #include "print_jbig_internal.h"
 
 #include <cups/raster.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 enum { MAX_WIDTH = 4900, MAX_HEIGHT = 8200, MAX_STRIDE = (MAX_WIDTH + 31) / 32 * 4 };
 /* Private page options in the uncompressed CUPS Raster header. Zero-filled
@@ -120,6 +124,22 @@ static int read_page(cups_raster_t *raster, const cups_page_header2_t *header,
     return 1;
 }
 
+static int write_render_header(const char *token_path, uint32_t length) {
+    unsigned char header[36];
+    struct stat info;
+    int fd = open(token_path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) return 0;
+    int token_size = sizeof(header) - 4;
+    int ok = !fstat(fd, &info) && S_ISREG(info.st_mode) && info.st_uid == 0 &&
+        (info.st_mode & 07777) == 0640 && info.st_size == token_size &&
+        read(fd, header, token_size) == token_size;
+    close(fd);
+    if (!ok) return 0;
+    for (int i = 0; i < 4; ++i)
+        header[token_size + i] = (unsigned char)(length >> (24 - 8 * i));
+    return fwrite(header, 1, sizeof(header), stdout) == sizeof(header);
+}
+
 static const char *convert(FILE *file) {
     struct raster_input input = {.file = file};
     if (fread(input.sync, 1, sizeof(input.sync), file) != sizeof(input.sync) ||
@@ -196,6 +216,11 @@ static const char *convert(FILE *file) {
         goto done;
     }
 
+    const char *token = getenv("M1136_RENDER_TOKEN_FILE");
+    if (token && !write_render_header(token, position)) {
+        error = "Cannot write private CUPS render header";
+        goto done;
+    }
     error = NULL;
     if (fwrite(work, 1, position, stdout) != position || fflush(stdout) == EOF)
         error = "Cannot write ZJS output";

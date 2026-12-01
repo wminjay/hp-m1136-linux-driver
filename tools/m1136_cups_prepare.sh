@@ -14,6 +14,13 @@ test -r "$model"
 test -x "$serverbin/backend/m1136usb"
 
 install -d -m 755 "$state" "$run"
+token=$(mktemp "$run/.render-token.XXXXXX")
+trap 'rm -f -- "$token"' EXIT
+dd if=/dev/urandom of="$token" bs=32 count=1 iflag=fullblock status=none
+chown root:lp "$token"
+chmod 0640 "$token"
+mv -fT -- "$token" "$run/render-token"
+trap - EXIT
 install -d -m 700 "$state/cache" "$state/spool" "$state/state"
 install -d -o lp -g lp -m 700 "$state/tmp"
 if [ ! -d "$state/config" ]; then
