@@ -56,15 +56,21 @@ def _execute_reviewed(candidate, output, template, rect, address, library_path, 
                               library_pin, device_lock, admit=admit)
 
 
-def _execute_strip(candidate, output, template, rect, address, library_path, library_pin, device_lock, *, admit):
+def _execute_strip(candidate, output, template, rect, address, library_path, library_pin, device_lock, *,
+                   admit, record_phase=None):
     if (candidate.archive is None or profile.ACQUISITIONS_1200.get(candidate.capture) is not candidate or
-            profile.CONFIGURATIONS_1200.get(candidate.configuration) is not candidate):
+            profile.STRIP_CONFIGURATIONS_1200.get(candidate.configuration) is not candidate):
         raise ValueError('Built-in reviewed 1200 dpi strip profile required')
     return _execute_two_stage(candidate, output, template, rect, address, library_path,
-                              library_pin, device_lock, admit=admit)
+                              library_pin, device_lock, admit=admit, record_phase=record_phase)
 
 
-def _execute_two_stage(candidate, output, template, rect, address, library_path, library_pin, device_lock, *, admit):
+def _execute_two_stage(candidate, output, template, rect, address, library_path, library_pin, device_lock, *,
+                       admit, record_phase=None):
+    def note(event, **facts):
+        if record_phase is not None:
+            record_phase(event, **facts)
+
     prepared = reviewed_plan(template, rect, candidate.mode, 1200, candidate=candidate)
     config_plan = plan(template, rect, mode=candidate.mode, dpi=1200, profile=candidate.configuration)
     if config_plan['settings_sha256'] != prepared['settings_sha256']:
@@ -79,6 +85,7 @@ def _execute_two_stage(candidate, output, template, rect, address, library_path,
     with capture_cancellation() as stopped, usb_lease(device_lock) as lease:
         admit(address)
         identity = connection(address)
+        note('connection', boot_id=identity[0], node_identity=identity[1], port_identity=identity[2])
 
         def require_connection():
             if connection(address) != identity:
@@ -91,9 +98,15 @@ def _execute_two_stage(candidate, output, template, rect, address, library_path,
 
         def begin_capture():
             require_connection()
+            note('capture-lock-intent')
             lease.begin('scan')
 
+        def settle():
+            lease.settle()
+            note('lease-settled')
+
         if stopped():
+            note('cancelled-before-open')
             return {'result': 'cancelled-before-open'}
         from driver_reimplementation.scanner_linux import Library, LinuxBackend
         library = Library(library_path.resolve(strict=True), library_pin)
@@ -111,30 +124,39 @@ def _execute_two_stage(candidate, output, template, rect, address, library_path,
 
         output.mkdir(mode=0o700)
         require_connection()
+        note('qualification-intent')
         lease.begin('scan-settings')
         configuration = output / 'qualification'
         # The no-START guard already owns this operation. Latch cancellation
         # while it reaches a known RELEASE, then omit the second transaction.
         qualification = configure(configuration, template, rect, configuration_backend,
                                   profile=candidate.configuration)
+        note('qualification-return', result=qualification)
         proof = verify_configuration(configuration, qualification, config_plan, expected_ids=expected_ids)
+        note('qualification-verified', classification=proof['classification'])
         save_receipt(output / 'qualification.json', dict(result=qualification, verification=proof,
                      library_sha256=library_pin, connection=identity, address=address))
         require_connection()
-        if not proof['set_acknowledged'] or stopped():
-            lease.settle()
-            return {'result': 'cancelled-before-open'} if stopped() else qualification
+        cancelled = stopped()
+        if not proof['set_acknowledged'] or cancelled:
+            if proof['set_acknowledged'] and cancelled:
+                note('cancelled-before-capture')
+            settle()
+            return {'result': 'cancelled-before-open'} if cancelled else qualification
 
         admit(address)
         require_connection()
+        note('capture-intent')
         lease.begin('scan-query')
         capture = output / 'capture'
         result = run(capture, template, rect, configuration_backend, mode=candidate.mode, dpi=1200,
                      profile=candidate.capture, stop=stopped, before_lock=begin_capture,
                      capture_backend_factory=capture_backend, authorize_start=authorize_start)
+        note('capture-return', result=result)
         checked = verify_scan(capture, result, prepared, expected_ids=expected_ids)
+        note('capture-verified', classification=checked['classification'])
         save_receipt(output / 'capture.json', dict(result=result, verification=checked,
                      qualification_manifest_sha256=proof['manifest_sha256']))
         require_connection()
-        lease.settle()
+        settle()
         return result
