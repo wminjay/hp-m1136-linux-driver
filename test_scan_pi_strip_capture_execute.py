@@ -1,3 +1,4 @@
+import base64
 import json
 from pathlib import Path
 import subprocess
@@ -25,13 +26,29 @@ class SealedEntryTests(unittest.TestCase):
         rows = json.loads(self.real_payload)
         for row in rows:
             if row[0] == 'tools.scan_strip_root':
-                actual = bytes.fromhex(row[1])
+                actual = base64.b64decode(row[1])
                 fixture = b'\ndef require_root_runtime():\n    raise SystemExit(79)\n'
-                row[1] = (actual + fixture).hex()
+                row[1] = base64.b64encode(actual + fixture).decode('ascii')
                 break
         payload = package.encoded(rows)
         returned = self.subprocess(entry.root_program(self.ready, payload, None), payload)
         self.assertEqual((returned.returncode, returned.stdout, returned.stderr), (79, b'', b''))
+
+    def test_reconnect_branch_uses_only_the_independent_receipt_pins(self):
+        rows = json.loads(self.real_payload)
+        for row in rows:
+            if row[0] == 'tools.scan_strip_root':
+                row[1] = base64.b64encode(base64.b64decode(row[1]) + b'\ndef require_root_runtime():\n    pass\n').decode('ascii')
+            elif row[0] == 'tools.scan_strip_recovery':
+                fixture = b'def check(p, c):\n    return dict(package_sha256=p, child_sha256=c, restoration_authorized=False)\n'
+                row[1] = base64.b64encode(fixture).decode('ascii')
+        payload = package.encoded(rows)
+        child_pin = 'e' * 64
+        program = entry.pinned_program(payload, PACKAGE_PIN=self.ready['package_sha256'], CHILD_PIN=child_pin)
+        returned = self.subprocess(program, payload)
+        self.assertEqual((returned.returncode, returned.stderr), (0, b''))
+        self.assertEqual(json.loads(returned.stdout)['result'], dict(package_sha256=self.ready['package_sha256'],
+                         child_sha256=child_pin, restoration_authorized=False))
 
     def test_modified_or_extra_payload_bytes_are_rejected(self):
         program = entry.root_program(self.ready, self.real_payload, None)

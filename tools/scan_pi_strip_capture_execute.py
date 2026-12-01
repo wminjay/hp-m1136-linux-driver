@@ -19,6 +19,9 @@ ENTRY_SOURCES = (
     'tools/scan_recover_reconnect.py',
     'tools/scan_strip_launcher.py',
     'tools/scan_strip_provision.py',
+    'tools/scan_strip_reconnect.py',
+    'tools/scan_strip_recovery.py',
+    'tools/scan_strip_recovery_evidence.py',
     'tools/scan_strip_registry.py',
     'tools/scan_strip_root.py',
 )
@@ -36,6 +39,7 @@ ROOT_FILES = tuple(sorted(set(ENTRY_SOURCES + package.SOURCES +
 ROOT_MODULES = ('tools', *map(module_name, ROOT_FILES))
 
 LOADER = '''
+import base64
 import hashlib
 import importlib.abc
 import importlib.util
@@ -52,7 +56,7 @@ payload = sys.stdin.buffer.read(SIZE + 1)
 require(len(payload) == SIZE and hashlib.sha256(payload).hexdigest() == DIGEST, 'Pinned root source payload')
 rows = json.loads(payload)
 require(tuple(row[0] for row in rows) == MODULES, 'Fixed root module inventory')
-sources = {name: bytes.fromhex(raw) for name, raw in rows}
+sources = {name: base64.b64decode(raw, validate=True) for name, raw in rows}
 require(not set(MODULES).intersection(sys.modules), 'Root module imported before sealed loader')
 
 class SealedSources(importlib.abc.MetaPathFinder, importlib.abc.Loader):
@@ -77,7 +81,12 @@ class SealedSources(importlib.abc.MetaPathFinder, importlib.abc.Loader):
 
 sys.meta_path.insert(0, SealedSources())
 from tools import scan_strip_root
-if SOURCE_KIND is None:
+if CHILD_PIN is not None:
+    scan_strip_root.require_root_runtime()
+    from tools import scan_strip_recovery
+    result = scan_strip_recovery.check(PACKAGE_PIN, CHILD_PIN)
+    status = 0
+elif SOURCE_KIND is None:
     for name in MODULES:
         __import__(name)
     result = scan_strip_root.review(DIRECTORY, PACKAGE_PIN, provision_state=PROVISION_STATE)
@@ -130,36 +139,42 @@ def root_payload():
     for filename in ROOT_FILES:
         data = (ROOT / filename).read_bytes()
         package.need(0 < len(data) <= package.MAX_FILE_BYTES, 'Bounded sealed strip module')
-        sources.append((module_name(filename), data.hex()))
+        sources.append((module_name(filename), base64.b64encode(data).decode('ascii')))
     raw = package.encoded(sources)
     package.need(len(raw) <= MAX_PAYLOAD and len(set(ROOT_MODULES)) == len(ROOT_MODULES), 'Bounded sealed strip root payload')
     return raw
 
 
-def root_program(ready, payload, source_kind, *, provision_state=False):
-    package.need(source_kind in (None, 'non-sensitive', 'empty') and type(provision_state) is bool and
-                 (not provision_state or source_kind is None), 'Exactly one root strip action')
+def pinned_program(payload, **request):
     package.need(type(payload) is bytes and 0 < len(payload) <= MAX_PAYLOAD, 'Bounded sealed strip root payload')
-    path = Path(ready['directory'])
-    package.need(path.parent == package.PACKAGE_PARENT and
-                 path.name == 'scan-strip-package-' + ready['plan']['output_name'].removeprefix('scan-strip-run-') and
-                 package.sha256_pin(ready['package_sha256']), 'Independently reviewed package reference')
-    pins = dict(SIZE=len(payload), DIGEST=package.digest(payload), MODULES=ROOT_MODULES,
-                DIRECTORY=str(path), PACKAGE_PIN=ready['package_sha256'], SOURCE_KIND=source_kind,
-                PROVISION_STATE=provision_state)
+    pins = dict(SIZE=len(payload), DIGEST=package.digest(payload), MODULES=ROOT_MODULES, **request)
     program = ''.join(f'{name}={value!r}\n' for name, value in pins.items()) + LOADER
     ast.parse(program, feature_version=(3, 11))
     package.need(len(program.encode()) < 16384, 'Bounded root bootstrap argument')
     return program
 
 
+def root_program(ready, payload, source_kind, *, provision_state=False):
+    package.need(source_kind in (None, 'non-sensitive', 'empty') and type(provision_state) is bool and
+                 (not provision_state or source_kind is None), 'Exactly one root strip action')
+    path = Path(ready['directory'])
+    package.need(path.parent == package.PACKAGE_PARENT and
+                 path.name == 'scan-strip-package-' + ready['plan']['output_name'].removeprefix('scan-strip-run-') and
+                 package.sha256_pin(ready['package_sha256']), 'Independently reviewed package reference')
+    return pinned_program(payload, DIRECTORY=str(path), PACKAGE_PIN=ready['package_sha256'], SOURCE_KIND=source_kind,
+                          PROVISION_STATE=provision_state, CHILD_PIN=None)
+
+
 def prepare_remote(ready, payload, source_kind, *, provision_state=False):
-    program = root_program(ready, payload, source_kind, provision_state=provision_state)
+    return wrap_remote(root_program(ready, payload, source_kind, provision_state=provision_state), payload)
+
+
+def wrap_remote(program, payload):
     settings = dict(PROGRAM=program, PAYLOAD=base64.b64encode(payload).decode('ascii'), ENV=client.ENV, MAX_REPLY=MAX_REPLY)
     return (''.join(f'{name}={value!r}\n' for name, value in settings.items()) + REMOTE).encode('ascii')
 
 
-def verify_result(work, ssh_wait, ready, payload, source_kind, *, provision_state=False):
+def verify_result(work, ssh_wait, ready, payload, source_kind, *, provision_state=False, child_pin=None):
     receipt = json.loads((work / 'ssh-result.json').read_bytes())
     with (work / 'ssh.stdout').open('rb') as stream:
         outer = stream.read(4 * MAX_REPLY + 1)
@@ -176,7 +191,11 @@ def verify_result(work, ssh_wait, ready, payload, source_kind, *, provision_stat
                  report['root_payload_sha256'] == package.digest(payload) and
                  report['package_sha256'] == ready['package_sha256'], 'Sealed root result pins')
     result = report['result']
-    if source_kind is None:
+    if child_pin is not None:
+        package.need(ssh_wait == 0 and result.get('package_sha256') == ready['package_sha256'] and
+                     result.get('child_sha256') == child_pin and result.get('restoration_authorized') is False,
+                     'Verified read-only strip reconnect result')
+    elif source_kind is None:
         from tools.scan_strip_provision import ANCHOR, LEAVES
 
         state = result['root_state']
@@ -195,28 +214,42 @@ def verify_result(work, ssh_wait, ready, payload, source_kind, *, provision_stat
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--prepared', type=Path, required=True)
+    parser.add_argument('--prepared', type=Path)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--verify-only', action='store_true', help='verify staged bytes using the sealed Pi entry')
     mode.add_argument('--provision-state', action='store_true', help='verify the package and create missing root state directories')
     mode.add_argument('--execute', choices=('non-sensitive', 'empty'), metavar='SOURCE_KIND')
+    mode.add_argument('--check-reconnect', nargs=2, metavar=('PACKAGE_SHA256', 'CHILD_SHA256'),
+                      help='check retained strip recovery evidence without probing USB or clearing the lease')
     args = parser.parse_args(argv)
     os.umask(0o077)
-    ready = prepare.review_prepared(args.prepared)
     payload = root_payload()
-    program = prepare_remote(ready, payload, args.execute, provision_state=args.provision_state)
+    child_pin = None
+    if args.check_reconnect:
+        package_pin, child_pin = args.check_reconnect
+        if args.prepared or not all(map(package.sha256_pin, (package_pin, child_pin))):
+            parser.error('Reconnect check takes the two recorded SHA-256 pins and no preparation directory')
+        ready = dict(package_sha256=package_pin)
+        program = wrap_remote(pinned_program(payload, PACKAGE_PIN=package_pin, CHILD_PIN=child_pin), payload)
+        scope = 'read stopped strip window, retained lease and current kernel reconnect evidence; no USB probe or service action'
+    else:
+        if args.prepared is None:
+            parser.error('Package review, provisioning and execution require --prepared')
+        ready = prepare.review_prepared(args.prepared)
+        program = prepare_remote(ready, payload, args.execute, provision_state=args.provision_state)
+        scope = ('review strip package using sealed root sources; no lease, service or USB action' if args.verify_only else
+                 'one prepared non-sensitive 1200dpi flatbed strip in fixed maintenance window; retain unresolved ownership')
+        if args.provision_state:
+            scope = 'verify strip package and provision fixed private root directories; no lease, service or USB action'
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d-%H%M%S') + '-' + secrets.token_hex(3)
     work = ROOT / EVIDENCE / stamp
     work.mkdir(mode=0o700, parents=True, exist_ok=False)
-    save(work, 'prepared-reference.json', dict(preparation=str(args.prepared.resolve()), ready=ready,
+    save(work, 'prepared-reference.json', dict(preparation=str(args.prepared.resolve()) if args.prepared else None,
+         ready=ready, child_sha256=child_pin,
          source_kind=args.execute, provision_state=args.provision_state, root_payload_sha256=package.digest(payload),
          source_count=len(ROOT_MODULES)))
-    scope = ('review strip package using sealed root sources; no lease, service or USB action' if args.verify_only else
-             'one prepared non-sensitive 1200dpi flatbed strip in fixed maintenance window; retain unresolved ownership')
-    if args.provision_state:
-        scope = 'verify strip package and provision fixed private root directories; no lease, service or USB action'
     status = exchange(work, program, scope=scope)
-    result = verify_result(work, status, ready, payload, args.execute, provision_state=args.provision_state)
+    result = verify_result(work, status, ready, payload, args.execute, provision_state=args.provision_state, child_pin=child_pin)
     save(work, 'reviewed-result.json', result)
     print(json.dumps(result, sort_keys=True), flush=True)
     return status
