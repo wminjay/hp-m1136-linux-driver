@@ -2,7 +2,15 @@
 
 ## 当前 Pi 验收组合
 
-lab64+roi1200 与 lineart11 的验收归档包含两份 ARMv6 候选包、生产 lab33／lineart5 回退包、两份驱动对应源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。归档装配两次逐字节一致，新目录解包后九项校验均通过。归档 SHA-256 为 `7842dcc9a93dc87854f2a9c5ba3b6c772a89e335ef0f421975bc1e49e3a36878`。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab64-candidate.TM0y46/m1136-independent-armhf-lab64-lineart11-candidate.tar.gz) · [解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab64-candidate.TM0y46/readback.txt) · [操作指南](OPERATOR.md)
+lab65+roi1200 与 lineart11 的验收归档包含两份 ARMv6 候选包、生产 lab33／lineart5 回退包、两份驱动对应源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。归档装配两次逐字节一致，新目录解包后九项校验均通过。归档 SHA-256 为 `3a30a39fce89870a586f6f0da0f370d2214a811e6cf0308d23d3f38fba54511e`。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab65-candidate.bEvS2H/m1136-independent-armhf-lab65-lineart11-candidate.tar.gz) · [解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab65-candidate.bEvS2H/readback.txt) · [操作指南](OPERATOR.md)
+
+### lab65 的扫描恢复与作业边界候选
+
+Pi ARMv6 从 `ac7dd74` 的 73 个源文件原生构建 `0.1.0~lab65+roi1200`。对应源码从干净目录重建后逐字节一致，SHA-256 为 `4aead64adc749a414ad84983382974387cd4b7c0454ce9c7b3ae8748d132f7bb`。本次原生构建的 ARMv6 包 SHA-256 为 `0ebe5c22127d35140d16fff826db27aed5a76645dce72cb69964ca40ff8a6e6c`。与 lab64 相比，87 个常规文件中有五个发生变化，分别来自扫描恢复、AirSane LAN 访问规则及 CUPS USB 后端。[对应源码](../../../toolchain/windows-driver-lab/pi-lab65-recovery-lan-raw.QXjRwE/m1136-independent_0.1.0~lab65+roi1200_source.tar.gz) · [ARMv6 包](../../../toolchain/windows-driver-lab/pi-lab65-recovery-lan-raw.QXjRwE/m1136-independent_0.1.0~lab65+roi1200_armhf.deb) · [原生构建](../../../toolchain/windows-driver-lab/pi-lab65-recovery-lan-raw.QXjRwE/pi-native-build.txt) · [包内文件对比](../../../toolchain/windows-driver-lab/pi-lab65-recovery-lan-raw.QXjRwE/lab64-payload-diff.json)
+
+lab65 与 lineart11 在 Pi 隔离 dpkg 根通过成对升级、回退、再安装、依赖保护和卸载，生产仍为 lab33／lineart5。[成对测试](../../../toolchain/windows-driver-lab/pi-lab65-recovery-lan-raw.QXjRwE/pi-paired-lifecycle.txt)
+
+Pi 隔离核对实际包内五个文件与对应源码一致。包内 AirSane 规则生成了 Pi 自身地址和所配置客户端的允许条目。两条包内 CUPS 后端入口均在读取不存在的文件之前返回直通份数取消状态。私有调度器使用同一包内后端模块和模拟 USB，验证五种原有暂挂原因、一个原有成功作业，以及两种直通入口的 `copies=2` 取消。[包内测试](../../../toolchain/windows-driver-lab/pi-lab65-recovery-lan-raw.QXjRwE/pi-packaged-fixes.txt)
 
 ### lab57、lab61 和 lineart11 历史归档
 
@@ -11,6 +19,8 @@ lab64+roi1200 与 lineart11 的验收归档包含两份 ARMv6 候选包、生产
 归档两次装配逐字节一致。从新目录解包，八个交付文件均通过校验。归档 SHA-256 为 `8e5627ece0f3f5c745b2cfc12e2bcc4b03aa40bccdc0d3eaad06187779cde202`。[新版验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab61-candidate.XhmtmU/m1136-independent-armhf-lab57-lab61-lineart11-candidate.tar.gz) · [归档校验](../../../toolchain/windows-driver-lab/linux-armhf-lab61-candidate.XhmtmU/readback.txt) · [Pi 成对验收](../../../toolchain/windows-driver-lab/pi-lineart11-native.7v6zja/pi-paired-lifecycle.txt) · [1200 dpi 实机](../linux-airsane-service/FIXED-1200.md#pi-上的-1200-dpi-固定选区实机-escl)
 
 ### lab64 的 CUPS 多份打印候选
+
+lab64 与 lineart11 的历史验收归档包含 lab33／lineart5 回退包及对应源码，归档 SHA-256 为 `7842dcc9a93dc87854f2a9c5ba3b6c772a89e335ef0f421975bc1e49e3a36878`。[历史归档](../../../toolchain/windows-driver-lab/linux-armhf-lab64-candidate.TM0y46/m1136-independent-armhf-lab64-lineart11-candidate.tar.gz) · [解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab64-candidate.TM0y46/readback.txt)
 
 Pi ARMv6 从 `1da678b` 的 73 个源文件原生构建 `0.1.0~lab64+roi1200`。源码归档在本地从干净解包目录重建后逐字节相同，SHA-256 为 `38fe0081ac3523ace66f4d9c9dfa6da2497aad7d73d3e433d19d46b722680b00`。从 Pi 取回的 ARM 包 SHA-256 为 `d36a59f0f10a06d2cb890fce3b89806ec49a2284338ab5b277c6f0c18a7213a5`。lab63 与 lab64 的 87 个常规文件中只有 `usr/lib/cups/filter/rastertom1136` 内容变化。[对应源码](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/m1136-independent_0.1.0~lab64+roi1200_source.tar.gz) · [ARMv6 包](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/m1136-independent_0.1.0~lab64+roi1200_armhf.deb) · [原生构建](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/pi-native-build.txt) · [包内文件对比](../../../toolchain/windows-driver-lab/pi-lab64-cups-copies.zCAECw/lab63-payload-diff.json)
 

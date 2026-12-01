@@ -2,7 +2,9 @@
 
 当前交付为 HP M1136 的独立 Linux 驱动，以 Raspberry Pi Model B Rev2／ARMv6 为验收平台。原厂 Windows CAB 和既有 Windows 试验用于确定协议及功能行为。历史开发记录保留此前的 Windows 候选及其测试结果。[当前交付与验收](#1-交付范围)
 
-现用 Pi 的 lab64／lineart11 验收归档包含候选、lab33／lineart5 回退包、对应的驱动源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。lab64 两次 Pi ARMv6 原生构建及归档两次装配均逐字节一致。候选已通过隔离升级、回退及卸载，实体复测和公开发行许可仍待验收。[验收归档](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [操作指南](analysis/reimplementation/linux-deb/OPERATOR.md)
+现用 Pi 的 lab65／lineart11 验收归档包含候选、lab33／lineart5 回退包、对应的驱动源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。lab65 已在 Pi ARMv6 原生构建，并通过隔离升级、回退及卸载。归档两次装配逐字节一致。实体复测和公开发行许可仍待验收。[验收归档](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [操作指南](analysis/reimplementation/linux-deb/OPERATOR.md)
+
+lab65 为活动扫描恢复记录每次连接的 GET6 尝试与结算，Pi 隔离验证重复恢复、连接地址复用和中断续接。LAN AirSane 允许 Pi 自身地址查询 ScannerStatus，隔离验证原客户端名单的约束。CUPS USB 后端在读取直通 ZJS 前取消额外 IPP 份数请求。[扫描恢复](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md#活动扫描恢复的设置请求重试) · [LAN 状态](analysis/reimplementation/linux-lan-profile/REPORT.md) · [直通份数](analysis/reimplementation/linux-print-status/REPORT.md#zjs-直通的份数边界)
 
 lab62 候选支持 1200 dpi RGB8 首个图像帧的延长等待，并要求中断的扫描在重连后读回设置再恢复服务。Pi ARMv6 两次构建字节一致，与 lineart11 通过隔离升级、回退及卸载。新候选的彩扫实机复测待打印机重新上电后继续。[lab62 验收](analysis/reimplementation/linux-deb/REPORT.md#lab62-的首图等待与断线恢复候选)
 

@@ -13,3 +13,13 @@ Pi 复验从 lab53 解包加载后端，保持生产队列、服务调用、共�
 ```sh
 (umask 022; python3 -u analysis/reimplementation/linux-print-status/verify.py)
 ```
+
+## ZJS 直通的份数边界
+
+Bookworm CUPS 可将显式 `application/vnd.cups-raw` 或自动识别为 raw 的 `application/octet-stream` 直接交给后端。基线中两种 IPP 提交均传入 `copies=2`，后端实际收到的仍是原始 519 字节单份 ZJS。驱动现在在读取数据前取消这类作业并提示用 `copies=1` 提交。直通作业的设备份数由 ZJS 自带字段决定。隔离 IPP 验证两种路径均为 `canceled`，无新增作业回执，USB 模拟租约仍为空。已有单份直通诊断及普通 PDF 多份渲染验证通过。[基线](../../../toolchain/windows-driver-lab/pi-lab65-recovery-lan-raw.QXjRwE/raw-copy-baseline.txt) · [回放入口](verify.py)
+
+Pi ARMv6 在隔离 CUPS 中加载 lab65 实际 Debian 包内的后端模块，再次验证两种 `copies=2` 取消及原有故障暂挂和成功分支。直接执行两条包内后端入口也在打开作业文件前返回取消。[Pi 包内回放](../../../toolchain/windows-driver-lab/pi-lab65-recovery-lan-raw.QXjRwE/pi-packaged-fixes.txt)
+
+```sh
+(umask 022; python3 -u analysis/reimplementation/linux-print-status/verify.py --raw-copy-boundary)
+```
