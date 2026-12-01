@@ -133,3 +133,24 @@ package passed. [Initial harness failure](../../../toolchain/windows-driver-lab/
 [Raw wire](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/gzip-wire.txt) ·
 [Renderer failure](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/single-document-partial.txt) ·
 [Unframed PDF pipe](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/unframed-pipe-layout.txt)
+
+## Gzip spool limits after lab70
+
+The private helper limits each gzip document to 129 MiB of compressed
+input, 128 MiB of decoded data, and 4,096 members (including empty members).
+The limits are cumulative across members and inclusive. Temporary output
+is written in 64 KiB blocks; decoded data is published only after the
+input ends and all members pass. These are per-document limits for the
+private gzip filter, not filesystem quotas, limits on the scheduler's
+initial upload, or changes to the existing 16 MiB ZJS job limit. The PDF
+filter may separately spool the verified decoded document.
+
+ARM64 Bookworm raw IPP replay sent a complete printable PDF followed by
+an otherwise-valid member exceeding the decoded byte budget, and a PDF
+followed by too many empty members. Both were canceled before a USB
+attempt. Multi-document submissions with a good first document and an
+over-limit second document also canceled before USB for 1-up and 2-up.
+Direct tests cover exact-limit acceptance, rejection one unit past each
+limit, short spool writes, and no receipt on budget rejection.
+[Raw IPP](../../../toolchain/windows-driver-lab/local-gzip-budget/gzip-wire.txt) ·
+[Multi-document replay](../../../toolchain/windows-driver-lab/local-gzip-budget/multi-document-empty.txt)

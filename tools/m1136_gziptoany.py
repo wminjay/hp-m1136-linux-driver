@@ -13,6 +13,10 @@ import zlib
 
 BLOCK = 64 * 1024
 TOKEN_SIZE = 32
+MAX_DECODED = 128 * 1024 * 1024
+# Leave room for normal deflate framing and incompressible data overhead.
+MAX_COMPRESSED = 129 * 1024 * 1024
+MAX_MEMBERS = 4096
 
 
 def read_token(path):
@@ -30,22 +34,34 @@ def read_token(path):
         os.close(fd)
 
 
-def stage_gzip(source, decoded):
+def stage_gzip(source, decoded, *, max_compressed=MAX_COMPRESSED,
+               max_decoded=MAX_DECODED, max_members=MAX_MEMBERS):
     member = None
-    complete = False
-    while block := source.read(BLOCK):
+    members = compressed_size = decoded_size = 0
+    while block := source.read(min(BLOCK, max_compressed - compressed_size + 1)):
+        compressed_size += len(block)
+        if compressed_size > max_compressed:
+            raise ValueError('CUPS gzip compressed byte limit exceeded')
         while block:
             if member is None:
+                if members == max_members:
+                    raise ValueError('CUPS gzip member limit exceeded')
                 member = zlib.decompressobj(16 + zlib.MAX_WBITS)
-            decoded.write(member.decompress(block, BLOCK))
+                members += 1
+            payload = member.decompress(block, min(BLOCK, max_decoded - decoded_size + 1))
+            decoded_size += len(payload)
+            if decoded_size > max_decoded:
+                raise ValueError('CUPS gzip decoded byte limit exceeded')
+            if decoded.write(payload) != len(payload):
+                raise OSError('Short write to CUPS gzip spool')
             if member.eof:
                 block = member.unused_data
                 member = None
-                complete = True
             else:
                 block = member.unconsumed_tail
-    if member is not None or not complete:
+    if member is not None or not members:
         raise ValueError('Incomplete gzip document')
+    return decoded_size
 
 
 def write_all(chunk):
@@ -66,8 +82,7 @@ def main():
                       os.getenv('CUPS_FILETYPE') == 'document')
         source = open(sys.argv[6], 'rb') if len(sys.argv) == 7 else nullcontext(sys.stdin.buffer)
         with source as compressed, tempfile.TemporaryFile() as decoded:
-            stage_gzip(compressed, decoded)
-            length = decoded.tell()
+            length = stage_gzip(compressed, decoded)
             decoded.seek(0)
             if attest_pdf:
                 write_all(b'M13G' + token + struct.pack('>Q', length))

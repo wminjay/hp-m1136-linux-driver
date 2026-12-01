@@ -40,6 +40,8 @@ FILE {path}''')
         assert log.count('Started filter /tmp/m1136-layout/serverbin/filter/gziptoany') == compressed, log
         if 'broken-gzip.gz' in documents:
             assert 'Cannot decode complete CUPS gzip document' in log, log
+        if 'over-member-limit.gz' in documents:
+            assert 'CUPS gzip member limit exceeded' in log, log
     path = Path('capture') / f'{job}.usb-events'
     events = path.read_text().splitlines() if path.exists() else []
     wire = Path('capture') / f'{job}.usb-zjs'
@@ -118,6 +120,7 @@ def main():
     # later gzip member must not let the printable sibling through.
     Path('broken-gzip.gz').write_bytes(gzip.compress(a, mtime=0) + gzip.compress(b'\n', mtime=0)[:-3])
     Path('broken-pdf.gz').write_bytes(gzip.compress(damaged, mtime=0))
+    Path('over-member-limit.gz').write_bytes(gzip.compress(a, mtime=0) + gzip.compress(b'', mtime=0) * 4096)
     for nup in (1, 2):
         def check(name, documents, expected=None, **options):
             return submit(f'nup{nup}-{name}', documents, nup, expected, **options)
@@ -138,6 +141,7 @@ def main():
         check('invalid-compressed-first', ('broken-gzip.gz', 'b.pdf'), failed=True)
         check('invalid-compressed-last', ('b.pdf', 'broken-gzip.gz'), failed=True)
         check('malformed-compressed-pdf', ('b.pdf', 'broken-pdf.gz'), failed=True)
+        check('over-member-limit', ('b.pdf', 'over-member-limit.gz'), failed=True)
 
 
 if __name__ == '__main__':

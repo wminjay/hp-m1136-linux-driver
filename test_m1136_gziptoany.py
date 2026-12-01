@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 import gzip
+import io
 import os
 from pathlib import Path
 import select
@@ -8,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+
+from tools.m1136_gziptoany import BLOCK, MAX_MEMBERS, stage_gzip
 
 
 FILTER = Path(__file__).resolve().with_name('tools') / 'm1136_gziptoany.py'
@@ -68,6 +71,43 @@ class StrictCupsGzip(unittest.TestCase):
                 self.assertEqual(run.returncode, 1, run.stderr)
                 self.assertEqual(run.stdout, b'')
 
+    def test_exact_limits_include_members_and_gzip_framing(self):
+        # Decoded data crosses an output block; a final empty member still
+        # needs to be parsed and verified at the exact decoded byte limit.
+        first = b'x' * (BLOCK + 1)
+        second = b'y' * 13
+        encoded = gzip.compress(first) + gzip.compress(second) + gzip.compress(b'')
+        exact = dict(max_compressed=len(encoded), max_decoded=len(first) + len(second), max_members=3)
+        spool = io.BytesIO()
+        self.assertEqual(stage_gzip(io.BytesIO(encoded), spool, **exact), exact['max_decoded'])
+        self.assertEqual(spool.getvalue(), first + second)
+        for setting, error in (('max_compressed', 'compressed byte'), ('max_decoded', 'decoded byte'),
+                               ('max_members', 'member')):
+            with self.subTest(setting=setting):
+                limits = dict(exact)
+                limits[setting] -= 1
+                rejected_spool = io.BytesIO()
+                with self.assertRaisesRegex(ValueError, f'gzip {error} limit exceeded'):
+                    stage_gzip(io.BytesIO(encoded), rejected_spool, **limits)
+                self.assertLessEqual(len(rejected_spool.getvalue()), limits['max_decoded'])
+
+    def test_member_limit_in_filter_has_no_output(self):
+        compressed = gzip.compress(b'visible content') + gzip.compress(b'') * MAX_MEMBERS
+        for file in (False, True):
+            with self.subTest(file=file):
+                run = self.run_filter(compressed, file=file)
+                self.assertEqual(run.returncode, 1, run.stderr)
+                self.assertIn(b'gzip member limit exceeded', run.stderr)
+                self.assertEqual(run.stdout, b'')
+
+    def test_short_spool_write_aborts(self):
+        class ShortSink:
+            def write(self, payload):
+                return max(0, len(payload) - 1)
+
+        with self.assertRaisesRegex(OSError, 'Short write to CUPS gzip spool'):
+            stage_gzip(io.BytesIO(gzip.compress(b'example')), ShortSink())
+
     @unittest.skipUnless(os.geteuid() == 0, 'requires an actual root-owned token')
     def test_only_pdf_document_gets_an_authenticated_header(self):
         self.enable_token()
@@ -84,6 +124,15 @@ class StrictCupsGzip(unittest.TestCase):
                 run = self.run_filter(encoded)
                 self.assertEqual(run.returncode, 0, run.stderr)
                 self.assertEqual(run.stdout, expected)
+
+    @unittest.skipUnless(os.geteuid() == 0, 'requires an actual root-owned token')
+    def test_over_budget_document_never_publishes_a_receipt(self):
+        self.enable_token()
+        compressed = gzip.compress(b'%PDF input') + gzip.compress(b'') * MAX_MEMBERS
+        run = self.run_filter(compressed)
+        self.assertEqual(run.returncode, 1, run.stderr)
+        self.assertIn(b'gzip member limit exceeded', run.stderr)
+        self.assertEqual(run.stdout, b'')
 
     @unittest.skipUnless(os.geteuid() == 0, 'requires an actual root-owned token')
     def test_bad_token_never_publishes_a_header_or_a_payload(self):

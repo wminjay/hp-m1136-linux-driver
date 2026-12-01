@@ -3,6 +3,7 @@
 import gzip
 from hashlib import sha256
 from pathlib import Path
+import zlib
 
 from layout import A4, URI, pdf, verify
 from raw_ipp import send_gzip
@@ -28,6 +29,26 @@ ATTR keyword media iso_a4_210x297mm''')
     wire = CAPTURE / f'{job}.usb-zjs'
     assert Path('lease/device.lock').read_bytes() == b'' and not Path('backend-state/device.pending').exists()
     return job, state, log, events.read_text().splitlines() if events.exists() else [], marker, wire
+
+
+def rejected(operation, name, source, diagnostic):
+    _, state, log, events, marker, wire = submit(operation, name, source)
+    assert state in ('aborted', 'canceled', 'processing-stopped'), log
+    assert diagnostic in log, log
+    assert not wire.exists() and not marker.exists(), (name, events)
+    if events:
+        assert events[0].startswith('backend ') and events[1:] == ['return 5'], events
+    print(f'{name}: {state}, zero USB attempts', flush=True)
+
+
+def large_member():
+    # Incompressible input is not necessary to exercise the decoded-byte
+    # budget. Produce a valid member with constant memory on an ARMv6 Pi.
+    encoder = zlib.compressobj(wbits=16 + zlib.MAX_WBITS)
+    block = bytes(64 * 1024)
+    parts = [encoder.compress(block) for _ in range(2048)]
+    parts.append(encoder.flush())
+    return b''.join(parts)
 
 
 def main():
@@ -59,14 +80,12 @@ def main():
         # that stops at the first gzip member could incorrectly print it.
         for case, suffix in (('later-header', later[:3]), ('later-trailer', later[:-4]),
                              ('later-crc', bad_crc), ('trailing-bytes', b'not a gzip member')):
-            name = f'{operation}-{case}'
-            _, state, log, events, marker, wire = submit(operation, name, one + suffix)
-            assert state in ('aborted', 'canceled', 'processing-stopped'), log
-            assert 'Cannot decode complete CUPS gzip document' in log, log
-            assert not wire.exists() and not marker.exists(), (name, events)
-            if events:
-                assert events[0].startswith('backend ') and events[1:] == ['return 5'], events
-            print(f'{name}: {state}, zero USB attempts', flush=True)
+            rejected(operation, f'{operation}-{case}', one + suffix, 'Cannot decode complete CUPS gzip document')
+    # Both otherwise-valid streams start with the complete printable PDF.
+    rejected('Print-Job', 'Print-Job-decoded-limit', one + large_member(),
+             'CUPS gzip decoded byte limit exceeded')
+    rejected('Send-Document', 'Send-Document-member-limit', one + gzip.compress(b'', mtime=0) * 4096,
+             'CUPS gzip member limit exceeded')
 
 
 if __name__ == '__main__':
