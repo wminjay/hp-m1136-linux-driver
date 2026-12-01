@@ -16,6 +16,15 @@ PDF = 'application/pdf'
 RAW = 'application/vnd.cups-raw'
 
 
+def captured_raster(job):
+    raster = (CAPTURE / f'{job}.ras').read_bytes()
+    if Path('gstoraster.py').exists():
+        token = Path('render-token').read_bytes()
+        assert raster.endswith(token)
+        raster = raster[:-len(token)]
+    return raster
+
+
 def pages(data):
     """Use the independent JBIG-KIT decoder, including page framing and copies."""
     check_job(data)
@@ -84,8 +93,8 @@ def main():
     a, a_job = run('pdf-a-control', (a_doc,), success=True, print_job=True)
     b, b_job = run('pdf-b-control', (b_doc,), success=True)
     # For controls, prove the compressed output independently matches the CUPS raster.
-    verify((CAPTURE / f'{a_job}.ras').read_bytes(), a)
-    verify((CAPTURE / f'{b_job}.ras').read_bytes(), b)
+    verify(captured_raster(a_job), a)
+    verify(captured_raster(b_job), b)
     a_pages, b_pages = pages(a), pages(b)
     one_copy = a_pages + b_pages
     assert len(a_pages) == len(b_pages) == 2 and len(set(one_copy)) == 4

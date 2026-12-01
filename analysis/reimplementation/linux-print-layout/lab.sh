@@ -25,10 +25,15 @@ for f in gstoraster gziptoany imagetopdf texttopdf pdftops pstops; do
         ln -s "/usr/lib/cups/filter/$f" "$root/serverbin/filter/$f"
     fi
 done
-if [ "${M1136_LAYOUT_QUALITY_AUDIT:-0}" = 1 ]; then
-    cc -std=c11 -O2 -Wall -Wextra -Werror "$src/print_raster_preflight.c" -lcups \
-        -o "$root/serverbin/filter/rastertopdf"
-    cc -std=c11 -O2 -Wall -Wextra -Werror "$root/make_quality_raster.c" -lcups \
+if [ "${M1136_LAYOUT_QUALITY_AUDIT:-0}" = 1 ] || [ "${M1136_LAYOUT_PARTIAL_DOCUMENT:-0}" = 1 ]; then
+    cups_headers=${M1136_LAYOUT_CUPS_INCLUDE:-/usr/include}
+    if [ -n "$package" ] && [ -x "$package/usr/lib/m1136-independent/cups/filter/rastertopdf" ]; then
+        install -m 755 "$package/usr/lib/m1136-independent/cups/filter/rastertopdf" "$root/serverbin/filter/rastertopdf"
+    else
+        cc -std=c11 -O2 -Wall -Wextra -Werror -isystem "$cups_headers" "$src/print_raster_preflight.c" -l:libcups.so.2 \
+            -o "$root/serverbin/filter/rastertopdf"
+    fi
+    cc -std=c11 -O2 -Wall -Wextra -Werror -isystem "$cups_headers" "$root/make_quality_raster.c" -l:libcups.so.2 \
         -o "$root/make-quality-raster"
 fi
 if [ -n "$package" ] && [ "$M1136_LAYOUT_NATIVE_RANGES" = 1 ]; then
@@ -97,6 +102,30 @@ if [ "${M1136_LAYOUT_MULTIDOC_BACKEND:-0}" = 1 ]; then
     head -c 32 /dev/urandom > "$root/render-token"
     chown root:lp "$root/render-token"
     chmod 640 "$root/render-token"
+    renderer=/usr/lib/cups/filter/gstoraster
+    if [ "${M1136_LAYOUT_PARTIAL_DOCUMENT:-0}" = 1 ]; then
+        cat > "$root/limited-gstoraster" <<'END'
+#!/bin/sh
+if [ "$3" = renderer-interrupted ]; then
+    read -r seconds < /tmp/m1136-layout/renderer-cpu-limit
+    exec /usr/bin/prlimit --cpu="$seconds:$seconds" /usr/lib/cups/filter/gstoraster "$@"
+fi
+exec /usr/lib/cups/filter/gstoraster "$@"
+END
+        chmod 755 "$root/limited-gstoraster"
+        printf '%s\n' "${M1136_LAYOUT_RENDERER_CPU_LIMIT:-1}" > "$root/renderer-cpu-limit"
+        renderer=$root/limited-gstoraster
+    fi
+    if [ -f "$root/gstoraster.py" ]; then
+        filter=$root/usr/lib/m1136-independent/cups/filter/gstoraster
+        mkdir -p "${filter%/*}" "$root/run/m1136-independent-cups"
+        ln "$root/render-token" "$root/run/m1136-independent-cups/render-token"
+        sed "s|/usr/lib/cups/filter/gstoraster|$renderer|" "$root/gstoraster.py" > "$filter"
+        chmod 755 "$filter"
+        renderer=$filter
+    fi
+    unlink "$root/serverbin/filter/gstoraster"
+    ln -s "$renderer" "$root/serverbin/filter/gstoraster"
     cat > "$root/serverbin/backend/m1136usb" <<'END'
 #!/bin/sh
 set -eu
@@ -230,6 +259,8 @@ elif [ "${M1136_LAYOUT_MULTIDOC:-0}" = 1 ]; then
     probe=verify_multidoc.py
 elif [ "${M1136_LAYOUT_MULTIDOC_FORMATS:-0}" = 1 ]; then
     probe=verify_multidoc_formats.py
+elif [ "${M1136_LAYOUT_PARTIAL_DOCUMENT:-0}" = 1 ]; then
+    probe=verify_partial_document.py
 elif [ "${M1136_LAYOUT_MULTIDOC_BACKEND:-0}" = 1 ]; then
     probe=verify_multidoc_backend.py
 fi

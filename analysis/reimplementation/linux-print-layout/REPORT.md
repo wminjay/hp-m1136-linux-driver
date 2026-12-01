@@ -150,3 +150,17 @@ M1136_LAYOUT_REVISION=300d9f1 sh analysis/reimplementation/linux-print-layout/re
 ```
 
 A separate page-range replay selected only page 2. It used one PDF with a single page and a second PDF with two pages. The two-page-only control emitted exactly one page for both 1-up and 2-up. Combining the inputs in either order canceled the job with zero USB writes. The one-page input legitimately selects no pages, but the backend sees the same missing render result as if a document had failed. The expected behavior for these separate-document jobs is to emit page 2 of the two-page PDF. A complete fix needs a trusted empty-selection result from the PDF stage so admission can account for that document while preserving zero writes on an actual render failure. [Empty-selection receipt](../../../toolchain/windows-driver-lab/local-ipp-empty-selection.hxUVU9/empty-selection.txt) · [Replay source](../../../toolchain/windows-driver-lab/local-ipp-empty-selection.hxUVU9/verify_multidoc_backend.py) · [IPP page ranges](https://www.rfc-editor.org/rfc/rfc8011.html#section-5.2.7)
+
+## Renderer exit after a complete raster page
+
+A normal two-page PDF has two decoded pages in the control. The baseline replay applies a CPU limit to Ghostscript for the second submission. The renderer exits nonzero after sending exactly 4,098,000 bytes, including one complete raster page. The lab67 filter still allowed a 503-byte ZJS submission for that page, and CUPS subsequently stopped the job. The lab68 private Ghostscript launcher adds a completion receipt after the real renderer exits successfully. The native filter requires that receipt at the end of the Ghostscript route before publishing ZJS. On the same early-exit test it produces no USB transaction. [Baseline](../../../toolchain/windows-driver-lab/pi-lab68-raster-completion.yeAg3J/arm64-partial-baseline.txt) · [Fixed replay](../../../toolchain/windows-driver-lab/pi-lab68-raster-completion.yeAg3J/arm64-partial-candidate.txt)
+
+Direct CUPS Raster, including gzip-compressed direct input, bypasses Ghostscript and keeps its regular completeness checks. PWG Raster and Apple Raster output passed through Ghostscript. The test also sent TERM to the isolated wrapper while both Ghostscript processes were active, observed both processes stop, and verified that no completion receipt was emitted. Separate ARM64 replays covered all 16 multi-document cases and all eight PDF/PNG/text mixed cases with the fix. [Multi-document regression](../../../toolchain/windows-driver-lab/pi-lab68-raster-completion.yeAg3J/arm64-final-multidoc.txt) · [Mixed-format regression](../../../toolchain/windows-driver-lab/pi-lab68-raster-completion.yeAg3J/arm64-final-mixed.txt) · [Gzip forwarding](GZIP-IPP.md)
+
+The receipt verifies exit status at the Ghostscript stage. Earlier filters still have independent exit semantics. An offline comparison found that a recoverable malformed PDF and a valid no-page selection can both yield zero bytes from the stock PDF filter followed by a successful sync-only raster result. The backend still requires a trustworthy PDF-stage empty result for legitimate skipped documents. [Upstream status comparison](../../../toolchain/windows-driver-lab/local-ipp-empty-selection.hxUVU9/upstream-exit-comparison.txt)
+
+```sh
+M1136_LAYOUT_REVISION=300d9f1 M1136_LAYOUT_EXPECT_PARTIAL=1 \
+  sh analysis/reimplementation/linux-print-layout/replay.sh --single-document-partial
+M1136_LAYOUT_REVISION=6b74ea3 sh analysis/reimplementation/linux-print-layout/replay.sh --single-document-partial
+```
