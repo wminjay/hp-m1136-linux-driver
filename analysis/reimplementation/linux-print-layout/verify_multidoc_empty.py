@@ -76,6 +76,7 @@ def main():
         check('three-docs-two-copies', ('b.pdf', 'a.pdf', 'c.pdf'), (b + c) * 2, copies=2)
         check('all-empty', ('a.pdf', 'a.pdf'), [])
         check('bad-reference', ('broken.pdf', 'b.pdf'), failed=True)
+        check('empty-and-bad-reference', ('a.pdf', 'broken.pdf'), failed=True)
         check('compressed-no-proof', ('a.pdf.gz', 'b.pdf'), failed=True)
 
 
