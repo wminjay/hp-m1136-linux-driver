@@ -2,7 +2,13 @@
 
 ## 当前 Pi 验收组合
 
-当前验收归档为 lab75+roi1200／lineart11，生产回退仍为 lab33／lineart5。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab75-candidate/m1136-independent-armhf-lab75-lineart11-candidate.tar.gz) · [操作指南](OPERATOR.md)
+当前验收归档为 lab76+roi1200／lineart11，生产及回退仍为 lab33／lineart5。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab76-candidate/m1136-independent-armhf-lab76-lineart11-candidate.tar.gz) · [操作指南](OPERATOR.md)
+
+### lab76 的扫描恢复前置检查候选
+
+Pi ARMv6 从 `f6243e7` 的对应源码两次原生构建，二进制和源码归档逐字节可重建。90 个常规包内文件中，仅恢复脚本的两个安装副本有变化。隔离 Debian 根的成对升级、回退和卸载通过。无 USB 的 Pi 隔离单元用包内脚本验证缺少探测器时拒绝、成套映射时通过；`saned` 的无效租约测试在 USB 前退出。生产状态与原租约未改，现场只读恢复仍缺新的重连记录。[构建](../../../toolchain/windows-driver-lab/local-lab76-recovery-guard/pi-build.log) · [包内对照](../../../toolchain/windows-driver-lab/local-lab76-recovery-guard/payload-audit.txt) · [隔离升级与回退](../../../toolchain/windows-driver-lab/local-lab76-recovery-guard/pi-pair.log) · [包内检查](../../../toolchain/windows-driver-lab/local-lab76-recovery-guard/pi-guard.log) · [现场只读检查](../../../toolchain/windows-driver-lab/local-lab76-recovery-guard/pi-readonly-check.txt)
+
+归档 SHA-256 为 `c3d8fe1769fa17cf20c7989d60911d873e3008b40c36e6fa64b4629f449b25dd`。两次装配一致，九项解包校验通过，Mac 与 Pi 的只读审计报告逐字节一致。未进行实体恢复、彩扫复验或发行许可确认。[归档审计](../../../toolchain/windows-driver-lab/linux-armhf-lab76-candidate/release-audit.json)
 
 ### lab75 的切换依赖候选
 

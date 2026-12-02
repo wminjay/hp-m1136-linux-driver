@@ -2,7 +2,7 @@
 
 交付目标是在 Raspberry Pi ARMv6 上用独立 USB 核心提供打印、平板扫描、设备管理及 CUPS／SANE／AirSane 集成。原厂 Windows 驱动及既有 Windows 试验是协议和行为参考。[当前验收范围](GOAL.md#1-交付范围)
 
-**Linux 候选使用说明**　lab75+roi1200 与 lineart11 的包、对应源码、校验和切换回退步骤见 [Pi 候选操作指南](analysis/reimplementation/linux-deb/OPERATOR.md)。lab75 已在 Pi 重建并通过隔离升降级；尚未切换生产，实体复验待完成。下方保留开发阶段记录。
+**Linux 候选使用说明**　lab76+roi1200 与 lineart11 的包、对应源码、校验和切换回退步骤见 [Pi 候选操作指南](analysis/reimplementation/linux-deb/OPERATOR.md)。lab76 已在 Pi 重建并通过隔离升降级；尚未切换生产，实体复验待完成。下方保留开发阶段记录。
 
 **最新导出增量：** [INFO只读查询、参数验证与导出暂存](analysis/reimplementation/twain-export-staging/REPORT.md)分开队首信息与实际取页，修正无效MEMORY头和state6清理顺序；独立Source区分预取与已导出计数。完整原导出/SDK/异常、Windows原生、非敏感实扫及整个驱动仍未完成。
 

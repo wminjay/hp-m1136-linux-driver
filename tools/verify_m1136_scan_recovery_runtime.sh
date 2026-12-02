@@ -4,6 +4,11 @@
 set -eu
 umask 077
 export LC_ALL=C
+guard=0
+if [ "${1:-}" = --check-runtime-guard ]; then
+    guard=1
+    shift
+fi
 test "$#" = 2
 test "$(id -u)" = 0
 test "$(uname -m)" = armv6l
@@ -43,26 +48,54 @@ snapshot > "$work/production.before"
 if [ ! -e "$probe" ]; then
     printf 'Installed runtime has no %s\n' "$probe"
 fi
-# Keep /var/tmp visible to this unit's read-only package comparison.
-systemd-run --quiet --wait --pipe --collect \
-    --property=PrivateNetwork=yes --property=PrivateDevices=yes \
-    --property=ProtectSystem=strict --property=InaccessiblePaths=/sys/bus/usb \
-    --property=RuntimeMaxSec=60 --property="BindReadOnlyPaths=$staged$runtime:$runtime" \
+# Keep /var/tmp visible to these units' read-only package comparison.
+isolated() {
+    systemd-run --quiet --wait --pipe --collect \
+        --property=PrivateNetwork=yes --property=PrivateDevices=yes \
+        --property=ProtectSystem=strict --property=InaccessiblePaths=/sys/bus/usb \
+        --property=RuntimeMaxSec=60 "$@"
+}
+if [ "$guard" = 1 ]; then
+    mkdir "$work/empty-runtime"
+    isolated --property="BindReadOnlyPaths=$work/empty-runtime:$runtime" \
+        /usr/bin/python3 -I -B -c '
+import runpy
+import sys
+from pathlib import Path
+
+assert not Path("/dev/bus/usb").exists()
+check = runpy.run_path(sys.argv[1])["require_scan_probe_runtime"]
+try:
+    check()
+except ValueError as error:
+    expected = "SCAN recovery runtime unavailable: /usr/lib/m1136-independent/scan-reconnect-probe; scan lease retained"
+    if str(error) != expected:
+        raise
+else:
+    raise SystemExit("Missing runtime unexpectedly passed")
+print("Packaged recovery guard refused the missing runtime.")
+' "$recover"
+fi
+isolated --property="BindReadOnlyPaths=$staged$runtime:$runtime" \
     /bin/sh -eu -c '
-        recover=$1; probe=$2; stage=$3
+        recover=$1; probe=$2; stage=$3; guard=$4
         test ! -e /dev/bus/usb
         test ! -r /sys/bus/usb/devices/1-1.3/devnum
         cmp -- "$probe" "$stage$probe"
         cmp -- /usr/lib/m1136-independent/libscan_usb_linux.so \
             "$stage/usr/lib/m1136-independent/libscan_usb_linux.so"
         /usr/bin/python3 -I -B "$recover" --help | grep -F -- "--restore"
+        if [ "$guard" = 1 ]; then
+            /usr/bin/python3 -I -B -c "import runpy, sys; runpy.run_path(sys.argv[1])[\"require_scan_probe_runtime\"]()" "$recover"
+            echo "Packaged recovery guard accepted the matched runtime."
+        fi
         /usr/sbin/runuser -u saned -- "$probe" --help | grep -F -- "--lease-fd"
         rc=0
         output=$(/usr/sbin/runuser -u saned -- "$probe" --address 1 --lease-fd 99) || rc=$?
         test "$rc" = 2
         test "$output" = setup
         echo "Packaged probe resolved as saned; invalid lease fd refused before USB."
-    ' sh "$recover" "$probe" "$staged"
+    ' sh "$recover" "$probe" "$staged" "$guard"
 snapshot > "$work/production.after"
 cmp "$work/production.before" "$work/production.after"
 printf 'Root-owned recovery payload: %s\n' "$staged"

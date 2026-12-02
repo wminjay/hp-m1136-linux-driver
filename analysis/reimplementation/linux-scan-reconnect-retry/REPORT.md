@@ -99,4 +99,4 @@ Pi ARMv6 在无 USB 的隔离单元运行 67 项恢复测试。测试覆盖失�
 
 生产 lab33 未安装新版探测器。原流程若拿新版恢复脚本直接尝试，可在子进程尚未启动时就消耗该次连接的尝试记录。现在活动扫描恢复先核对探测器和配套原生库是 root 所有、不可由组或其他账户写入的常规文件，并检查探测器的执行和读取位、库的读取位。缺文件或元数据不符时，保留原租约、不启动探测器、不写尝试记录，也不启动服务；补齐环境后同一已核验连接可尝试一次。已有尝试仍禁止重复，已有结算可按既有规则续接。配置查询恢复的 `scan-query` 也在启动探测前检查运行环境。只读恢复模式不要求安装探测器。本检查不代替子进程的库摘要、设备身份、GET6 和释放检查。
 
-本地 67 项扫描、切换及打印恢复测试通过；Pi ARMv6 的隔离单元通过 57 项扫描恢复及切换测试。另在不暴露 USB 的实际单元中，原 lab33 文件树被拒绝，只读映射配套 lab75 运行目录后通过元数据检查。未进行实体恢复，修订尚未进入 lab75 封存包。[Pi 模型](../../../toolchain/windows-driver-lab/local-scan-recovery-runtime-guard/pi-tests.txt) · [运行目录对照](../../../toolchain/windows-driver-lab/local-scan-recovery-runtime-guard/pi-runtime-control.txt)
+本地 67 项扫描、切换及打印恢复测试通过；Pi ARMv6 的隔离单元通过 57 项扫描恢复及切换测试。另在不暴露 USB 的实际单元中，原 lab33 文件树被拒绝，只读映射配套 lab75 运行目录后通过元数据检查。此修订进入 lab76（lab75 封存包不变），在 Pi 隔离单元用实际包重放缺失目录和匹配目录两种情况，均符合预期。未进行实体恢复。[lab76 包内对照](../../../toolchain/windows-driver-lab/local-lab76-recovery-guard/pi-guard.log)。[Pi 模型](../../../toolchain/windows-driver-lab/local-scan-recovery-runtime-guard/pi-tests.txt) · [运行目录对照](../../../toolchain/windows-driver-lab/local-scan-recovery-runtime-guard/pi-runtime-control.txt)
