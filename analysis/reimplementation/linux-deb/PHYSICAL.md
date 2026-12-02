@@ -146,6 +146,8 @@ lab76 已将这项保护打包。包内探测器、原生库和恢复脚本成�
 
 lab77 的更新环境成套暂存在 Pi 的 `/var/tmp/m1136-recovery-runtime.FQeUON/unpacked`。包内恢复脚本也通过租约替换、改写和恢复意图边界的无 USB 回归。现场只读复查仍无新的 USB 重连，原占用保留；不得直接用旧探测结算清除占用。[lab77 包内回归](../../../toolchain/windows-driver-lab/local-lab77-lease-generation/pi-model.log) · [只读复查](../../../toolchain/windows-driver-lab/local-lab77-lease-generation/pi-readonly-check.txt)
 
+lab78 的同包恢复程序、探测器及原生库已由 root 暂存在 `/var/tmp/m1136-recovery-runtime.QrMGCY/unpacked`。无 USB 演练验证缺失运行目录时拒绝、匹配时通过，`saned` 的无效租约 FD 在访问 USB 前被拒；生产状态和原租约均未变。暂存目录只供后续核对，演练脚本不是实体恢复入口。[lab78 演练](../../../toolchain/windows-driver-lab/local-lab78-delivery-cancel/pi-runtime.log)
+
 ## 采集结果不确定时
 
 本机 SSH 结束后，如未收到完整回执，先从 Pi 只读核对相应准备包的 `root-control/events.jsonl`、现有采集进程及服务状态。已有 `root-control` 的包记录了一次消费，保留控制目录和该次输出。事件为 `pre-spawn-services-restored` 时，复核原有服务活跃集及设备身份。事件为 `window-finished` 时，按 `known-scan-normal`、已确认 RELEASE、原生关闭及服务恢复判断能否进入下一个窗口。[一次性入口及事件](../../../tools/scan_capture_root.py) · [独立回执校验](../../../tools/scan_capture_verify.py)
