@@ -12,6 +12,8 @@ Pi ARMv6 从 `2ccb73b` 对应源码两次原生构建，安装包与源码归档
 
 归档 SHA-256 为 `8fb6e865f56ce9ef73d6f4a8096a9525e18ca9ecb8e46f224e44307607bdd29f`，两次装配一致，九项解包校验通过，Mac 与 Pi 审计结果一致。未执行实体恢复、彩扫复验或生产切换；公开发行许可仍待核对。[归档审计](../../../toolchain/windows-driver-lab/linux-armhf-lab79-candidate/release-audit.json)
 
+lab79 的装配入口、9 项输入清单及外层摘要已纳入 Git。Mac 和 Pi ARMv6 分别从原始安装包、回退包、源码、构建输入及 Git 中的说明和票据重建，结果与封存归档逐字节一致。两平台各通过 9 项装配与审计测试；更改输入、错误外层摘要及已存在的输出都会拒绝发布。[重建命令](BUILD.md#reassemble-the-sealed-lab79-candidate) · [Pi 重建](../../../toolchain/windows-driver-lab/local-lab79-recipe/pi-tests.txt)
+
 ### lab78 的扫描交付取消候选
 
 Pi ARMv6 从 `5fe22be` 对应源码两次原生构建，安装包和源码归档逐字节一致。90 个包内文件中仅 SANE 工作进程有变；隔离升级、回退、依赖保护和卸载全部通过。[构建](../../../toolchain/windows-driver-lab/local-lab78-delivery-cancel/pi-build.log) · [生命周期](../../../toolchain/windows-driver-lab/local-lab78-delivery-cancel/pi-pair.log) · [载荷核对](../../../toolchain/windows-driver-lab/local-lab78-delivery-cancel/payload-audit.txt)

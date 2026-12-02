@@ -12,6 +12,8 @@ lab79+roi1200 与 lineart11 面向已配置的 Raspberry Pi Model B Rev 2、Rasp
 - [lineart11 AirSane](../../../toolchain/windows-driver-lab/pi-lineart11-native.7v6zja/m1136-independent-airsane-lineart_0.4.16+lineart11_armhf.deb)
 - [lab33 驱动回退包](../../../toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/m1136-independent_0.1.0~lab33_armhf.deb) · [lineart5 AirSane 回退包](../../../toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/m1136-independent-airsane-lineart_0.4.16+lineart5_armhf.deb)
 
+如需从各单件重建完整封存归档，使用 [Git 中的装配清单和命令](BUILD.md#reassemble-the-sealed-lab79-candidate)。
+
 在上述目录核对五份文件。
 
 ```sh

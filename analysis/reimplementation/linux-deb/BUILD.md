@@ -10,6 +10,20 @@ python3 tools/build_m1136_linux_deb.py \
   --output "./m1136-independent_${release_version}_armhf.deb"
 ```
 
+## Reassemble the sealed lab79 candidate
+
+From the repository checkout, use the [versioned lab79 manifest](assembly/lab79/manifest.json). Stage the seven binary, source and AirSane build artifacts at the input paths in that manifest, using copies from the separate build and rollback records. The release README and eSCL example are checked in beside the manifest. The original candidate archive is not an input. Run in a trusted staging directory with Python 3.10+ and `ar`; no package installation or hardware access is needed.
+
+```sh
+python3 tools/assemble_m1136_release.py \
+  analysis/reimplementation/linux-deb/assembly/lab79/manifest.json \
+  --inputs . --output /tmp/m1136-independent-armhf-lab79-lineart11-candidate.tar.gz
+```
+
+The assembler checks the exact input inventory and pins, uses deterministic gzip/USTAR metadata, verifies the result against the already recorded outer pin, and runs the package/source readback before publishing to a new path. Use a new manifest and reviewed pins for a new version rather than updating the sealed lab79 recipe. Mac and Pi ARMv6 rebuilt the existing archive byte-for-byte. This verifies assembly and artifact correspondence, not redistribution rights or device behavior. [Qualification evidence](REPORT.md#lab79-的扫描恢复落盘检查)
+
+## Build and runtime configuration
+
 When using extracted development packages, pass `--cups-include` and `--qpdf-include` with the corresponding `usr/include` directories. The filter links to `libcups.so.2` and `libqpdf.so.29` from the native runtime. The Debian package metadata records the runtime dependencies. The AirSane systemd unit uses the `saned` account. Its launcher prefers the installed companion at `/usr/lib/m1136-independent/airsaned-lineart` and otherwise uses `/usr/local/bin/airsaned`. The local scan configuration uses the printer's reviewed settings file and its digest, supplied separately by the administrator.
 
 See the source headers for license notices and `driver_reimplementation/licenses/JBIG-GPL-2.0.txt` for the GNU GPL text accompanying the JBIG code. CUPS, SANE, libusb, and AirSane remain separate projects with their own license terms. The source archive contains the independent package code, configuration templates, and build recipe.

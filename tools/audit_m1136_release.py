@@ -168,17 +168,21 @@ def audit_airsane(bundle, location, version, temporary, build_inputs=None):
     return report
 
 
-def audit(data, pin, driver, airsane, rollback_driver, rollback_airsane):
-    need(HEX256.fullmatch(pin) and sha(data) == pin, 'Outer archive SHA-256 mismatch')
-    need(all(VERSION.fullmatch(v) for v in (driver, airsane, rollback_driver, rollback_airsane))
+def candidate_inventory(driver, airsane, rollback_driver, rollback_airsane):
+    need(all(isinstance(v, str) and VERSION.fullmatch(v) for v in (driver, airsane, rollback_driver, rollback_airsane))
          and driver != rollback_driver and airsane != rollback_airsane, 'Unexpected package versions')
-    bundle = strip_root(tar_files(data), ROOT)
-    expected = {
+    return {
         'README.md', 'examples/fixed-gray-1200.xml', 'source/build-inputs.tar',
         f'packages/{DRIVER}_{driver}_armhf.deb', f'packages/{AIRSANE}_{airsane}_armhf.deb',
         f'rollback/{DRIVER}_{rollback_driver}_armhf.deb', f'rollback/{AIRSANE}_{rollback_airsane}_armhf.deb',
         f'source/{DRIVER}_{driver}_source.tar.gz', f'source/{DRIVER}_{rollback_driver}_source.tar.gz',
     }
+
+
+def audit(data, pin, driver, airsane, rollback_driver, rollback_airsane):
+    need(HEX256.fullmatch(pin) and sha(data) == pin, 'Outer archive SHA-256 mismatch')
+    expected = candidate_inventory(driver, airsane, rollback_driver, rollback_airsane)
+    bundle = strip_root(tar_files(data), ROOT)
     sums = bundle.pop('SHA256SUMS')
     need(bundle.keys() == expected, 'Unexpected candidate archive inventory')
     checksums(sums, bundle, sha, 64)

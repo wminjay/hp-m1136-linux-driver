@@ -1,0 +1,17 @@
+<scan:ScanSettings xmlns:scan="http://schemas.hp.com/imaging/escl/2011/05/03"
+                   xmlns:pwg="http://www.pwg.org/schemas/2010/12/sm">
+  <scan:ColorMode>Grayscale8</scan:ColorMode>
+  <scan:XResolution>1200</scan:XResolution>
+  <scan:YResolution>1200</scan:YResolution>
+  <pwg:InputSource>Platen</pwg:InputSource>
+  <pwg:DocumentFormat>image/png</pwg:DocumentFormat>
+  <pwg:ScanRegions>
+    <pwg:ScanRegion>
+      <pwg:ContentRegionUnits>escl:ThreeHundredthsOfInches</pwg:ContentRegionUnits>
+      <pwg:XOffset>300</pwg:XOffset>
+      <pwg:YOffset>300</pwg:YOffset>
+      <pwg:Width>300</pwg:Width>
+      <pwg:Height>300</pwg:Height>
+    </pwg:ScanRegion>
+  </pwg:ScanRegions>
+</scan:ScanSettings>
