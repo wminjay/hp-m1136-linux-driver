@@ -73,3 +73,17 @@ All four armhf packages extracted from the lab64 bundle matched their package ch
 All 90 regular driver payload files matched the Debian checksum table, and the 77 source files match `1543a90`. Only the private gzip and PDF range filters differ from lab69's installed regular payload. The corresponding source adds `tools/m1136_gziptoany.py`, marked `GPL-2.0-or-later`, and modifies the PDF filter and builder. The JBIG notice is unchanged. There is still no installed package-level `copyright` file; the 21 code files without individual SPDX declarations are unchanged. Lineart11 is unchanged. This establishes the exact staged materials, not permission to publish the combined driver. [Readback](../../../toolchain/windows-driver-lab/local-gzip-pdf-selection.20261130/payload-audit.txt) · [Pi build evidence](REPORT.md#lab70-的压缩-pdf-完整性和空页选择候选)
 
 Lab71 keeps the same file inventories and notices. The only changed source and regular payload is the GPL-2.0-or-later gzip filter, now with per-document staging limits. This does not resolve the driver-wide attribution question. [Lab71 readback](../../../toolchain/windows-driver-lab/local-gzip-budget/payload-audit.txt)
+
+## Lab74 offline release readback
+
+The [release audit tool](../../../tools/audit_m1136_release.py) checks the recorded outer SHA-256, an exact regular-file inventory and its manifest, package identity and checksums, and directly copied source and notice files. It reads but does not install the four Debian packages. `ar` and Python 3.10+ are required. Run from the repo root with the expected pin from the reviewed report, not a hash recalculated from a bundle you intend to verify:
+
+```sh
+python3 tools/audit_m1136_release.py "$candidate_archive" \
+  --driver '0.1.0~lab74+roi1200' \
+  --sha256 c2d0fdf1198483ff366cffd68ce42f0989fb871139b5f5612895ae4d2c8ac657
+```
+
+Mac and Pi ARMv6 produced identical results. The four packages contain 90 (lab74), 66 (lab33), 19 (lineart11) and 11 (lineart5) regular payload files. The audit compared 57 and 37 directly installed driver files with their respective source archives; it separately recognized the exact generated renderer forwarder in lab33. All 11 lineart11 patches and three packaged build recipes match the build-input archive, and both AirSane packages contain the same upstream source archive. The JSON includes declared dependencies and recommendations, not an APT upgrade or dependency license audit. Tests reject a wrong trusted pin, unsafe or duplicate archive paths, and self-consistent bundles where checksums, architecture, corresponding files or the build inputs do not match. [Audit result](../../../toolchain/windows-driver-lab/linux-armhf-lab74-candidate/release-audit.json)
+
+**Public release remains open.** Lab74 has no package-level `copyright` file and 21 code files without a per-file SPDX marker; lab33 has no package-level notice and 17 such files. These are observations, not a ruling about the governing license or permission to distribute. The outstanding decision is to document the authorized scope and attribution for unmarked source and packaged configuration, then include the reviewed notice in the relevant driver packages. The upstream AirSane notices and JBIG GPL text are kept separate; file checks do not authorize redistribution of the combined deliverables.

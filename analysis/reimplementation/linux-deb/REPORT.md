@@ -8,7 +8,7 @@
 
 Pi ARMv6 用与 `f3389a1` 一致的 77 个源文件构建 `0.1.0~lab74+roi1200`。两次安装包和源码重建逐字节一致，90 个常规文件通过包内校验；相较 lab73 只有 `libsane-m1136.so.1` 内容变化。包内模块在隔离环境验证取消时退还未读图像暂存、同句柄复扫，以及 `scanimage` 的整幅合成线稿逐字节一致。Pi 隔离升级、回退及卸载通过，未切换生产或操作实体 USB。[原生构建](../../../toolchain/windows-driver-lab/local-sane-cancelled-spool/pi-build.log) · [包内对照](../../../toolchain/windows-driver-lab/local-sane-cancelled-spool/payload-audit.txt) · [包内扫描回放](../../../toolchain/windows-driver-lab/local-sane-cancelled-spool/pi-packaged-sane.log) · [成对验收](../../../toolchain/windows-driver-lab/local-sane-cancelled-spool/pi-pair.log)
 
-归档 SHA-256 为 `c2d0fdf1198483ff366cffd68ce42f0989fb871139b5f5612895ae4d2c8ac657`。两次装配相同，解包九项校验通过。实体复验及公开发行许可仍未完成。[解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab74-candidate/readback.txt)
+归档 SHA-256 为 `c2d0fdf1198483ff366cffd68ce42f0989fb871139b5f5612895ae4d2c8ac657`。两次装配相同，解包九项校验通过。Mac 和 Pi ARMv6 另以同一只读工具核对四个 Debian 包、直接安装的对应源码文件、AirSane 补丁及构建入口，得到相同 JSON。实体复验及公开发行许可仍未完成。[解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab74-candidate/readback.txt) · [归档审计与许可缺口](LICENSES.md#lab74-offline-release-readback)
 
 ### lab73 的 SANE 图像暂存回收候选
 
