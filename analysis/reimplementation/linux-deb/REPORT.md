@@ -2,7 +2,15 @@
 
 ## 当前 Pi 验收组合
 
-当前验收归档为 lab77+roi1200／lineart11，生产及回退仍为 lab33／lineart5。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab77-candidate/m1136-independent-armhf-lab77-lineart11-candidate.tar.gz) · [操作指南](OPERATOR.md)
+当前验收归档为 lab78+roi1200／lineart11，生产及回退仍为 lab33／lineart5。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab78-candidate/m1136-independent-armhf-lab78-lineart11-candidate.tar.gz) · [操作指南](OPERATOR.md)
+
+### lab78 的扫描交付取消候选
+
+Pi ARMv6 从 `5fe22be` 对应源码两次原生构建，安装包和源码归档逐字节一致。90 个包内文件中仅 SANE 工作进程有变；隔离升级、回退、依赖保护和卸载全部通过。[构建](../../../toolchain/windows-driver-lab/local-lab78-delivery-cancel/pi-build.log) · [生命周期](../../../toolchain/windows-driver-lab/local-lab78-delivery-cancel/pi-pair.log) · [载荷核对](../../../toolchain/windows-driver-lab/local-lab78-delivery-cancel/payload-audit.txt)
+
+Pi 隔离单元使用解包的工作进程通过 9 项测试，包含交付首块像素后注入 SIGTERM；另用解包的 SANE 库及合成工作进程，验证部分帧后退出 130 不发布图像、不留暂存描述符，同句柄可复扫。`scanimage` 的全平板线稿回放仍输出精确的 4,319,400 字节 PBM 像素。均为无 USB 测试。[包内工作进程](../../../toolchain/windows-driver-lab/local-lab78-delivery-cancel/pi-worker.log) · [包内 SANE](../../../toolchain/windows-driver-lab/local-lab78-delivery-cancel/pi-sane.log)
+
+归档 SHA-256 为 `f94df4cbc867a46af47fd13327a3b90aa599caf98513eb1240262557a1fb1476`，两次装配一致，九项解包校验通过，Mac 与 Pi 审计结果一致。原设备地址仍为 5，原租约保留，没有执行实体复验或生产切换；公开发行许可仍待确认。[归档审计](../../../toolchain/windows-driver-lab/linux-armhf-lab78-candidate/release-audit.json) · [生产状态](../../../toolchain/windows-driver-lab/local-lab78-delivery-cancel/pi-readonly-check.txt)
 
 ### lab77 的扫描租约结算候选
 

@@ -68,7 +68,7 @@ ARM64 上用新原生用例复现 lab73 源码在 `CANCELLED` 之后仍持有文
 
 USB 采集已明确结束并关闭后，工作进程还要核验图像再通过管道发送像素。lab77 的这一阶段不再使用采集时的取消处理，SIGTERM 会直接终止进程，SANE 报 I/O 错误。工作进程现在仅对已确认关闭的图像，在交付期间捕获取消，并在校验块、输出块和最终 flush 前后检查取消。若取消发生在核验期间，不发帧头；若已发部分数据，退出状态 130 使 SANE 不发布该帧并清理暂存。未知采集结果及图像损坏仍不被当作正常取消，也不改变 USB 租约或硬件取消规则。
 
-新测试在第一块像素写出时注入实际 SIGTERM；lab77 基线仍进入原信号处理器，修订版返回取消且不发送后续块。原生测试用写入帧头和部分像素后退出 130 的工作进程，验证 SANE 返回取消、没有可读图像或遗留文件描述符，随后仍可正常扫描。主机 92 项回归、ARM64 原生隔离测试及 Pi ARMv6 的 9 项工作进程测试和原生隔离测试通过。未访问实体 USB，也未更新封存包。[Pi 验证](../../../toolchain/windows-driver-lab/local-sane-worker-delivery-cancel/pi-targeted.log) · [基线](../../../toolchain/windows-driver-lab/local-sane-worker-delivery-cancel/lab77-baseline.txt) · [原生模型](../../../toolchain/windows-driver-lab/local-sane-worker-delivery-cancel/arm64-native.txt)
+新测试在第一块像素写出时注入实际 SIGTERM；lab77 基线仍进入原信号处理器，修订版返回取消且不发送后续块。原生测试用写入帧头和部分像素后退出 130 的工作进程，验证 SANE 返回取消、没有可读图像或遗留文件描述符，随后仍可正常扫描。主机 92 项回归、ARM64 原生隔离测试及 Pi ARMv6 的 9 项工作进程测试和原生隔离测试通过。lab78 已纳入修订，并在 Pi 重新通过包内测试；没有访问实体 USB。[包验收](../linux-deb/REPORT.md#lab78-的扫描交付取消候选)。[Pi 验证](../../../toolchain/windows-driver-lab/local-sane-worker-delivery-cancel/pi-targeted.log) · [基线](../../../toolchain/windows-driver-lab/local-sane-worker-delivery-cancel/lab77-baseline.txt) · [原生模型](../../../toolchain/windows-driver-lab/local-sane-worker-delivery-cancel/arm64-native.txt)
 
 ## 分块交付与高分辨率预算
 
