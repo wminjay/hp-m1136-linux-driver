@@ -2,7 +2,7 @@
 
 当前交付为 HP M1136 的独立 Linux 驱动，以 Raspberry Pi Model B Rev2／ARMv6 为验收平台。原厂 Windows CAB 和既有 Windows 试验用于确定协议及功能行为。历史开发记录保留此前的 Windows 候选及其测试结果。[当前交付与验收](#1-交付范围)
 
-Pi 的 lab78／lineart11 验收归档包含候选、lab33／lineart5 回退包、对应的驱动源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。lab78 在 Pi ARMv6 两次原生构建逐字节一致，并通过隔离升级及回退，生产仍保持 lab33／lineart5。归档装配两次逐字节一致。lab66 的 600 dpi 整幅线稿修复经包内 SANE 及真实 `scanimage` 核对了 4,319,400 字节的合成 PBM。lab74 的只读审计在 Mac 与 Pi ARMv6 得到相同包、源码与 AirSane 构建材料清单；确认候选驱动缺包级版权文件且 21 个代码文件缺逐文件 SPDX 标记。lab75 补上旧 AirSane 切换检查使用的 `iproute2` 依赖，隔离缺包对照和 Pi 的 APT 模拟通过，驱动常规文件未改。候选的实体复测和公开发行许可仍待验收。[发行审计](analysis/reimplementation/linux-deb/LICENSES.md#lab74-offline-release-readback) · [验收归档](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [操作指南](analysis/reimplementation/linux-deb/OPERATOR.md)
+Pi 的 lab79／lineart11 验收归档包含候选、lab33／lineart5 回退包、对应的驱动源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。lab79 在 Pi ARMv6 两次原生构建逐字节一致，并通过隔离升级及回退，生产仍保持 lab33／lineart5。归档装配两次逐字节一致。lab66 的 600 dpi 整幅线稿修复经包内 SANE 及真实 `scanimage` 核对了 4,319,400 字节的合成 PBM。lab74 的只读审计在 Mac 与 Pi ARMv6 得到相同包、源码与 AirSane 构建材料清单；确认候选驱动缺包级版权文件且 21 个代码文件缺逐文件 SPDX 标记。lab75 补上旧 AirSane 切换检查使用的 `iproute2` 依赖，隔离缺包对照和 Pi 的 APT 模拟通过，驱动常规文件未改。候选的实体复测和公开发行许可仍待验收。[发行审计](analysis/reimplementation/linux-deb/LICENSES.md#lab74-offline-release-readback) · [验收归档](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [操作指南](analysis/reimplementation/linux-deb/OPERATOR.md)
 
 新源码接通了私有 gzip 滤镜与 PDF 页范围滤镜：只在完整 gzip 成员、运行期标记和解压长度均核对后允许确认空选择。ARM64 和 Pi ARMv6 解包候选的 30 项隔离 IPP 提交结果一致，覆盖两种多页合一设置、空选择与可打印文档混排及整份零页；损坏的压缩成员或畸形 PDF 使试验作业零 USB 尝试。这不是实体出纸证明，也不改变已封存的 lab69。[压缩 PDF 空选择](analysis/reimplementation/linux-print-layout/GZIP-IPP.md#verified-empty-selections-in-compressed-pdf-jobs)
 
@@ -22,7 +22,7 @@ lab62 候选支持 1200 dpi RGB8 首个图像帧的延长等待，并要求中�
 
 lab63 已打包纸盒详情。Pi ARMv6 上两次原生二进制构建逐字节一致。包内管理和 SANE 保持已发布选项兼容，lab63 与 lineart11 通过隔离升级、回退、再安装及卸载。生产仍为 lab33／lineart5，实体复测待恢复设备后进行。[lab63 安装候选](analysis/reimplementation/linux-deb/REPORT.md#lab63-的纸盒详情候选)
 
-Pi 已暂存同包的 lab75 恢复程序、SCAN 探测器和原生库。隔离演练确认生产 lab33 缺新版探测入口，成套挂载可让 `saned` 运行探测器；无效租约在 USB 前被拒。只读恢复仍缺有效重连，不清除原占用。lab76 在记录连接尝试前先核对探测器和配套库；Pi 的包内验证在缺失运行目录时拒绝、匹配时通过，模型同时验证已发送或未确认的探测不会重放。lab77 将 GET6 结算绑定到原租约的 inode 和时间；Pi 包内隔离测试确认在探测或写恢复意图期间替换、改写租约时不清除占用、不启动服务。新源码在探测尝试和恢复意图落盘后追加 4 个回归场景，发现 USB 连接变化或服务任务出现时不清除原占用、不启动服务；尚未打包。[落盘边界检查](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md#两次落盘后重新核对连接和服务) · [租约结算检查](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md#探测回执绑定到原扫描租约) · [探测运行环境检查](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md#尝试记录之前核对探测运行环境) · [现场恢复准备](analysis/reimplementation/linux-deb/PHYSICAL.md#lab75-恢复探测器的暂存与检查)
+Pi 已暂存同包的 lab75 恢复程序、SCAN 探测器和原生库。隔离演练确认生产 lab33 缺新版探测入口，成套挂载可让 `saned` 运行探测器；无效租约在 USB 前被拒。只读恢复仍缺有效重连，不清除原占用。lab76 在记录连接尝试前先核对探测器和配套库；Pi 的包内验证在缺失运行目录时拒绝、匹配时通过，模型同时验证已发送或未确认的探测不会重放。lab77 将 GET6 结算绑定到原租约的 inode 和时间；Pi 包内隔离测试确认在探测或写恢复意图期间替换、改写租约时不清除占用、不启动服务。lab79 的包内恢复程序通过四个落盘边界回归，发现 USB 连接变化或待处理服务任务时保留原占用，不启动服务。实体只读复查仍缺新的重连记录。[落盘边界检查](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md#两次落盘后重新核对连接和服务) · [租约结算检查](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md#探测回执绑定到原扫描租约) · [探测运行环境检查](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md#尝试记录之前核对探测运行环境) · [现场恢复准备](analysis/reimplementation/linux-deb/PHYSICAL.md#lab75-恢复探测器的暂存与检查)
 
 lab75 与 lineart11 在 Pi 的隔离包内复验确认 1200 dpi 固定灰度的 eSCL PNG 和 `scanimage` PGM 均与模型一致，随后正常完成 150 dpi；30 项无效票据未启动工作进程。[lab75 包内复验](analysis/reimplementation/linux-airsane-service/FIXED-1200.md#lab75-与-lineart11-包内复验)
 

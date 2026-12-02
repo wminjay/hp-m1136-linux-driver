@@ -1,4 +1,14 @@
-# lab55 和 lineart8 临时实机验收
+# Pi 实机验收与恢复记录
+
+## 当前阻塞：1200 dpi RGB8 中断后的 USB 恢复
+
+只将 **M1136 整机断电再上电**，保持 USB 连接，不需要重启 Pi。保留已暂停的服务、原 `scan` 租约和原 [RGB8 故障回执](../scan-config/RGB-1200.md#1200-dpi-rgb8-首次实体采集)。不能用 USB 地址变化代替同一台设备的新连接证据，也不要手工清空占用。
+
+恢复前，用候选包解出的恢复脚本执行只读检查：参数为原 `root-control` 路径和原 `child.stdout` 的 SHA-256，**不加** `--restore`。须确认设备身份、故障后的连接记录和原租约，再确认旧服务与独立服务均暂停且无待处理的启动任务。只读成功不证明设备已能返回设置。需要实体恢复时，先核对同包的探测器及配套库，然后在该连接上做一次受控 GET6；若返回、身份或关闭未能确认，保留租约且不重放本连接的探测。成功后核对恢复回执、租约和服务，再重新签发 RGB8 配置与采集资格，不沿用失败采集已消费的资格。
+
+lab79 的匹配运行环境已在 Pi 暂存为 `/var/tmp/m1136-recovery-runtime.pkPVQI/unpacked`。无 USB 演练通过，包内脚本以原回执执行只读检查仍未找到新的连接；租约、回执文件、服务和生产版本保持不变。[运行环境](../../../toolchain/windows-driver-lab/local-lab79-recovery-publication/pi-runtime.log) · [只读检查](../../../toolchain/windows-driver-lab/local-lab79-recovery-publication/pi-readonly-check.txt)
+
+## lab55 和 lineart8 临时实机验收
 
 保留已准备的封存 150 dpi 灰度采集作为静置后的首个 USB 事务。它验收并释放资源后，另开窗口，用 lab55 和 lineart8 验证一份已知原稿的 eSCL 灰度图。eSCL 回退后可另开全停服务的暂停窗口，做两次只读 EWS 查询。
 

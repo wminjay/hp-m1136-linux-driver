@@ -109,7 +109,7 @@ lab78 中，GET6 尝试记录落盘后到发请求前、恢复意图落盘后到
 
 基线上的四个失败用例覆盖写尝试记录时同地址重连、探测过程中同地址重连、写恢复意图时同地址重连、写恢复意图时出现服务启动任务。修复后，写尝试记录时发现换连接则不发 GET6；已发请求但连接变化时不写结算。若意图已经写出则保留，之后仍按证据匹配规则处置，不删除或覆盖意图来绕过检查。服务任务撤销且所有证据仍匹配时，可用既有结算继续，不重发 GET6。这些检查不使外部设备或 systemd 操作原子化。
 
-本机和 Pi ARMv6 隔离单元各通过 63 项恢复及采集窗口回归。修订尚未打包；lab78 以实体故障回执做只读复查仍没有新的重连，也没有发送任何 USB 请求。[基线](../../../toolchain/windows-driver-lab/local-scan-recovery-publication/lab78-baseline.txt) · [Pi 回归](../../../toolchain/windows-driver-lab/local-scan-recovery-publication/pi-tests.txt) · [只读检查](../../../toolchain/windows-driver-lab/local-scan-recovery-publication/pi-lab78-readonly.txt)
+本机和 Pi ARMv6 隔离单元各通过 63 项恢复及采集窗口回归。修订已打进 lab79，Pi 再次用包内恢复程序通过 63 项无 USB 回归；lab79 以实体故障回执做只读复查仍没有新的重连，也没有发送任何 USB 请求。[包验收](../linux-deb/REPORT.md#lab79-的扫描恢复落盘检查) · [lab79 只读复查](../../../toolchain/windows-driver-lab/local-lab79-recovery-publication/pi-readonly-check.txt)。[基线](../../../toolchain/windows-driver-lab/local-scan-recovery-publication/lab78-baseline.txt) · [Pi 回归](../../../toolchain/windows-driver-lab/local-scan-recovery-publication/pi-tests.txt) · [只读检查](../../../toolchain/windows-driver-lab/local-scan-recovery-publication/pi-lab78-readonly.txt)
 
 ### 尝试记录之前核对探测运行环境
 

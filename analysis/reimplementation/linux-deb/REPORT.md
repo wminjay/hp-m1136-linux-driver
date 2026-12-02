@@ -2,7 +2,15 @@
 
 ## 当前 Pi 验收组合
 
-当前验收归档为 lab78+roi1200／lineart11，生产及回退仍为 lab33／lineart5。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab78-candidate/m1136-independent-armhf-lab78-lineart11-candidate.tar.gz) · [操作指南](OPERATOR.md)
+当前验收归档为 lab79+roi1200／lineart11，生产及回退仍为 lab33／lineart5。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab79-candidate/m1136-independent-armhf-lab79-lineart11-candidate.tar.gz) · [操作指南](OPERATOR.md)
+
+### lab79 的扫描恢复落盘检查
+
+Pi ARMv6 从 `2ccb73b` 对应源码两次原生构建，安装包与源码归档逐字节一致。90 个常规包内文件中仅恢复脚本的两个安装副本改变，77 个归档源码文件与该提交逐字节一致。与 lineart11 成对隔离升级、回退、依赖保护及卸载均通过。[构建](../../../toolchain/windows-driver-lab/local-lab79-recovery-publication/pi-build.log) · [生命周期](../../../toolchain/windows-driver-lab/local-lab79-recovery-publication/pi-pair.log) · [载荷核对](../../../toolchain/windows-driver-lab/local-lab79-recovery-publication/payload-audit.txt)
+
+从包内提取的实际恢复脚本在 Pi 的无 USB 单元通过 63 项回归，包括探测尝试、探测结算、恢复意图处的四个时序场景。同包运行环境的缺失拒绝、匹配许可及无效租约 FD 在 USB 前拒绝也已复核。以原故障回执只读检查仍未找到新的重连；原租约、回执、服务状态和生产包版本未变。[包内回归](../../../toolchain/windows-driver-lab/local-lab79-recovery-publication/pi-model.log) · [运行环境](../../../toolchain/windows-driver-lab/local-lab79-recovery-publication/pi-runtime.log) · [只读核对](../../../toolchain/windows-driver-lab/local-lab79-recovery-publication/pi-readonly-check.txt)
+
+归档 SHA-256 为 `8fb6e865f56ce9ef73d6f4a8096a9525e18ca9ecb8e46f224e44307607bdd29f`，两次装配一致，九项解包校验通过，Mac 与 Pi 审计结果一致。未执行实体恢复、彩扫复验或生产切换；公开发行许可仍待核对。[归档审计](../../../toolchain/windows-driver-lab/linux-armhf-lab79-candidate/release-audit.json)
 
 ### lab78 的扫描交付取消候选
 
