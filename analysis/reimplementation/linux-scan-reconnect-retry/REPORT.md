@@ -111,6 +111,14 @@ lab78 中，GET6 尝试记录落盘后到发请求前、恢复意图落盘后到
 
 本机和 Pi ARMv6 隔离单元各通过 63 项恢复及采集窗口回归。修订已打进 lab79，Pi 再次用包内恢复程序通过 63 项无 USB 回归；lab79 以实体故障回执做只读复查仍没有新的重连，也没有发送任何 USB 请求。[包验收](../linux-deb/REPORT.md#lab79-的扫描恢复落盘检查) · [lab79 只读复查](../../../toolchain/windows-driver-lab/local-lab79-recovery-publication/pi-readonly-check.txt)。[基线](../../../toolchain/windows-driver-lab/local-scan-recovery-publication/lab78-baseline.txt) · [Pi 回归](../../../toolchain/windows-driver-lab/local-scan-recovery-publication/pi-tests.txt) · [只读检查](../../../toolchain/windows-driver-lab/local-scan-recovery-publication/pi-lab78-readonly.txt)
 
+### 只读预检与实体恢复使用同一暂停条件
+
+lab79 只读预检可能在旧服务有待处理任务、独立服务仍活动，或未取得独立服务清单时返回通过；这些状态实际恢复会拒绝。并且 `fuser` 检查期间换连接、改写租约或出现服务任务时，只读结果仍可能反映检查前的状态。
+
+新源码在两种模式下都要求六个服务齐全、均暂停且无 systemd 任务，并在 USB 持有者和独立配置检查完成后再次核对服务、连接及原租约。只读模式不启动探测器、不写恢复记录；通过仍不等于设备设置可读，也不代表之后的状态不会变。现场不需要用手工清占用来排除错误。
+
+四项新模型覆盖初始服务不满足、检查持有者期间同地址重连、写入其他租约标记、出现服务任务。lab79 基线复现七处断言失败；修订后本机和 Pi ARMv6 各通过 67 项回归。修订未打包，Pi 回归无 USB 访问；生产和封存 lab79 均未变。[基线](../../../toolchain/windows-driver-lab/local-scan-readiness-parity/lab79-baseline.txt) · [Pi 回归](../../../toolchain/windows-driver-lab/local-scan-readiness-parity/pi-tests.txt)
+
 ### 尝试记录之前核对探测运行环境
 
 生产 lab33 未安装新版探测器。原流程若拿新版恢复脚本直接尝试，可在子进程尚未启动时就消耗该次连接的尝试记录。现在活动扫描恢复先核对探测器和配套原生库是 root 所有、不可由组或其他账户写入的常规文件，并检查探测器的执行和读取位、库的读取位。缺文件或元数据不符时，保留原租约、不启动探测器、不写尝试记录，也不启动服务；补齐环境后同一已核验连接可尝试一次。已有尝试仍禁止重复，已有结算可按既有规则续接。配置查询恢复的 `scan-query` 也在启动探测前检查运行环境。只读恢复模式不要求安装探测器。本检查不代替子进程的库摘要、设备身份、GET6 和释放检查。

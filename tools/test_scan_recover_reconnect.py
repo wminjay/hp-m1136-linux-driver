@@ -491,6 +491,63 @@ class ReconnectRetryTests(unittest.TestCase):
         self.settings_probe.assert_called_once()
         self.runtime_check.assert_called_once()
 
+    def test_readonly_pending_check_requires_both_service_sets_paused(self):
+        for unit, row, key, value in (
+                ('m1136-airsaned.service', self.independent, 'ActiveState', 'active'),
+                ('m1136-cupsd.service', self.independent, 'Job', '99'),
+                ('cups.socket', self.current, 'Job', '99')):
+            with self.subTest(unit=unit, key=key), patch.dict(row[unit], {key: value}):
+                for restore in (False, True):
+                    with self.assertRaisesRegex(ValueError, 'Pause printer and scanner services'):
+                        self.run_recovery(restore=restore)
+        with patch.dict(self.independent, {}, clear=True):
+            with self.assertRaisesRegex(ValueError, 'Pause printer and scanner services'):
+                self.run_recovery(restore=False)
+        self.assertFalse(self.run_recovery(restore=False)['restored'])
+        self.assertEqual(self.lease.read_bytes(), b'scan\n')
+        self.assertEqual(list(self.control.iterdir()), [])
+        self.assertFalse(self.starts)
+        self.settings_probe.assert_not_called()
+
+    def test_readonly_pending_check_rejects_reconnect_during_holder_check(self):
+        def fuser(*args, **kwargs):
+            self.connection = dict(self.connection, attached_monotonic_usec=300)
+            return subprocess.CompletedProcess(args, 1, b'', b'')
+
+        with patch.object(recovery.subprocess, 'run', side_effect=fuser):
+            with self.assertRaisesRegex(ValueError, 'USB connection changed during recovery'):
+                self.run_recovery(restore=False)
+        self.assertEqual(self.lease.read_bytes(), b'scan\n')
+        self.assertEqual(list(self.control.iterdir()), [])
+        self.assertFalse(self.starts)
+        self.settings_probe.assert_not_called()
+
+    def test_readonly_pending_check_rejects_a_unit_job_queued_during_holder_check(self):
+        def fuser(*args, **kwargs):
+            self.independent['m1136-cupsd.service']['Job'] = '99'
+            return subprocess.CompletedProcess(args, 1, b'', b'')
+
+        with patch.object(recovery.subprocess, 'run', side_effect=fuser):
+            with self.assertRaisesRegex(ValueError, 'services changed during recovery'):
+                self.run_recovery(restore=False)
+        self.assertEqual(self.lease.read_bytes(), b'scan\n')
+        self.assertEqual(list(self.control.iterdir()), [])
+        self.assertFalse(self.starts)
+        self.settings_probe.assert_not_called()
+
+    def test_readonly_pending_check_rejects_a_lease_rewrite_during_holder_check(self):
+        def fuser(*args, **kwargs):
+            self.lease.write_bytes(b'print\n')
+            return subprocess.CompletedProcess(args, 1, b'', b'')
+
+        with patch.object(recovery.subprocess, 'run', side_effect=fuser):
+            with self.assertRaisesRegex(ValueError, 'pending scan lease changed'):
+                self.run_recovery(restore=False)
+        self.assertEqual(self.lease.read_bytes(), b'print\n')
+        self.assertEqual(list(self.control.iterdir()), [])
+        self.assertFalse(self.starts)
+        self.settings_probe.assert_not_called()
+
     def test_missing_runtime_does_not_consume_the_reconnected_device(self):
         self.runtime_check.side_effect = ValueError('SCAN recovery runtime unavailable')
         self.assertFalse(self.run_recovery(restore=False)['restored'])

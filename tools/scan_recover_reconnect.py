@@ -495,25 +495,12 @@ def recover(control, digest, restore, *, independent=False):
                     all(current[unit]['ActiveState'] == value for unit, value in desired.items()),
                     'Completed recovery no longer matches the current lease or service state')
             return result
-        if pending:
-            require(pending == b'scan\n' and info.st_mtime_ns // 1000 <= since and
-                    all(row['ActiveState'] == 'inactive' for row in current.values()),
-                    'Unexpected pending scan lease or service state')
-            users = subprocess.run(('/usr/bin/fuser', str(node)), capture_output=True, timeout=15)
-            require(users.returncode == 1 and not users.stdout and not users.stderr, 'USB hold check failed')
-        else:
-            require(intent is not None and all(current[unit]['ActiveState'] in
-                    ({'active', 'inactive'} if unit in active else {'inactive'}) for unit in desired),
-                    'The scan lease is empty without matching recovery evidence')
-        if independent:
-            validate_independent_setup(current)
-        if not restore:
-            return dict(evidence, restored=False)
         def require_connection():
             require(address() == new and reconnect(*reconnect_args) == connection and address() == new,
                     'The USB connection changed during recovery')
 
         if pending:
+            require(pending == b'scan\n' and info.st_mtime_ns // 1000 <= since, 'Unexpected pending scan lease')
             scan_services = current if independent else current | independent_states()
             require(scan_services.keys() == set(UNITS + INDEPENDENT_UNITS) and
                     all(row['ActiveState'] == 'inactive' and not row.get('Job') for row in scan_services.values()),
@@ -525,6 +512,23 @@ def recover(control, digest, restore, *, independent=False):
                 require_connection()
                 require_same_scan_lease(stream.fileno(), info)
 
+            users = subprocess.run(('/usr/bin/fuser', str(node)), capture_output=True, timeout=15)
+            require(users.returncode == 1 and not users.stdout and not users.stderr, 'USB hold check failed')
+        else:
+            require(intent is not None and all(current[unit]['ActiveState'] in
+                    ({'active', 'inactive'} if unit in active else {'inactive'}) for unit in desired),
+                    'The scan lease is empty without matching recovery evidence')
+        if independent:
+            validate_independent_setup(current)
+        # Preflight is evidence for the state *after* fuser and any
+        # independent setup checks, not just the state before they started.
+        if pending:
+            require_admission()
+        else:
+            require_connection()
+        if not restore:
+            return dict(evidence, restored=False)
+        if pending:
             settle_scan_probe(control, base, connection, stream.fileno(), info, require_admission)
             require_admission()
             if intent is None:
@@ -533,8 +537,6 @@ def recover(control, digest, restore, *, independent=False):
             stream.truncate(0)
             stream.flush()
             os.fsync(stream.fileno())
-        else:
-            require_connection()
         if independent:
             # Hold the now-empty lease through startup so a job cannot reach USB mid-transition.
             start_independent(current, desired)
