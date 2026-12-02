@@ -62,3 +62,5 @@ Pi 临时启用 `lab60+roi1200` 与 lineart10。在同一个独立 CUPS／AirSan
 中间的私有 IPP 任务 6 使用 application/pdf、A4、单面、1 份及无横幅页。CUPS 日志确认一次 USB 后端启动并进入 Completed，唯一新的尝试记录为 3,079 字节和 SHA-256 `9838d32c97c3a51e88a5105c884e0d6215bd80c7a16d09af5358d959e25243a0`，与之前已确认出纸的同一 PDF 作业一致。用户现场确认本次出纸一张且标记完整，纸面尺寸待量测。
 
 四个作业边界均核对原租约 inode、空租约、无 USB 持有者及空闲队列。USB 传输计数依次为 30123、30238、30243、30358。窗口退出码为 0，自动恢复 lab33／lineart5 和原 CUPS 活跃集，`HP_M1136` 空闲并接收作业。[实体交替与回退](../../../toolchain/windows-driver-lab/pi-lab60-alternation.UH23mJ/pi-physical-window.txt)
+
+在 lab80 交付门槛盘点中，从 Pi 原 root 归档只读重放两次采集：以原校验器逐一复核清单、USB 帧、PGM、PNG、正常 RELEASE 与关闭，所得两份摘要均与原窗口记录一致。另复核 IPP 作业 6、唯一后端启动和尝试记录，作业 PDF 及记录的 ZJS 摘要与本机归档匹配。四个历史边界的队列、持有者和计数记录核对通过。重放在隐藏设备与网络的只读单元进行，未开启 USB、未出纸，仍是 lab60／lineart10 的历史实机证据。[归档复核](../../../toolchain/windows-driver-lab/local-lab80-gate-audit/pi-historical-alternation.txt)

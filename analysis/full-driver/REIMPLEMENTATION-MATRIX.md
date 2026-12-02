@@ -578,6 +578,8 @@ P04/U01/U02 的 armhf 包已安装到 Pi。CUPS 根据 USB 端口和设备身份
 
 ## 证据等级与完成规则
 
+就当前 Linux 交付，另见 [lab80 证据与未闭合门槛](../reimplementation/linux-deb/ACCEPTANCE.md)，其中分列历史实机、当前候选隔离结果和剩余现场工作。下列矩阵同时保留 Windows 行为参考与历史试验。
+
 - **静态证据**：资源、原始指令、伪代码、公开源码对照；不等于行为正确。
 - **独立代码**：本项目实现，包括明确来源/许可的公开算法适配；“独立于HP运行时”不等于clean-room。直接使用既有HPLIP/HP插件路径完成的功能不能计为新核心；JBIG公开算法移植的GPL义务另行记录。
 - **离线测试**：合成输入、捕获回复回放、模拟系统接口；不等于真实Windows/设备差分。
@@ -636,9 +638,9 @@ P01 输入增量：[严格 raw PBM/P4 的 1 位直通页](../reimplementation/pr
 | G02 | 家族共享传真/网络等模块 | 纳入全包分析，但M1136没有相应硬件能力 | 软件契约/离线模拟另验；不能据共享代码宣传M1136支持传真/Wi-Fi/ADF |
 | G03 | x86/x64等变体 | 71代码组已静态导出；已实现部分参考Windows x86及Linux x86-64静态材料，在Mac arm64验证Python逻辑；新增[EWS内核Win7/10两架构构建与结构核对](../reimplementation/ews-kernel-legacy/REPORT.md)，仍未加载 | 逐变体语义/布局对照，不能默认x86模型即验证x64 ABI |
 | G04 | 独立发行物、许可证及签名 | 新代码与原厂材料分离，JBIG移植保留GPL全文；新增仅装载生命周期的x86合成测试ZIP，含对应源码/构建记录/GPL，独立源码重建40个PE一致；新增[EWS九项纯源码包及五目标SYS/INF复建一致](../reimplementation/ews-kernel-legacy/REPORT.md)，没有Microsoft/原厂材料或凭据；Linux lab38 原生两次重建一致。lab44 已在真实 Pi 跨重启启动独立 CUPS 和 AirSane，Mac IPP 和重启后实扫通过，原队列及 AirSane 单元文件已恢复。[Linux 安装候选](../reimplementation/linux-deb/REPORT.md#lab38-原生重建与维护窗口)。Pi lab80 原生重建逐字节一致，lab80／lineart11 验收归档包括对应源码和已测试的回退包；旧 AirSane 切换检查所需 `iproute2` 已声明并通过隔离缺包对照，解包校验九项通过。[Pi 验收归档](../reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) | lab74 归档只读审计在 Mac 和 Pi 的结果一致；审计列出包级版权文件和逐文件标记缺口，但未认定可公开发行。[归档审计](../reimplementation/linux-deb/LICENSES.md#lab74-offline-release-readback)。继续核对 Linux 完整发行和依赖许可。lab40 成对卸载已在 Pi 隔离根验证；测试包不是整个驱动，不将原厂材料重新授权 |
-| G05 | Pi长期稳定性/重启恢复/备份 | 既有服务可用；部分长期测试未执行 | 另作部署运维验收，不冒充Windows驱动复刻进度 |
+| G05 | Pi长期稳定性/重启恢复/备份 | 历史候选已通过独立服务重启后实扫、同窗口扫描／打印／扫描及超过五小时自然空闲后的首次扫描。lab80 的成对回退已通过隔离包管理检查。 | 仍需当前候选实机的恢复、持续使用与现场回退证据；历史实机和隔离检查不能替代当前验收。 |
 
-G04 的现用 Pi 验收包包含 lab56、可选整平板构建、两份对应源码及 lineart9。两种驱动均通过成对 ARMv6 隔离升级、回退和卸载，源码与实际安装内容已逐项核对。Pi 用 lineart9 包内上游源码及补丁构建，按原始时间重放后得到逐字节一致的历史 Debian 包。新版入口在原生 Pi 的两个不同目录从源码构建出逐字节相同的 Debian 包，安装及色调回归通过。驱动的整体许可及源文件的许可记录仍待核对。[验收包与回执](../reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [历史包重建](../reimplementation/linux-airsane-service/TONE.md#pi-armv6-安装包与网络后端) · [可复现包](../reimplementation/linux-airsane-service/REPRODUCIBLE.md#pi-原生可复现包) · [源码与许可清单](../reimplementation/linux-deb/LICENSES.md)
+G04 的历史 lab56 Pi 验收包包含 lab56、可选整平板构建、两份对应源码及 lineart9。两种驱动均通过成对 ARMv6 隔离升级、回退和卸载，源码与实际安装内容已逐项核对。Pi 用 lineart9 包内上游源码及补丁构建，按原始时间重放后得到逐字节一致的历史 Debian 包。新版入口在原生 Pi 的两个不同目录从源码构建出逐字节相同的 Debian 包，安装及色调回归通过。驱动的整体许可及源文件的许可记录仍待核对。[验收包与回执](../reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [历史包重建](../reimplementation/linux-airsane-service/TONE.md#pi-armv6-安装包与网络后端) · [可复现包](../reimplementation/linux-airsane-service/REPRODUCIBLE.md#pi-原生可复现包) · [源码与许可清单](../reimplementation/linux-deb/LICENSES.md)
 
 ## 当前可运行成果
 

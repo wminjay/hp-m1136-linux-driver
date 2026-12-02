@@ -1,6 +1,6 @@
 # 项目最终目标与完成门槛
 
-当前交付为 HP M1136 的独立 Linux 驱动，以 Raspberry Pi Model B Rev2／ARMv6 为验收平台。原厂 Windows CAB 和既有 Windows 试验用于确定协议及功能行为。历史开发记录保留此前的 Windows 候选及其测试结果。[当前交付与验收](#1-交付范围)
+当前交付为 HP M1136 的独立 Linux 驱动，以 Raspberry Pi Model B Rev2／ARMv6 为验收平台。原厂 Windows CAB 和既有 Windows 试验用于确定协议及功能行为。历史开发记录保留此前的 Windows 候选及其测试结果。[当前交付与验收](#1-交付范围) · [lab80 证据与未闭合门槛](analysis/reimplementation/linux-deb/ACCEPTANCE.md)
 
 Pi 的 lab80／lineart11 验收归档包含候选、lab33／lineart5 回退包、对应的驱动源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。lab80 在 Pi ARMv6 两次原生构建逐字节一致，并通过隔离升级及回退，生产仍保持 lab33／lineart5。Git 中的装配入口及 lab80 清单在 Mac 与 Pi ARMv6 从单件重建了逐字节一致的封存归档。[装配方法](analysis/reimplementation/linux-deb/BUILD.md#reassemble-a-sealed-candidate)。lab66 的 600 dpi 整幅线稿修复经包内 SANE 及真实 `scanimage` 核对了 4,319,400 字节的合成 PBM。lab74 的只读审计在 Mac 与 Pi ARMv6 得到相同包、源码与 AirSane 构建材料清单；确认候选驱动缺包级版权文件且 21 个代码文件缺逐文件 SPDX 标记。lab75 补上旧 AirSane 切换检查使用的 `iproute2` 依赖，隔离缺包对照和 Pi 的 APT 模拟通过，驱动常规文件未改。候选的实体复测和公开发行许可仍待验收。lab80 与 lab33 的对应源码已逐文件对照 Git，并整理未标记源码、配置及权属待审清单；此举不授权公开发布。[权属待审清单](analysis/reimplementation/linux-deb/ATTRIBUTION-REVIEW.md) · [发行审计](analysis/reimplementation/linux-deb/LICENSES.md#lab74-offline-release-readback) · [验收归档](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [操作指南](analysis/reimplementation/linux-deb/OPERATOR.md)
 
