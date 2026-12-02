@@ -16,9 +16,10 @@ multidoc_formats=0
 multidoc_empty=0
 partial_document=0
 gzip_wire=0
+gzip_formats=0
 cancel_waiting_backend=0
 case "${1:-}" in
---multi-document-backend|--multi-document-formats|--multi-document-empty|--single-document-partial|--gzip-wire|--cancel-waiting-backend)
+--multi-document-backend|--multi-document-formats|--multi-document-empty|--single-document-partial|--gzip-wire|--gzip-formats|--cancel-waiting-backend)
     multidoc_backend=1
     if [ "$1" = --multi-document-formats ]; then
         multidoc_formats=1
@@ -28,6 +29,8 @@ case "${1:-}" in
         partial_document=1
     elif [ "$1" = --gzip-wire ]; then
         gzip_wire=1
+    elif [ "$1" = --gzip-formats ]; then
+        gzip_formats=1
     elif [ "$1" = --cancel-waiting-backend ]; then
         cancel_waiting_backend=1
     fi
@@ -118,6 +121,9 @@ fi
 if [ "$gzip_wire" = 1 ]; then
     cp "$lab/verify_gzip_wire.py" "$stage/"
 fi
+if [ "$gzip_formats" = 1 ]; then
+    cp "$lab/verify_gzip_formats.py" "$lab/verify_multidoc_formats.py" "$stage/"
+fi
 if [ "$native_ranges" = 1 ] && [ "$multidoc_backend" != 1 ]; then
     cp "$repo/driver_reimplementation/native/print_pdf_ranges.cc" "$stage/source/driver_reimplementation/native/"
 fi
@@ -145,6 +151,7 @@ limactl shell default -- nerdctl run --rm --pull=never --network none -i \
     -e M1136_LAYOUT_MULTIDOC_EMPTY="$multidoc_empty" \
     -e M1136_LAYOUT_PARTIAL_DOCUMENT="$partial_document" \
     -e M1136_LAYOUT_GZIP_WIRE="$gzip_wire" \
+    -e M1136_LAYOUT_GZIP_FORMATS="$gzip_formats" \
     -e M1136_LAYOUT_CANCEL_WAITING_BACKEND="$cancel_waiting_backend" \
     -e M1136_LAYOUT_EXPECT_PARTIAL="${M1136_LAYOUT_EXPECT_PARTIAL:-0}" \
     -e M1136_LAYOUT_RENDERER_CPU_LIMIT="${M1136_LAYOUT_RENDERER_CPU_LIMIT:-1}" \

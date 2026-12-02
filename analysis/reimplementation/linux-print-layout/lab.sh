@@ -303,6 +303,8 @@ elif [ "${M1136_LAYOUT_PARTIAL_DOCUMENT:-0}" = 1 ]; then
     probe=verify_partial_document.py
 elif [ "${M1136_LAYOUT_GZIP_WIRE:-0}" = 1 ]; then
     probe=verify_gzip_wire.py
+elif [ "${M1136_LAYOUT_GZIP_FORMATS:-0}" = 1 ]; then
+    probe=verify_gzip_formats.py
 elif [ "${M1136_LAYOUT_MULTIDOC_BACKEND:-0}" = 1 ]; then
     probe=verify_multidoc_backend.py
 fi

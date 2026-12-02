@@ -163,3 +163,35 @@ OS-imposed spool-file write failure and no receipt on budget rejection.
 [ARM64 multi-document replay](../../../toolchain/windows-driver-lab/local-gzip-budget/multi-document-empty.txt) ·
 [Pi multi-document replay](../../../toolchain/windows-driver-lab/local-gzip-budget/pi-empty.log) ·
 [Cross-architecture page selections](../../../toolchain/windows-driver-lab/local-gzip-budget/cross-arch-empty.txt)
+
+## PNG, plain text and explicit raw ZJS
+
+```sh
+sh analysis/reimplementation/linux-print-layout/replay.sh --gzip-formats
+```
+
+The lab submits the original compressed bytes over loopback IPP, not through
+`ipptool`'s file reader. For each of PNG, plain text and explicit raw ZJS,
+both `Print-Job` and `Send-Document` exercise a single gzip member, two
+members split after the first three input bytes, and a valid first member
+followed by a truncated trailer. PNG and text controls compare against exact
+rendered ZJS, while the raw control compares the backend write against the
+original ZJS bytes. Raw fixtures use one document and one copy, the supported
+passthrough contract. A mixed PNG/text job compares decoded page order and
+complete ZJS with an uncompressed control; corrupting either compressed
+member stream rejects the whole job before USB.
+
+A historical control at `00219be` used Bookworm's system gzip filter.
+It printed the single-member PNG but canceled the PNG split into two valid
+members. The same two-member input passes with the private helper.
+[System helper baseline](../../../toolchain/windows-driver-lab/local-gzip-formats/stock-gzip-baseline.txt)
+
+The isolated ARM64 Bookworm replay and the extracted lab73 package on Pi
+ARMv6 matched on 25 jobs: four plain controls, 13 successful compressed jobs
+byte-identical to their controls, and eight failures without a simulated USB
+attempt or persistent attempt record. The fixture uses the production
+backend with a modeled USB transport; the result is not a physical print
+or a new supported document format.
+[ARM64 results](../../../toolchain/windows-driver-lab/local-gzip-formats/arm64.txt) ·
+[Pi packaged results](../../../toolchain/windows-driver-lab/local-gzip-formats/pi-formats.log) ·
+[Cross-architecture comparison](../../../toolchain/windows-driver-lab/local-gzip-formats/cross-arch.txt)

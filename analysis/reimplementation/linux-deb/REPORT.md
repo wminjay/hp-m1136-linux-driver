@@ -8,6 +8,8 @@
 
 Pi ARMv6 从与 `60472aa` 一致的 77 个源文件两次原生构建 `0.1.0~lab73+roi1200`。安装包与对应源码可逐字节重建。与 lab72 相比，90 个常规包内文件中只有 `libsane-m1136.so.1` 内容变化。包内 SANE 模块在隐藏 USB 的 Pi 隔离单元，用合成工作进程验证描述符回收与 4,319,400 字节整幅线稿；系统 `scanimage` 的 PBM 与 ARM64 对照一致。隔离升级和回退通过，未切换生产。[原生构建](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/pi-build.log) · [包内对照](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/payload-audit.txt) · [包内 SANE 回放](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/pi-packaged-sane.log) · [成对验收](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/pi-pair.log)
 
+Pi 解包的 lab73 另通过 25 项非 PDF gzip 回放，与 ARM64 的成功 ZJS 摘要和失败行为完全一致。PNG、纯文本、单份直通 ZJS 及混合文档均使用真实 IPP；无实体 USB。[格式回放](../linux-print-layout/GZIP-IPP.md#png-plain-text-and-explicit-raw-zjs)
+
 归档 SHA-256 为 `386b42cf66b3faeafd9e38b7e7c4a3b7e73910d3c2a80b298ae57b524cd5d2bc`，两次装配一致，解包九项校验通过。实体复验和公开发行许可仍未完成。[解包校验](../../../toolchain/windows-driver-lab/linux-armhf-lab73-candidate/readback.txt)
 
 ### lab72 的打印输入取消候选

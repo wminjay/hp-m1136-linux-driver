@@ -6,7 +6,7 @@
 
 新源码接通了私有 gzip 滤镜与 PDF 页范围滤镜：只在完整 gzip 成员、运行期标记和解压长度均核对后允许确认空选择。ARM64 和 Pi ARMv6 解包候选的 30 项隔离 IPP 提交结果一致，覆盖两种多页合一设置、空选择与可打印文档混排及整份零页；损坏的压缩成员或畸形 PDF 使试验作业零 USB 尝试。这不是实体出纸证明，也不改变已封存的 lab69。[压缩 PDF 空选择](analysis/reimplementation/linux-print-layout/GZIP-IPP.md#verified-empty-selections-in-compressed-pdf-jobs)
 
-lab71 给私有 gzip 滤镜设置单文档 129 MiB 压缩输入、128 MiB 解压数据和 4096 成员上限。Pi ARMv6 包内 15 项原始 IPP 请求和 32 项页范围用例与 ARM64 隔离结果一致，超限不会让同作业内其他页面送印。这不是调度器总磁盘配额。[压缩暂存上限](analysis/reimplementation/linux-print-layout/GZIP-IPP.md#gzip-spool-limits-after-lab70)
+lab71 给私有 gzip 滤镜设置单文档 129 MiB 压缩输入、128 MiB 解压数据和 4096 成员上限。Pi ARMv6 包内 15 项原始 IPP 请求和 32 项页范围用例与 ARM64 隔离结果一致，超限不会让同作业内其他页面送印。这不是调度器总磁盘配额。lab73 的隔离回放再覆盖 PNG、纯文本、单份直通 ZJS 和 PNG／文本混合件；25 项结果与 ARM64 一致，13 份有效压缩作业的 ZJS 逐字节匹配未压缩对照，8 份损坏作业没有 USB 尝试。[非 PDF 压缩输入](analysis/reimplementation/linux-print-layout/GZIP-IPP.md#png-plain-text-and-explicit-raw-zjs)[压缩暂存上限](analysis/reimplementation/linux-print-layout/GZIP-IPP.md#gzip-spool-limits-after-lab70)
 
 lab73 的 SANE 在最后一次成功读取像素后立即关闭匿名图像暂存文件，客户端不必关闭句柄才能释放空间。ARM64 和 Pi ARMv6 分别验证描述符回收、实际参数、EOF 和同句柄复扫；实用 `scanimage` 输出的整幅合成线稿逐字节一致。[扫描暂存回收](analysis/reimplementation/linux-sane-backend/REPORT.md#最后像素交付后立即释放暂存)
 
