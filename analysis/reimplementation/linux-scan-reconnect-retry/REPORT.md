@@ -103,6 +103,14 @@ Pi ARMv6 在无 USB 的隔离单元运行 67 项恢复测试。测试覆盖失�
 
 三种用例均复现 lab76 基线未拒绝：探测期间替换文件、探测期间改成 `print`，以及写恢复意图时同 inode 重写 `scan`。修订在本地通过 73 项回归，在 Pi ARMv6 无 USB 隔离单元通过 70 项。修订已进入 lab77，解包的实际恢复脚本在 Pi 隔离单元重新通过这 70 项测试。仍未执行实体恢复。[lab77 包内回归](../../../toolchain/windows-driver-lab/local-lab77-lease-generation/pi-model.log)。[基线](../../../toolchain/windows-driver-lab/local-scan-lease-generation/lab76-baseline.txt) · [Pi 回归](../../../toolchain/windows-driver-lab/local-scan-lease-generation/pi-tests.txt)
 
+### 两次落盘后重新核对连接和服务
+
+lab78 中，GET6 尝试记录落盘后到发请求前、恢复意图落盘后到清除租约前，没有重新核对完整的连接与服务状态。新源码在写完尝试记录后、确认 GET6 返回并关闭后、准备写恢复意图时以及写完意图后，重新核对 USB 地址、内核连接事件、暂停服务及原 `scan` 租约。任一不匹配时中止，不清租约、不拉起服务。连接身份包括启动 ID 和内核连接事件时刻，单凭同一 USB 地址不算同一次连接。
+
+基线上的四个失败用例覆盖写尝试记录时同地址重连、探测过程中同地址重连、写恢复意图时同地址重连、写恢复意图时出现服务启动任务。修复后，写尝试记录时发现换连接则不发 GET6；已发请求但连接变化时不写结算。若意图已经写出则保留，之后仍按证据匹配规则处置，不删除或覆盖意图来绕过检查。服务任务撤销且所有证据仍匹配时，可用既有结算继续，不重发 GET6。这些检查不使外部设备或 systemd 操作原子化。
+
+本机和 Pi ARMv6 隔离单元各通过 63 项恢复及采集窗口回归。修订尚未打包；lab78 以实体故障回执做只读复查仍没有新的重连，也没有发送任何 USB 请求。[基线](../../../toolchain/windows-driver-lab/local-scan-recovery-publication/lab78-baseline.txt) · [Pi 回归](../../../toolchain/windows-driver-lab/local-scan-recovery-publication/pi-tests.txt) · [只读检查](../../../toolchain/windows-driver-lab/local-scan-recovery-publication/pi-lab78-readonly.txt)
+
 ### 尝试记录之前核对探测运行环境
 
 生产 lab33 未安装新版探测器。原流程若拿新版恢复脚本直接尝试，可在子进程尚未启动时就消耗该次连接的尝试记录。现在活动扫描恢复先核对探测器和配套原生库是 root 所有、不可由组或其他账户写入的常规文件，并检查探测器的执行和读取位、库的读取位。缺文件或元数据不符时，保留原租约、不启动探测器、不写尝试记录，也不启动服务；补齐环境后同一已核验连接可尝试一次。已有尝试仍禁止重复，已有结算可按既有规则续接。配置查询恢复的 `scan-query` 也在启动探测前检查运行环境。只读恢复模式不要求安装探测器。本检查不代替子进程的库摘要、设备身份、GET6 和释放检查。

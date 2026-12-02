@@ -415,7 +415,7 @@ def require_same_scan_lease(fd, original):
             os.pread(fd, 6, 0) == b'scan\n', 'The pending scan lease changed during recovery')
 
 
-def settle_scan_probe(control, evidence, connection, lease_fd, lease_info, scan_services):
+def settle_scan_probe(control, evidence, connection, lease_fd, lease_info, require_admission):
     # A reassigned USB address alone does not identify one connection.
     prefix = f"reconnect-probe-{connection['boot_id']}-{connection['attached_monotonic_usec']}"
     record = {key: evidence[key] for key in ('child_sha256', 'new_address', 'lease_inode', 'lease_device')}
@@ -437,14 +437,14 @@ def settle_scan_probe(control, evidence, connection, lease_fd, lease_info, scan_
             save(control, attempt, record)
         except FileExistsError:
             raise ValueError(retry_error) from None
+        # Publishing an attempt can block. Do not send to a different
+        # connection or a changed lease just because the intent is durable.
+        require_admission()
         require_scan_settings(evidence['new_address'], lease_fd)
-        raw = None
+        require_admission()
+        save(control, settled, record)
     else:
         require(json.loads(raw) == record, 'Settled SCAN settings probe does not match this recovery')
-    require((states() | independent_states()) == scan_services, 'Printer or scanner services changed during recovery')
-    require_same_scan_lease(lease_fd, lease_info)
-    if raw is None:
-        save(control, settled, record)
 
 
 def recover(control, digest, restore, *, independent=False):
@@ -509,21 +509,32 @@ def recover(control, digest, restore, *, independent=False):
             validate_independent_setup(current)
         if not restore:
             return dict(evidence, restored=False)
+        def require_connection():
+            require(address() == new and reconnect(*reconnect_args) == connection and address() == new,
+                    'The USB connection changed during recovery')
+
         if pending:
             scan_services = current if independent else current | independent_states()
-            require(all(row['ActiveState'] == 'inactive' and not row.get('Job') for row in scan_services.values()),
+            require(scan_services.keys() == set(UNITS + INDEPENDENT_UNITS) and
+                    all(row['ActiveState'] == 'inactive' and not row.get('Job') for row in scan_services.values()),
                     'Pause printer and scanner services before probing SCAN')
-            settle_scan_probe(control, base, connection, stream.fileno(), info, scan_services)
-        require(address() == new and reconnect(*reconnect_args) == connection,
-                'The USB connection changed during recovery')
-        if pending:
-            require_same_scan_lease(stream.fileno(), info)
+
+            def require_admission():
+                require((states() | independent_states()) == scan_services,
+                        'Printer or scanner services changed during recovery')
+                require_connection()
+                require_same_scan_lease(stream.fileno(), info)
+
+            settle_scan_probe(control, base, connection, stream.fileno(), info, require_admission)
+            require_admission()
             if intent is None:
                 save(control, 'reconnect-intent.json', evidence)
-            require_same_scan_lease(stream.fileno(), info)
+                require_admission()
             stream.truncate(0)
             stream.flush()
             os.fsync(stream.fileno())
+        else:
+            require_connection()
         if independent:
             # Hold the now-empty lease through startup so a job cannot reach USB mid-transition.
             start_independent(current, desired)

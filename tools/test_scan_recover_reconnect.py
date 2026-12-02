@@ -604,6 +604,76 @@ class ReconnectRetryTests(unittest.TestCase):
         self.settings_probe.assert_called_once()
         self.assertFalse(self.starts)
 
+    def test_reconnect_during_attempt_publication_does_not_probe_new_connection(self):
+        save = recovery.save
+        previous = self.connection
+
+        def reconnect_after_attempt(control, name, evidence):
+            save(control, name, evidence)
+            if name.endswith('-attempt.json'):
+                self.connection = dict(previous, attached_monotonic_usec=300)
+
+        with patch.object(recovery, 'save', side_effect=reconnect_after_attempt):
+            with self.assertRaisesRegex(ValueError, 'USB connection changed during recovery'):
+                self.run_recovery()
+        self.settings_probe.assert_not_called()
+        self.assertEqual(self.lease.read_bytes(), b'scan\n')
+        self.assertFalse(self.starts)
+        self.assertEqual(len(list(self.control.glob('*-attempt.json'))), 1)
+        self.assertFalse(list(self.control.glob('*-settled.json')))
+        self.assertFalse((self.control / 'reconnect-intent.json').exists())
+        self.assertTrue(self.run_recovery()['restored'])
+        self.settings_probe.assert_called_once()
+
+    def test_probe_cannot_settle_after_same_address_reconnect(self):
+        def reconnect_after_probe(*_):
+            self.connection = dict(self.connection, attached_monotonic_usec=300)
+
+        self.settings_probe.side_effect = reconnect_after_probe
+        with self.assertRaisesRegex(ValueError, 'USB connection changed during recovery'):
+            self.run_recovery()
+        self.assertEqual(self.lease.read_bytes(), b'scan\n')
+        self.assertFalse(self.starts)
+        self.assertEqual(len(list(self.control.glob('*-attempt.json'))), 1)
+        self.assertFalse(list(self.control.glob('*-settled.json')))
+        self.assertFalse((self.control / 'reconnect-intent.json').exists())
+
+    def test_reconnect_during_restore_intent_retains_the_lease(self):
+        save = recovery.save
+
+        def reconnect_after_intent(control, name, evidence):
+            save(control, name, evidence)
+            if name == 'reconnect-intent.json':
+                self.connection = dict(self.connection, attached_monotonic_usec=300)
+
+        with patch.object(recovery, 'save', side_effect=reconnect_after_intent):
+            with self.assertRaisesRegex(ValueError, 'USB connection changed during recovery'):
+                self.run_recovery()
+        self.assertEqual(self.lease.read_bytes(), b'scan\n')
+        self.assertFalse(self.starts)
+        self.settings_probe.assert_called_once()
+        self.assertTrue((self.control / 'reconnect-intent.json').is_file())
+        self.assertFalse((self.control / 'reconnect-restored.json').exists())
+
+    def test_service_job_during_restore_intent_retains_the_lease(self):
+        save = recovery.save
+
+        def queue_after_intent(control, name, evidence):
+            save(control, name, evidence)
+            if name == 'reconnect-intent.json':
+                self.independent['m1136-airsaned.service']['Job'] = '99'
+
+        with patch.object(recovery, 'save', side_effect=queue_after_intent):
+            with self.assertRaisesRegex(ValueError, 'services changed during recovery'):
+                self.run_recovery()
+        self.assertEqual(self.lease.read_bytes(), b'scan\n')
+        self.assertFalse(self.starts)
+        self.settings_probe.assert_called_once()
+        self.assertFalse((self.control / 'reconnect-restored.json').exists())
+        del self.independent['m1136-airsaned.service']['Job']
+        self.assertTrue(self.run_recovery()['restored'])
+        self.settings_probe.assert_called_once()
+
     def test_service_activity_after_probe_prevents_clearing_the_lease(self):
         def activate_service(*_):
             self.current['cups.socket']['ActiveState'] = 'active'
