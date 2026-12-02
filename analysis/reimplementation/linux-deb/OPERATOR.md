@@ -1,6 +1,6 @@
 # HP M1136 的 Pi 候选操作指南
 
-lab80+roi1200 与 lineart11 面向已配置的 Raspberry Pi Model B Rev 2、Raspberry Pi OS Bookworm armhf 和通过 USB 连接的 HP M1136。两包通过 Pi ARMv6 隔离安装、回退和卸载。lab80 的实体复验仍待完成，生产仍为 lab33／lineart5。以下步骤用于准备候选组合和维护窗口。公开发行许可仍待核对。[lab80 验收](REPORT.md#lab80-的扫描恢复预检) · [源码与许可清单](LICENSES.md)
+lab80+roi1200 与 lineart11 面向已配置的 Raspberry Pi Model B Rev 2、Raspberry Pi OS Bookworm armhf 和通过 USB 连接的 HP M1136。两包通过 Pi ARMv6 隔离安装、回退和卸载。lab80 的实体复验仍待完成，生产仍为 lab33／lineart5。以下步骤用于准备候选组合和维护窗口。公开发行许可仍待核对。[lab80 验收](REPORT.md#lab80-的扫描恢复预检) · [源码与许可清单](LICENSES.md) · [lab80／lab33 权属待审清单](ATTRIBUTION-REVIEW.md)
 
 ## 文件和校验
 
