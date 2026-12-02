@@ -425,7 +425,8 @@ class ReconnectRetryTests(unittest.TestCase):
             if info.st_ino != inode:
                 return info
             return SimpleNamespace(st_uid=0, st_gid=info.st_gid, st_ino=info.st_ino, st_dev=info.st_dev,
-                                   st_nlink=info.st_nlink, st_mode=info.st_mode, st_mtime_ns=info.st_mtime_ns)
+                                   st_nlink=info.st_nlink, st_mode=info.st_mode, st_mtime_ns=info.st_mtime_ns,
+                                   st_ctime_ns=info.st_ctime_ns)
 
         def root_receipt(control, name):
             return (control / name).read_bytes(), 0
@@ -554,6 +555,54 @@ class ReconnectRetryTests(unittest.TestCase):
         self.assertFalse(self.starts)
         self.assertTrue(self.run_recovery()['restored'])
         self.settings_probe.assert_called_once()
+
+    def test_replacement_during_probe_preserves_both_leases(self):
+        previous = self.lease.with_name('previous-lease')
+
+        def replace_lease(*_):
+            self.lease.rename(previous)
+            self.lease.write_bytes(b'scan\n')
+            self.lease.chmod(0o660)
+
+        self.settings_probe.side_effect = replace_lease
+        with self.assertRaisesRegex(ValueError, 'pending scan lease changed'):
+            self.run_recovery()
+        self.assertEqual(previous.read_bytes(), b'scan\n')
+        self.assertEqual(self.lease.read_bytes(), b'scan\n')
+        self.assertFalse(self.starts)
+        self.assertEqual(len(list(self.control.glob('*-attempt.json'))), 1)
+        self.assertFalse(list(self.control.glob('*-settled.json')))
+        self.assertFalse((self.control / 'reconnect-intent.json').exists())
+
+    def test_changed_marker_during_probe_is_not_cleared(self):
+        self.settings_probe.side_effect = lambda *_: self.lease.write_bytes(b'print\n')
+        with self.assertRaisesRegex(ValueError, 'pending scan lease changed'):
+            self.run_recovery()
+        self.assertEqual(self.lease.read_bytes(), b'print\n')
+        self.assertFalse(self.starts)
+        self.assertFalse(list(self.control.glob('*-settled.json')))
+
+    def test_rewritten_marker_after_intent_cannot_reuse_settled_probe(self):
+        save = recovery.save
+        inode = self.lease.stat().st_ino
+
+        def rewrite_marker(control, name, evidence):
+            save(control, name, evidence)
+            if name == 'reconnect-intent.json':
+                original = self.lease.stat()
+                self.lease.write_bytes(b'scan\n')
+                os.utime(self.lease, ns=(original.st_atime_ns, original.st_mtime_ns - 1_000_000_000))
+
+        with patch.object(recovery, 'save', side_effect=rewrite_marker):
+            with self.assertRaisesRegex(ValueError, 'pending scan lease changed'):
+                self.run_recovery()
+        self.assertEqual(self.lease.stat().st_ino, inode)
+        self.assertEqual(self.lease.read_bytes(), b'scan\n')
+        self.assertFalse(self.starts)
+        with self.assertRaisesRegex(ValueError, 'Settled SCAN settings probe does not match'):
+            self.run_recovery()
+        self.settings_probe.assert_called_once()
+        self.assertFalse(self.starts)
 
     def test_service_activity_after_probe_prevents_clearing_the_lease(self):
         def activate_service(*_):
