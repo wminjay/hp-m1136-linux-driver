@@ -55,11 +55,16 @@ def pages(data):
 def run(name, documents, *, copies=1, collated=True, success, print_job=False, invoked=True):
     if print_job:
         (filename, mime_type), = documents
+        copy_options = ''
+        if copies != 1 or not collated:
+            order = 'collated' if collated else 'uncollated'
+            copy_options = (f'ATTR integer copies {copies}\n'
+                            f'ATTR keyword multiple-document-handling separate-documents-{order}-copies\n')
         response = request('Print-Job', f'''ATTR name job-name {name}
 ATTR mimetype document-format {mime_type}
 GROUP job-attributes-tag
 ATTR keyword media iso_a4_210x297mm
-FILE {filename}''')
+{copy_options}FILE {filename}''')
         job = field(response, 'job-id', 'integer')
         state = wait_for_job(name, job)
     else:

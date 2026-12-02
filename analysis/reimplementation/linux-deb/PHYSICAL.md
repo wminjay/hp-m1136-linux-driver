@@ -23,6 +23,10 @@ sudo -n /bin/sh "$reviewed_launcher" --check \
 
 只有打印机重新上电、`--check` 核对通过并确认进入恢复窗口后，才将模式换成 `--restore-legacy`。该模式在同一临时单元内先做只读检查，失败就不执行 `--restore`；通过后由包内恢复程序验证、探测、结算，并且只恢复原 legacy 活跃集，不切换独立服务。此模式尚未实机运行。若 SSH 中断，先检查入口输出中的单元和原 `root-control` 记录，不认为单元已退出，不盲目重启；暂存目录不会自动删除。
 
+## 恢复后的 A4 份数与顺序检查
+
+先完成回执绑定的设备恢复，再进入候选打印窗口。[A/B 纸面样张](../linux-print-copies-boundary/PHYSICAL.md)分别核对两份逐份整理和非逐份整理，不能以 CUPS 完成或页数计数代替逐张观察。[已打印标尺样张](../print-cups-single-sheet/GEOMETRY.md)用于另行测量横纵缩放和纸边定位，无需为测量重新出纸。
+
 ## lab55 和 lineart8 临时实机验收
 
 保留已准备的封存 150 dpi 灰度采集作为静置后的首个 USB 事务。它验收并释放资源后，另开窗口，用 lab55 和 lineart8 验证一份已知原稿的 eSCL 灰度图。eSCL 回退后可另开全停服务的暂停窗口，做两次只读 EWS 查询。
