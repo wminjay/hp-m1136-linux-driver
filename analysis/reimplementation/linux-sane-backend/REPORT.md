@@ -64,6 +64,12 @@ ARM64 的优化及 ASan／UBSan 构建、Pi ARMv6 的优化构建均通过。两
 
 ARM64 上用新原生用例复现 lab73 源码在 `CANCELLED` 之后仍持有文件的行为，优化及 ASan／UBSan 构建均通过修复后的测试。Pi ARMv6 也验证了尚未读图和只读一部分就取消的两种情况，以及同句柄的正常复扫。真实 `scanimage` 配合合成工作进程重放整幅线稿，PBM 仍逐字节相同。以上不涉及实体 USB。[ARM64 基线和修复](../../../toolchain/windows-driver-lab/local-sane-cancelled-spool/arm64.txt) · [Pi 回放](../../../toolchain/windows-driver-lab/local-sane-cancelled-spool/pi.txt)
 
+### USB 已释放后的交付取消
+
+USB 采集已明确结束并关闭后，工作进程还要核验图像再通过管道发送像素。lab77 的这一阶段不再使用采集时的取消处理，SIGTERM 会直接终止进程，SANE 报 I/O 错误。工作进程现在仅对已确认关闭的图像，在交付期间捕获取消，并在校验块、输出块和最终 flush 前后检查取消。若取消发生在核验期间，不发帧头；若已发部分数据，退出状态 130 使 SANE 不发布该帧并清理暂存。未知采集结果及图像损坏仍不被当作正常取消，也不改变 USB 租约或硬件取消规则。
+
+新测试在第一块像素写出时注入实际 SIGTERM；lab77 基线仍进入原信号处理器，修订版返回取消且不发送后续块。原生测试用写入帧头和部分像素后退出 130 的工作进程，验证 SANE 返回取消、没有可读图像或遗留文件描述符，随后仍可正常扫描。主机 92 项回归、ARM64 原生隔离测试及 Pi ARMv6 的 9 项工作进程测试和原生隔离测试通过。未访问实体 USB，也未更新封存包。[Pi 验证](../../../toolchain/windows-driver-lab/local-sane-worker-delivery-cancel/pi-targeted.log) · [基线](../../../toolchain/windows-driver-lab/local-sane-worker-delivery-cancel/lab77-baseline.txt) · [原生模型](../../../toolchain/windows-driver-lab/local-sane-worker-delivery-cancel/arm64-native.txt)
+
 ## 分块交付与高分辨率预算
 
 SANE 工作进程先分块核对完整 PGM／PPM 的头、长度和原回执摘要，校验通过后才发出 `M113` 头。发送前逐块重算累积摘要，发送过程中出现的变化使工作进程退出失败。SANE 只有在收齐图像并确认子进程实际退出 0 后才提供像素。采集阶段及实体设备原始帧、USB 读入和回执格式继续沿用当前路径。输出报错发生在已确认 RELEASE、关闭及归档之后。[工作进程](../../../tools/scan_sane_worker.py) · [SANE 后端](../../../driver_reimplementation/native/sane_m1136.c)

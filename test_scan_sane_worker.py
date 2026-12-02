@@ -3,6 +3,7 @@ import hashlib
 from io import BytesIO
 import os
 from pathlib import Path
+import signal
 import struct
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -100,6 +101,56 @@ class SaneWorkerTest(unittest.TestCase):
             stream = MutatingStream()
             with self.assertRaisesRegex(OSError, 'changed during delivery'):
                 worker.send_pixels(root, receipt, 'Gray8', stream)
+            self.assertEqual(stream.getvalue(), struct.pack('>4sIII', b'M113', width, height, 1)
+                             + pixels[:worker.PIXEL_BLOCK_BYTES])
+
+    def test_delivery_cancellation_before_header_writes_nothing(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            pnm = b'P5\n512 256\n255\n' + bytes(512 * 256)
+            (root / 'image.pgm').write_bytes(pnm)
+            receipt = dict(width=512, height=256, pgm_sha256=hashlib.sha256(pnm).hexdigest())
+            output = BytesIO()
+            stopped = Mock(side_effect=(False, False, True))
+            with self.assertRaises(worker.DeliveryCancelled):
+                worker.send_pixels(root, receipt, 'Gray8', output, stopped=stopped)
+            self.assertEqual(output.getvalue(), b'')
+
+    def test_term_during_delivery_exits_canceled_without_a_complete_frame(self):
+        width, height = 512, 256
+        pixels = bytes(width * height)
+        pnm = b'P5\n512 256\n255\n' + pixels
+
+        class TerminatingStream(BytesIO):
+            def write(self, data):
+                result = super().write(data)
+                if result == worker.PIXEL_BLOCK_BYTES:
+                    signal.raise_signal(signal.SIGTERM)
+                return result
+
+        def provider(output, *args, **kwargs):
+            output.mkdir()
+            (output / 'image.pgm').write_bytes(pnm)
+            return dict(result='scan-complete-and-closed', width=width, height=height,
+                        pgm_sha256=hashlib.sha256(pnm).hexdigest())
+
+        def unexpected_term(*_):
+            self.fail('Delivery used the preceding SIGTERM handler')
+
+        preceding = signal.signal(signal.SIGTERM, unexpected_term)
+        self.addCleanup(signal.signal, signal.SIGTERM, preceding)
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            stream = TerminatingStream()
+            with patch.object(worker, 'STATE', root), patch.object(worker, 'MAINTENANCE_UID', os.geteuid()), \
+                    patch.object(worker, 'configured_pin', return_value='1' * 64), \
+                    patch.object(worker, 'read_template', return_value=settings().to_wire()), \
+                    patch.object(worker, 'device_address', return_value=6), \
+                    patch.object(worker, 'execute_capture', side_effect=provider) as capture, \
+                    patch.object(worker, 'sys', SimpleNamespace(stdout=SimpleNamespace(buffer=stream))):
+                self.assertEqual(worker.main(self.service_args()), worker.CANCEL)
+            capture.assert_called_once()
+            self.assertIs(signal.getsignal(signal.SIGTERM), unexpected_term)
             self.assertEqual(stream.getvalue(), struct.pack('>4sIII', b'M113', width, height, 1)
                              + pixels[:worker.PIXEL_BLOCK_BYTES])
 

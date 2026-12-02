@@ -69,6 +69,10 @@ if sys.argv[2] == '600':
         raise SystemExit(5)
     Path('worker.600').touch()
 
+if Path('worker.cancel-delivery').exists():
+    sys.stdout.buffer.write(struct.pack('>4sIII', b'M113', 2, 2, 3) + b'012')
+    raise SystemExit(130)
+
 if Path('worker.large').exists():
     width, height = 4093, 2277
     sys.stdout.buffer.write(struct.pack('>4sIII', b'M113', width, height, 3))

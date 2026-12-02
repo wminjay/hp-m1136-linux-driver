@@ -73,6 +73,12 @@ static void check_spool(SANE_Handle handle) {
           sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_INVAL && !count &&
           descriptor_count() == descriptors, "short spool write exposes no frame or descriptor");
 
+    marker("worker.cancel-delivery");
+    check(sane_m1136_start(handle) == SANE_STATUS_CANCELLED &&
+          sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_INVAL && !count &&
+          descriptor_count() == descriptors && unlink("worker.cancel-delivery") == 0,
+          "worker cancellation after a partial delivery exposes no frame or descriptor");
+
     marker("worker.large");
     struct rusage before, after;
     check(getrusage(RUSAGE_SELF, &before) == 0, "measure peak memory before large frame");

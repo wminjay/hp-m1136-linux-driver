@@ -8,7 +8,7 @@
 
 lab71 给私有 gzip 滤镜设置单文档 129 MiB 压缩输入、128 MiB 解压数据和 4096 成员上限。Pi ARMv6 包内 15 项原始 IPP 请求和 32 项页范围用例与 ARM64 隔离结果一致，超限不会让同作业内其他页面送印。这不是调度器总磁盘配额。lab73 的隔离回放再覆盖 PNG、纯文本、单份直通 ZJS 和 PNG／文本混合件；25 项结果与 ARM64 一致，13 份有效压缩作业的 ZJS 逐字节匹配未压缩对照，8 份损坏作业没有 USB 尝试。[非 PDF 压缩输入](analysis/reimplementation/linux-print-layout/GZIP-IPP.md#png-plain-text-and-explicit-raw-zjs)[压缩暂存上限](analysis/reimplementation/linux-print-layout/GZIP-IPP.md#gzip-spool-limits-after-lab70)
 
-lab73 的 SANE 在最后一次成功读取像素后立即关闭匿名图像暂存文件，客户端不必关闭句柄才能释放空间。ARM64 和 Pi ARMv6 分别验证描述符回收、实际参数、EOF 和同句柄复扫；实用 `scanimage` 输出的整幅合成线稿逐字节一致。[扫描暂存回收](analysis/reimplementation/linux-sane-backend/REPORT.md#最后像素交付后立即释放暂存)。lab74 也在客户端取得取消结果时丢弃未读暂存，ARM64 和 Pi ARMv6 验证无像素交付且同句柄可复扫；不改变实体采集中的取消条件。[读取取消回放](analysis/reimplementation/linux-sane-backend/REPORT.md#客户端取消读取时丢弃未读图像)
+lab73 的 SANE 在最后一次成功读取像素后立即关闭匿名图像暂存文件，客户端不必关闭句柄才能释放空间。ARM64 和 Pi ARMv6 分别验证描述符回收、实际参数、EOF 和同句柄复扫；实用 `scanimage` 输出的整幅合成线稿逐字节一致。[扫描暂存回收](analysis/reimplementation/linux-sane-backend/REPORT.md#最后像素交付后立即释放暂存)。新工作进程在 USB 已释放后的像素核验、交付阶段正确响应 SIGTERM，SANE 不发布取消时只收到的部分图像。[交付取消](analysis/reimplementation/linux-sane-backend/REPORT.md#usb-已释放后的交付取消)。lab74 也在客户端取得取消结果时丢弃未读暂存，ARM64 和 Pi ARMv6 验证无像素交付且同句柄可复扫；不改变实体采集中的取消条件。[读取取消回放](analysis/reimplementation/linux-sane-backend/REPORT.md#客户端取消读取时丢弃未读图像)
 
 新打印后端在等滤镜管道时也能响应取消。ARM64 隔离 CUPS 和 Pi ARMv6 解包候选的 `Cancel-Job` 均在写端保持打开时使后端退出，没有进入 USB；随后同一 PDF 正常完成一次模拟写入。此前 lab71 的等待已复现，真实 USB 写入中的取消仍待验收。[取消回放](analysis/reimplementation/linux-print-status/REPORT.md#等待滤镜输出时取消打印)
 

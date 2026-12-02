@@ -17,7 +17,7 @@ from driver_reimplementation.scanner_capture_run import plan
 from driver_reimplementation.scanner_settings import ScanRect
 from driver_reimplementation import scanner_capture_profile as full_platen
 from driver_reimplementation.usb_lease import UsbUnavailable
-from tools.scan_capture_once import (CANCELLED, ScanWindowBusy, execute_capture, read_template,
+from tools.scan_capture_once import (CANCELLED, ScanWindowBusy, capture_cancellation, execute_capture, read_template,
                                      require_legacy_idle, require_paused, require_pi_account, require_scanner_identity)
 
 CONFIG = Path('/etc/m1136-independent')
@@ -62,7 +62,16 @@ def configured_pin(directory):
         os.close(fd)
 
 
-def send_pixels(path, receipt, mode, stream, *, profile=None):
+class DeliveryCancelled(Exception):
+    """A canceled delivery of an already closed capture."""
+
+
+def send_pixels(path, receipt, mode, stream, *, profile=None, stopped=lambda: False):
+    def check_cancel():
+        if stopped():
+            raise DeliveryCancelled
+
+    check_cancel()
     extension, components, magic = ('ppm', 3, 'P6') if mode == 'RGB8' else ('pgm', 1, 'P5')
     width, height = receipt['width'], receipt['height']
     if type(width) is not int or type(height) is not int or not 1 <= width <= 65536 or height < 1:
@@ -90,6 +99,7 @@ def send_pixels(path, receipt, mode, stream, *, profile=None):
         if image.read(len(prefix)) != prefix:
             raise OSError('Captured image differs from its receipt')
         for offset in offsets:
+            check_cancel()
             length = min(PIXEL_BLOCK_BYTES, pixel_bytes - offset)
             block = image.read(length)
             if len(block) != length:
@@ -104,8 +114,10 @@ def send_pixels(path, receipt, mode, stream, *, profile=None):
         # before publishing any image.
         image.seek(len(prefix))
         digest = hashlib.sha256(prefix)
+        check_cancel()
         stream.write(struct.pack('>4sIII', b'M113', width, height, components))
         for offset, verified in zip(offsets, checkpoints):
+            check_cancel()
             length = min(PIXEL_BLOCK_BYTES, pixel_bytes - offset)
             block = image.read(length)
             digest.update(block)
@@ -114,7 +126,9 @@ def send_pixels(path, receipt, mode, stream, *, profile=None):
             stream.write(block)
         if image.read(1):
             raise OSError('Captured image changed during delivery')
+    check_cancel()
     stream.flush()
+    check_cancel()
 
 
 def main(argv=None):
@@ -165,8 +179,13 @@ def main(argv=None):
             return CANCEL
         if receipt['result'] != 'scan-complete-and-closed':
             return IO_ERROR
-        send_pixels(pixels, receipt, args.mode, sys.stdout.buffer, profile=profile)
+        # Only a confirmed closed capture reaches delivery. Cancellation here
+        # must not mask an uncertain USB result during acquisition.
+        with capture_cancellation() as stopped:
+            send_pixels(pixels, receipt, args.mode, sys.stdout.buffer, profile=profile, stopped=stopped)
         return 0
+    except DeliveryCancelled:
+        return CANCEL
     except (FileNotFoundError, PermissionError):
         return ACCESS
     except (UsbUnavailable, ScanWindowBusy):
