@@ -58,6 +58,12 @@ SANE 前端以 16 KiB 分块写入 `/var/tmp` 的匿名临时文件。文件系�
 
 ARM64 的优化及 ASan／UBSan 构建、Pi ARMv6 的优化构建均通过。两边的真实 `scanimage` 从合成工作进程收到同一份 4,319,400 字节整幅线稿，核对所有位和行填充，PBM 摘要一致。随后用 lab73 包内二进制在 Pi 重放并得到相同 PBM。ARM64 另通过 1200 dpi 固定灰度选区及灰度／彩色条带的合成 `scanimage` 回放，主机 292 项扫描回归通过。这些测试没有实体 USB，也未切换生产。[ARM64 基线和修复](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/arm64.txt) · [Pi ARMv6 和 scanimage](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/pi.txt) · [Pi 包内回放](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/pi-packaged-sane.log) · [1200 dpi 条带](../../../toolchain/windows-driver-lab/local-sane-spool-retirement/strips-arm64.txt)
 
+### 客户端取消读取时丢弃未读图像
+
+在采集已结束、客户端尚未读完时，`sane_cancel` 仍只设置可从信号处理器使用的标记，不直接关闭其它调用可能正在使用的文件描述符。之后 `sane_read` 发现标记会关闭并丢弃暂存，返回 `CANCELLED` 和零字节；重复读仍为 `CANCELLED`。若客户端不再发起读取，关闭句柄或重新开始时仍会清理。不改变采集中取消所需的设备协议与恢复条件。
+
+ARM64 上用新原生用例复现 lab73 源码在 `CANCELLED` 之后仍持有文件的行为，优化及 ASan／UBSan 构建均通过修复后的测试。Pi ARMv6 也验证了尚未读图和只读一部分就取消的两种情况，以及同句柄的正常复扫。真实 `scanimage` 配合合成工作进程重放整幅线稿，PBM 仍逐字节相同。以上不涉及实体 USB。[ARM64 基线和修复](../../../toolchain/windows-driver-lab/local-sane-cancelled-spool/arm64.txt) · [Pi 回放](../../../toolchain/windows-driver-lab/local-sane-cancelled-spool/pi.txt)
+
 ## 分块交付与高分辨率预算
 
 SANE 工作进程先分块核对完整 PGM／PPM 的头、长度和原回执摘要，校验通过后才发出 `M113` 头。发送前逐块重算累积摘要，发送过程中出现的变化使工作进程退出失败。SANE 只有在收齐图像并确认子进程实际退出 0 后才提供像素。采集阶段及实体设备原始帧、USB 读入和回执格式继续沿用当前路径。输出报错发生在已确认 RELEASE、关闭及归档之后。[工作进程](../../../tools/scan_sane_worker.py) · [SANE 后端](../../../driver_reimplementation/native/sane_m1136.c)

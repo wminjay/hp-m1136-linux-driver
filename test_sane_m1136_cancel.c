@@ -114,6 +114,26 @@ static void check_spool(SANE_Handle handle) {
     check(sane_m1136_control_option(handle, 1, SANE_ACTION_SET_VALUE, color, NULL) == SANE_STATUS_GOOD &&
           sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_INVAL && !count,
           "new settings retire the completed frame metadata");
+    for (int partially_read = 0; partially_read < 2; ++partially_read) {
+        check(sane_m1136_start(handle) == SANE_STATUS_GOOD && descriptor_count() == descriptors + 1,
+              "start a complete spooled frame for delivery cancellation");
+        if (partially_read)
+            check(sane_m1136_read(handle, pixels, 3, &count) == SANE_STATUS_GOOD && count == 3 &&
+                  !memcmp(pixels, "012", 3), "deliver only the prefix before cancellation");
+        sane_m1136_cancel(handle);
+        check(descriptor_count() == descriptors + 1, "cancel notification does not close the file asynchronously");
+        memset(pixels, 0xea, sizeof(pixels));
+        check(sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_CANCELLED && !count &&
+              pixels[0] == 0xea && descriptor_count() == descriptors,
+              "canceled read retires the unread image spool with no output");
+        check(sane_m1136_read(handle, NULL, 0, &count) == SANE_STATUS_CANCELLED && !count &&
+              descriptor_count() == descriptors, "repeated canceled read is stable");
+    }
+    check(sane_m1136_start(handle) == SANE_STATUS_GOOD &&
+          sane_m1136_read(handle, pixels, sizeof(pixels), &count) == SANE_STATUS_GOOD && count == 12 &&
+          !memcmp(pixels, "0123456789ab", 12) && descriptor_count() == descriptors,
+          "normal scan after dropping an unread canceled frame");
+    puts("Canceled delivery discards its unread spool; repeat scan returns exact pixels.");
 }
 
 #if M1136_SANE_FULL_PLATEN_600_GRAY

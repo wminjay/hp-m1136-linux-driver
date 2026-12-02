@@ -730,7 +730,7 @@ SANE_Status API(read)(SANE_Handle handle, SANE_Byte *data, SANE_Int maximum, SAN
     if (!length) return SANE_STATUS_INVAL;
     *length = 0;
     if (!s || maximum < 0 || (maximum && !data)) return SANE_STATUS_INVAL;
-    if (s->cancelled) return SANE_STATUS_CANCELLED;
+    if (s->cancelled) goto cancelled;
     if (!s->bytes) return SANE_STATUS_INVAL;
     size_t count = s->bytes - s->offset;
     if (!count) return SANE_STATUS_EOF;
@@ -738,7 +738,7 @@ SANE_Status API(read)(SANE_Handle handle, SANE_Byte *data, SANE_Int maximum, SAN
     size_t copied = 0;
     while (copied < count) {
         ssize_t n = pread(s->image_fd, data + copied, count - copied, (off_t)(s->offset + copied));
-        if (s->cancelled) return SANE_STATUS_CANCELLED;
+        if (s->cancelled) goto cancelled;
         if (n < 0 && errno == EINTR) continue;
         if (n <= 0) {
             discard(s);
@@ -754,6 +754,12 @@ SANE_Status API(read)(SANE_Handle handle, SANE_Byte *data, SANE_Int maximum, SAN
     }
     *length = (SANE_Int)count;
     return SANE_STATUS_GOOD;
+
+cancelled:
+    /* sane_cancel may run in a signal handler or concurrently with pread.
+       Retire the spool here, not from the cancellation notification. */
+    discard(s);
+    return SANE_STATUS_CANCELLED;
 }
 
 void API(cancel)(SANE_Handle handle) {
