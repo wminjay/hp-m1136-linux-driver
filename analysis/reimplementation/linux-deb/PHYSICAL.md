@@ -134,6 +134,14 @@ PYTHONPATH=. python3 -B -m tools.scan_pi_capture_execute \
 
 用 lab71、lab72 的包内恢复程序复查同一现场回执，仍未找到可核对的后续 USB 重连。两次均退出 1，租约摘要和生产包版本未变。无需为这个操作重启 Pi；先把打印机整机断电再上电。[lab71 只读复查](../../../toolchain/windows-driver-lab/local-gzip-budget/pi-scan-recovery-check.txt) · [lab72 只读复查](../../../toolchain/windows-driver-lab/local-cups-cancel-wait/pi-scan-recovery-check.txt)
 
+## lab75 恢复探测器的暂存与检查
+
+生产 `lab33` 没有新版恢复程序会调用的 `/usr/lib/m1136-independent/scan-reconnect-probe`。只读预检不调用这个入口，因此只读成功也不能证明恢复运行环境齐备；不要仅从候选解包目录取 Python 恢复程序后直接加 `--restore`。一次不确定的探测会消耗当前连接的尝试记录，不能以反复运行探测排错。
+
+[暂存与演练工具](../../../tools/verify_m1136_scan_recovery_runtime.sh) 用已核验的 lab75 包在 Pi 创建了 root 所有的 `/var/tmp/m1136-recovery-runtime.7n8I1o/unpacked`。隔离单元只读映射包内运行目录到探测器使用的绝对位置，隐藏 USB 设备和缓存目录。核对了映射后的探测器与原生库、恢复程序的命令行，以及 `saned` 账号下无效租约 fd 返回 `setup`／退出 2。前后的生产包版本、服务状态及调用 ID、租约摘要一致。没有发送设置 GET，也没有解除占用。[Pi 演练](../../../toolchain/windows-driver-lab/local-lab75-recovery-runtime/pi-rehearsal.txt)
+
+恢复前须先把打印机整机断电再上电，确认有可验证的新连接。之后使用同一包的恢复程序做只读检查，再复核探测器、原生库及原回执；实体恢复必须使用成套的新版运行环境，不能把隐藏 USB 的演练当作恢复。此轮只读检查仍报告缺少新重连，原占用保留。[只读检查](../../../toolchain/windows-driver-lab/local-lab75-recovery-runtime/pi-readonly-check.txt) · [恢复结算规则](../linux-scan-reconnect-retry/REPORT.md#活动扫描恢复的设置请求重试)
+
 ## 采集结果不确定时
 
 本机 SSH 结束后，如未收到完整回执，先从 Pi 只读核对相应准备包的 `root-control/events.jsonl`、现有采集进程及服务状态。已有 `root-control` 的包记录了一次消费，保留控制目录和该次输出。事件为 `pre-spawn-services-restored` 时，复核原有服务活跃集及设备身份。事件为 `window-finished` 时，按 `known-scan-normal`、已确认 RELEASE、原生关闭及服务恢复判断能否进入下一个窗口。[一次性入口及事件](../../../tools/scan_capture_root.py) · [独立回执校验](../../../tools/scan_capture_verify.py)
