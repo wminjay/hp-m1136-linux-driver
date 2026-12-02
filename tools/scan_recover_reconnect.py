@@ -17,6 +17,7 @@ import tempfile
 
 PORT = Path('/sys/bus/usb/devices/1-1.3')
 LEASE = Path('/var/lib/m1136-independent/usb.lease')
+SCAN_PROBE = Path('/usr/lib/m1136-independent/scan-reconnect-probe')
 UNITS = ('airsaned.service', 'cups.service', 'cups.path', 'cups.socket')
 INDEPENDENT_UNITS = ('m1136-cupsd.service', 'm1136-airsaned.service')
 INDEPENDENT_CONFIG = Path('/etc/m1136-independent')
@@ -312,6 +313,7 @@ def recover_pending(channel, restore):
         if channel == 'scan-query':
             expect_independent_idle()
             if restore:
+                require_scan_probe_runtime()
                 require_scan_settings(new, fd)
                 expect_independent_idle()
                 require(states() == legacy, 'Legacy services changed during recovery')
@@ -361,11 +363,22 @@ def run(control, digest, restore, *, independent=False):
         os.close(fd)
 
 
+def require_scan_probe_runtime():
+    for path, required_mode in ((SCAN_PROBE, 0o005),
+                                (SCAN_PROBE.with_name('libscan_usb_linux.so'), 0o004)):
+        try:
+            info = path.lstat()
+        except OSError as error:
+            raise ValueError(f'SCAN recovery runtime unavailable: {path}; scan lease retained') from error
+        require(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o022 and
+                info.st_mode & required_mode == required_mode,
+                f'Invalid SCAN recovery runtime file: {path}; scan lease retained')
+
+
 def require_scan_settings(address, lease_fd):
     scanner = pwd.getpwnam('saned')
-    probe = '/usr/lib/m1136-independent/scan-reconnect-probe'
     try:
-        reply = subprocess.run((probe, '--address', str(address), '--lease-fd', str(lease_fd)),
+        reply = subprocess.run((str(SCAN_PROBE), '--address', str(address), '--lease-fd', str(lease_fd)),
                                stdin=subprocess.DEVNULL, capture_output=True, cwd='/', timeout=45,
                                user=scanner.pw_uid, group=scanner.pw_gid,
                                extra_groups=(grp.getgrnam('lp').gr_gid, grp.getgrnam('scanner').gr_gid),
@@ -396,11 +409,17 @@ def settle_scan_probe(control, evidence, connection, lease_fd, scan_services):
     try:
         raw, _ = root_receipt(control, settled)
     except FileNotFoundError:
+        attempt = prefix + '-attempt.json'
+        retry_error = ('SCAN settings probe already attempted on this USB connection; '
+                       'reconnect the printer before retrying; scan lease retained')
+        # Report an existing attempt regardless of whether the runtime is still
+        # present. The exclusive save below also protects the publication itself.
+        require(not os.path.lexists(control / attempt), retry_error)
+        require_scan_probe_runtime()
         try:
-            save(control, prefix + '-attempt.json', record)
+            save(control, attempt, record)
         except FileExistsError:
-            raise ValueError('SCAN settings probe already attempted on this USB connection; '
-                             'reconnect the printer before retrying; scan lease retained') from None
+            raise ValueError(retry_error) from None
         require_scan_settings(evidence['new_address'], lease_fd)
         raw = None
     else:

@@ -140,7 +140,7 @@ PYTHONPATH=. python3 -B -m tools.scan_pi_capture_execute \
 
 [暂存与演练工具](../../../tools/verify_m1136_scan_recovery_runtime.sh) 用已核验的 lab75 包在 Pi 创建了 root 所有的 `/var/tmp/m1136-recovery-runtime.7n8I1o/unpacked`。隔离单元只读映射包内运行目录到探测器使用的绝对位置，隐藏 USB 设备和缓存目录。核对了映射后的探测器与原生库、恢复程序的命令行，以及 `saned` 账号下无效租约 fd 返回 `setup`／退出 2。前后的生产包版本、服务状态及调用 ID、租约摘要一致。没有发送设置 GET，也没有解除占用。[Pi 演练](../../../toolchain/windows-driver-lab/local-lab75-recovery-runtime/pi-rehearsal.txt)
 
-恢复前须先把打印机整机断电再上电，确认有可验证的新连接。之后使用同一包的恢复程序做只读检查，再复核探测器、原生库及原回执；实体恢复必须使用成套的新版运行环境，不能把隐藏 USB 的演练当作恢复。此轮只读检查仍报告缺少新重连，原占用保留。[只读检查](../../../toolchain/windows-driver-lab/local-lab75-recovery-runtime/pi-readonly-check.txt) · [恢复结算规则](../linux-scan-reconnect-retry/REPORT.md#活动扫描恢复的设置请求重试)
+恢复前须先把打印机整机断电再上电，确认有可验证的新连接。之后使用同一包的恢复程序做只读检查，再复核探测器、原生库及原回执；实体恢复必须使用成套的新版运行环境，不能把隐藏 USB 的演练当作恢复。此轮只读检查仍报告缺少新重连，原占用保留。后续源码已在写入尝试记录前检查探测器及其配套库，这项保护未打入封存 lab75。[运行环境检查](../linux-scan-reconnect-retry/REPORT.md#尝试记录之前核对探测运行环境) · [只读检查](../../../toolchain/windows-driver-lab/local-lab75-recovery-runtime/pi-readonly-check.txt) · [恢复结算规则](../linux-scan-reconnect-retry/REPORT.md#活动扫描恢复的设置请求重试)
 
 ## 采集结果不确定时
 

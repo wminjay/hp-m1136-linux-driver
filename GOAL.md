@@ -22,7 +22,7 @@ lab62 候选支持 1200 dpi RGB8 首个图像帧的延长等待，并要求中�
 
 lab63 已打包纸盒详情。Pi ARMv6 上两次原生二进制构建逐字节一致。包内管理和 SANE 保持已发布选项兼容，lab63 与 lineart11 通过隔离升级、回退、再安装及卸载。生产仍为 lab33／lineart5，实体复测待恢复设备后进行。[lab63 安装候选](analysis/reimplementation/linux-deb/REPORT.md#lab63-的纸盒详情候选)
 
-Pi 已暂存同包的 lab75 恢复程序、SCAN 探测器和原生库。隔离演练确认生产 lab33 缺新版探测入口，成套挂载可让 `saned` 运行探测器；无效租约在 USB 前被拒。只读恢复仍缺有效重连，不清除原占用。[现场恢复准备](analysis/reimplementation/linux-deb/PHYSICAL.md#lab75-恢复探测器的暂存与检查)
+Pi 已暂存同包的 lab75 恢复程序、SCAN 探测器和原生库。隔离演练确认生产 lab33 缺新版探测入口，成套挂载可让 `saned` 运行探测器；无效租约在 USB 前被拒。只读恢复仍缺有效重连，不清除原占用。后续源码先核对探测器和配套库，缺失时不消耗连接尝试；Pi 隔离验证保留已发送或未确认的探测防重放规则。[探测运行环境检查](analysis/reimplementation/linux-scan-reconnect-retry/REPORT.md#尝试记录之前核对探测运行环境) · [现场恢复准备](analysis/reimplementation/linux-deb/PHYSICAL.md#lab75-恢复探测器的暂存与检查)
 
 lab75 与 lineart11 在 Pi 的隔离包内复验确认 1200 dpi 固定灰度的 eSCL PNG 和 `scanimage` PGM 均与模型一致，随后正常完成 150 dpi；30 项无效票据未启动工作进程。[lab75 包内复验](analysis/reimplementation/linux-airsane-service/FIXED-1200.md#lab75-与-lineart11-包内复验)
 

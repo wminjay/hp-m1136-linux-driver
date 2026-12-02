@@ -21,6 +21,37 @@ from tools import scan_recover_reconnect as recovery, scan_reconnect_probe
 
 
 class ScanProbeTests(unittest.TestCase):
+    def test_runtime_requires_root_owned_readable_regular_files(self):
+        with TemporaryDirectory() as directory:
+            probe = Path(directory) / 'scan-reconnect-probe'
+            library = probe.with_name('libscan_usb_linux.so')
+            with patch.object(recovery, 'SCAN_PROBE', probe):
+                with self.assertRaisesRegex(ValueError, 'runtime unavailable.*scan-reconnect-probe'):
+                    recovery.require_scan_probe_runtime()
+                probe.touch(mode=0o555)
+                lstat = Path.lstat
+                owner = 0
+
+                def info(path):
+                    return SimpleNamespace(st_mode=lstat(path).st_mode, st_uid=owner)
+
+                with patch.object(Path, 'lstat', info):
+                    with self.assertRaisesRegex(ValueError, 'runtime unavailable.*libscan_usb_linux'):
+                        recovery.require_scan_probe_runtime()
+                    library.symlink_to(probe)
+                    with self.assertRaisesRegex(ValueError, 'Invalid SCAN recovery runtime.*libscan_usb_linux'):
+                        recovery.require_scan_probe_runtime()
+                    library.unlink()
+                    library.touch(mode=0o644)
+                    recovery.require_scan_probe_runtime()
+                    owner = 1000
+                    with self.assertRaisesRegex(ValueError, 'Invalid SCAN recovery runtime.*scan-reconnect-probe'):
+                        recovery.require_scan_probe_runtime()
+                    owner = 0
+                    probe.chmod(0o775)
+                    with self.assertRaisesRegex(ValueError, 'Invalid SCAN recovery runtime.*scan-reconnect-probe'):
+                        recovery.require_scan_probe_runtime()
+
     def test_scan_marker_replaces_the_complete_query_marker(self):
         with TemporaryDirectory() as directory, (Path(directory) / 'lease').open('w+b') as stream:
             lease = UsbLease(stream.fileno())
@@ -316,9 +347,17 @@ class ManagementRecoveryTests(unittest.TestCase):
         self.lease.write_bytes(b'scan-query\n')
         independent = {unit: {'ActiveState': 'inactive'} for unit in recovery.INDEPENDENT_UNITS}
         with patch.object(recovery, 'independent_states', return_value=independent), patch.object(
+                recovery, 'require_scan_probe_runtime') as runtime, patch.object(
                 recovery, 'require_scan_settings', side_effect=ValueError('SCAN settings exchange failed')) as probe:
             self.assertFalse(recovery.recover_pending('scan-query', False)['restored'])
             probe.assert_not_called()
+            runtime.assert_not_called()
+            runtime.side_effect = ValueError('SCAN recovery runtime unavailable')
+            with self.assertRaisesRegex(ValueError, 'runtime unavailable'):
+                recovery.recover_pending('scan-query', True)
+            probe.assert_not_called()
+            self.assertEqual(self.lease.read_bytes(), b'scan-query\n')
+            runtime.side_effect = None
             with self.assertRaisesRegex(ValueError, 'SCAN settings exchange failed'):
                 recovery.recover_pending('scan-query', True)
             self.assertEqual(self.lease.read_bytes(), b'scan-query\n')
@@ -406,6 +445,7 @@ class ReconnectRetryTests(unittest.TestCase):
                                         return_value=SimpleNamespace(gr_gid=self.lease.stat().st_gid)))
         mocks.enter_context(patch.object(recovery.subprocess, 'run',
                                         return_value=subprocess.CompletedProcess([], 1, b'', b'')))
+        self.runtime_check = mocks.enter_context(patch.object(recovery, 'require_scan_probe_runtime'))
         self.settings_probe = mocks.enter_context(patch.object(recovery, 'require_scan_settings'))
         self.starts = []
         self.stops = []
@@ -448,11 +488,27 @@ class ReconnectRetryTests(unittest.TestCase):
         self.assertEqual(completed.stat().st_ino, receipt_inode)
         self.assertEqual(self.starts, [('airsaned.service', 'cups.service', 'cups.socket')])
         self.settings_probe.assert_called_once()
+        self.runtime_check.assert_called_once()
+
+    def test_missing_runtime_does_not_consume_the_reconnected_device(self):
+        self.runtime_check.side_effect = ValueError('SCAN recovery runtime unavailable')
+        self.assertFalse(self.run_recovery(restore=False)['restored'])
+        self.runtime_check.assert_not_called()
+        with self.assertRaisesRegex(ValueError, 'runtime unavailable'):
+            self.run_recovery()
+        self.settings_probe.assert_not_called()
+        self.assertEqual(self.lease.read_bytes(), b'scan\n')
+        self.assertEqual(list(self.control.iterdir()), [])
+        self.assertFalse(self.starts)
+        self.runtime_check.side_effect = None
+        self.assertTrue(self.run_recovery()['restored'])
+        self.settings_probe.assert_called_once()
 
     def test_timeout_followed_by_reconnect_still_requires_settings(self):
         self.settings_probe.side_effect = ValueError('SCAN settings exchange failed')
         with self.assertRaisesRegex(ValueError, 'SCAN settings exchange failed'):
             self.run_recovery()
+        self.runtime_check.side_effect = ValueError('SCAN recovery runtime unavailable')
         with self.assertRaisesRegex(ValueError, 'already attempted on this USB connection'):
             self.run_recovery()
         self.settings_probe.assert_called_once()
