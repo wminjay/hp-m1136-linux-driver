@@ -101,7 +101,7 @@ Pi ARMv6 在无 USB 的隔离单元运行 67 项恢复测试。测试覆盖失�
 
 未清除占用的旧格式结算没有对应的租约时间，不能再作为清除依据。不要删除历史回执或重放同一连接上的不明探测。正常未改写的租约仍可使用同次已结算结果续接；已完成的恢复回执维持原有读取规则。
 
-三种用例均复现 lab76 基线未拒绝：探测期间替换文件、探测期间改成 `print`，以及写恢复意图时同 inode 重写 `scan`。修订在本地通过 73 项回归，在 Pi ARMv6 无 USB 隔离单元通过 70 项。这是恢复模型验证，尚未打包或执行实体恢复。[基线](../../../toolchain/windows-driver-lab/local-scan-lease-generation/lab76-baseline.txt) · [Pi 回归](../../../toolchain/windows-driver-lab/local-scan-lease-generation/pi-tests.txt)
+三种用例均复现 lab76 基线未拒绝：探测期间替换文件、探测期间改成 `print`，以及写恢复意图时同 inode 重写 `scan`。修订在本地通过 73 项回归，在 Pi ARMv6 无 USB 隔离单元通过 70 项。修订已进入 lab77，解包的实际恢复脚本在 Pi 隔离单元重新通过这 70 项测试。仍未执行实体恢复。[lab77 包内回归](../../../toolchain/windows-driver-lab/local-lab77-lease-generation/pi-model.log)。[基线](../../../toolchain/windows-driver-lab/local-scan-lease-generation/lab76-baseline.txt) · [Pi 回归](../../../toolchain/windows-driver-lab/local-scan-lease-generation/pi-tests.txt)
 
 ### 尝试记录之前核对探测运行环境
 

@@ -2,7 +2,13 @@
 
 ## 当前 Pi 验收组合
 
-当前验收归档为 lab76+roi1200／lineart11，生产及回退仍为 lab33／lineart5。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab76-candidate/m1136-independent-armhf-lab76-lineart11-candidate.tar.gz) · [操作指南](OPERATOR.md)
+当前验收归档为 lab77+roi1200／lineart11，生产及回退仍为 lab33／lineart5。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab77-candidate/m1136-independent-armhf-lab77-lineart11-candidate.tar.gz) · [操作指南](OPERATOR.md)
+
+### lab77 的扫描租约结算候选
+
+Pi ARMv6 从 `7985193` 对应源码两次原生构建，安装包与源码归档可逐字节重建。90 个常规包内文件中，仅恢复脚本的两个安装副本有变化。隔离升级、回退和卸载通过；用解包的实际恢复脚本在无 USB 的 Pi 单元通过 70 项回归，包括探测期间租约被替换、改写，以及写恢复意图后重写同一标记。另用包内程序检查缺失和匹配的探测运行目录。生产版本、服务及租约均未改；只读恢复仍没有发现新的设备重连。[构建](../../../toolchain/windows-driver-lab/local-lab77-lease-generation/pi-build.log) · [包内对照](../../../toolchain/windows-driver-lab/local-lab77-lease-generation/payload-audit.txt) · [成对升级和回退](../../../toolchain/windows-driver-lab/local-lab77-lease-generation/pi-pair.log) · [包内回归](../../../toolchain/windows-driver-lab/local-lab77-lease-generation/pi-model.log) · [只读恢复检查](../../../toolchain/windows-driver-lab/local-lab77-lease-generation/pi-readonly-check.txt)
+
+归档 SHA-256 为 `75e39dcb012ad6594d6ddb350c57b94b44846cf84d955180cf1299ca3e74dca5`，两次装配一致，九项解包校验通过，Mac 与 Pi 审计结果逐字节一致。未执行实体恢复或彩扫复验，公开发行许可仍待确认。[归档审计](../../../toolchain/windows-driver-lab/linux-armhf-lab77-candidate/release-audit.json)
 
 ### lab76 的扫描恢复前置检查候选
 
