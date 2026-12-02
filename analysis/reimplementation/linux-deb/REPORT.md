@@ -12,6 +12,12 @@ Pi ARMv6 从 `d1b1153` 两次原生重建，安装包与对应源码归档逐字
 
 Mac 与 Pi 从同一 Git 清单分开装配，归档与审计输出逐字节一致，九项解包校验通过。归档 SHA-256：`c8833aeaa00cead233098e647ef2508f8e836e51be052967e27eff2b4f0962d1`。未执行实体 GET6、1200 dpi 彩扫复测或生产切换，许可仍待核对。[重建命令](BUILD.md#reassemble-a-sealed-candidate) · [Pi 独立装配](../../../toolchain/windows-driver-lab/linux-armhf-lab80-candidate/pi-assembly.txt)
 
+#### lab80 共享租约回放
+
+[验证入口](../../../tools/verify_m1136_shared_lease.py)从校验过的 lab80 解包树加载 CUPS 后端的 `write_once`、SANE 采集 worker 和 EWS 管理执行入口，用 Pi 上的 `lp`、`saned`、UID 1000 三个账户分别进入同一份临时 root 所有租约。暂存树在独立 systemd 单元中只读映射，隐藏 USB 字符设备与 sysfs，禁用生产网络。空租约对照中，三个入口都持锁走到各自下一步的测试停点；不运行后续原生调用。扫描测试替换机型缓存和现场配置，不运行 AirSane HTTP 层；打印测试输入已知合法的合成 ZJS，不运行 CUPS 调度器。
+
+Pi ARMv6 共通过 21 项入口／状态组合（3 项空租约对照、18 项拒绝），本机另通过 93 项相关回归。活跃持有者与 `print`、`scan`、`scan-query`、`scan-settings`、`management` 五种未清标记分别回放。打印及管理区分内核文件锁忙和遗留标记，扫描 worker 统一返回忙。检查私有租约身份、修改时间和字节不变，无新扫描目录、管理收据或打印尝试。生产租约元数据及摘要、服务状态和安装版本另作前后比较，不用生产租约运行夹具。[Pi 回放](../../../toolchain/windows-driver-lab/local-lab80-shared-lease/pi-final.log)
+
 ### lab79 的扫描恢复落盘检查
 
 Pi ARMv6 从 `2ccb73b` 对应源码两次原生构建，安装包与源码归档逐字节一致。90 个常规包内文件中仅恢复脚本的两个安装副本改变，77 个归档源码文件与该提交逐字节一致。与 lineart11 成对隔离升级、回退、依赖保护及卸载均通过。[构建](../../../toolchain/windows-driver-lab/local-lab79-recovery-publication/pi-build.log) · [生命周期](../../../toolchain/windows-driver-lab/local-lab79-recovery-publication/pi-pair.log) · [载荷核对](../../../toolchain/windows-driver-lab/local-lab79-recovery-publication/payload-audit.txt)
