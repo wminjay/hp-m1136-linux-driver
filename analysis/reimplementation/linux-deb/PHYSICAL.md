@@ -8,6 +8,21 @@
 
 lab79 的匹配运行环境已在 Pi 暂存为 `/var/tmp/m1136-recovery-runtime.pkPVQI/unpacked`。无 USB 演练通过，包内脚本以原回执执行只读检查仍未找到新的连接；租约、回执文件、服务和生产版本保持不变。[运行环境](../../../toolchain/windows-driver-lab/local-lab79-recovery-publication/pi-runtime.log) · [只读检查](../../../toolchain/windows-driver-lab/local-lab79-recovery-publication/pi-readonly-check.txt)
 
+### 使用候选恢复程序，不安装候选包
+
+生产 lab33 不含新版探测器。使用从 Git 复核并暂存到 root 控制目录的 [现场入口](../../../tools/run_m1136_staged_scan_recovery.sh)。它按独立摘要核对 `.deb`，只解包、不调用安装脚本，并在临时 systemd 单元里只读映射候选运行目录。这样恢复脚本启动的探测器和库来自同一包，退出后生产运行目录不变。以下是当前故障的只读调用（从 Pi 执行）：
+
+```sh
+sudo -n /bin/sh "$reviewed_launcher" --check \
+  "$lab79_deb" d0b91db57180ead2d05001f2c30260e74fa54800577f3270e89876bb62afa9ba \
+  /home/jamie/m1136-driver-builds/scan-capture-package-20261130-223149-26f61e/root-control \
+  531e95a0b332f496e894cf35129f835e3d57b40b937c8a9fad1e7672e90337d0
+```
+
+只读调用已在 Pi 实机验证，未打开 USB 设备：匹配运行目录检查通过，在没有新连接证据时退出 1，租约 inode、内容、回执、六个服务及安装版本均未变。它仍读取现场 USB 缓存和内核日志，不等同于模拟重连。没有调用 GET6 或发起恢复。[Pi 现场检查](../../../toolchain/windows-driver-lab/local-lab79-recovery-launch/pi-final.txt)
+
+只有打印机重新上电、`--check` 核对通过并确认进入恢复窗口后，才将模式换成 `--restore-legacy`。该模式在同一临时单元内先做只读检查，失败就不执行 `--restore`；通过后由包内恢复程序验证、探测、结算，并且只恢复原 legacy 活跃集，不切换独立服务。此模式尚未实机运行。若 SSH 中断，先检查入口输出中的单元和原 `root-control` 记录，不认为单元已退出，不盲目重启；暂存目录不会自动删除。
+
 ## lab55 和 lineart8 临时实机验收
 
 保留已准备的封存 150 dpi 灰度采集作为静置后的首个 USB 事务。它验收并释放资源后，另开窗口，用 lab55 和 lineart8 验证一份已知原稿的 eSCL 灰度图。eSCL 回退后可另开全停服务的暂停窗口，做两次只读 EWS 查询。
