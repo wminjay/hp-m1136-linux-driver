@@ -269,7 +269,7 @@ Architecture: {arch}
 Section: utils
 Priority: optional
 Maintainer: M1136 Power Research
-Depends: cups (>= 2.4), cups-filters, curl, libcups2, libqpdf29, libsane1, libstdc++6, libusb-1.0-0 (>= 2:1.0.26), libusb-1.0-0 (<< 2:1.0.27), psmisc, python3 (>= 3.10), systemd
+Depends: cups (>= 2.4), cups-filters, curl, iproute2, libcups2, libqpdf29, libsane1, libstdc++6, libusb-1.0-0 (>= 2:1.0.26), libusb-1.0-0 (<< 2:1.0.27), psmisc, python3 (>= 3.10), systemd
 Recommends: fonts-arphic-uming
 Description: Independent CUPS and USB tools for the HP M1136 on printpi
  Includes CUPS printing for 18 fixed media sizes, a shared USB lease,

@@ -30,7 +30,7 @@ admin="$root/var/lib/dpkg"
 mkdir -p "$root/etc" "$admin/info"
 getent passwd root lp > "$root/etc/passwd"
 getent group root lp > "$root/etc/group"
-for dependency in cups cups-filters curl libavahi-client3 libavahi-common3 libc6 libcups2 libgcc-s1 \
+for dependency in cups cups-filters curl iproute2 libavahi-client3 libavahi-common3 libc6 libcups2 libgcc-s1 \
     libjpeg62-turbo libpng16-16 libqpdf29 libsane1 libstdc++6 libusb-1.0-0 libxml2 psmisc python3 systemd; do
     dpkg-query -s "$dependency" >> "$admin/status"
     printf '\n' >> "$admin/status"
