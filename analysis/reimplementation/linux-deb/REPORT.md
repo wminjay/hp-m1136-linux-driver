@@ -2,9 +2,17 @@
 
 ## 当前 Pi 验收组合
 
-当前验收归档为 lab74+roi1200／lineart11，生产回退仍为 lab33／lineart5。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab74-candidate/m1136-independent-armhf-lab74-lineart11-candidate.tar.gz) · [操作指南](OPERATOR.md)
+当前验收归档为 lab75+roi1200／lineart11，生产回退仍为 lab33／lineart5。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab75-candidate/m1136-independent-armhf-lab75-lineart11-candidate.tar.gz) · [操作指南](OPERATOR.md)
+
+### lab75 的切换依赖候选
+
+旧 AirSane 正在运行时，切换入口用 `/usr/sbin/ip` 核对旧扫描端点的本地路由；Pi 的软件包数据库确认该工具由 `iproute2` 提供。lab74 未声明它，能在没有该依赖记录的隔离根中完成配置。lab75 新增 `Depends: iproute2`：同一隔离根的数据库缺 `iproute2` 时配置被拒，补入提供者记录后才通过。Pi 当前已装 `iproute2`，APT 模拟只升级驱动和 AirSane 两包，未执行安装。整个成对升级、回退、卸载在隔离根通过；生产服务、队列及 USB 租约未变。[依赖验证工具](../../../tools/verify_m1136_cutover_dependencies.sh) · [Pi 依赖报告](../../../toolchain/windows-driver-lab/local-cutover-ip-dependency/pi-dependencies.log) · [成对验收](../../../toolchain/windows-driver-lab/local-cutover-ip-dependency/pi-pair.log)
+
+Pi ARMv6 两次原生构建与对应源码重建逐字节一致，90 个常规 payload 文件与 lab74 完全相同；只有版本、自带回退检查中的版本以及依赖声明变化。lab75 归档 SHA-256 为 `b6987c791dc160259eda0a23293ac518893959a516b54d3b194cb932cff7f8d2`，可复现装配与九项解包校验通过，Mac 和 Pi 的归档审计 JSON 逐字节一致。此变更不涉及 USB 或图像实现；仍待实体复验及公开发行确认。[重建](../../../toolchain/windows-driver-lab/local-cutover-ip-dependency/pi-build.log) · [包内对照](../../../toolchain/windows-driver-lab/local-cutover-ip-dependency/payload-audit.txt) · [归档审计](../../../toolchain/windows-driver-lab/linux-armhf-lab75-candidate/release-audit.json)
 
 ### lab74 的 SANE 取消暂存回收候选
+
+[lab74 历史归档](../../../toolchain/windows-driver-lab/linux-armhf-lab74-candidate/m1136-independent-armhf-lab74-lineart11-candidate.tar.gz)
 
 Pi ARMv6 用与 `f3389a1` 一致的 77 个源文件构建 `0.1.0~lab74+roi1200`。两次安装包和源码重建逐字节一致，90 个常规文件通过包内校验；相较 lab73 只有 `libsane-m1136.so.1` 内容变化。包内模块在隔离环境验证取消时退还未读图像暂存、同句柄复扫，以及 `scanimage` 的整幅合成线稿逐字节一致。Pi 隔离升级、回退及卸载通过，未切换生产或操作实体 USB。[原生构建](../../../toolchain/windows-driver-lab/local-sane-cancelled-spool/pi-build.log) · [包内对照](../../../toolchain/windows-driver-lab/local-sane-cancelled-spool/payload-audit.txt) · [包内扫描回放](../../../toolchain/windows-driver-lab/local-sane-cancelled-spool/pi-packaged-sane.log) · [成对验收](../../../toolchain/windows-driver-lab/local-sane-cancelled-spool/pi-pair.log)
 

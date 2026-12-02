@@ -2,7 +2,7 @@
 
 当前交付为 HP M1136 的独立 Linux 驱动，以 Raspberry Pi Model B Rev2／ARMv6 为验收平台。原厂 Windows CAB 和既有 Windows 试验用于确定协议及功能行为。历史开发记录保留此前的 Windows 候选及其测试结果。[当前交付与验收](#1-交付范围)
 
-现用 Pi 的 lab74／lineart11 验收归档包含候选、lab33／lineart5 回退包、对应的驱动源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。lab74 在 Pi ARMv6 两次原生构建逐字节一致，并通过隔离升级及回退，生产仍保持 lab33／lineart5。归档装配两次逐字节一致。lab66 的 600 dpi 整幅线稿修复经包内 SANE 及真实 `scanimage` 核对了 4,319,400 字节的合成 PBM。lab74 的只读审计在 Mac 与 Pi ARMv6 得到相同包、源码与 AirSane 构建材料清单；确认候选驱动缺包级版权文件且 21 个代码文件缺逐文件 SPDX 标记。候选的实体复测和公开发行许可仍待验收。[发行审计](analysis/reimplementation/linux-deb/LICENSES.md#lab74-offline-release-readback) · [验收归档](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [操作指南](analysis/reimplementation/linux-deb/OPERATOR.md)
+现用 Pi 的 lab75／lineart11 验收归档包含候选、lab33／lineart5 回退包、对应的驱动源码、AirSane 重建入口和固定 1200 dpi 灰度 eSCL 票据。lab75 在 Pi ARMv6 两次原生构建逐字节一致，并通过隔离升级及回退，生产仍保持 lab33／lineart5。归档装配两次逐字节一致。lab66 的 600 dpi 整幅线稿修复经包内 SANE 及真实 `scanimage` 核对了 4,319,400 字节的合成 PBM。lab74 的只读审计在 Mac 与 Pi ARMv6 得到相同包、源码与 AirSane 构建材料清单；确认候选驱动缺包级版权文件且 21 个代码文件缺逐文件 SPDX 标记。lab75 补上旧 AirSane 切换检查使用的 `iproute2` 依赖，隔离缺包对照和 Pi 的 APT 模拟通过，驱动常规文件未改。候选的实体复测和公开发行许可仍待验收。[发行审计](analysis/reimplementation/linux-deb/LICENSES.md#lab74-offline-release-readback) · [验收归档](analysis/reimplementation/linux-deb/REPORT.md#当前-pi-验收组合) · [操作指南](analysis/reimplementation/linux-deb/OPERATOR.md)
 
 新源码接通了私有 gzip 滤镜与 PDF 页范围滤镜：只在完整 gzip 成员、运行期标记和解压长度均核对后允许确认空选择。ARM64 和 Pi ARMv6 解包候选的 30 项隔离 IPP 提交结果一致，覆盖两种多页合一设置、空选择与可打印文档混排及整份零页；损坏的压缩成员或畸形 PDF 使试验作业零 USB 尝试。这不是实体出纸证明，也不改变已封存的 lab69。[压缩 PDF 空选择](analysis/reimplementation/linux-print-layout/GZIP-IPP.md#verified-empty-selections-in-compressed-pdf-jobs)
 
