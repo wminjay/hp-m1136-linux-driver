@@ -2,7 +2,15 @@
 
 ## 当前 Pi 验收组合
 
-当前验收归档为 lab79+roi1200／lineart11，生产及回退仍为 lab33／lineart5。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab79-candidate/m1136-independent-armhf-lab79-lineart11-candidate.tar.gz) · [操作指南](OPERATOR.md)
+当前验收归档为 lab80+roi1200／lineart11，生产及回退仍为 lab33／lineart5。[验收归档](../../../toolchain/windows-driver-lab/linux-armhf-lab80-candidate/m1136-independent-armhf-lab80-lineart11-candidate.tar.gz) · [操作指南](OPERATOR.md)
+
+### lab80 的扫描恢复预检
+
+Pi ARMv6 从 `d1b1153` 两次原生重建，安装包与对应源码归档逐字节一致；90 个包内常规文件中只改变恢复程序的两份副本，归档的 77 个源码文件与该提交一致。与 lineart11 的成对隔离安装、回退、依赖保护和卸载通过。[构建](../../../toolchain/windows-driver-lab/local-lab80-scan-readiness/pi-build.log) · [成对验证](../../../toolchain/windows-driver-lab/local-lab80-scan-readiness/pi-pair.log) · [载荷](../../../toolchain/windows-driver-lab/local-lab80-scan-readiness/payload-audit.txt)
+
+解包的恢复程序在 Pi 通过 67 项无 USB 回归：只读检查与实际恢复共用服务暂停条件，持有者检查期间的同地址重连、服务任务或租约改写均拒绝。另用成套运行环境在现场只运行 `--check`，确认探测器和库存在，但内核仍缺故障后的新重连记录；退出 1，原租约、原回执、六个服务状态及生产包版本不变。[包内回归](../../../toolchain/windows-driver-lab/local-lab80-scan-readiness/pi-model.log) · [运行环境演练](../../../toolchain/windows-driver-lab/local-lab80-scan-readiness/pi-runtime.log) · [只读现场](../../../toolchain/windows-driver-lab/local-lab80-scan-readiness/pi-readonly-check.txt)
+
+Mac 与 Pi 从同一 Git 清单分开装配，归档与审计输出逐字节一致，九项解包校验通过。归档 SHA-256：`c8833aeaa00cead233098e647ef2508f8e836e51be052967e27eff2b4f0962d1`。未执行实体 GET6、1200 dpi 彩扫复测或生产切换，许可仍待核对。[重建命令](BUILD.md#reassemble-a-sealed-candidate) · [Pi 独立装配](../../../toolchain/windows-driver-lab/linux-armhf-lab80-candidate/pi-assembly.txt)
 
 ### lab79 的扫描恢复落盘检查
 

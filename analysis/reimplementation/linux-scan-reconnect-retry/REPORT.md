@@ -117,7 +117,7 @@ lab79 只读预检可能在旧服务有待处理任务、独立服务仍活动�
 
 新源码在两种模式下都要求六个服务齐全、均暂停且无 systemd 任务，并在 USB 持有者和独立配置检查完成后再次核对服务、连接及原租约。只读模式不启动探测器、不写恢复记录；通过仍不等于设备设置可读，也不代表之后的状态不会变。现场不需要用手工清占用来排除错误。
 
-四项新模型覆盖初始服务不满足、检查持有者期间同地址重连、写入其他租约标记、出现服务任务。lab79 基线复现七处断言失败；修订后本机和 Pi ARMv6 各通过 67 项回归。修订未打包，Pi 回归无 USB 访问；生产和封存 lab79 均未变。[基线](../../../toolchain/windows-driver-lab/local-scan-readiness-parity/lab79-baseline.txt) · [Pi 回归](../../../toolchain/windows-driver-lab/local-scan-readiness-parity/pi-tests.txt)
+四项新模型覆盖初始服务不满足、检查持有者期间同地址重连、写入其他租约标记、出现服务任务。lab79 基线复现七处断言失败；修订后本机和 Pi ARMv6 各通过 67 项回归。修订已纳入 lab80，Pi 使用解包的实际恢复程序再次通过 67 项无 USB 回归。旧 lab79 归档和生产均未变。[包验收](../linux-deb/REPORT.md#lab80-的扫描恢复预检)。[基线](../../../toolchain/windows-driver-lab/local-scan-readiness-parity/lab79-baseline.txt) · [Pi 回归](../../../toolchain/windows-driver-lab/local-scan-readiness-parity/pi-tests.txt)
 
 ### 尝试记录之前核对探测运行环境
 

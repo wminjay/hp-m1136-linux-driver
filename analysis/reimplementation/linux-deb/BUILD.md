@@ -10,17 +10,21 @@ python3 tools/build_m1136_linux_deb.py \
   --output "./m1136-independent_${release_version}_armhf.deb"
 ```
 
-## Reassemble the sealed lab79 candidate
+## Reassemble a sealed candidate
 
-From the repository checkout, use the [versioned lab79 manifest](assembly/lab79/manifest.json). Stage the seven binary, source and AirSane build artifacts at the input paths in that manifest, using copies from the separate build and rollback records. The release README and eSCL example are checked in beside the manifest. The original candidate archive is not an input. Run in a trusted staging directory with Python 3.10+ and `ar`; no package installation or hardware access is needed.
+From the repository checkout, use the [versioned lab80 manifest](assembly/lab80/manifest.json). Stage the seven binary, source and AirSane build artifacts at the input paths in that manifest, using copies from the separate build and rollback records. The release README and eSCL example are checked in beside the manifest. The original candidate archive is not an input. Run in a trusted staging directory with Python 3.10+ and `ar`; no package installation or hardware access is needed.
 
 ```sh
 python3 tools/assemble_m1136_release.py \
-  analysis/reimplementation/linux-deb/assembly/lab79/manifest.json \
-  --inputs . --output /tmp/m1136-independent-armhf-lab79-lineart11-candidate.tar.gz
+  analysis/reimplementation/linux-deb/assembly/lab80/manifest.json \
+  --inputs . --output /tmp/m1136-independent-armhf-lab80-lineart11-candidate.tar.gz
 ```
 
-The assembler checks the exact input inventory and pins, uses deterministic gzip/USTAR metadata, verifies the result against the already recorded outer pin, and runs the package/source readback before publishing to a new path. Use a new manifest and reviewed pins for a new version rather than updating the sealed lab79 recipe. Mac and Pi ARMv6 rebuilt the existing archive byte-for-byte. This verifies assembly and artifact correspondence, not redistribution rights or device behavior. [Qualification evidence](REPORT.md#lab79-的扫描恢复落盘检查)
+The assembler checks the exact input inventory and pins, uses deterministic gzip/USTAR metadata, verifies the result against the already recorded outer pin, and runs the package/source readback before publishing to a new path. Use a new manifest and reviewed pins for a new version rather than updating a sealed recipe. Mac and Pi ARMv6 independently assembled lab80 from the same inputs and obtained identical bytes. This verifies assembly and artifact correspondence, not redistribution rights or device behavior. [Qualification evidence](REPORT.md#lab80-的扫描恢复预检)
+
+### Reassemble the sealed lab79 candidate
+
+For the previous release use [the lab79 manifest](assembly/lab79/manifest.json) in the same command and give it a new lab79 output path. [Historical evidence](REPORT.md#lab79-的扫描恢复落盘检查).
 
 ## Build and runtime configuration
 

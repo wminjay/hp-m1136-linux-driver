@@ -1,0 +1,46 @@
+{
+  "airsane": "0.4.16+lineart11",
+  "archive_sha256": "c8833aeaa00cead233098e647ef2508f8e836e51be052967e27eff2b4f0962d1",
+  "driver": "0.1.0~lab80+roi1200",
+  "epoch": 1796224914,
+  "inputs": {
+    "README.md": {
+      "path": "analysis/reimplementation/linux-deb/assembly/lab80/README.md",
+      "sha256": "d3be7f328ef9204605a96a354f945708b1156cbba5eff198d176a01cb3e0c91a"
+    },
+    "examples/fixed-gray-1200.xml": {
+      "path": "analysis/reimplementation/linux-deb/assembly/lab80/fixed-gray-1200.xml",
+      "sha256": "4d819299e70aacfe5783285c4691bad70fe3371d46aab2b0d8e84dec94a3683c"
+    },
+    "packages/m1136-independent-airsane-lineart_0.4.16+lineart11_armhf.deb": {
+      "path": "toolchain/windows-driver-lab/pi-lineart11-native.7v6zja/m1136-independent-airsane-lineart_0.4.16+lineart11_armhf.deb",
+      "sha256": "6406a492465b2f075e89d03f454442aed8134a52cc716e544b4283a40fbdfc17"
+    },
+    "packages/m1136-independent_0.1.0~lab80+roi1200_armhf.deb": {
+      "path": "toolchain/windows-driver-lab/local-lab80-scan-readiness/m1136-independent_0.1.0~lab80+roi1200_armhf.deb",
+      "sha256": "68e7eb15598c3d593e11bdef47048b2ef6aa74ab1ace79cc46a3b58535d32a09"
+    },
+    "rollback/m1136-independent-airsane-lineart_0.4.16+lineart5_armhf.deb": {
+      "path": "toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/m1136-independent-airsane-lineart_0.4.16+lineart5_armhf.deb",
+      "sha256": "b0f002e2bb4ae3671ad6ef077bc2230476a9b0558287d755d1260474a5d14c2f"
+    },
+    "rollback/m1136-independent_0.1.0~lab33_armhf.deb": {
+      "path": "toolchain/windows-driver-lab/linux-armhf-candidate.90Hgzh/m1136-independent_0.1.0~lab33_armhf.deb",
+      "sha256": "4ac47b13c750c81be8b4b205ff89e7319de474c40e045161dced38eb92299de9"
+    },
+    "source/build-inputs.tar": {
+      "path": "toolchain/windows-driver-lab/pi-lineart11-native.7v6zja/build-inputs.tar",
+      "sha256": "4dad7cf28c2686eac710b1db92212d5b7e465b2268c5607e7851e1091a877040"
+    },
+    "source/m1136-independent_0.1.0~lab33_source.tar.gz": {
+      "path": "toolchain/windows-driver-lab/airsane-cancel.RT63xP/m1136-independent_0.1.0~lab33_source.tar.gz",
+      "sha256": "1ef2c4fe5bbfc63d5de99679bbf957a90569ff925413baf0f8006f06ce843d2e"
+    },
+    "source/m1136-independent_0.1.0~lab80+roi1200_source.tar.gz": {
+      "path": "toolchain/windows-driver-lab/local-lab80-scan-readiness/m1136-independent_0.1.0~lab80+roi1200_source.tar.gz",
+      "sha256": "6508460ba91eef244fe9057dbd8e214c12269826f9a379c21b22a692fa5ce1af"
+    }
+  },
+  "rollback_airsane": "0.4.16+lineart5",
+  "rollback_driver": "0.1.0~lab33"
+}

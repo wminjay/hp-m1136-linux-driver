@@ -6,7 +6,7 @@
 
 恢复前，用候选包解出的恢复脚本执行只读检查：参数为原 `root-control` 路径和原 `child.stdout` 的 SHA-256，**不加** `--restore`。须确认设备身份、故障后的连接记录和原租约，再确认旧服务与独立服务均暂停且无待处理的启动任务。只读成功不证明设备已能返回设置。需要实体恢复时，先核对同包的探测器及配套库，然后在该连接上做一次受控 GET6；若返回、身份或关闭未能确认，保留租约且不重放本连接的探测。成功后核对恢复回执、租约和服务，再重新签发 RGB8 配置与采集资格，不沿用失败采集已消费的资格。
 
-lab79 的匹配运行环境已在 Pi 暂存为 `/var/tmp/m1136-recovery-runtime.pkPVQI/unpacked`。无 USB 演练通过，包内脚本以原回执执行只读检查仍未找到新的连接；租约、回执文件、服务和生产版本保持不变。[运行环境](../../../toolchain/windows-driver-lab/local-lab79-recovery-publication/pi-runtime.log) · [只读检查](../../../toolchain/windows-driver-lab/local-lab79-recovery-publication/pi-readonly-check.txt)
+lab80 的匹配运行环境已在 Pi 暂存为 `/var/tmp/m1136-recovery-runtime.CSaxwX/unpacked`。无 USB 演练通过，包内脚本以原回执执行只读检查仍未找到新的连接；租约、回执文件、服务和生产版本保持不变。[运行环境](../../../toolchain/windows-driver-lab/local-lab80-scan-readiness/pi-runtime.log) · [只读检查](../../../toolchain/windows-driver-lab/local-lab80-scan-readiness/pi-readonly-check.txt)
 
 ### 使用候选恢复程序，不安装候选包
 
@@ -14,12 +14,12 @@ lab79 的匹配运行环境已在 Pi 暂存为 `/var/tmp/m1136-recovery-runtime.
 
 ```sh
 sudo -n /bin/sh "$reviewed_launcher" --check \
-  "$lab79_deb" d0b91db57180ead2d05001f2c30260e74fa54800577f3270e89876bb62afa9ba \
+  "$lab80_deb" 68e7eb15598c3d593e11bdef47048b2ef6aa74ab1ace79cc46a3b58535d32a09 \
   /home/jamie/m1136-driver-builds/scan-capture-package-20261130-223149-26f61e/root-control \
   531e95a0b332f496e894cf35129f835e3d57b40b937c8a9fad1e7672e90337d0
 ```
 
-只读调用已在 Pi 实机验证，未打开 USB 设备：匹配运行目录检查通过，在没有新连接证据时退出 1，租约 inode、内容、回执、六个服务及安装版本均未变。它仍读取现场 USB 缓存和内核日志，不等同于模拟重连。没有调用 GET6 或发起恢复。[Pi 现场检查](../../../toolchain/windows-driver-lab/local-lab79-recovery-launch/pi-final.txt)
+只读调用已在 Pi 实机验证，未打开 USB 设备：匹配运行目录检查通过，在没有新连接证据时退出 1，租约 inode、内容、回执、六个服务及安装版本均未变。它仍读取现场 USB 缓存和内核日志，不等同于模拟重连。没有调用 GET6 或发起恢复。[Pi lab80 现场检查](../../../toolchain/windows-driver-lab/local-lab80-scan-readiness/pi-readonly-check.txt)
 
 只有打印机重新上电、`--check` 核对通过并确认进入恢复窗口后，才将模式换成 `--restore-legacy`。该模式在同一临时单元内先做只读检查，失败就不执行 `--restore`；通过后由包内恢复程序验证、探测、结算，并且只恢复原 legacy 活跃集，不切换独立服务。此模式尚未实机运行。若 SSH 中断，先检查入口输出中的单元和原 `root-control` 记录，不认为单元已退出，不盲目重启；暂存目录不会自动删除。
 
