@@ -68,3 +68,9 @@ Pi ARMv6 验证两个 `.deb` 的摘要及完整文件校验表，从包中提取
 包内启动器以 UID 1000 在两个隔离单元执行。管理员文件缺失时，调用环境传入的 `1` 被移除，1200 dpi 方形票据返回 HTTP 404 和 Aborted／0，未启动工作进程。root 专有配置提供 `1` 和换行时，启动器覆盖调用环境中的 `0`。同一方形票据完成一次模拟取图，全部 1,440,000 个灰度样本一致，作业为 Completed／1，再次取图返回 404。两种模式的公开能力字节一致，分辨率为 75／150／300／600 dpi。[包内启动器回归](../../../toolchain/windows-driver-lab/pi-lab63-lineart11-escl.7tn78D/pi-packaged-launcher.txt)
 
 同一对 ELF 另通过 75、150、300、600、1200 dpi 和随后一次 150 dpi 的 eSCL 像素回放。禁用功能、关闭严格交付，以及使用无方形预设的 lab33 SANE 库时均未启动工作进程。lab33 的公开基准为 150／300 dpi。包括灰度纵带和彩色横带在内的 30 种票据都在工作进程启动前被拒绝。真实 `scanimage` 的五种无效组合也未启动工作进程。有效方形组合交付 1200×1200 PGM，所有样本精确一致，文件 SHA-256 为 `899667dd35dead9fba4d29f2393095a63d1b7f11aa704b25bfac0e2ce8222342`。生产仍是 lab33／lineart5，当前旧扫描占用未解除，CUPS 仍暂停。[eSCL 与 scanimage 回放](../../../toolchain/windows-driver-lab/pi-lab63-lineart11-escl.7tn78D/pi-packaged-escl.txt)
+
+## lab75 与 lineart11 包内复验
+
+在 Pi ARMv6 解包并核对 lab75、lineart11 和作为负对照的 lab33。用隔离网络、隐藏 USB 设备及 sysfs USB 目录的单元运行包内 AirSane 和 SANE，固定工作进程路径只在该单元内挂载模型。此轮直接启动包内 daemon，不重复之前的管理员开关启动器验证。
+
+有效的显式 1200 dpi Gray8 票据交付 1200 × 1200 PNG，全部 1,440,000 个样本与模型吻合。作业为 Completed／1，再次取图为 404；随后同一服务进程成功完成 150 dpi。普通能力表仍为 75／150／300／600 dpi。30 种无效票据及功能关闭、关闭严格交付、缺少 SANE 预设三种对照均未启动工作进程。真实 `scanimage` 拒绝五种无效组合，有效请求的 PGM 摘要与 lab63 完全一致。生产包、服务及原 USB 占用未动；并非新版本的实体扫描验收。[Pi 包内复验](../../../toolchain/windows-driver-lab/local-lab75-escl/pi-escl.log) · [生产状态读回](../../../toolchain/windows-driver-lab/local-lab75-escl/production-after.txt)

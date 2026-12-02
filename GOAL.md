@@ -22,6 +22,8 @@ lab62 候选支持 1200 dpi RGB8 首个图像帧的延长等待，并要求中�
 
 lab63 已打包纸盒详情。Pi ARMv6 上两次原生二进制构建逐字节一致。包内管理和 SANE 保持已发布选项兼容，lab63 与 lineart11 通过隔离升级、回退、再安装及卸载。生产仍为 lab33／lineart5，实体复测待恢复设备后进行。[lab63 安装候选](analysis/reimplementation/linux-deb/REPORT.md#lab63-的纸盒详情候选)
 
+lab75 与 lineart11 在 Pi 的隔离包内复验确认 1200 dpi 固定灰度的 eSCL PNG 和 `scanimage` PGM 均与模型一致，随后正常完成 150 dpi；30 项无效票据未启动工作进程。[lab75 包内复验](analysis/reimplementation/linux-airsane-service/FIXED-1200.md#lab75-与-lineart11-包内复验)
+
 lab63 与 lineart11 的实际包内 SANE、AirSane 和启动器在 Pi 的无 USB 隔离单元通过方形 Gray8 1200 dpi eSCL 与 `scanimage` 回归。两条交付路径各核对全部 1,440,000 个模拟样本。公开 eSCL 保持 75／150／300／600 dpi，条带票据继续拒绝。候选包尚未在生产运行。[实际包内回归](analysis/reimplementation/linux-airsane-service/FIXED-1200.md#lab63-与-lineart11-包内回归)
 
 lab64 修复 CUPS 展开多份打印后超过 32 个光栅页被拒的问题。隔离 IPP 的 17 页两份作业在两种整理模式下均生成 34 页，逐页核对顺序和像素。Pi ARMv6 包内滤镜核对文件和管道输入，并在光栅截断或超出 16 MiB ZJS 预算时拒绝整份作业。lab64 与 lineart11 已通过 Pi 隔离安装和回退，生产仍为 lab33／lineart5。[打印回放](analysis/reimplementation/linux-print-copies-boundary/REPORT.md) · [lab64 安装候选](analysis/reimplementation/linux-deb/REPORT.md#lab64-的-cups-多份打印候选)
