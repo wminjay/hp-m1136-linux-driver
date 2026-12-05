@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Independent stdlib receipt checks before restoring a completed scan window.
 
 Used with an actual owned-process wait, not as an authority from arbitrary

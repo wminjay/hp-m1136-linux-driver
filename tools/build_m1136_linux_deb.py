@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Build the Linux M1136 CUPS and maintenance command package on its target."""
 import argparse
 import gzip
@@ -54,6 +55,7 @@ def source_archive(output, version, epoch):
         'tools/m1136_gziptoany.py',
         'tools/m1136_gstoraster.py',
         'driver_reimplementation/licenses/JBIG-GPL-2.0.txt',
+        'driver_reimplementation/licenses/PACKAGE-COPYRIGHT',
         *(f'driver_reimplementation/systemd/{name}' for name in SYSTEMD_UNITS),
         'driver_reimplementation/systemd/legacy-usb-guard.conf',
         *(f'tools/{name}.py' for name in COMMAND_MODULES),
@@ -140,6 +142,8 @@ exec /usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv.pop(1));
         generate(sane_conf / name, '')
     copy(ROOT / 'driver_reimplementation/licenses/JBIG-GPL-2.0.txt',
          stage / f'usr/share/doc/{PACKAGE}/JBIG-GPL-2.0.txt')
+    copy(ROOT / 'driver_reimplementation/licenses/PACKAGE-COPYRIGHT',
+         stage / f'usr/share/doc/{PACKAGE}/copyright')
 
     env = dict(os.environ, SOURCE_DATE_EPOCH=str(epoch))
     flags = [cc, '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2', f'-ffile-prefix-map={ROOT}=.']

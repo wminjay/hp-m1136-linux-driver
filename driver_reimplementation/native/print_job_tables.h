@@ -1,5 +1,5 @@
-/* SPDX-License-Identifier: GPL-2.0-or-later.
- * T.82 table24, adapted from Markus Kuhn JBIG-KIT2.2 jbig_ar.c.
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* T.82 table24, adapted from Markus Kuhn JBIG-KIT2.2 jbig_ar.c.
  * C constants generated from the project Python port. Modified 2026-11-28.
  * Not upstream; no warranty. See ../licenses/JBIG-GPL-2.0.txt. */
 static const uint16_t pj_lsz[113]={

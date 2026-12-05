@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Plan or perform one bounded Gray8 or RGB8 capture on the fixed Pi.
 
 Execution requires the four coordinated services already inactive. The caller

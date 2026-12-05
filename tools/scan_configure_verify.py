@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Require exact GET/LOCK/SET/RELEASE evidence before restoring services."""
 import json,os,struct
 from contextlib import ExitStack

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Fixed package inventory and read-only verification, usable as sealed source."""
 from contextlib import ExitStack
 import hashlib

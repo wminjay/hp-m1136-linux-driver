@@ -1,4 +1,5 @@
-/* SPDX-License-Identifier: GPL-2.0-or-later. Private validated-stripe interface. */
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Private validated-stripe interface. */
 #ifndef M1136_PRINT_JBIG_INTERNAL_H
 #define M1136_PRINT_JBIG_INTERNAL_H
 #include "print_job.h"

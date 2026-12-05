@@ -1,4 +1,5 @@
 #!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Recover an interrupted Pi USB operation after a verified device reconnect."""
 import argparse
 import fcntl
@@ -223,8 +224,15 @@ def reconnect(old, new, since, scan_boot=None, detach_window=None):
         last_connection = reboot_connection(boot, new, since)
     else:
         limit = () if detach_window is not None else ('--since', f'@{since // 10**6}')
-        rows = kernel_connections(boot, limit)
+        rows = list(kernel_connections(boot, limit))
         last_connection = same_boot_reconnect(rows, old, new, since, detach_window)
+        if last_connection is None:
+            # During a long same-boot uptime, volatile journald may rotate out the original
+            # disconnect of `old` (e.g. an earlier port cycle before a later power-cycle).
+            # Fall back to the verified kernel ring prefix + current journal: `reboot_connection`
+            # still requires a journal-verified detach and reattach of this exact printer strictly
+            # after `since`, and `new != old` was already enforced above.
+            last_connection = reboot_connection(boot, new, since)
     return connection_identity(boot, last_connection)
 
 

@@ -274,6 +274,35 @@ class KernelConnectionTests(unittest.TestCase):
                  self.assertRaisesRegex(ValueError, 'No current detach'):
                 recovery.connection_identity(boot, recovery.reboot_connection(boot, 5, 102))
 
+    def test_same_boot_rotated_journal_falls_back_to_verified_kernel_ring(self):
+        boot = 'b' * 32
+        identity = (recovery.USB_IDENTIFIERS, recovery.USB_SERIAL_EVENT)
+        messages = (
+            'usb 1-1.3: new high-speed USB device number 4 using dwc_otg',
+            *identity,
+            'usb 1-1.3: USB disconnect, device number 4',
+            'usb 1-1.3: new high-speed USB device number 5 using dwc_otg',
+            *identity,
+            'usb 1-1.3: USB disconnect, device number 5',
+            'usb 1-1.3: new high-speed USB device number 6 using dwc_otg',
+            *identity,
+        )
+        rows = [dict(MESSAGE=message, __REALTIME_TIMESTAMP=str(100 + i),
+                     __MONOTONIC_TIMESTAMP=str(200 + i), _SOURCE_MONOTONIC_TIMESTAMP=str(300 + i))
+                for i, message in enumerate(messages)]
+        ring = '\n'.join(f'[    0.{300 + i:06}] {message}' for i, message in enumerate(messages))
+        # Journal only retains the later power-cycle (disconnect 5 -> attach 6).
+        retained = rows[7:]
+        with patch.object(recovery, 'current_boot_id', return_value=boot), \
+             patch.object(recovery, 'kernel_connections', return_value=retained), \
+             patch.object(recovery, 'command', return_value=ring):
+            self.assertEqual(recovery.reconnect(4, 6, 102, scan_boot=boot),
+                             dict(boot_id=boot, attached_monotonic_usec=208))
+            with self.assertRaisesRegex(ValueError, 'No current detach'):
+                recovery.reconnect(4, 6, 107, scan_boot=boot)
+            with self.assertRaisesRegex(ValueError, 'pre-failure USB address'):
+                recovery.reconnect(6, 6, 102, scan_boot=boot)
+
 
 class ManagementRecoveryTests(unittest.TestCase):
     def setUp(self):

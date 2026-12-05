@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Initialize the independent queue once and write this instance's runtime CUPS configuration.
 set -eu
 umask 077

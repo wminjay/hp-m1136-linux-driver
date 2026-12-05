@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Plan or apply bounded job settings and release without START.
 
 An already-coordinated service pause is required for execution. This profile

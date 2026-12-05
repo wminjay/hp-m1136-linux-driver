@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Offline single-page flatbed transaction model, NOT a device transport.
 
 Intents are local records, not serialized commands. No callbacks, I/O, sleep,

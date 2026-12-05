@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Offline big-endian ZJS numeric-item/mono framing, not a print backend.
 No I/O, PJL defaults, halftoning or JBIG compression/validity claims. HPLIP
 3.22.10 mono framing is an explicit profile, not Windows byte equivalence.

@@ -133,6 +133,9 @@ def audit_driver(bundle, location, version, temporary):
                'usr/sbin/m1136-usb-recover': 'tools/scan_recover_reconnect.py',
                RUNTIME + 'cups/filter/gziptoany': 'tools/m1136_gziptoany.py',
                RUNTIME + 'cups/filter/gstoraster': 'tools/m1136_gstoraster.py'}
+    copyright_doc = f'usr/share/doc/{DRIVER}/copyright'
+    if copyright_doc in payload:
+        mapping[copyright_doc] = 'driver_reimplementation/licenses/PACKAGE-COPYRIGHT'
     mapping.update({installed: original for installed, original in renamed.items() if installed in payload})
     # Lab33's renderer entry is a generated shell wrapper, not a source copy.
     renderer = RUNTIME + 'cups/filter/gstoraster'

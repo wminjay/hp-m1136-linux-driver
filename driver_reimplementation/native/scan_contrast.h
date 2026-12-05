@@ -1,4 +1,5 @@
-/* SPDX-License-Identifier: GPL-2.0-or-later. Internal scan/SDK arithmetic. */
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Internal scan/SDK arithmetic. */
 #ifndef M1136_SCAN_CONTRAST_H
 #define M1136_SCAN_CONTRAST_H
 #include <stdint.h>

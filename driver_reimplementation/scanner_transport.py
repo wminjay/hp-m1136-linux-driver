@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Bounded channel mechanics with an injected backend; NO hardware backend.
 
 All callbacks must honor timeouts and retain native buffers until settled.

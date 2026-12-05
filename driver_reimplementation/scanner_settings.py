@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Offline 100-byte settings codec and a bounded WIA request transformation.
 
 No transport, device defaults query, scanning or control-command transmission.

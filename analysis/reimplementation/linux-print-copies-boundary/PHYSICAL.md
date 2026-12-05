@@ -32,5 +32,5 @@ CUPS_SERVER=/run/m1136-independent-cups/cups.sock \
 
 | 作业 ID | 预期顺序 | 实际出纸时间顺序 | 单面及方向 | 驱动完成／USB 释放 | 证据路径 |
 | --- | --- | --- | --- | --- | --- |
-| 待实机 | ABAB | 未运行 | 未观察 | 未运行 | — |
-| 待实机 | AABB | 未运行 | 未观察 | 未运行 | — |
+| `M1136Independent-7` | ABAB | ABAB（用户实机确认） | 单面、左上短横/右下竖线正常（用户实机确认） | 已结算，租约归零，设备印次 +4 | `toolchain/windows-driver-lab/local-lab81-release/pi-lab81-print-witness-and-scan.log` |
+| `M1136Independent-8` | AABB | AABB（用户实机确认） | 单面、左上短横/右下竖线正常（用户实机确认） | 已结算，租约归零，设备印次 +4（5790→5798） | `toolchain/windows-driver-lab/local-lab81-release/pi-lab81-print-witness-and-scan.log` |

@@ -1,8 +1,17 @@
-# HP M1136 Linux 交付：lab80 验收现状与剩余门槛
+# HP M1136 Linux 交付：lab81 验收现状与剩余门槛
 
 目标是在 Raspberry Pi Model B Rev2／ARMv6 Bookworm 上，以独立 USB 实现提供 **CUPS 打印、SANE／AirSane 平板扫描、USB／EWS 管理，以及可重建的安装与回退包**。2012 Windows CAB 是行为参考，不要求 Linux 提供 Windows ABI。其他家族机型的传真、ADF、内建网络和未取得的 SDK／固件不计为 M1136 已实现能力。[交付范围](../../../GOAL.md#1-交付范围) · [详细矩阵](../../full-driver/REIMPLEMENTATION-MATRIX.md)
 
-**未完成。** 当前封存候选 `lab80+roi1200 / lineart11` 已在 Pi 原生重建并通过隔离安装回退，未切换生产；现场仍停在 1200 dpi RGB8 的未确认 RELEASE。只读检查没有找到足以恢复的新 USB 连接；生产 `lab33 / lineart5` 和原 `scan` 租约保留。每项历史硬件证据只适用于当时的版本、输入和路径，不能顶替当前组合的现场验收。[lab80 归档与预检](REPORT.md#lab80-的扫描恢复预检)
+**2026-12-05 实机里程碑进展：**
+- **故障恢复已闭合**：M1136 整机重上电为 `001/006`；修复了同开机长期运行下 volatile journal 轮转导致找不到早期断连记录的问题（[scan_recover_reconnect.py](../../../tools/scan_recover_reconnect.py)，51 项单测通过），随后在隔离单元完成受控 GET6 恢复（`restored: true`）、清空原 `scan` 租约（inode `263793`）并恢复旧 CUPS。
+- **1200 dpi RGB8 90 秒首帧窗口实机通过**：使用含 `su_read_first_image` 的 ARMv6 原生库重新取得配置资格（`20261205-015304-258ae9`）并完成实机采集（`20261205-015743-b2741a`，142 秒），取得完整 **1200 × 1200 RGB8** PPM（597 份原始帧核验通过、`known-scan-normal`），原服务恢复。[详细记录](../scan-config/RGB-1200.md#1200-dpi-rgb8-90-秒首帧窗口实机通过2026-12-05)
+- **开源许可与 `lab81+roi1200 / lineart11` 可复现构建通过**：按权利人授权以 `GPL-2.0-or-later` 补齐 21 个源码文件 SPDX 标记、规范 3 个 C 头文件 SPDX 行并新增包级 `copyright`。Pi ARMv6 两次原生构建逐字节一致（`.deb` `64025475...fbfe62aad`，源码包 `b6b8fd83...ada7ddb5`），封存归档 `4888d2dd...29f4ff671` 离线审计通过：`has_package_copyright: true`、`code_without_spdx: []`。
+- **`lab81+roi1200 / lineart11` 实机切换、管理、扫描、打印交替与回退演练通过**：
+  - 安装校验 `dpkg -V` / `dpkg --audit` 为空；
+  - 实机只读 EWS 管理查询通过：`--media-details`（`Tray1 / iso_a4_210x297mm / plain`，HTTP 200）、`--product-config`（`CE849A / CNJKMDS2HB`，HTTP 200）、`--product-usage`（`5790` → 打印 8 张后 `5798`，HTTP 200）；
+  - 同窗口完成 **eSCL 实扫（150 dpi Gray8 `296×300`）→ A/B 逐份整理（`M1136Independent-7`）→ A/B 非逐份整理（`M1136Independent-8`）→ eSCL 实扫（`296×300`）**交替闭环，每次共享租约均归零；
+  - 完成一次实机 `m1136-cutover rollback`（`legacy-restored`）演练，随后按用户要求重新 `activate` 并启用 `enable-on-boot` 投入长期运行。
+- **用户纸面实机确认**：用户确认 8 张 A/B 纸的实际出纸时间顺序（`ABAB` / `AABB`）、单面与方向标记均正常，详见 [A4 份数和页序纸面验收](../linux-print-copies-boundary/PHYSICAL.md)。后续长尾项为既有标尺样张量测（可选）、高 dpi 条带/整幅、更多非默认纸型/介质实机出纸、打印写入中取消与长期日常稳定性观察。
 
 | 门槛 | 已有证据及适用范围 | 未闭合的验收 |
 | --- | --- | --- |

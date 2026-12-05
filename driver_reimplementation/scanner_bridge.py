@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Restricted synchronous session/channel bridge, with injected backend only.
 
 No hardware backend, autonomous loop, reset, retry, callbacks to pixel consumers,

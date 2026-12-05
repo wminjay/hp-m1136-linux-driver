@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Host transfer-completion contracts, NOT scanner CANCEL/RELEASE messages.
 
 A provider must register the ticket before starting a read/write, retain every

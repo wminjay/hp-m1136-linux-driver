@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Bounded offline scanner-channel framing and opaque image block decoding.
 
 No USB, network, DLL loading, reset, retries, scanning or image reconstruction.

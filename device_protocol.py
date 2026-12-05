@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Offline parsers for independently documented M1136-family protocol formats.
 
 No device I/O, command transmission, DLL loading or scan control. Power replies,

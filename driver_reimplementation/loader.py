@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Offline library-selection/binding controller derived from recorded behavior.
 
 Implements the studied LoadLibraries and GetLoadedLibraries state transitions;

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Offline, single-threaded, bounded 8-bit flatbed row reconstruction.
 
 Explicit profiles only: format 6 gray, 3/4/5 separate RGB streams, and format

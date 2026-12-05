@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Plan or execute fixed read queries on the ordinary Pi process."""
 import argparse
 import hashlib
