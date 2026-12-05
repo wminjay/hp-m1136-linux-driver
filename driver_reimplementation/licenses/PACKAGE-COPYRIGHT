@@ -1,0 +1,40 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: m1136-independent
+Source: https://github.com/wminjay/hp-m1136-linux-driver
+
+Files: *
+Copyright: 2026 Jamie Wong
+License: GPL-2.0-or-later
+
+Files: driver_reimplementation/print_jbig.py
+       driver_reimplementation/print_jbig_at.py
+       driver_reimplementation/print_jbig_tables.py
+       driver_reimplementation/print_jbig_tpb.py
+       driver_reimplementation/native/print_job.c
+       driver_reimplementation/native/print_job.h
+       driver_reimplementation/native/print_job_tables.h
+       driver_reimplementation/native/print_jbig_internal.h
+Copyright: 1995-2014 Markus Kuhn (JBIG-KIT 2.2 algorithm adaptation)
+           2026 Jamie Wong
+License: GPL-2.0-or-later
+Comment: Adapted from Markus Kuhn's JBIG-KIT 2.2. Modified for the
+ independent HP M1136 driver; not upstream, no warranty. Full GNU GPL
+ version 2 text is installed alongside this file in JBIG-GPL-2.0.txt.
+
+License: GPL-2.0-or-later
+ This package is free software; you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation; either version 2 of the License, or
+ (at your option) any later version.
+ .
+ This package is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+ .
+ You should have received a copy of the GNU General Public License
+ along with this program. If not, see <https://www.gnu.org/licenses/>.
+ .
+ On Debian systems, the complete text of the GNU General
+ Public License version 2 can be found in "/usr/share/common-licenses/GPL-2"
+ and in "/usr/share/doc/m1136-independent/JBIG-GPL-2.0.txt".
