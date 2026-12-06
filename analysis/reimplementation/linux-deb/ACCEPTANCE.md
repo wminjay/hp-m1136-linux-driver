@@ -1,11 +1,12 @@
-# HP M1136 Linux 交付：lab81 验收现状与剩余门槛
+# HP M1136 Linux 交付：lab82 验收现状与剩余门槛
 
 目标是在 Raspberry Pi Model B Rev2／ARMv6 Bookworm 上，以独立 USB 实现提供 **CUPS 打印、SANE／AirSane 平板扫描、USB／EWS 管理，以及可重建的安装与回退包**。2012 Windows CAB 是行为参考，不要求 Linux 提供 Windows ABI。其他家族机型的传真、ADF、内建网络和未取得的 SDK／固件不计为 M1136 已实现能力。[交付范围](../../../GOAL.md#1-交付范围) · [详细矩阵](../../full-driver/REIMPLEMENTATION-MATRIX.md)
 
-**2026-12-05 实机里程碑进展：**
+**2026-12-05 ~ 12-06 实机里程碑进展：**
 - **故障恢复已闭合**：M1136 整机重上电为 `001/006`；修复了同开机长期运行下 volatile journal 轮转导致找不到早期断连记录的问题（[scan_recover_reconnect.py](../../../tools/scan_recover_reconnect.py)，51 项单测通过），随后在隔离单元完成受控 GET6 恢复（`restored: true`）、清空原 `scan` 租约（inode `263793`）并恢复旧 CUPS。
 - **1200 dpi RGB8 90 秒首帧窗口实机通过**：使用含 `su_read_first_image` 的 ARMv6 原生库重新取得配置资格（`20261205-015304-258ae9`）并完成实机采集（`20261205-015743-b2741a`，142 秒），取得完整 **1200 × 1200 RGB8** PPM（597 份原始帧核验通过、`known-scan-normal`），原服务恢复。[详细记录](../scan-config/RGB-1200.md#1200-dpi-rgb8-90-秒首帧窗口实机通过2026-12-05)
-- **开源许可与 `lab81+roi1200 / lineart11` 可复现构建通过**：按权利人授权以 `GPL-2.0-or-later` 补齐 21 个源码文件 SPDX 标记、规范 3 个 C 头文件 SPDX 行并新增包级 `copyright`。Pi ARMv6 两次原生构建逐字节一致（`.deb` `64025475...fbfe62aad`，源码包 `b6b8fd83...ada7ddb5`），封存归档 `4888d2dd...29f4ff671` 离线审计通过：`has_package_copyright: true`、`code_without_spdx: []`。
+- **开源许可与 `lab81` → `lab82` 可复现构建通过**：按权利人授权以 `GPL-2.0-or-later` 补齐 21 个源码文件 SPDX 标记、规范 3 个 C 头文件 SPDX 行并新增包级 `copyright`。最新 `0.1.0~lab82+roi1200` 在 Pi ARMv6 两次原生构建逐字节一致（`.deb` `8e537555...0ebdcce`，源码包 `41720b8e...6c2ae55`），封存归档 `79781f5d...603260b` 离线审计通过：`has_package_copyright: true`、`code_without_spdx: []`。
+- **双栈局域网与免驱 AirPrint 生命周期闭环（`lab82`）**：`cups-prepare` 与 `m1136-network` 按 `lan.conf` 自动同步队列 `Shared Yes/No`、开启 CUPS IPv4/IPv6 双栈监听（`:631` 与 `[::]:631`），并在服务运行期间动态发布免驱 AirPrint Avahi 服务、停止或回退时自动撤回；`m1136-cutover` 自动备份/恢复旧版静态 AirPrint 广播。已从 Mac 实测 CUPS（`:631`）与 AirSane（`:8090`）在 IPv4 与 IPv6 下均返回 HTTP 200，AirPrint 免驱自动识别通过，且线上 `dpkg -V` 零漂移。
 - **`lab81+roi1200 / lineart11` 实机切换、管理、扫描、打印交替与回退演练通过**：
   - 安装校验 `dpkg -V` / `dpkg --audit` 为空；
   - 实机只读 EWS 管理查询通过：`--media-details`（`Tray1 / iso_a4_210x297mm / plain`，HTTP 200）、`--product-config`（`CE849A / CNJKMDS2HB`，HTTP 200）、`--product-usage`（`5790` → 打印 8 张后 `5798`，HTTP 200）；

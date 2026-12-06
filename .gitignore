@@ -4,6 +4,7 @@
 /*
 !/.gitignore
 !/.gitattributes
+!/LICENSE
 !/*.py
 !/*.c
 !/*.h
@@ -27,7 +28,10 @@
 !/driver_reimplementation/data/*.json
 !/driver_reimplementation/licenses/
 !/driver_reimplementation/licenses/*.txt
+!/driver_reimplementation/licenses/PACKAGE-COPYRIGHT
 !/driver_reimplementation/systemd/
+!/driver_reimplementation/systemd/m1136-airsaned.service
+!/driver_reimplementation/systemd/m1136-cupsd.service
 !/driver_reimplementation/systemd/m1136-legacy-usb-guard.service
 !/driver_reimplementation/systemd/m1136-independent-boot.target
 !/driver_reimplementation/systemd/m1136-independent-usb-guard.service
@@ -59,6 +63,9 @@
 !/analysis/reimplementation/*/
 !/analysis/reimplementation/*/*.py
 !/analysis/reimplementation/*/*.md
+!/analysis/reimplementation/linux-deb/assembly/
+!/analysis/reimplementation/linux-deb/assembly/*/
+!/analysis/reimplementation/linux-deb/assembly/*/*
 !/analysis/reimplementation/print-signing/sign_catalog.ps1
 !/analysis/reimplementation/print-signing/lab_signing_certificate.ps1
 !/analysis/reimplementation/linux-airsane-service/lineart-v0.4.16.patch

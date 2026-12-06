@@ -4,7 +4,7 @@
 
 面向 **Raspberry Pi（ARMv6 / Debian Bookworm armhf）** 的独立开源 Linux 驱动，完全脱离 HP 闭源插件、原厂 DLL 与 HPLIP/hpcups 路径，通过独立 USB 核心为 **HP LaserJet Professional M1136 MFP**（USB `03f0:042a`）提供 **CUPS 打印、SANE / AirSane（eSCL）平板扫描、USB / EWS 设备管理** 以及可复现的 Debian 打包与切换回退方案。
 
-> **当前状态**：最新候选 **`m1136-independent 0.1.0~lab81+roi1200`** + **`m1136-independent-airsane-lineart 0.4.16+lineart11`** 已在 Raspberry Pi Model B Rev 2 上通过可复现构建、实机打印/扫描/管理/交替/回退验收，并启用开机自动接管正式服役。详见 [验收现状](analysis/reimplementation/linux-deb/ACCEPTANCE.md)。
+> **当前状态**：最新正式服役版本 **`m1136-independent 0.1.0~lab82+roi1200`** + **`m1136-independent-airsane-lineart 0.4.16+lineart11`** 已在 Raspberry Pi Model B Rev 2 上通过两次原生可复现构建、实机打印/扫描/管理/交替/回退验收、双栈（IPv4/IPv6）AirPrint 免驱发现与 AirScan 联调，并启用开机自动接管正式运行（`dpkg -V` 零漂移）。详见 [验收现状](analysis/reimplementation/linux-deb/ACCEPTANCE.md)。
 
 ---
 
@@ -46,12 +46,12 @@
 
 ```sh
 python3 -B tools/build_m1136_linux_deb.py \
-  --epoch 1796436000 \
-  --version '0.1.0~lab81+roi1200' \
+  --epoch 1796520000 \
+  --version '0.1.0~lab82+roi1200' \
   --full-platen-600-rgb-candidate \
   --full-platen-600-gray-candidate \
   --gray-1200-roi-candidate \
-  --output ./m1136-independent_0.1.0~lab81+roi1200_armhf.deb
+  --output ./m1136-independent_0.1.0~lab82+roi1200_armhf.deb
 ```
 
 ### 2. 安装、切换服务与回退
@@ -60,7 +60,7 @@ python3 -B tools/build_m1136_linux_deb.py \
 
 ```sh
 # 1) 成对安装独立驱动与 AirSane 伴随包
-sudo dpkg -i ./m1136-independent_0.1.0~lab81+roi1200_armhf.deb \
+sudo dpkg -i ./m1136-independent_0.1.0~lab82+roi1200_armhf.deb \
              ./m1136-independent-airsane-lineart_0.4.16+lineart11_armhf.deb
 sudo dpkg -V m1136-independent m1136-independent-airsane-lineart
 
@@ -96,6 +96,25 @@ python3 -m venv .venv
   tools/test_assemble_m1136_release.py
 ```
 
+### 4. 配置局域网免驱 AirPrint 打印与 AirScan 扫描（可选）
+
+默认仅绑定树莓派本机私有 Unix 套接字。如需在局域网供 macOS / iOS 免驱发现和使用，创建 root 所有、权限 `0644` 的 `/etc/m1136-independent/lan.conf`（建议同时放行 IPv4 子网与 `fe80::/10` IPv6 链路本地地址，以兼容 Apple Bonjour 默认优先走 IPv6 的行为）：
+
+```ini
+address = 192.168.100.30
+clients = 192.168.100.0/24, fe80::/10
+interface = eth0
+hostname = printpi.local
+ipp_port = 631
+escl_port = 8090
+```
+
+随后重启独立服务：`sudo systemctl restart m1136-cupsd.service m1136-airsaned.service`。服务启动时会自动将队列设为共享、监听 IPv4/IPv6 并动态向 Avahi 发布免驱 AirPrint 服务（`HP LaserJet M1136 Independent @ printpi`），停止或回退时自动撤回。
+
+- **macOS「图像捕捉」扫描小贴士**：
+  - M1136 扫描头光学起点比塑料基准边略偏左约 3–5 mm；扫描**右侧带骑缝章**的 A4 协议时，建议勾选 **`Use Custom Size`**（使用自定尺寸）并将虚线框右边缘拉满至白色区域最右侧（215.9 mm），避免漏扫最右边缘印章。
+  - A4 高度（297 mm）已顶满玻璃台物理高度（296.9 mm），选择 `Size: A4` 时请勿将虚线框整体向下拖动超出底边（超界会触发 `InvalidScanTicket`）。
+
 ---
 
 ## 电源设置协议参考
@@ -120,6 +139,7 @@ python3 -m venv .venv
 
 - **目标机型**：仅针对 **HP LaserJet Professional M1136 MFP**（USB 平板一体机）。同家族其他机型的传真、ADF、内建网络接口不在本驱动支持范围内；M1136 的局域网打印与扫描由树莓派上的 CUPS / AirSane 服务提供。
 - **高分辨率扩展**：公开 eSCL 发现最高 600 dpi；1200 dpi 固定一英寸选区（Gray8 / RGB8）已完成实机验证，1200 dpi 条带与整平板实机采集、更多非默认纸型/介质实机出纸以及写入中取消等作为后续增量继续跟踪。
+- **目标主机与机身安全绑定**：为防止开发验证期间误操作其他 USB 设备，源码中的 USB 适配层与切换/恢复工具默认校验目标树莓派主机名（`printpi`）、USB 拓扑路径（`1-1.3`）及目标机身序列号，运行时扫描模板存放于 `/etc/m1136-independent/sane-template.bin`。若需移植到其他树莓派或另一台 M1136，请在源码中将对应主机名、USB 端口和序列号常量替换为实际设备信息并采集本机 100 字节扫描设置模板后再构建 `.deb`。
 - **原厂参考边界**：分析阶段使用的 2012 年原厂 Windows 驱动 CAB（Microsoft Update Catalog `65a29c51-cb7f-4fc7-86f5-d618770875d3`）仅作为本地离线协议与行为参考，**本仓库不包含也不分发任何原厂二进制文件、DLL、CAB 或固件**。
 
 ---

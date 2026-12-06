@@ -25,6 +25,8 @@ INDEPENDENT = recovery.INDEPENDENT_UNITS
 UNITS = LEGACY + INDEPENDENT
 CUPS_SOCKET = '/run/m1136-independent-cups/cups.sock'
 SCAN_SOCKET = '/run/m1136-independent-airsane/eSCL.sock'
+LEGACY_AVAHI = m1136_network.AVAHI_DIR / 'hp-m1136-airprint.service'
+LEGACY_AVAHI_BACKUP = m1136_network.AVAHI_DIR / '.m1136-cutover-legacy-airprint'
 ENV = {'PATH': '/usr/bin:/bin', 'LC_ALL': 'C', 'SYSTEMD_COLORS': '0'}
 require = recovery.require
 
@@ -161,6 +163,26 @@ def reload_manager():
     command('/usr/bin/systemctl', 'daemon-reload')
 
 
+def displace_legacy_avahi():
+    if not mode.exists(LEGACY_AVAHI) or mode.exists(LEGACY_AVAHI_BACKUP):
+        return
+    info = LEGACY_AVAHI.lstat()
+    require(stat.S_ISREG(info.st_mode) and info.st_uid == mode.OWNER and not info.st_mode & 0o022,
+            f'Unexpected legacy AirPrint Avahi file: {LEGACY_AVAHI}')
+    LEGACY_AVAHI.rename(LEGACY_AVAHI_BACKUP)
+    mode.sync_directory(LEGACY_AVAHI.parent)
+
+
+def restore_legacy_avahi():
+    if not mode.exists(LEGACY_AVAHI_BACKUP) or mode.exists(LEGACY_AVAHI):
+        return
+    info = LEGACY_AVAHI_BACKUP.lstat()
+    require(stat.S_ISREG(info.st_mode) and info.st_uid == mode.OWNER and not info.st_mode & 0o022,
+            f'Unexpected legacy AirPrint Avahi backup: {LEGACY_AVAHI_BACKUP}')
+    LEGACY_AVAHI_BACKUP.rename(LEGACY_AVAHI)
+    mode.sync_directory(LEGACY_AVAHI.parent)
+
+
 def require_visible_configuration(rows, saved, override):
     observed = configuration(rows)
     displaced = override is not None and mode.exists(mode.override_backup())
@@ -229,6 +251,7 @@ def disable_on_boot():
         else:
             require(not set(active(before)) & set(INDEPENDENT), 'Independent service restarted during rollback')
     # Legacy CUPS and AirSane validate this same lease on startup.
+    restore_legacy_avahi()
     current = active(snapshot())
     change('start', tuple(unit for unit in original if unit not in current))
     final = snapshot()
@@ -255,6 +278,7 @@ def rollback(*, automatic=False):
         stop_independent(before, original)
         require_empty_spool()
     # The legacy activation guard acquires this same lease on start.
+    restore_legacy_avahi()
     running = active(snapshot())
     change('start', tuple(unit for unit in original if unit not in running))
     final = snapshot()
@@ -281,6 +305,7 @@ def activate():
             change('stop', tuple(unit for unit in reversed(LEGACY) if unit in original))
             require_active(snapshot(), ())
             require_unclaimed(address)
+            displace_legacy_avahi()
             change('start', INDEPENDENT)
             wait_for_independent(profile, configuration(before))
         except (OSError, ValueError, subprocess.SubprocessError) as exc:

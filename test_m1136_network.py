@@ -7,8 +7,8 @@ import unittest
 from unittest.mock import patch
 
 from tools.m1136_network import (
-    AIRSANE, FIXED_GRAY_1200, FIXED_GRAY_1200_ENV, PRIVATE_AIRSANE, airsane_access,
-    airsane_args, airsane_program, cups_config, main, parse_profile, read_profile,
+    AIRSANE, AVAHI_SERVICE, FIXED_GRAY_1200, FIXED_GRAY_1200_ENV, PRIVATE_AIRSANE, airsane_access,
+    airsane_args, airsane_program, avahi_service_xml, cups_config, main, parse_profile, read_profile, sync_avahi,
 )
 
 PROFILE = """address=192.168.100.30
@@ -36,7 +36,7 @@ class NetworkProfileTest(unittest.TestCase):
 
     def test_no_profile_exposes_only_unix_sockets(self):
         cups = cups_config('/run/cups-test', None)
-        self.assertIn('Listen /run/cups-test/cups.sock\nBrowsing Off\n', cups)
+        self.assertIn('Listen /run/cups-test/cups.sock\nBrowsing Off\nDefaultEncryption Never\n', cups)
         self.assertEqual(cups.count('Listen '), 1)
         self.assertIn('--unix-socket=/run/scan-test/eSCL.sock', airsane_args('/run/scan-test', '/etc/sane-test', None))
         self.assertIn('--mdns-announce=false', airsane_args('/run/scan-test', '/etc/sane-test', None))
@@ -72,10 +72,14 @@ class NetworkProfileTest(unittest.TestCase):
         cups = cups_config('/run/cups-test', profile)
         public, admin = cups.split('<Location /admin>', 1)
         self.assertIn('Listen 192.168.100.30:1631', public)
+        self.assertIn('Listen [::]:1631', public)
+        self.assertIn('Browsing Off', public)
         self.assertIn('DefaultEncryption Never', public)
-        self.assertIn('BrowseDNSSDSubTypes _cups,_print,_universal', public)
+        self.assertNotIn('BrowseDNSSDSubTypes', public)
         self.assertIn('Allow 192.168.100.10/32', public)
+        self.assertIn('Allow [fe80::10]/128', public)
         self.assertNotIn('192.168.100', admin)
+        self.assertNotIn('fe80::', admin)
         self.assertIn('Require user @SYSTEM', admin)
         args = airsane_args('/run/scan-test', '/etc/sane-test', profile)
         self.assertIn('--mdns-announce=true', args)
@@ -85,6 +89,35 @@ class NetworkProfileTest(unittest.TestCase):
             'allow 127.0.0.1', 'allow ::1', 'allow 192.168.100.30/32',
             'allow 192.168.100.10/32', 'allow fe80::10/128', 'deny 0.0.0.0/0', 'deny ::/0',
         ])
+
+    def test_avahi_airprint_sync_tracks_profile_and_remove_flag(self):
+        profile = parse_profile(PROFILE)
+        uuid_value = '96338264-f74b-300c-47ba-eeee54e6dc22'
+        with TemporaryDirectory() as root:
+            base = Path(root)
+            state = base / 'cups-state'
+            (state / 'config').mkdir(parents=True)
+            (state / 'config/printers.conf').write_text(
+                f'<Printer M1136Independent>\nPrinterId 1\nUUID urn:uuid:{uuid_value}\n</Printer>\n',
+                encoding='utf-8',
+            )
+            avahi = base / 'avahi'
+            avahi.mkdir()
+            sync_avahi(state, profile, avahi)
+            rendered = (avahi / AVAHI_SERVICE).read_text(encoding='ascii')
+            self.assertIn('<port>1631</port>', rendered)
+            self.assertIn('adminurl=http://printpi.local:1631/printers/M1136Independent', rendered)
+            self.assertIn(f'UUID={uuid_value}', rendered)
+            self.assertNotIn('<txt-record>TLS=', rendered)
+            self.assertNotIn('<txt-record>printer-type=', rendered)
+            sync_avahi(state, None, avahi)
+            self.assertFalse((avahi / AVAHI_SERVICE).exists())
+            sync_avahi(state, profile, avahi)
+            self.assertTrue((avahi / AVAHI_SERVICE).exists())
+            sync_avahi(state, profile, avahi, remove=True)
+            self.assertFalse((avahi / AVAHI_SERVICE).exists())
+            with self.assertRaises(ValueError):
+                avahi_service_xml(profile, 'not-a-uuid')
 
     def test_ambiguous_or_malformed_profiles_fail(self):
         for candidate in (PROFILE + 'ipp_port=631\n', PROFILE.replace('18090', '1631'),

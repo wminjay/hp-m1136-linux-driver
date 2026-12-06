@@ -55,6 +55,10 @@ class CutoverTests(unittest.TestCase):
                                          side_effect=lambda path, target: path.is_symlink() and
                                          str(path.readlink()) == target))
         stack.enter_context(patch.object(cutover, 'reload_manager', side_effect=self.reload))
+        self.avahi = self.directory / 'avahi'
+        self.avahi.mkdir()
+        stack.enter_context(patch.object(cutover, 'LEGACY_AVAHI', self.avahi / 'hp-m1136-airprint.service'))
+        stack.enter_context(patch.object(cutover, 'LEGACY_AVAHI_BACKUP', self.avahi / '.m1136-cutover-legacy-airprint'))
 
     def reload(self):
         for unit in cutover.LEGACY:
@@ -102,6 +106,22 @@ class CutoverTests(unittest.TestCase):
         ])
         self.assertFalse(self.journal.exists())
         self.assertEqual(len(list(self.directory.glob('restored-*.json'))), 1)
+
+    def test_legacy_avahi_airprint_is_displaced_and_restored_with_same_inode(self):
+        legacy_xml = b'<service-group><name>Legacy</name></service-group>\n'
+        target = self.avahi / 'hp-m1136-airprint.service'
+        backup = self.avahi / '.m1136-cutover-legacy-airprint'
+        target.write_bytes(legacy_xml)
+        target.chmod(0o644)
+        original_inode = target.lstat().st_ino
+        self.assertEqual(cutover.activate()['result'], 'independent-active')
+        self.assertFalse(target.exists())
+        self.assertTrue(backup.exists())
+        self.assertEqual(cutover.rollback()['result'], 'legacy-restored')
+        self.assertTrue(target.exists())
+        self.assertFalse(backup.exists())
+        self.assertEqual(target.lstat().st_ino, original_inode)
+        self.assertEqual(target.read_bytes(), legacy_xml)
 
     def test_legacy_survey_rejection_never_stops_any_service(self):
         self.survey.side_effect = ValueError('scanner busy')

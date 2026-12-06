@@ -33,10 +33,12 @@ if [ ! -d "$state/config" ]; then
     trap cleanup EXIT
     mkdir -m 755 "$staged/ppd"
     install -m 644 "$model" "$staged/ppd/M1136Independent.ppd"
-    cat > "$staged/printers.conf" <<'PRINTER'
+    uuid=$(cat /proc/sys/kernel/random/uuid)
+    cat > "$staged/printers.conf" <<PRINTER
 NextPrinterId 2
 <Printer M1136Independent>
 PrinterId 1
+UUID urn:uuid:$uuid
 Info HP LaserJet M1136 Independent
 DeviceURI m1136usb:/printer
 State Idle
@@ -54,6 +56,34 @@ fi
 test -r "$state/config/printers.conf"
 queue_ppd="$state/config/ppd/M1136Independent.ppd"
 test -r "$queue_ppd"
+
+# Sync queue Shared flag and ensure a persistent UUID exists before cupsd starts.
+lan_profile="$prefix/etc/m1136-independent/lan.conf"
+desired_shared="No"
+if [ -f "$lan_profile" ]; then
+    desired_shared="Yes"
+fi
+/usr/bin/python3 -I -B -c '
+import os, re, sys, uuid
+path, shared = sys.argv[1], sys.argv[2]
+with open(path, "r", encoding="utf-8") as f:
+    original = f.read()
+updated = original
+if not re.search(r"^UUID urn:uuid:[0-9a-f-]{36}$", updated, re.MULTILINE):
+    new_uuid = str(uuid.uuid4())
+    updated = re.sub(r"^(PrinterId\s+.+)$", rf"\1\nUUID urn:uuid:{new_uuid}", updated, count=1, flags=re.MULTILINE)
+if re.search(r"^Shared (?:Yes|No)$", updated, re.MULTILINE):
+    updated = re.sub(r"^Shared (?:Yes|No)$", f"Shared {shared}", updated, count=1, flags=re.MULTILINE)
+if updated != original:
+    tmp = f"{path}.tmp.{os.getpid()}"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+    try:
+        os.write(fd, updated.encode("utf-8"))
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    os.replace(tmp, path)
+' "$state/config/printers.conf" "$desired_shared"
 
 # Refresh an unmodified 0.2 through 0.6 template in an existing queue. A customized
 # PPD may contain administrator defaults or options and stays in place.
@@ -94,4 +124,6 @@ CreateSelfSignedCerts No
 FileDevice No
 CONFIG
 /usr/bin/python3 -I -B "$prefix/usr/lib/m1136-independent/m1136-network" cups "$run" \
-    --profile "$prefix/etc/m1136-independent/lan.conf" > "$run/cupsd.conf"
+    --profile "$lan_profile" > "$run/cupsd.conf"
+/usr/bin/python3 -I -B "$prefix/usr/lib/m1136-independent/m1136-network" avahi "$state" \
+    --profile "$lan_profile" --avahi-dir "$prefix/etc/avahi/services"
