@@ -72,6 +72,7 @@ class NetworkProfileTest(unittest.TestCase):
         cups = cups_config('/run/cups-test', profile)
         public, admin = cups.split('<Location /admin>', 1)
         self.assertIn('Listen 192.168.100.30:1631', public)
+        self.assertIn('DefaultEncryption Never', public)
         self.assertIn('BrowseDNSSDSubTypes _cups,_print,_universal', public)
         self.assertIn('Allow 192.168.100.10/32', public)
         self.assertNotIn('192.168.100', admin)

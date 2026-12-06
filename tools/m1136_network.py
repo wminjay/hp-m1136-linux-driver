@@ -96,7 +96,7 @@ def cups_config(run, profile):
     else:
         endpoints.append('Browsing Off')
     return '\n'.join([
-        *endpoints, 'DefaultShared No', 'WebInterface No', 'LogLevel info',
+        *endpoints, 'DefaultEncryption Never', 'DefaultShared No', 'WebInterface No', 'LogLevel info',
         'PreserveJobHistory Yes', 'PreserveJobFiles No', '<Location />',
         '  Order deny,allow', *allowed, '</Location>', '<Location /admin>',
         '  Order deny,allow', '  Allow localhost', '  AuthType Default', '  Require user @SYSTEM',

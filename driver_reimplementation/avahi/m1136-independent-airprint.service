@@ -1,0 +1,29 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+<!-- Driverless AirPrint / IPP Everywhere DNS-SD for independent M1136 CUPS.
+     Omit CUPS printer-type and TLS=1.2 (CreateSelfSignedCerts=No) so macOS/iOS
+     auto-select AirPrint without requiring a vendor driver. -->
+<service-group>
+  <name replace-wildcards="yes">HP LaserJet M1136 Independent @ %h</name>
+  <service>
+    <type>_ipp._tcp</type>
+    <subtype>_universal._sub._ipp._tcp</subtype>
+    <subtype>_print._sub._ipp._tcp</subtype>
+    <port>631</port>
+    <txt-record>txtvers=1</txt-record>
+    <txt-record>qtotal=1</txt-record>
+    <txt-record>rp=printers/M1136Independent</txt-record>
+    <txt-record>ty=HP LaserJet M1136 Independent</txt-record>
+    <txt-record>product=(HP LaserJet M1136 Independent)</txt-record>
+    <txt-record>note=Independent Linux Driver - printpi</txt-record>
+    <txt-record>adminurl=http://printpi.local:631/printers/M1136Independent</txt-record>
+    <txt-record>priority=0</txt-record>
+    <txt-record>UUID=96338264-f74b-300c-47ba-eeee54e6dc22</txt-record>
+    <txt-record>pdl=application/pdf,image/urf,image/pwg-raster,image/jpeg,image/png</txt-record>
+    <txt-record>URF=V1.4,CP1,W8,PQ3-4,RS600,FN3</txt-record>
+    <txt-record>Color=F</txt-record>
+    <txt-record>Duplex=F</txt-record>
+    <txt-record>Transparent=T</txt-record>
+    <txt-record>Binary=T</txt-record>
+  </service>
+</service-group>
